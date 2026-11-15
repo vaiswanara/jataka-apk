@@ -16,11 +16,6 @@ apps/web/dist/
 **/.vite/
 *.tsbuildinfo
 
-# Legacy generated output and local scratch files
-legacy/dist/
-legacy/archive/
-legacy/scratch/
-
 # Native build outputs
 *.exe
 *.pdb

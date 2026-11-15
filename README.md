@@ -1,4 +1,4 @@
-# e-JATAKA
+# e-Muhurtha
 
 వేద జ్యోతిష్యం &amp; పంచాంగ సూట్ — **calculation engine** మరియు **frontend** వేరుగా
 నిర్మించిన monorepo.
@@ -17,11 +17,8 @@
 │   ├── tests/       #   Rust + Deno verification suites
 │   └── examples/    #   runnable Deno examples
 │
-├── apps/
-│   └── web/         # Frontend — React + TypeScript + Vite
-│
-└── legacy/          # పాత సంస్కరణ (old vanilla-JS frontend + Tauri desktop)
-                     # — reference కోసం మాత్రమే, కొత్త అప్లికేషన్ ఇది వాడదు
+└── apps/
+    └── web/         # e-Muhurtha interface — Muhurtha Analysis + Settings
 ```
 
 ## Engine (calculation logic)
