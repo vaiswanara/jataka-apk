@@ -9,10 +9,38 @@ export interface PanchangaPreferences {
   karana: string[];
 }
 
+export const MUHURTHA_CONDITIONS = [
+  { key: "saptamasthaGraha", label: "Saptamastha Graha" },
+  { key: "chandraIn6812", label: "Chandra in 6, 8, 12" },
+  { key: "sagrahaChandraDosha", label: "Sagraha Chandra Dosha" },
+  { key: "bhriguShatka", label: "Bhrigu Shatka" },
+  { key: "asthangatha", label: "Asthangatha (Combustion)" },
+  { key: "dagdhaTithi", label: "Dagdha Tithi Dosha" },
+  { key: "badPanchakam", label: "Bad Panchakam" },
+  { key: "rahuKalam", label: "Rahu Kalam" },
+  { key: "yamagandam", label: "Yamagandam" },
+  { key: "varjyam", label: "Varjyam" },
+  { key: "durmuhurtham", label: "Durmuhurtham" },
+  { key: "ashtamasthaKuja", label: "Ashtamastha Kuja" },
+  { key: "sankrantiDosha", label: "Sankranti Dosha" },
+  { key: "kruraMuhurtha", label: "Krura Muhurtha" },
+  { key: "grahanam", label: "Grahanam (Eclipse)" },
+  { key: "grahanaUtpataDosha", label: "Grahana Utpata Dosha" },
+  { key: "gandantaMoon", label: "Gandanta (Moon)" },
+] as const;
+
+export type MuhurthaConditionKey = typeof MUHURTHA_CONDITIONS[number]["key"];
+export type MuhurthaPreferences = Record<MuhurthaConditionKey, boolean>;
+
 export interface AppSettings {
   defaultCityKey: string;
   panchanga: PanchangaPreferences;
+  muhurtha: MuhurthaPreferences;
 }
+
+const DEFAULT_MUHURTHA_PREFERENCES = Object.fromEntries(
+  MUHURTHA_CONDITIONS.map(({ key }) => [key, true]),
+) as MuhurthaPreferences;
 
 export const PANCHANGA_OPTIONS = {
   masa: ["Chaitra", "Vaishakha", "Jyeshtha", "Ashadha", "Shravana", "Bhadrapada", "Ashwayuja", "Kartika", "Margashira", "Pausha", "Magha", "Phalguna", "Adhika"].map((name) => ({ key: name, label: name })),
@@ -34,6 +62,7 @@ const STORAGE_KEY = "ejataka-settings";
 
 export const DEFAULT_SETTINGS: AppSettings = {
   defaultCityKey: "hyderabad",
+  muhurtha: DEFAULT_MUHURTHA_PREFERENCES,
   panchanga: {
     masa: ["Vaishakha", "Shravana", "Ashwayuja", "Margashira", "Magha", "Phalguna"],
     tithi: [2, 3, 5, 7, 10, 13, 17, 18, 20, 22, 25, 28],
@@ -55,6 +84,9 @@ export function readAppSettings(): AppSettings {
     const panchanga = parsed.panchanga ?? DEFAULT_SETTINGS.panchanga;
     return {
       defaultCityKey: cityKey,
+      muhurtha: Object.fromEntries(
+        MUHURTHA_CONDITIONS.map(({ key }) => [key, parsed.muhurtha?.[key] ?? true]),
+      ) as MuhurthaPreferences,
       panchanga: {
         masa: panchanga.masa ?? DEFAULT_SETTINGS.panchanga.masa,
         tithi: panchanga.tithi ?? DEFAULT_SETTINGS.panchanga.tithi,

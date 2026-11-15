@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   computeHouses,
   computePanchang,
@@ -10,7 +10,8 @@ import {
 } from "../engine/panchangam";
 import { CITIES, cityByKey } from "../engine/cities";
 import SettingsPage from "./SettingsPage";
-import { readAppSettings, saveAppSettings, type AppSettings } from "../lib/settings";
+import { readAppSettings, saveAppSettings, MUHURTHA_CONDITIONS, PANCHANGA_OPTIONS, type AppSettings, type MuhurthaConditionKey } from "../lib/settings";
+import { readEclipseEvents, saveEclipseEvents, type EclipseEvent } from "../lib/eclipseCatalog";
 import {
   formatClock,
   formatDms,
@@ -21,6 +22,57 @@ import {
 
 const AYANAMSHA_MODE: AyanamshaMode = 1;
 type ChartDisplayOptions = { showLongitudes: boolean; showD9: boolean };
+const COLLAPSE_STORAGE_KEY = "ejataka-collapsed-sections";
+
+function usePersistentCollapse(sectionKey: string) {
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return Boolean((JSON.parse(localStorage.getItem(COLLAPSE_STORAGE_KEY) ?? "{}") as Record<string, boolean>)[sectionKey]);
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(COLLAPSE_STORAGE_KEY) ?? "{}") as Record<string, boolean>;
+      localStorage.setItem(COLLAPSE_STORAGE_KEY, JSON.stringify({ ...saved, [sectionKey]: collapsed }));
+    } catch {
+      // Keep the section usable even when browser storage is unavailable.
+    }
+  }, [sectionKey, collapsed]);
+  return [collapsed, setCollapsed] as const;
+}
+
+function CollapsibleSection({ id, title, className = "", headerActions, children }: {
+  id: string;
+  title: string;
+  className?: string;
+  headerActions?: ReactNode;
+  children: ReactNode;
+}) {
+  const [collapsed, setCollapsed] = usePersistentCollapse(id);
+  return (
+    <div className={`section-block ${className}`}>
+      <div className="section-heading">
+        <h2>{title}</h2>
+        <div className="section-heading-actions">
+          {headerActions}
+          <button
+            className="section-collapse-button"
+            type="button"
+            aria-expanded={!collapsed}
+            aria-label={`${collapsed ? "Expand" : "Collapse"} ${title}`}
+            title={collapsed ? `Expand ${title}` : `Collapse ${title}`}
+            onClick={() => setCollapsed((value) => !value)}
+          >
+            {collapsed ? "+" : "−"}
+          </button>
+        </div>
+      </div>
+      {!collapsed && children}
+    </div>
+  );
+}
 
 function readChartDisplayOptions(): ChartDisplayOptions {
   try {
@@ -79,6 +131,201 @@ const MUHURTHA_NAMES = [
   { name: "Samudra", quality: "Good" },
 ] as const;
 
+const NAKSHATRAS = ["Ashwini", "Bharani", "Krittika", "Rohini", "Mrigashira", "Ardra", "Punarvasu", "Pushya", "Ashlesha", "Magha", "Purva Phalguni", "Uttara Phalguni", "Hasta", "Chitra", "Swati", "Vishakha", "Anuradha", "Jyeshtha", "Mula", "Purva Ashadha", "Uttara Ashadha", "Shravana", "Dhanishta", "Shatabhisha", "Purva Bhadrapada", "Uttara Bhadrapada", "Revati"];
+const PADAS = [1, 2, 3, 4];
+const TARA_NAMES = ["Janma", "Sampat", "Vipat", "Kshema", "Pratyak", "Sadhana", "Naidhana", "Mitra", "Parama Mitra"];
+function ordinal(value: number) {
+  const remainder = value % 100;
+  if (remainder >= 11 && remainder <= 13) return `${value}th`;
+  return `${value}${value % 10 === 1 ? "st" : value % 10 === 2 ? "nd" : value % 10 === 3 ? "rd" : "th"}`;
+}
+
+type BalaPerson = { nakshatra: string; pada: number | "" };
+const emptyBalaPerson = (): BalaPerson => ({ nakshatra: "", pada: "" });
+
+function calculatePersonBala(person: BalaPerson, currentNakshatra: number, currentMoonSign: number) {
+  if (!person.nakshatra || !person.pada) return null;
+  const birthNakshatra = NAKSHATRAS.indexOf(person.nakshatra);
+  if (birthNakshatra < 0) return null;
+  const birthSign = Math.floor((birthNakshatra * 4 + person.pada - 1) / 9);
+  const taraNumber = ((currentNakshatra - birthNakshatra + 26) % 27) + 1;
+  const taraIndex = (taraNumber - 1) % 9;
+  const chandraNumber = ((currentMoonSign - birthSign + 12) % 12) + 1;
+  const chandraGood = [1, 3, 6, 7, 10, 11].includes(chandraNumber);
+  return { taraNumber, taraName: TARA_NAMES[taraIndex], taraGood: [1, 3, 5, 7, 8].includes(taraIndex), chandraNumber, chandraGood };
+}
+
+const VARJYAM_GHATIS = [50,  24, 30, 40, 14, 21, 30, 20, 32, 30, 20, 18, 21, 20, 14, 14, 10, 14, 56, 24, 20, 10, 10, 18, 16, 24, 30];
+const DURMUHURTHA_SEGMENTS: Record<number, number[]> = { 0: [14], 1: [9, 12], 2: [4], 3: [8], 4: [6, 12], 5: [4, 9], 6: [1, 2] };
+
+function calculateVarjyamWindows(jd: number, epochMs: number, moonLongitude: number) {
+  const nakshatraSize = 360 / 27;
+  const nakshatraIndex = Math.floor((((moonLongitude % 360) + 360) % 360) / nakshatraSize);
+  const startOffsetGhatis = nakshatraIndex === 18 ? [20, 56] : [VARJYAM_GHATIS[nakshatraIndex]];
+  const moonAtOffset = (offsetMinutes: number) => {
+    const rows = computePlanets(jd + offsetMinutes / 1440, AYANAMSHA_MODE);
+    const longitude = rows.find((planet) => planet.name === "Moon")?.longitude ?? moonLongitude;
+    const estimated = moonLongitude + (offsetMinutes / 60) * 0.55;
+    return longitude + 360 * Math.round((estimated - longitude) / 360);
+  };
+  const currentTarget = nakshatraIndex * nakshatraSize;
+  const startTarget = currentTarget + 360 * Math.round((moonLongitude - currentTarget) / 360);
+  const liftedStartTarget = startTarget > moonLongitude ? startTarget - 360 : startTarget;
+  const endTarget = liftedStartTarget + nakshatraSize;
+  const findBoundary = (target: number, before: boolean) => {
+    let low = before ? -2880 : 0;
+    let high = before ? 0 : 2880;
+    for (let i = 0; i < 32; i++) {
+      const middle = (low + high) / 2;
+      if (moonAtOffset(middle) < target) low = middle;
+      else high = middle;
+    }
+    return epochMs + ((low + high) / 2) * 60_000;
+  };
+  const nakshatraStart = findBoundary(liftedStartTarget, true);
+  const nakshatraEnd = findBoundary(endTarget, false);
+  const duration = nakshatraEnd - nakshatraStart;
+  return startOffsetGhatis.map((ghatis) => {
+    const start = nakshatraStart + duration * ghatis / 60;
+    return { start, end: start + duration * 4 / 60 };
+  });
+}
+
+function calculateDurmuhurthaWindows(sunrise: number, sunset: number, weekday: number) {
+  const segmentDuration = (sunset - sunrise) / 15;
+  return (DURMUHURTHA_SEGMENTS[weekday] ?? []).map((segment) => ({
+    start: sunrise + (segment - 1) * segmentDuration,
+    end: sunrise + segment * segmentDuration,
+  }));
+}
+
+function findSankrantiWindow(jd: number, selectedMs: number, sunLongitude: number) {
+  const sign = Math.floor((((sunLongitude % 360) + 360) % 360) / 30);
+  const ingressTargets = [sign * 30, (sign + 1) * 30];
+  const directions: (-1 | 1)[] = [-1, 1];
+  for (let index = 0; index < ingressTargets.length; index++) {
+    const direction = directions[index];
+    let target = ingressTargets[index];
+    if (direction < 0 && target > sunLongitude) target -= 360;
+    if (direction > 0 && target <= sunLongitude) target += 360;
+    if (Math.abs(target - sunLongitude) > 0.4) continue;
+    const sunAtOffset = (minutes: number) => {
+      const longitude = computePlanets(jd + minutes / 1440, AYANAMSHA_MODE).find((planet) => planet.name === "Sun")?.longitude ?? sunLongitude;
+      const expected = sunLongitude + (minutes / 60) * 0.0417;
+      return longitude + 360 * Math.round((expected - longitude) / 360);
+    };
+    let low = direction < 0 ? -720 : 0;
+    let high = direction < 0 ? 0 : 720;
+    for (let iteration = 0; iteration < 32; iteration++) {
+      const middle = (low + high) / 2;
+      if (sunAtOffset(middle) < target) low = middle;
+      else high = middle;
+    }
+    const ingress = selectedMs + ((low + high) / 2) * 60_000;
+    const halfWindow = 16 * 24 * 60_000;
+    return { ingress, start: ingress - halfWindow, end: ingress + halfWindow };
+  }
+  return null;
+}
+
+function gandantaJunction(longitude: number) {
+  const normalized = ((longitude % 360) + 360) % 360;
+  const zone = 10 / 3;
+  const junctions = [
+    { longitude: 120, name: "Ashlesha–Magha" },
+    { longitude: 240, name: "Jyeshtha–Mula" },
+    { longitude: 0, name: "Revati–Ashwini" },
+  ];
+  return junctions.find(({ longitude: boundary }) => {
+    const distance = ((normalized - boundary + 540) % 360) - 180;
+    return Math.abs(distance) <= zone;
+  })?.name;
+}
+
+function calculateMuhurthaDoshas(planets: PlanetRow[], ascendant: number, dateStr: string, selectedTimeMs: number, sunrise: number, sunset: number, rahuAndYama: { name: string; start: number; end: number }[], varjyamWindows: { start: number; end: number }[], sankrantiWindow: { ingress: number; start: number; end: number } | null, currentMuhurtha: { name: string; start: number; end: number } | null, timeZone: string, cityKey: string, eclipseEvents: EclipseEvent[]) {
+  const doshas: { key: MuhurthaConditionKey; name: string; detail: string }[] = [];
+  const [year, month, day] = dateStr.split("-").map(Number);
+  const weekday = new Date(year, month - 1, day).getDay();
+  const weekdayNames = ["Ravivara", "Somavara", "Mangalavara", "Budhavara", "Guruvara", "Shukravara", "Shanivara"];
+  const lagnaSign = rashiIndex(ascendant);
+  const signOf = (planet: PlanetRow) => rashiIndex(planet.longitude);
+  const seventhSign = (lagnaSign + 6) % 12;
+  const seventhPlanets = planets.filter((planet) => signOf(planet) === seventhSign);
+  if (seventhPlanets.length) doshas.push({ key: "saptamasthaGraha", name: "Saptamastha Graha", detail: `${seventhPlanets.map((planet) => planet.name).join(", ")} in the 7th house from Lagna` });
+
+  const moon = planets.find((planet) => planet.name === "Moon");
+  if (moon) {
+    const moonHouse = (signOf(moon) - lagnaSign + 12) % 12 + 1;
+    if ([6, 8, 12].includes(moonHouse)) doshas.push({ key: "chandraIn6812", name: "Chandra in 6, 8, 12", detail: `Moon is in the ${ordinal(moonHouse)} house from Lagna` });
+    const conjunctPlanets = planets.filter((planet) => planet.name !== "Moon" && signOf(planet) === signOf(moon));
+    if (conjunctPlanets.length) doshas.push({ key: "sagrahaChandraDosha", name: "Sagraha Chandra Dosha", detail: `Moon shares a Rashi with ${conjunctPlanets.map((planet) => planet.name).join(", ")}` });
+    const gandanta = gandantaJunction(moon.longitude);
+    if (gandanta) doshas.push({ key: "gandantaMoon", name: "Gandanta (Moon)", detail: `Moon is within 3°20′ of the ${gandanta} junction` });
+  }
+
+  const eventTime = (event: EclipseEvent) => Date.parse(event.dateTimeIst);
+  const eventLocalDate = (event: EclipseEvent) => new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(eventTime(event)));
+  const enabledEclipses = eclipseEvents.filter((event) => event.enabled && event.visibleCityKeys.includes(cityKey));
+  const dayEclipses = enabledEclipses.filter((event) => eventLocalDate(event) === dateStr);
+  if (dayEclipses.length) {
+    doshas.push({ key: "grahanam", name: "Grahanam (Eclipse)", detail: `${dayEclipses.map((event) => `${event.type} eclipse at ${formatClock(eventTime(event), timeZone)}`).join("; ")} on this local date` });
+  }
+  if (moon) {
+    const currentNakshatraIndex = Math.floor(((((moon.longitude % 360) + 360) % 360)) / (360 / 27));
+    const currentNakshatraName = PANCHANGA_OPTIONS.nakshatra[currentNakshatraIndex].label;
+    const [year, month, day] = dateStr.split("-").map(Number);
+    const sixMonthTarget = new Date(Date.UTC(year, month - 7, 1));
+    const finalDay = new Date(Date.UTC(sixMonthTarget.getUTCFullYear(), sixMonthTarget.getUTCMonth() + 1, 0)).getUTCDate();
+    sixMonthTarget.setUTCDate(Math.min(day, finalDay));
+    const lookbackStart = localToUtc(`${sixMonthTarget.getUTCFullYear()}-${String(sixMonthTarget.getUTCMonth() + 1).padStart(2, "0")}-${String(sixMonthTarget.getUTCDate()).padStart(2, "0")}`, "00:00", timeZone).epochMs;
+    if (enabledEclipses.some((event) => event.nakshatra.trim().toLowerCase() === currentNakshatraName.toLowerCase() && eventTime(event) >= lookbackStart && eventTime(event) <= selectedTimeMs)) {
+      doshas.push({ key: "grahanaUtpataDosha", name: "Grahana Utpata Dosha", detail: `An eclipse occurred in ${currentNakshatraName} during the last 6 months` });
+    }
+  }
+
+  const venus = planets.find((planet) => planet.name === "Venus");
+  if (venus && (signOf(venus) - lagnaSign + 12) % 12 + 1 === 6) doshas.push({ key: "bhriguShatka", name: "Bhrigu Shatka", detail: "Venus is in the 6th house from Lagna" });
+  const mars = planets.find((planet) => planet.name === "Mars");
+  if (mars && (signOf(mars) - lagnaSign + 12) % 12 + 1 === 8) doshas.push({ key: "ashtamasthaKuja", name: "Ashtamastha Kuja", detail: "Mars is in the 8th house from Lagna" });
+  const combustBenefics = planets.filter((planet) => ["Jupiter", "Venus"].includes(planet.name) && planet.isCombust);
+  if (combustBenefics.length) doshas.push({ key: "asthangatha", name: "Asthangatha (Combustion)", detail: `${combustBenefics.map((planet) => planet.name).join(", ")} combust` });
+
+  if (sankrantiWindow && selectedTimeMs >= sankrantiWindow.start && selectedTimeMs < sankrantiWindow.end) {
+    doshas.push({ key: "sankrantiDosha", name: "Sankranti Dosha", detail: `Sun changes Rashi at ${formatClock(sankrantiWindow.ingress, timeZone)}; this is within 16 ghatis of the transition` });
+  }
+
+  if (currentMuhurtha && MUHURTHA_NAMES.find((muhurtha) => muhurtha.name === currentMuhurtha.name)?.quality === "Bad") {
+    doshas.push({ key: "kruraMuhurtha", name: "Krura Muhurtha", detail: `${currentMuhurtha.name}: ${formatClock(currentMuhurtha.start, timeZone)} to ${formatClock(currentMuhurtha.end, timeZone)}` });
+  }
+
+  const panchaka = calculatePanchaka(planets, ascendant, weekdayNames[weekday]);
+  if (panchaka && !panchaka.isRahita) doshas.push({ key: "badPanchakam", name: "Bad Panchakam", detail: panchaka.name });
+
+  for (const intervalName of ["Rahu Kalam", "Yamaganda"]) {
+    const interval = rahuAndYama.find((item) => item.name === intervalName);
+    if (interval && selectedTimeMs >= interval.start && selectedTimeMs < interval.end) {
+      doshas.push({ key: intervalName === "Rahu Kalam" ? "rahuKalam" : "yamagandam", name: intervalName === "Rahu Kalam" ? "Rahu Kalam" : "Yamagandam", detail: `${formatClock(interval.start, timeZone)} to ${formatClock(interval.end, timeZone)}` });
+    }
+  }
+  const activeVarjyam = varjyamWindows.find((interval) => selectedTimeMs >= interval.start && selectedTimeMs < interval.end);
+  if (activeVarjyam) doshas.push({ key: "varjyam", name: "Varjyam", detail: `${formatClock(activeVarjyam.start, timeZone)} to ${formatClock(activeVarjyam.end, timeZone)}` });
+
+  const activeDurmuhurtha = calculateDurmuhurthaWindows(sunrise, sunset, weekday).find((interval) => selectedTimeMs >= interval.start && selectedTimeMs < interval.end);
+  if (activeDurmuhurtha) doshas.push({ key: "durmuhurtham", name: "Durmuhurtham", detail: `${formatClock(activeDurmuhurtha.start, timeZone)} to ${formatClock(activeDurmuhurtha.end, timeZone)}` });
+
+  const sun = planets.find((planet) => planet.name === "Sun");
+  if (sun && moon) {
+    const tithi = Math.floor((((moon.longitude - sun.longitude) % 360 + 360) % 360) / 12) + 1;
+    const pakshaTithi = ((tithi - 1) % 15) + 1;
+    const dagdhaTithis: Record<number, number[]> = { 0: [12], 1: [11], 2: [5], 3: [2, 3], 4: [6], 5: [8], 6: [9] };
+    if (dagdhaTithis[weekday]?.includes(pakshaTithi)) {
+      const paksha = tithi <= 15 ? "Shukla" : "Krishna";
+      doshas.push({ key: "dagdhaTithi", name: "Dagdha Tithi Dosha", detail: `${paksha} Paksha Tithi ${pakshaTithi} on ${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][weekday]}` });
+    }
+  }
+  return doshas;
+}
+
 export default function MuhurthaView() {
   const [theme, setTheme] = useState<"dark" | "light">(() =>
     localStorage.getItem("ejataka-theme") === "light" ? "light" : "dark",
@@ -89,12 +336,18 @@ export default function MuhurthaView() {
   }, [theme]);
 
   const [settings, setSettings] = useState<AppSettings>(readAppSettings);
+  const [eclipseEvents, setEclipseEvents] = useState<EclipseEvent[]>(readEclipseEvents);
   const [showSettings, setShowSettings] = useState(false);
   useEffect(() => saveAppSettings(settings), [settings]);
+  useEffect(() => saveEclipseEvents(eclipseEvents), [eclipseEvents]);
 
   const [cityKey, setCityKey] = useState(settings.defaultCityKey);
   const [chartOptions, setChartOptions] = useState<ChartDisplayOptions>(readChartDisplayOptions);
+  const [chartCollapsed, setChartCollapsed] = usePersistentCollapse("chart");
   const [showChartSettings, setShowChartSettings] = useState(false);
+  const [showBalaSettings, setShowBalaSettings] = useState(false);
+  const [balaPeople, setBalaPeople] = useState<[BalaPerson, BalaPerson]>([emptyBalaPerson(), emptyBalaPerson()]);
+  const balaSettingsRef = useRef<HTMLDivElement>(null);
   const chartSettingsRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     localStorage.setItem("ejataka-chart-options", JSON.stringify(chartOptions));
@@ -114,6 +367,21 @@ export default function MuhurthaView() {
       document.removeEventListener("keydown", closeOnEscape);
     };
   }, [showChartSettings]);
+  useEffect(() => {
+    if (!showBalaSettings) return;
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (!balaSettingsRef.current?.contains(event.target as Node)) setShowBalaSettings(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setShowBalaSettings(false);
+    };
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [showBalaSettings]);
   const city = cityByKey(cityKey);
   const initial = nowLocal(city.timeZone);
   const [dateStr, setDateStr] = useState(initial.date);
@@ -233,11 +501,27 @@ export default function MuhurthaView() {
       : jupiterCombust
         ? "Gu Combst"
         : "";
-
+  const currentMoonSign = "planets" in outcome ? rashiIndex(outcome.planets.find((planet) => planet.name === "Moon")?.longitude ?? 0) : 0;
+  const personBala = "panchang" in outcome ? balaPeople.map((person) => calculatePersonBala(person, outcome.panchang.nakshatra.index, currentMoonSign)) : [null, null];
+  const varjyamWindows = useMemo(() => {
+    if (!("planets" in outcome)) return [];
+    const moon = outcome.planets.find((planet) => planet.name === "Moon");
+    return moon ? calculateVarjyamWindows(outcome.jd, outcome.epochMs, moon.longitude) : [];
+  }, [outcome]);
+  const sankrantiWindow = useMemo(() => {
+    if (!("planets" in outcome)) return null;
+    const sun = outcome.planets.find((planet) => planet.name === "Sun");
+    return sun ? findSankrantiWindow(outcome.jd, outcome.epochMs, sun.longitude) : null;
+  }, [outcome]);
+  const muhurthaDoshas = "planets" in outcome
+    ? calculateMuhurthaDoshas(outcome.planets, outcome.ascendant, dateStr, outcome.epochMs, outcome.panchang.sunrise, outcome.panchang.sunset, outcome.panchang.muhurats, varjyamWindows, sankrantiWindow, currentMuhurtha ? { name: currentMuhurtha.name, start: currentMuhurtha.start, end: currentMuhurtha.end } : null, city.timeZone, city.key, eclipseEvents).filter((dosha) => settings.muhurtha[dosha.key])
+    : [];
   if (showSettings) {
     return (
       <SettingsPage
         settings={settings}
+        eclipseEvents={eclipseEvents}
+        onEclipseEventsChange={setEclipseEvents}
         onChange={(nextSettings) => {
           if (nextSettings.defaultCityKey !== settings.defaultCityKey) {
             setCityKey(nextSettings.defaultCityKey);
@@ -284,8 +568,7 @@ export default function MuhurthaView() {
       {"panchang" in outcome && outcome.panchang && (
         <div className="muhurtha-layout">
           <div className="muhurtha-left-column">
-            <div className="section-block">
-              <h2>Panchang</h2>
+            <CollapsibleSection id="panchang" title="Panchang">
               <div className="text-list">
                 <div className={`data-row ${masa ? (masaAuspicious ? "panchanga-auspicious" : "panchanga-inauspicious") : ""}`}><span>Maasa</span><strong>{masa?.name ?? "—"}{masa && <PanchangaStatus auspicious={masaAuspicious} />}{combustionLabel && <span className="combustion-note">({combustionLabel})</span>}</strong></div>
                 <div className={`data-row ${tithiAuspicious ? "panchanga-auspicious" : "panchanga-inauspicious"}`}><span>Tithi</span><div className="data-value"><strong>{outcome.panchang.tithi.index <= 15 ? "Shukla" : "Krishna"} {outcome.panchang.tithi.name}<PanchangaStatus auspicious={tithiAuspicious} /></strong><small>Ends {formatClock(outcome.panchang.tithi.end, city.timeZone)}</small></div></div>
@@ -296,23 +579,8 @@ export default function MuhurthaView() {
                 <div className="data-row"><span>Sunrise</span><strong>{formatClock(outcome.panchang.sunrise, city.timeZone)}</strong></div>
                 <div className="data-row"><span>Sunset</span><strong>{formatClock(outcome.panchang.sunset, city.timeZone)}</strong></div>
               </div>
-            </div>
-          </div>
-
-          <div className="muhurtha-middle-column">
-            <div className="section-block info-panel">
-              <h2>Lagna details</h2>
-              <div className="text-list">
-                <div className="data-row"><span>Lagna house longitude</span><strong>{lagnaHouseLongitude}</strong></div>
-                <div className="data-row"><span>Lagna span</span><strong>{typeof lagnaTimes === "string" ? lagnaTimes : lagnaTimes.span}</strong></div>
-                <div className="data-row"><span>Lagna (Best)</span><strong>{typeof lagnaTimes === "string" ? lagnaTimes : lagnaTimes.best}</strong></div>
-                {currentMuhurtha && <div className={`data-row muhurtha-quality-${currentMuhurtha.qualityClass}`}><span>Muhurtha</span><div className="data-value"><strong>{currentMuhurtha.name} <small className="muhurtha-quality-label">({currentMuhurtha.quality})</small></strong><small>{formatClock(currentMuhurtha.start, city.timeZone)} to {formatClock(currentMuhurtha.end, city.timeZone)}</small></div></div>}
-                {panchaka && <div className={`data-row muhurtha-quality-${panchaka.isRahita ? "good" : "bad"}`}><span>Panchaka</span><div className="data-value"><strong>{panchaka.name}</strong><small>{panchaka.isRahita ? "Auspicious" : "Inauspicious"} · remainder {panchaka.remainder}</small></div></div>}
-              </div>
-            </div>
-
-            <div className="section-block">
-              <h2>Muhurtha windows</h2>
+            </CollapsibleSection>
+            <CollapsibleSection id="muhurtha-windows" title="Muhurtha windows">
               <div className="text-list compact-list">
                 {outcome.panchang.muhurats.map((m) => (
                   <div key={m.name} className="data-row inline-row">
@@ -322,14 +590,47 @@ export default function MuhurthaView() {
                   </div>
                 ))}
               </div>
-            </div>
+            </CollapsibleSection>
+          </div>
+
+          <div className="muhurtha-middle-column">
+            <CollapsibleSection id="lagna-details" title="Lagna details" className="info-panel" headerActions={<div className="bala-settings-anchor" ref={balaSettingsRef}>
+                <button className="chart-settings-button" type="button" aria-label="Tarabala and Chandrabala settings" title="Tarabala and Chandrabala" aria-expanded={showBalaSettings} onClick={() => setShowBalaSettings((open) => !open)}>⚙</button>
+                {showBalaSettings && <div className="bala-settings-popover" role="dialog" aria-label="Tarabala and Chandrabala settings">
+                  <strong>Tarabala &amp; Chandrabala</strong>
+                  <button className="bala-clear-button" type="button" onClick={() => setBalaPeople([emptyBalaPerson(), emptyBalaPerson()])}>Clear all</button>
+                  {[0, 1].map((personIndex) => <div className="bala-person-fields" key={personIndex}>
+                    <span>{personIndex === 0 ? "1st person" : "2nd person"}</span>
+                    <label><span>Nakshatra</span><select aria-label={`${personIndex === 0 ? "1st" : "2nd"} person Nakshatra`} value={balaPeople[personIndex].nakshatra} onChange={(event) => setBalaPeople((current) => current.map((person, index) => index === personIndex ? { ...person, nakshatra: event.target.value } : person) as [BalaPerson, BalaPerson])}><option value="">Optional</option>{NAKSHATRAS.map((name) => <option key={name}>{name}</option>)}</select></label>
+                    <label><span>Pada</span><select aria-label={`${personIndex === 0 ? "1st" : "2nd"} person Pada`} value={balaPeople[personIndex].pada} onChange={(event) => setBalaPeople((current) => current.map((person, index) => index === personIndex ? { ...person, pada: event.target.value ? Number(event.target.value) : "" } : person) as [BalaPerson, BalaPerson])}><option value="">Optional</option>{PADAS.map((pada) => <option key={pada} value={pada}>{pada}</option>)}</select></label>
+                  </div>)}
+                  <small>Choose both details for a person to see their bala. Rashi is derived from Nakshatra and Pada.</small>
+                </div>}
+              </div>}>
+              <div className="text-list">
+                <div className="data-row"><span>Lagna long</span><strong>{lagnaHouseLongitude}</strong></div>
+                <div className="data-row"><span>Lagna span</span><strong>{typeof lagnaTimes === "string" ? lagnaTimes : lagnaTimes.span}</strong></div>
+                <div className="data-row"><span>Lagna (Best)</span><strong>{typeof lagnaTimes === "string" ? lagnaTimes : lagnaTimes.best}</strong></div>
+                {currentMuhurtha && <div className={`data-row muhurtha-quality-${currentMuhurtha.qualityClass}`}><span>Muhurtha</span><div className="data-value"><strong>{currentMuhurtha.name} <small className="muhurtha-quality-label">({currentMuhurtha.quality})</small></strong><small>{formatClock(currentMuhurtha.start, city.timeZone)} to {formatClock(currentMuhurtha.end, city.timeZone)}</small></div></div>}
+                {panchaka && settings.muhurtha.badPanchakam && <div className={`data-row muhurtha-quality-${panchaka.isRahita ? "good" : "bad"}`}><span>Panchaka</span><div className="data-value"><strong>{panchaka.name}</strong><small>{panchaka.isRahita ? "Auspicious" : "Inauspicious"} · remainder {panchaka.remainder}</small></div></div>}
+                {personBala.map((bala, index) => bala && <div className="data-row bala-row" key={index}><span className="bala-person-label">{index === 0 ? "1st person" : "2nd person"}<small>{balaPeople[index].nakshatra}-{balaPeople[index].pada}</small></span><div className="data-value"><strong>Tarabala: {bala.taraName} ({bala.taraNumber})</strong><small><span className={bala.taraGood ? "bala-good" : "bala-bad"}>{bala.taraGood ? "Favourable" : "Unfavourable"}</span> · Chandrabala: {ordinal(bala.chandraNumber)} from birth Rashi (<span className={bala.chandraGood ? "bala-good" : "bala-bad"}>{bala.chandraGood ? "Favourable" : "Unfavourable"}</span>)</small></div></div>)}
+              </div>
+            </CollapsibleSection>
+
+            {muhurthaDoshas.length > 0 && <CollapsibleSection id="muhurtha-doshas" title="Muhurtha Doshas" className="muhurtha-doshas">
+              <div className="text-list">
+                {muhurthaDoshas.map((dosha) => <div className="data-row muhurtha-quality-bad" key={dosha.key}><div className="data-value"><strong>{dosha.name}</strong><small>{dosha.detail}</small></div></div>)}
+              </div>
+            </CollapsibleSection>}
+
           </div>
 
           <div className="muhurtha-right-column">
             <div className="chart-panel">
               <div className="chart-header">
                 <span>{chartOptions.showD9 ? "D9 Chart" : "D1 Chart"}</span>
-                <div className="chart-settings-anchor" ref={chartSettingsRef}>
+                <div className="chart-header-actions">
+                  <div className="chart-settings-anchor" ref={chartSettingsRef}>
                   <button
                     className="chart-settings-button"
                     type="button"
@@ -345,14 +646,25 @@ export default function MuhurthaView() {
                       <label><input type="checkbox" checked={chartOptions.showD9} onChange={(event) => setChartOptions((current) => ({ ...current, showD9: event.target.checked }))} />Display D9</label>
                     </div>
                   )}
+                  </div>
+                  <button
+                    className="section-collapse-button"
+                    type="button"
+                    aria-expanded={!chartCollapsed}
+                    aria-label={`${chartCollapsed ? "Expand" : "Collapse"} chart`}
+                    title={chartCollapsed ? "Expand chart" : "Collapse chart"}
+                    onClick={() => setChartCollapsed((value) => !value)}
+                  >
+                    {chartCollapsed ? "+" : "−"}
+                  </button>
                 </div>
               </div>
-              <SouthIndianChart
+              {!chartCollapsed && <SouthIndianChart
                 planets={outcome.planets}
                 ascendant={outcome.ascendant}
                 division={chartOptions.showD9 ? 9 : 1}
                 showLongitudes={chartOptions.showLongitudes}
-              />
+              />}
             </div>
           </div>
         </div>

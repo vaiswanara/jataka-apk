@@ -1,0 +1,21 @@
+{
+  "_instructions": "Replace the sample entries with real eclipse records. dateTimeIst must be an ISO 8601 timestamp with the +05:30 offset; type is solar or lunar; nakshatra is the eclipse Moon's sidereal nakshatra; visibleCityKeys lists app city keys where it can be seen. Set enabled to true after entering verified data.",
+  "events": [
+    {
+      "id": "sample-solar-2026",
+      "dateTimeIst": "2026-08-12T23:17:06+05:30",
+      "type": "solar",
+      "nakshatra": "TODO",
+      "visibleCityKeys": [],
+      "enabled": false
+    },
+    {
+      "id": "sample-lunar-2026",
+      "dateTimeIst": "2026-08-28T09:43:00+05:30",
+      "type": "lunar",
+      "nakshatra": "TODO",
+      "visibleCityKeys": [],
+      "enabled": false
+    }
+  ]
+}
