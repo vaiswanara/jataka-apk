@@ -1,0 +1,2281 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("ejataka_theme");
+        if (t === "dark" || (!t && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+          document.documentElement.setAttribute("data-theme", "dark");
+        } else {
+          document.documentElement.setAttribute("data-theme", "light");
+        }
+      } catch (e) { }
+    })();
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>e-JATAKA - 👥 Bulk Match (1-to-Many Comparative Melana)</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "panchangam": "./lib/browser/panchangam.js"
+      }
+    }
+  </script>
+  <link rel="icon"
+    href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🕉️</text></svg>">
+  <link rel="stylesheet" href="ejataka.css">
+  <style>
+    /* ==========================================================================
+       Bulk Matching Matrix Print Styles (A4 Landscape Multi-Profile Layout)
+       ========================================================================== */
+    @media print {
+      @page {
+        size: A4 landscape !important;
+        margin: 5mm 6mm !important;
+      }
+
+      html,
+      body {
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      /* Hide web navigation, sidebar, controls, buttons, toolbars, and modals */
+      .app-header,
+      .sidebar,
+      .sidebar-expand-btn,
+      .btn,
+      .bulk-summary-bar,
+      .bulk-filter-bar,
+      .bulk-toast,
+      #d1ChartModal,
+      #csvImportModal,
+      #sessionModal,
+      .header-actions {
+        display: none !important;
+      }
+
+      .app-main {
+        display: block !important;
+        width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+
+      .content-area {
+        width: 100% !important;
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+
+      /* Printable Header Banner */
+      .print-header-banner {
+        display: block !important;
+        text-align: center;
+        margin-bottom: 6px !important;
+        border-bottom: 1.5px solid #1e293b !important;
+        padding-bottom: 4px !important;
+      }
+
+      .print-header-banner h2 {
+        font-size: 13pt !important;
+        margin: 0 0 2px 0 !important;
+        color: #0f172a !important;
+      }
+
+      .print-header-banner p {
+        font-size: 8pt !important;
+        margin: 0 !important;
+        color: #475569 !important;
+      }
+
+      /* Primary Native Banner Card */
+      #primaryBannerCard {
+        display: block !important;
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 4px !important;
+        padding: 5px 10px !important;
+        margin-bottom: 8px !important;
+        background: #f8fafc !important;
+      }
+
+      #primaryBannerCard h3 {
+        font-size: 10pt !important;
+        margin: 1px 0 !important;
+      }
+
+      #primaryBannerCard #bannerPrimaryDetails {
+        font-size: 7.5pt !important;
+        color: #334155 !important;
+        margin-top: 1px !important;
+      }
+
+      /* Comparison Matrix Table */
+      .bulk-matrix-wrapper {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+        overflow: visible !important;
+      }
+
+      .bulk-matrix-table {
+        table-layout: auto !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        border: 1.5px solid #334155 !important;
+        border-collapse: collapse !important;
+        font-size: 7.5pt !important;
+        page-break-inside: auto;
+      }
+
+      .bulk-matrix-table tr {
+        page-break-inside: avoid;
+        page-break-after: auto;
+      }
+
+      .bulk-matrix-table th,
+      .bulk-matrix-table td {
+        position: static !important;
+        min-width: 0 !important;
+        width: auto !important;
+        padding: 3px 5px !important;
+        border: 1px solid #64748b !important;
+        word-break: break-word !important;
+        overflow-wrap: break-word !important;
+        color: #0f172a !important;
+        background: transparent !important;
+      }
+
+      .bulk-matrix-table thead th {
+        background: #f1f5f9 !important;
+        position: static !important;
+        border-bottom: 2px solid #334155 !important;
+      }
+
+      .bulk-matrix-table th.col-param,
+      .bulk-matrix-table td.col-param {
+        width: 14% !important;
+        min-width: 0 !important;
+        max-width: 115px !important;
+        white-space: normal !important;
+        position: static !important;
+        background: #f8fafc !important;
+        font-weight: 700 !important;
+        color: #1e293b !important;
+      }
+
+      .bulk-matrix-table th.col-primary,
+      .bulk-matrix-table td.col-primary {
+        min-width: 0 !important;
+        width: auto !important;
+        background: #fff1f2 !important;
+      }
+
+      .bulk-matrix-table th.col-candidate,
+      .bulk-matrix-table td.col-candidate {
+        min-width: 0 !important;
+        width: auto !important;
+      }
+
+      /* Adaptive Font Scaling for 4+ Candidates */
+      .bulk-matrix-table[data-candidates-count="4"],
+      .bulk-matrix-table[data-candidates-count="5"] {
+        font-size: 7pt !important;
+      }
+
+      .bulk-matrix-table[data-candidates-count="6"],
+      .bulk-matrix-table[data-candidates-count="7"],
+      .bulk-matrix-table[data-candidates-count="8"] {
+        font-size: 6.5pt !important;
+      }
+
+      .matrix-section-row td {
+        background: #e2e8f0 !important;
+        font-weight: 700 !important;
+        font-size: 8pt !important;
+        color: #0f172a !important;
+        padding: 4px 6px !important;
+        border-top: 2px solid #334155 !important;
+      }
+
+      .badge-score {
+        padding: 1px 4px !important;
+        font-size: 8pt !important;
+      }
+
+      .dosha-pill {
+        padding: 1px 4px !important;
+        font-size: 6.8pt !important;
+        border-radius: 3px !important;
+      }
+
+      .astrologer-note-box {
+        border: none !important;
+        background: transparent !important;
+        font-size: 7pt !important;
+        padding: 0 !important;
+        min-height: auto !important;
+        width: 100% !important;
+        resize: none !important;
+        line-height: 1.25 !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header class="app-header">
+    <div class="header-left">
+      <div class="brand">
+        <img src="logo.png" alt="e-JATAKA Logo" class="brand-logo">
+        <div class="brand-text">
+          <h1>e-JATAKA</h1>
+          <p>Vedic Astrology Suite</p>
+        </div>
+      </div>
+      <nav class="app-nav-menu" id="appNavMenu" role="tablist" aria-label="Main Application Views">
+        <a href="jataka.html" class="nav-menu-btn" id="menuTabJataka" role="tab"
+          title="Janma Kundali &amp; Horoscope Suite" style="text-decoration:none;">
+          <span class="nav-menu-icon">🕉️</span>
+          <span class="nav-menu-title">JATAKA</span>
+        </a>
+        <a href="match.html" class="nav-menu-btn" id="menuTabAshtakuta" role="tab"
+          title="Single Marriage Match (36 Gunas)" style="text-decoration:none;">
+          <span class="nav-menu-icon">💍</span>
+          <span class="nav-menu-title">MATCH</span>
+        </a>
+        <a href="match_bulk.html" class="nav-menu-btn active" id="menuTabBulkMatch" role="tab"
+          title="Bulk Match (1-to-Many Comparative Melana)" style="text-decoration:none;">
+          <span class="nav-menu-icon">👥</span>
+          <span class="nav-menu-title">BULK MATCH</span>
+        </a>
+        <a href="panchanga.html" class="nav-menu-btn" id="menuTabPanchanga" role="tab"
+          title="Daily Vedic Panchangam &amp; Muhurtams" style="text-decoration:none;">
+          <span class="nav-menu-icon">📅</span>
+          <span class="nav-menu-title">PANCHANGA</span>
+        </a>
+        <a href="muhurtha.html" class="nav-menu-btn" id="menuTabMuhurtha" role="tab"
+          title="Classical Muhurtha Finder &amp; Electional Suite" style="text-decoration:none;">
+          <span class="nav-menu-icon">⏱️</span><span class="nav-menu-title">MUHURTHA</span>
+        </a>
+      </nav>
+    </div>
+    <div class="header-actions">
+      <a href="match.html" class="btn btn-sm"
+        style="text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 4px;"
+        title="Go to Single Pair Match">
+        <span>💍</span> Single Match
+      </a>
+      <button class="btn btn-sm" id="btnPrintBulkSheet" title="Print Melana Comparison Sheet"
+        style="font-weight: 600; display: inline-flex; align-items: center; gap: 4px;">
+        <span>🖨️</span> Print Matrix
+      </button>
+      <button class="btn theme-toggle-btn" id="btnThemeToggle" title="Toggle Theme"><span
+          id="themeIcon">🌙</span></button>
+      <button class="btn theme-toggle-btn" id="btnSettings" title="Settings"><span>⚙️</span></button>
+      <a href="index.html" target="_blank" rel="noopener noreferrer" class="btn theme-toggle-btn" id="btnOpenTerminal"
+        style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center;"><span
+          style="font-family: var(--font-mono, monospace); font-weight: 700; font-size: 13px;">&gt;_</span></a>
+    </div>
+  </header>
+
+  <button type="button" class="sidebar-expand-btn" id="btnExpandSidebar" title="Expand Input Panel">&gt;&gt;</button>
+
+  <!-- Printable Header Banner for A4 Handout -->
+  <div class="print-header-banner" id="printHeaderBanner">
+    <h2 style="margin: 0 0 4px 0; font-size: 18pt;">e-JATAKA VIVAHA MELANA COMPARATIVE MATRIX</h2>
+    <p style="margin: 0; font-size: 10pt; color: #444;">Classical Ashtakuta &amp; Astrological Compatibility Summary
+      Sheet</p>
+  </div>
+
+  <!-- MAIN APP VIEW -->
+  <main class="app-main" id="view-bulk-match" style="display: grid;">
+
+    <!-- Left Sidebar: Primary Native + Multiple Candidates -->
+    <aside class="sidebar" id="sidebarBulkMatch">
+      <div>
+        <!-- Sidebar Title Bar -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+          <h3 class="section-title" style="margin-bottom: 0; font-size: 1rem;">👥 Bulk Match</h3>
+          <button type="button" class="sidebar-collapse-btn" id="btnCollapseMatch"
+            title="Collapse Input Panel">&lt;&lt;</button>
+        </div>
+
+        <p style="font-size: 0.74rem; color: var(--text-muted); margin: 0 0 10px 0; line-height: 1.35;">
+          Calculate multiple Profiles side-by-side
+          &amp; Time calculations.
+        </p>
+
+        <!-- Action Buttons -->
+        <div style="display: flex; gap: 6px; margin-bottom: 8px;">
+          <button type="button" class="btn btn-primary" id="btnBulkCalculate"
+            style="flex: 1; font-weight: 700; background: linear-gradient(135deg, #b45309 0%, #d97706 100%); color: #fff; padding: 7px 10px; border: none; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 0.82rem;">
+            ✨ Calculate All
+          </button>
+          <button type="button" class="btn btn-secondary" id="btnAddCandidateBtnTop"
+            style="padding: 7px 10px; font-weight: 700; font-size: 0.8rem;" title="Add Another Candidate">
+            + Add
+          </button>
+          <button type="button" class="btn btn-secondary" id="btnBulkReset" style="padding: 7px 10px; font-weight: 700;"
+            title="Reset All Profiles">
+            🔄
+          </button>
+        </div>
+
+        <!-- Session & CSV Tools Toolbar -->
+        <div style="display: flex; gap: 5px; margin-bottom: 12px;">
+          <button type="button" class="btn btn-sm btn-secondary" id="btnOpenCsvModal"
+            style="flex: 1; font-size: 0.72rem; padding: 4px 6px; font-weight: 600;"
+            title="Bulk import candidates from CSV">
+            📄 Import CSV
+          </button>
+          <button type="button" class="btn btn-sm btn-secondary" id="btnSaveSession"
+            style="flex: 1; font-size: 0.72rem; padding: 4px 6px; font-weight: 600;"
+            title="Save current matching session">
+            💾 Save
+          </button>
+          <button type="button" class="btn btn-sm btn-secondary" id="btnOpenSessionsModal"
+            style="flex: 1; font-size: 0.72rem; padding: 4px 6px; font-weight: 600;"
+            title="Open saved matching sessions">
+            📂 Sessions
+          </button>
+        </div>
+
+        <!-- 1. PRIMARY NATIVE CARD -->
+        <div class="ak-sidebar-card" id="primaryCardBox"
+          style="margin-bottom: 12px; border-top: 3.5px solid #db2777; background: var(--bg-surface-subtle);">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <strong id="primaryTitleLabel" style="color: #db2777; font-size: 0.88rem;">👧 Primary Profile
+              (Bride)</strong>
+            <span
+              style="font-size: 0.7rem; font-weight: 700; background: var(--bg-surface); padding: 1px 6px; border-radius: 4px; border: 1px solid var(--border-color);">Reference</span>
+          </div>
+
+          <!-- Role Toggle: Bride or Groom -->
+          <div class="bulk-role-toggle">
+            <button type="button" class="bulk-role-btn active role-bride" id="btnRoleBride">
+              👧 Bride (Girl)
+            </button>
+            <button type="button" class="bulk-role-btn role-groom" id="btnRoleGroom">
+              🤵 Groom (Boy)
+            </button>
+          </div>
+
+          <!-- Primary Saved Profile Selector -->
+          <div class="form-group" style="margin-bottom: 6px;">
+            <label for="primarySavedProfileSelect"
+              style="font-size: 0.72rem; color: var(--text-muted); margin-bottom: 2px;">Saved Profile</label>
+            <select id="primarySavedProfileSelect" class="form-control" style="font-size: 0.78rem; padding: 3px 6px;">
+              <option value="">-- Choose saved profile --</option>
+            </select>
+          </div>
+
+          <!-- Primary Inputs (Date Mode only) -->
+          <div style="display: flex; flex-direction: column; gap: 6px;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+              <div>
+                <label for="primaryName"
+                  style="font-size: 0.72rem; color: var(--text-muted); margin-bottom: 2px; display: block;">Full
+                  Name</label>
+                <input type="text" id="primaryName" class="form-control" value="Bride"
+                  style="font-size: 0.8rem; padding: 4px 6px;">
+              </div>
+              <div>
+                <label for="primaryDate"
+                  style="font-size: 0.72rem; color: var(--text-muted); margin-bottom: 2px; display: block;">Birth
+                  Date</label>
+                <input type="date" id="primaryDate" class="form-control" value="1998-08-20"
+                  style="font-size: 0.78rem; padding: 4px 4px;">
+              </div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+              <div>
+                <label for="primaryTime"
+                  style="font-size: 0.72rem; color: var(--text-muted); margin-bottom: 2px; display: block;">Birth
+                  Time</label>
+                <input type="time" id="primaryTime" class="form-control" step="1" value="10:15:00"
+                  style="font-size: 0.78rem; padding: 4px 4px;">
+              </div>
+              <div>
+                <label for="primaryCityInput"
+                  style="font-size: 0.72rem; color: var(--text-muted); margin-bottom: 2px; display: block;">Birth
+                  Place</label>
+                <div style="position: relative;">
+                  <input type="text" id="primaryCityInput" class="form-control" value="Vijayawada"
+                    placeholder="Search city/town..." autocomplete="off"
+                    style="font-size: 0.8rem; padding: 4px 6px 4px 20px;">
+                  <span
+                    style="position: absolute; left: 5px; top: 50%; transform: translateY(-50%); font-size: 11px; color: var(--text-muted); pointer-events: none;">🔍</span>
+                  <div id="primaryCityDropdown" class="loc-search-dropdown"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Primary Live Computed Badge -->
+          <div id="primaryLiveBadge"
+            style="margin-top: 6px; padding: 5px 8px; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-sm); font-size: 0.74rem; line-height: 1.35;">
+            <div style="font-weight: 700; color: var(--text-main);" id="primaryLiveNakRasi">Loading...</div>
+            <div style="color: var(--text-muted); font-size: 0.7rem;" id="primaryLiveLagna">Lagna: --</div>
+          </div>
+        </div>
+
+        <!-- 2. CANDIDATES CONTAINER -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin: 14px 0 8px 0;">
+          <h4 style="margin: 0; font-size: 0.86rem; font-weight: 700; color: var(--text-main);">
+            Prospective Candidates (<span id="candidateCountBadge">3</span>)
+          </h4>
+          <button type="button" class="btn btn-sm btn-secondary" id="btnAddCandidateBtn"
+            style="font-size: 0.74rem; padding: 3px 8px; font-weight: 700;">
+            + Add Candidate
+          </button>
+        </div>
+
+        <div id="bulkCandidatesList" style="display: flex; flex-direction: column; gap: 8px;">
+          <!-- Dynamically populated candidate cards -->
+        </div>
+
+        <!-- Bottom Add Button -->
+        <button type="button" class="btn btn-secondary" id="btnAddCandidateBottom"
+          style="width: 100%; margin-top: 10px; padding: 8px; font-size: 0.82rem; font-weight: 700; border-style: dashed;">
+          + Add Another Candidate
+        </button>
+      </div>
+    </aside>
+
+    <!-- Right Content Area: Comparison Dashboard & Matrix -->
+    <section class="content-area" id="contentAreaBulkMatch">
+
+      <!-- Top Astrologer Info Banner -->
+      <div
+        style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 12px 16px;">
+        <div>
+          <div
+            style="font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; color: var(--primary);">
+            Primary Reference Native
+          </div>
+          <h3 style="margin: 2px 0 0 0; font-size: 1.15rem; display: flex; align-items: center; gap: 8px;">
+            <span id="bannerPrimaryName">Bride</span>
+            <span id="bannerPrimaryRoleBadge"
+              style="font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; background: #fdf2f8; color: #db2777; border: 1px solid #fbcfe8;">Bride
+              (Girl)</span>
+            <button type="button" class="btn btn-sm" id="btnViewPrimaryD1Chart" title="View Primary Native Chart"
+              style="font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 4px; cursor: pointer;">
+              CHART
+            </button>
+          </h3>
+          <div id="bannerPrimaryDetails" style="font-size: 0.82rem; color: var(--text-muted); margin-top: 2px;">
+            --
+          </div>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+          <button type="button" class="btn btn-sm" id="btnSortByScore"
+            style="font-size: 0.78rem; font-weight: 600; padding: 5px 9px;" title="Sort candidates by Ashtakuta score">
+            📊 Sort by Score
+          </button>
+          <button type="button" class="btn btn-sm btn-secondary" id="btnExportCsv"
+            style="font-size: 0.78rem; font-weight: 600; padding: 5px 9px;"
+            title="Export full comparative matrix to CSV/Excel">
+            📥 Export CSV
+          </button>
+          <button type="button" class="btn btn-sm btn-secondary" id="btnShareWhatsApp"
+            style="font-size: 0.78rem; font-weight: 600; padding: 5px 9px;"
+            title="Copy neat text summary for WhatsApp sharing">
+            📱 WhatsApp Summary
+          </button>
+          <button type="button" class="btn btn-sm btn-primary" id="btnPrintMatrixBtn"
+            style="font-size: 0.78rem; font-weight: 700; padding: 5px 12px; background: linear-gradient(135deg, #b45309 0%, #d97706 100%); border: none; color: #fff;">
+            🖨️ Print Matrix
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Smart Filter Bar -->
+      <div class="bulk-filter-bar" id="bulkFilterBar"
+        style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; padding: 6px 12px; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+        <span style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); margin-right: 4px;">⚡
+          Filter:</span>
+        <button type="button" class="bulk-filter-btn active" data-filter="all">All (<span
+            id="filterCountAll">0</span>)</button>
+        <button type="button" class="bulk-filter-btn" data-filter="score21">⭐ Score ≥ 21</button>
+        <button type="button" class="bulk-filter-btn" data-filter="kujaClean">🛡️ Kuja Clean</button>
+        <button type="button" class="bulk-filter-btn" data-filter="nadiClean">🧬 No Nadi Dosha</button>
+        <button type="button" class="bulk-filter-btn" data-filter="rajjuClean">🎗️ Rajju Clean</button>
+        <button type="button" class="bulk-filter-btn" data-filter="papaSama">⚖️ Papa Sama</button>
+        <span id="bulkFilterCountText"
+          style="font-size: 0.74rem; color: var(--text-muted); margin-left: auto; font-weight: 600;"></span>
+      </div>
+
+      <!-- Quick KPI Cards Bar (Summary at a glance) -->
+      <div class="bulk-summary-bar" id="bulkKpiSummaryBar">
+        <!-- Dynamically rendered KPI cards for all candidates -->
+      </div>
+
+      <!-- Astrological Melana Comparative Matrix Table -->
+      <div class="bulk-matrix-wrapper">
+        <table class="bulk-matrix-table" id="bulkMatrixTable">
+          <thead id="matrixTableHead">
+            <!-- Dynamic Table Headers -->
+          </thead>
+          <tbody id="matrixTableBody">
+            <!-- Dynamic Table Rows -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Classical Explanatory Footnotes for Astrologers -->
+      <div
+        style="background: var(--bg-surface-subtle); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 12px 16px; font-size: 0.78rem; line-height: 1.5; color: var(--text-muted); margin-top: 10px;">
+        <strong style="color: var(--text-main); display: block; margin-bottom: 4px;">📖 Astrologer's Melana Guidelines
+          &amp; Classical Rules:</strong>
+        <ul
+          style="margin: 0; padding-left: 18px; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 6px;">
+          <li><strong>Score Tiers:</strong> 28-36 Gunas (Uttama / Excellent), 18-27.5 Gunas (Madhyama / Acceptable),
+            &lt;18 Gunas (Adhama / Incompatible).</li>
+          <li><strong>Kuja Dosha Samyam:</strong> When both horoscopes have Kuja Dosha, mutual cancellation (Samyam)
+            applies. Classical house exceptions (Mars in Aries 1st, Scorpio 1st, etc.) are highlighted.</li>
+          <li><strong>Nadi Dosha Parihara:</strong> Evaluated based on classical rules (same Nakshatra different Pada,
+            same Rasi different Nakshatra, or friendly Rasi lords).</li>
+          <li><strong>Bhakoot Parihara:</strong> Shadastaka (6/8), Navapanchama (5/9), and Dwirdwadasa (2/12) are
+            mitigated if both Rasi lords are identical or mutual friends.</li>
+          <li><strong>Amsha Maitri &amp; Amsha Nadi:</strong> Supplementary verification via Navamsha D9 Moon lords and
+            108 Pada classifications for deeper insight.</li>
+          <li><strong>Dasa / Dwadasha Kutas:</strong> Full South Indian coverage including Rajju (longevity), Stree
+            Deergha, Mahendra (blessed progeny &amp; enduring harmony), and Vedha (avoidance of afflicted star pairs).
+          </li>
+        </ul>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- D1 Janma Kundali & Dual Chart Modal Dialog for Bulk Match -->
+  <div class="modal-backdrop" id="d1ChartModal" style="display: none;">
+    <div class="settings-modal-card" id="d1ModalCard"
+      style="max-width: 760px; width: 95%; transition: max-width 0.2s ease;">
+      <div class="settings-modal-header"
+        style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px;">
+        <h3 style="margin: 0; font-size: 1rem; font-weight: 700; color: var(--text-main);" id="d1ModalTitle">Kundali
+          Comparison</h3>
+        <button type="button" class="btn btn-sm btn-secondary" id="btnCloseD1Modal"
+          style="padding: 2px 7px; font-weight: 700; cursor: pointer;">✕</button>
+      </div>
+
+      <div class="settings-modal-body" style="padding: 12px 14px 16px 14px; max-height: 84vh; overflow-y: auto;">
+        <!-- Dual Charts Grid (Side-by-Side) -->
+        <div id="modalChartsContainer" style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+          <!-- Primary Native Column -->
+          <div id="modalPrimaryCol" style="display: flex; flex-direction: column;">
+            <div
+              style="font-weight: 700; font-size: 0.84rem; color: #db2777; margin-bottom: 4px; min-height: 26px; display: flex; align-items: center;"
+              id="modalPrimaryHeading">
+              Primary Reference Native
+            </div>
+            <div id="modalPrimaryInfoBanner"
+              style="background: var(--bg-surface-subtle); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 6px 10px; margin-bottom: 6px; font-size: 0.74rem;">
+              <!-- Dynamic info -->
+            </div>
+            <div class="south-chart-box" style="margin: 0 auto; width: 100%; max-width: 400px;">
+              <div class="south-grid" id="modalPrimarySouthGrid"
+                style="grid-template-rows: repeat(4, minmax(82px, 1fr));"></div>
+            </div>
+          </div>
+
+          <!-- Candidate Native Column -->
+          <div id="modalCandidateCol" style="display: flex; flex-direction: column;">
+            <div
+              style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; min-height: 26px;">
+              <div style="font-weight: 700; font-size: 0.84rem; color: var(--primary);" id="modalCandidateHeading">
+                Candidate Native
+              </div>
+              <!-- Divisional Chart Selector Bar (Gear) -->
+              <div style="position: relative;" id="bulkVargaMenuWrap">
+                <button type="button" class="btn btn-sm" id="btnBulkVargaGear"
+                  title="Switch Divisional Chart (Varga) for Both Charts"
+                  style="padding: 2px 8px; font-size: 0.75rem; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 4px; cursor: pointer;">
+                  <span>⚙️</span>
+                  <span id="bulkVargaActiveLabel">D1 (Rashi)</span>
+                  <span style="font-size: 0.62rem;">▼</span>
+                </button>
+                <div id="bulkVargaDropdown"
+                  style="display: none; position: absolute; right: 0; top: 100%; margin-top: 3px; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-sm); z-index: 1050; box-shadow: var(--shadow-md); min-width: 175px; padding: 4px 0; max-height: 250px; overflow-y: auto;">
+                  <button type="button" class="varga-opt-btn active" data-varga="1" data-label="D1 (Rashi)"
+                    data-name="Rashi">D1 - Rashi</button>
+                  <button type="button" class="varga-opt-btn" data-varga="9" data-label="D9 (Navamsha)"
+                    data-name="Navamsha">D9 - Navamsha</button>
+                  <button type="button" class="varga-opt-btn" data-varga="7" data-label="D7 (Saptamsha)"
+                    data-name="Saptamsha">D7 - Saptamsha</button>
+                  <button type="button" class="varga-opt-btn" data-varga="10" data-label="D10 (Dashamsha)"
+                    data-name="Dashamsha">D10 - Dashamsha</button>
+                  <button type="button" class="varga-opt-btn" data-varga="2" data-label="D2 (Hora)" data-name="Hora">D2
+                    - Hora</button>
+                  <button type="button" class="varga-opt-btn" data-varga="3" data-label="D3 (Drekkana)"
+                    data-name="Drekkana">D3 - Drekkana</button>
+                  <button type="button" class="varga-opt-btn" data-varga="12" data-label="D12 (Dwadashamsha)"
+                    data-name="Dwadashamsha">D12 - Dwadashamsha</button>
+                  <button type="button" class="varga-opt-btn" data-varga="30" data-label="D30 (Trimshamsha)"
+                    data-name="Trimshamsha">D30 - Trimshamsha</button>
+                  <button type="button" class="varga-opt-btn" data-varga="60" data-label="D60 (Shashtiamsha)"
+                    data-name="Shashtiamsha">D60 - Shashtiamsha</button>
+                </div>
+              </div>
+            </div>
+            <div id="modalCandidateInfoBanner"
+              style="background: var(--bg-surface-subtle); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 6px 10px; margin-bottom: 6px; font-size: 0.74rem;">
+              <!-- Dynamic info -->
+            </div>
+            <div class="south-chart-box" style="margin: 0 auto; width: 100%; max-width: 400px;">
+              <div class="south-grid" id="modalCandidateSouthGrid"
+                style="grid-template-rows: repeat(4, minmax(82px, 1fr));"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CSV Bulk Import Modal -->
+  <div class="modal-backdrop" id="csvImportModal" style="display: none;">
+    <div class="settings-modal-card" style="max-width: 520px; width: 95%;">
+      <div class="settings-modal-header"
+        style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px;">
+        <h3 style="margin: 0; font-size: 1rem; font-weight: 700; color: var(--text-main);">📄 Bulk Import Candidates
+          from CSV</h3>
+        <button type="button" class="btn btn-sm btn-secondary" id="btnCloseCsvModal"
+          style="padding: 2px 7px; font-weight: 700;">✕</button>
+      </div>
+      <div class="settings-modal-body" style="padding: 14px 16px;">
+        <p style="font-size: 0.78rem; color: var(--text-muted); margin: 0 0 10px 0; line-height: 1.4;">
+          Upload a <strong>.csv</strong> file or paste comma-separated candidate rows below. Each row should contain
+          <strong>Name, Date (YYYY-MM-DD), Time (HH:MM), City</strong>.
+        </p>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+          <input type="file" id="csvFileInput" accept=".csv,text/csv" style="font-size: 0.76rem;" />
+          <button type="button" class="btn btn-sm btn-secondary" id="btnDownloadSampleCsv"
+            style="font-size: 0.72rem; padding: 2px 8px;">
+            📥 Download Sample CSV
+          </button>
+        </div>
+
+        <textarea id="csvPasteArea" class="form-control" rows="6"
+          placeholder="Name,Date,Time,City&#10;Groom 1,1995-05-15,06:30,hyderabad&#10;Groom 2,1994-11-22,14:20,visakhapatnam&#10;Groom 3,1996-02-10,09:45,vijayawada"
+          style="width: 100%; font-family: var(--font-mono, monospace); font-size: 0.76rem; padding: 8px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); box-sizing: border-box;"></textarea>
+
+        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px;">
+          <button type="button" class="btn btn-sm btn-secondary" id="btnCancelCsvImport">Cancel</button>
+          <button type="button" class="btn btn-sm btn-primary" id="btnProcessCsvImport"
+            style="background: linear-gradient(135deg, #b45309 0%, #d97706 100%); color: #fff; font-weight: 700;">
+            ✓ Load Candidates
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Saved Match Sessions Modal -->
+  <div class="modal-backdrop" id="sessionModal" style="display: none;">
+    <div class="settings-modal-card" style="max-width: 520px; width: 95%;">
+      <div class="settings-modal-header"
+        style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px;">
+        <h3 style="margin: 0; font-size: 1rem; font-weight: 700; color: var(--text-main);">📂 Saved Matching Sessions
+        </h3>
+        <button type="button" class="btn btn-sm btn-secondary" id="btnCloseSessionModal"
+          style="padding: 2px 7px; font-weight: 700;">✕</button>
+      </div>
+      <div class="settings-modal-body" style="padding: 14px 16px; max-height: 60vh; overflow-y: auto;">
+        <div id="savedSessionsList" style="display: flex; flex-direction: column; gap: 8px;">
+          <!-- Dynamically populated sessions -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal Popup -->
+  <div class="modal-backdrop" id="settingsModal" style="display: none;">
+    <div class="settings-modal-card" style="max-width: 600px;">
+      <div class="settings-modal-header">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span style="font-size: 1.15rem;">⚙️</span>
+          <h3 style="margin: 0; font-size: 1.05rem; font-weight: 700;">Settings</h3>
+        </div>
+        <button type="button" class="btn btn-sm" id="btnCloseSettings"
+          style="padding: 2px 8px; font-size: 15px; font-weight: bold; min-width: 28px;">✕</button>
+      </div>
+
+      <!-- Settings Tabs Navigation -->
+      <div class="settings-tabs-nav">
+        <button type="button" class="settings-tab-btn active" data-tab="settings-tab-general">General</button>
+        <button type="button" class="settings-tab-btn" data-tab="settings-tab-display">🖥️ Display</button>
+        <button type="button" class="settings-tab-btn" data-tab="settings-tab-filters">🛡️ Filters</button>
+        <button type="button" class="settings-tab-btn" data-tab="settings-tab-printing">🖨️ Printing</button>
+        <button type="button" class="settings-tab-btn" data-tab="settings-tab-backup">💾 Backup & Data</button>
+      </div>
+
+      <!-- General Tab Content -->
+      <div class="settings-tab-pane" id="settings-tab-general">
+        <div class="form-group" style="margin-bottom: 16px;">
+          <label for="settingDefaultAyanamsha"
+            style="font-weight: 700; color: var(--text-main); font-size: 0.85rem;">Default Ayanamsha</label>
+          <p style="font-size: 0.76rem; color: var(--text-muted); margin-bottom: 6px;">Used automatically for all
+            horoscope calculations:</p>
+          <select id="settingDefaultAyanamsha" class="form-control">
+            <option value="1">Lahiri (Chitrapaksha)</option>
+            <option value="5">Krishnamurti (KP)</option>
+            <option value="3">Raman</option>
+            <option value="27">True Chitrapaksha</option>
+            <option value="0">Fagan-Bradley</option>
+          </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 8px;">
+          <label for="settingDefaultCity" style="font-weight: 700; color: var(--text-main); font-size: 0.85rem;">Default
+            Location</label>
+          <p style="font-size: 0.76rem; color: var(--text-muted); margin-bottom: 6px;">Default place of birth when
+            starting the application:</p>
+          <select id="settingDefaultCity" class="form-control">
+            <!-- Populated dynamically via JS from CITIES -->
+          </select>
+        </div>
+      </div>
+
+      <!-- Display Tab Content (Panchang Column Visibility) -->
+      <div class="settings-tab-pane" id="settings-tab-display"
+        style="display: none; max-height: calc(80vh - 120px); overflow-y: auto;">
+        <div
+          style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px;">
+          <div>
+            <label
+              style="font-weight: 700; color: var(--text-main); font-size: 0.88rem; display: block; margin-bottom: 3px;">
+              Panchangam Table Columns
+            </label>
+            <p style="font-size: 0.76rem; color: var(--text-muted); margin: 0;">
+              Select the columns you want to show or hide in the Panchangam details table:
+            </p>
+          </div>
+          <!-- Preset quick-actions -->
+          <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+            <button type="button" class="btn btn-sm" id="btnDisplaySelectAll"
+              style="font-size: 0.74rem; padding: 3px 8px; font-weight: 600;">✓ Select All</button>
+            <button type="button" class="btn btn-sm" id="btnDisplayEssential"
+              style="font-size: 0.74rem; padding: 3px 8px; font-weight: 600;">⭐ Essential</button>
+            <button type="button" class="btn btn-sm" id="btnDisplayResetDefault"
+              style="font-size: 0.74rem; padding: 3px 8px; font-weight: 600;">↺ Reset</button>
+          </div>
+        </div>
+
+        <div class="settings-display-grid" id="panchangColumnCheckboxesList">
+          <label class="column-toggle-card" for="colToggle_date">
+            <input type="checkbox" id="colToggle_date" data-col="date" class="panchang-col-toggle-checkbox" checked>
+            <div class="col-toggle-info">
+              <span class="col-toggle-title">📅 Date</span>
+              <span class="col-toggle-desc">Date</span>
+            </div>
+          </label>
+          <label class="column-toggle-card" for="colToggle_vaara">
+            <input type="checkbox" id="colToggle_vaara" data-col="vaara" class="panchang-col-toggle-checkbox" checked>
+            <div class="col-toggle-info">
+              <span class="col-toggle-title">🗓️ Vaara</span>
+              <span class="col-toggle-desc">Day of the Week</span>
+            </div>
+          </label>
+          <label class="column-toggle-card" for="colToggle_yearName">
+            <input type="checkbox" id="colToggle_yearName" data-col="yearName" class="panchang-col-toggle-checkbox"
+              checked>
+            <div class="col-toggle-info">
+              <span class="col-toggle-title">📜 Year Name</span>
+              <span class="col-toggle-desc">Samvatsara</span>
+            </div>
+          </label>
+          <label class="column-toggle-card" for="colToggle_ayana">
+            <input type="checkbox" id="colToggle_ayana" data-col="ayana" class="panchang-col-toggle-checkbox" checked>
+            <div class="col-toggle-info">
+              <span class="col-toggle-title">☀️ Aayana</span>
+              <span class="col-toggle-desc">Uttara / Dakshina</span>
+            </div>
+          </label>
+          <label class="column-toggle-card" for="colToggle_rutu">
+            <input type="checkbox" id="colToggle_rutu" data-col="rutu" class="panchang-col-toggle-checkbox" checked>
+            <div class="col-toggle-info">
+              <span class="col-toggle-title">🌿 Rutu</span>
+              <span class="col-toggle-desc">Vedic Season</span>
+            </div>
+          </label>
+          <label class="column-toggle-card" for="colToggle_masa">
+            <input type="checkbox" id="colToggle_masa" data-col="masa" class="panchang-col-toggle-checkbox" checked>
+            <div class="col-toggle-info">
+              <span class="col-toggle-title">🌙 Masa</span>
+              <span class="col-toggle-desc">Lunar Month</span>
+            </div>
+          </label>
+          <label class="column-toggle-card" for="colToggle_paksaTithi">
+            <input type="checkbox" id="colToggle_paksaTithi" data-col="paksaTithi" class="panchang-col-toggle-checkbox"
+              checked>
+            <div class="col-toggle-info">
+              <span class="col-toggle-title">🌔 Paksa-Tithi</span>
+              <span class="col-toggle-desc">Paksha &amp; Tithi</span>
+            </div>
+          </label>
+          <label class="column-toggle-card" for="colToggle_tithiEndTime">
+            <input type="checkbox" id="colToggle_tithiEndTime" data-col="tithiEndTime"
+              class="panchang-col-toggle-checkbox" checked>
+            <div class="col-toggle-info">
+              <span class="col-toggle-title">⏰ TithiEndTime</span>
+              <span class="col-toggle-desc">Tithi End Time</span>
+            </div>
+          </label>
+          <label class="column-toggle-card" for="colToggle_nakshatra">
+            <input type="checkbox" id="colToggle_nakshatra" data-col="nakshatra" class="panchang-col-toggle-checkbox"
+              checked>
+            <div class="col-toggle-info">
+              <span class="col-toggle-title">✨ Nakshatra</span>
+              <span class="col-toggle-desc">Active Asterism</span>
+            </div>
+          </label>
+          <label class="column-toggle-card" for="colToggle_nakshatraEndTime">
+            <input type="checkbox" id="colToggle_nakshatraEndTime" data-col="nakshatraEndTime"
+              class="panchang-col-toggle-checkbox" checked>
+            <div class="col-toggle-info">
+              <span class="col-toggle-title">⏰ Nakshatra EndTime</span>
+              <span class="col-toggle-desc">Star End Time</span>
+            </div>
+          </label>
+          <label class="column-toggle-card" for="colToggle_yoga">
+            <input type="checkbox" id="colToggle_yoga" data-col="yoga" class="panchang-col-toggle-checkbox" checked>
+            <div class="col-toggle-info">
+              <span class="col-toggle-title">🧘 Yoga</span>
+              <span class="col-toggle-desc">Luni-solar Yoga</span>
+            </div>
+          </label>
+          <label class="column-toggle-card" for="colToggle_yogaEndTime">
+            <input type="checkbox" id="colToggle_yogaEndTime" data-col="yogaEndTime"
+              class="panchang-col-toggle-checkbox" checked>
+            <div class="col-toggle-info">
+              <span class="col-toggle-title">⏰ YogaEndTime</span>
+              <span class="col-toggle-desc">Yoga End Time</span>
+            </div>
+          </label>
+          <label class="column-toggle-card" for="colToggle_karana">
+            <input type="checkbox" id="colToggle_karana" data-col="karana" class="panchang-col-toggle-checkbox" checked>
+            <div class="col-toggle-info">
+              <span class="col-toggle-title">⚡ Karana</span>
+              <span class="col-toggle-desc">Half-Tithi Karana</span>
+            </div>
+          </label>
+          <label class="column-toggle-card" for="colToggle_karanaEndTime">
+            <input type="checkbox" id="colToggle_karanaEndTime" data-col="karanaEndTime"
+              class="panchang-col-toggle-checkbox" checked>
+            <div class="col-toggle-info">
+              <span class="col-toggle-title">⏰ Karana EndTime</span>
+              <span class="col-toggle-desc">Karana End Time</span>
+            </div>
+          </label>
+          <label class="column-toggle-card" for="colToggle_sunrise">
+            <input type="checkbox" id="colToggle_sunrise" data-col="sunrise" class="panchang-col-toggle-checkbox"
+              checked>
+            <div class="col-toggle-info">
+              <span class="col-toggle-title">🌅 Sun Rise</span>
+              <span class="col-toggle-desc">Local Sunrise</span>
+            </div>
+          </label>
+          <label class="column-toggle-card" for="colToggle_sunset">
+            <input type="checkbox" id="colToggle_sunset" data-col="sunset" class="panchang-col-toggle-checkbox" checked>
+            <div class="col-toggle-info">
+              <span class="col-toggle-title">🌇 Sun Set</span>
+              <span class="col-toggle-desc">Local Sunset</span>
+            </div>
+          </label>
+          <label class="column-toggle-card" for="colToggle_remarks">
+            <input type="checkbox" id="colToggle_remarks" data-col="remarks" class="panchang-col-toggle-checkbox"
+              checked>
+            <div class="col-toggle-info">
+              <span class="col-toggle-title">⚠️ Remarks</span>
+              <span class="col-toggle-desc">Combust / Asta Info</span>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <!-- Filters Tab Content (Panchanga Limb Auspiciousness) -->
+      <!-- Filters Tab Content (Panchanga & Muhurtha Rules Engine) -->
+      <!-- Filters Tab Content (Panchanga & Comprehensive Muhurtha Rules Engine) -->
+      <div class="settings-tab-pane" id="settings-tab-filters"
+        style="display: none; max-height: calc(82vh - 130px); overflow-y: auto; padding-right: 6px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border-color); flex-wrap: wrap; gap: 8px;">
+          <div>
+            <label style="font-weight: 700; color: var(--text-main); font-size: 0.92rem; display: block; margin-bottom: 2px;">
+              🛡️ Panchanga Shuddhi & Comprehensive Muhurtha Filters (సమగ్ర ముహూర్త శోధన ఫిల్టర్లు)
+            </label>
+            <span style="font-size: 0.76rem; color: var(--text-muted);">
+              పంచాంగ శుద్ధి, లగ్నాలు, తారాబలం, ఏకవింశతి దోషాలు, రక్షక యోగాల అమలును క్రింది ఎంపికల ద్వారా సంపూర్ణంగా నియంత్రించండి.
+            </span>
+          </div>
+          <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+            <div style="display: flex; align-items: center; gap: 4px; font-size: 0.78rem;">
+              <label for="filterMinScoreSelect" style="font-weight: 700; color: var(--text-main);">🎚️ Min Score:</label>
+              <select id="filterMinScoreSelect" class="form-control" style="font-size: 0.74rem; padding: 2px 6px; height: 26px; border-radius: 4px;">
+                <option value="85">⭐⭐⭐⭐⭐ 85%+ (Uttama Only)</option>
+                <option value="75" selected>⭐⭐⭐ 75%+ (Favorable / Madhyama+)</option>
+                <option value="60">⚡ 60%+ (All Permissible)</option>
+              </select>
+            </div>
+            <button type="button" class="btn btn-sm" id="btnFilterResetClassical" style="font-size: 0.74rem; padding: 3px 8px; font-weight: 600;">
+              ⭐ Classical Default
+            </button>
+            <button type="button" class="btn btn-sm" id="btnFilterSelectAll" style="font-size: 0.74rem; padding: 3px 8px; font-weight: 600;">
+              ✓ Select All
+            </button>
+          </div>
+        </div>
+
+        <!-- 1. Maasa -->
+        <details class="settings-filter-section" open>
+          <summary class="settings-filter-summary">
+            <span>🌙 Maasa (Lunar Month)</span>
+            <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: normal;">12 Months + Adhika ▾</span>
+          </summary>
+          <div class="filter-chips-grid">
+            
+              <label class="filter-limb-chip chip-masa">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="masa" data-key="chaitra" checked>
+                <span>Chaitra</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-masa">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="masa" data-key="vaisakha" checked>
+                <span>Vaisakha</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-masa">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="masa" data-key="jyeshtha" checked>
+                <span>Jyeshtha</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-masa">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="masa" data-key="ashadha" checked>
+                <span>Ashadha</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-masa">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="masa" data-key="shravana" checked>
+                <span>Shravana</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-masa">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="masa" data-key="bhadrapada" checked>
+                <span>Bhadrapada</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-masa">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="masa" data-key="ashwayuja" checked>
+                <span>Ashwayuja</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-masa">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="masa" data-key="kartika" checked>
+                <span>Kartika</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-masa">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="masa" data-key="margashirsha" checked>
+                <span>Margashirsha</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-masa">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="masa" data-key="pausha" checked>
+                <span>Pausha</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-masa">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="masa" data-key="magha" checked>
+                <span>Magha</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-masa">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="masa" data-key="phalguna" checked>
+                <span>Phalguna</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-masa">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="masa" data-key="adhika" checked>
+                <span>Adhika</span>
+              </label>
+            
+          </div>
+        </details>
+
+        <!-- 2. Vaara -->
+        <details class="settings-filter-section" open>
+          <summary class="settings-filter-summary">
+            <span>📅 Vaara (Weekday)</span>
+            <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: normal;">7 Days ▾</span>
+          </summary>
+          <div class="filter-chips-grid">
+            
+              <label class="filter-limb-chip chip-vaara">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="vaara" data-key="0" checked>
+                <span>Sunday</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-vaara">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="vaara" data-key="1" checked>
+                <span>Monday</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-vaara">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="vaara" data-key="2" checked>
+                <span>Tuesday</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-vaara">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="vaara" data-key="3" checked>
+                <span>Wednesday</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-vaara">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="vaara" data-key="4" checked>
+                <span>Thursday</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-vaara">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="vaara" data-key="5" checked>
+                <span>Friday</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-vaara">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="vaara" data-key="6" checked>
+                <span>Saturday</span>
+              </label>
+            
+          </div>
+        </details>
+
+        <!-- 3. Tithi -->
+        <details class="settings-filter-section">
+          <summary class="settings-filter-summary">
+            <span>🔢 Tithi (Lunar Phase)</span>
+            <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: normal;">30 Tithis ▾</span>
+          </summary>
+          <div class="filter-chips-grid" style="grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));">
+            
+              <label class="filter-limb-chip chip-tithi">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="tithi" data-key="1" checked>
+                <span>1. Shukla Pratipada</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-tithi">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="tithi" data-key="2" checked>
+                <span>2. Shukla Dwitiya</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-tithi">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="tithi" data-key="3" checked>
+                <span>3. Shukla Tritiya</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-tithi">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="tithi" data-key="4" checked>
+                <span>4. Shukla Chaturthi</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-tithi">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="tithi" data-key="5" checked>
+                <span>5. Shukla Panchami</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-tithi">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="tithi" data-key="6" checked>
+                <span>6. Shukla Shashthi</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-tithi">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="tithi" data-key="7" checked>
+                <span>7. Shukla Saptami</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-tithi">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="tithi" data-key="8" checked>
+                <span>8. Shukla Ashtami</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-tithi">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="tithi" data-key="9" checked>
+                <span>9. Shukla Navami</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-tithi">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="tithi" data-key="10" checked>
+                <span>10. Shukla Dashami</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-tithi">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="tithi" data-key="11" checked>
+                <span>11. Shukla Ekadashi</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-tithi">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="tithi" data-key="12" checked>
+                <span>12. Shukla Dvadashi</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-tithi">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="tithi" data-key="13" checked>
+                <span>13. Shukla Trayodashi</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-tithi">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="tithi" data-key="14" checked>
+                <span>14. Shukla Chaturdashi</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-tithi">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="tithi" data-key="15" checked>
+                <span>15. Purnima</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-tithi">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="tithi" data-key="16" checked>
+                <span>16. Krishna Pratipada</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-tithi">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="tithi" data-key="17" checked>
+                <span>17. Krishna Dwitiya</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-tithi">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="tithi" data-key="18" checked>
+                <span>18. Krishna Tritiya</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-tithi">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="tithi" data-key="19" checked>
+                <span>19. Krishna Chaturthi</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-tithi">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="tithi" data-key="20" checked>
+                <span>20. Krishna Panchami</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-tithi">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="tithi" data-key="21" checked>
+                <span>21. Krishna Shashthi</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-tithi">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="tithi" data-key="22" checked>
+                <span>22. Krishna Saptami</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-tithi">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="tithi" data-key="23" checked>
+                <span>23. Krishna Ashtami</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-tithi">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="tithi" data-key="24" checked>
+                <span>24. Krishna Navami</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-tithi">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="tithi" data-key="25" checked>
+                <span>25. Krishna Dashami</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-tithi">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="tithi" data-key="26" checked>
+                <span>26. Krishna Ekadashi</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-tithi">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="tithi" data-key="27" checked>
+                <span>27. Krishna Dvadashi</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-tithi">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="tithi" data-key="28" checked>
+                <span>28. Krishna Trayodashi</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-tithi">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="tithi" data-key="29" checked>
+                <span>29. Krishna Chaturdashi</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-tithi">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="tithi" data-key="30" checked>
+                <span>30. Amavasya</span>
+              </label>
+            
+          </div>
+        </details>
+
+        <!-- 4. Nakshatra -->
+        <details class="settings-filter-section">
+          <summary class="settings-filter-summary">
+            <span>⭐ Nakshatra (Asterisms)</span>
+            <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: normal;">27 Nakshatras ▾</span>
+          </summary>
+          <div class="filter-chips-grid" style="grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));">
+            
+              <label class="filter-limb-chip chip-nak">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="nakshatra" data-key="1" checked>
+                <span>1. Ashwini</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-nak">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="nakshatra" data-key="2" checked>
+                <span>2. Bharani</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-nak">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="nakshatra" data-key="3" checked>
+                <span>3. Krittika</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-nak">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="nakshatra" data-key="4" checked>
+                <span>4. Rohini</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-nak">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="nakshatra" data-key="5" checked>
+                <span>5. Mrigashira</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-nak">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="nakshatra" data-key="6" checked>
+                <span>6. Ardra</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-nak">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="nakshatra" data-key="7" checked>
+                <span>7. Punarvasu</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-nak">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="nakshatra" data-key="8" checked>
+                <span>8. Pushya</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-nak">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="nakshatra" data-key="9" checked>
+                <span>9. Ashlesha</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-nak">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="nakshatra" data-key="10" checked>
+                <span>10. Magha</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-nak">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="nakshatra" data-key="11" checked>
+                <span>11. Purva Phalguni</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-nak">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="nakshatra" data-key="12" checked>
+                <span>12. Uttara Phalguni</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-nak">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="nakshatra" data-key="13" checked>
+                <span>13. Hasta</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-nak">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="nakshatra" data-key="14" checked>
+                <span>14. Chitra</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-nak">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="nakshatra" data-key="15" checked>
+                <span>15. Swati</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-nak">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="nakshatra" data-key="16" checked>
+                <span>16. Vishakha</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-nak">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="nakshatra" data-key="17" checked>
+                <span>17. Anuradha</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-nak">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="nakshatra" data-key="18" checked>
+                <span>18. Jyeshtha</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-nak">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="nakshatra" data-key="19" checked>
+                <span>19. Moola</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-nak">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="nakshatra" data-key="20" checked>
+                <span>20. Purva Ashadha</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-nak">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="nakshatra" data-key="21" checked>
+                <span>21. Uttara Ashadha</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-nak">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="nakshatra" data-key="22" checked>
+                <span>22. Shravana</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-nak">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="nakshatra" data-key="23" checked>
+                <span>23. Dhanishta</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-nak">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="nakshatra" data-key="24" checked>
+                <span>24. Shatabhisha</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-nak">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="nakshatra" data-key="25" checked>
+                <span>25. Purva Bhadrapada</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-nak">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="nakshatra" data-key="26" checked>
+                <span>26. Uttara Bhadrapada</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-nak">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="nakshatra" data-key="27" checked>
+                <span>27. Revati</span>
+              </label>
+            
+          </div>
+        </details>
+
+        <!-- 5. Yoga -->
+        <details class="settings-filter-section">
+          <summary class="settings-filter-summary">
+            <span>⚡ Yoga (Luni-Solar Combinations)</span>
+            <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: normal;">27 Yogas ▾</span>
+          </summary>
+          <div class="filter-chips-grid" style="grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));">
+            
+              <label class="filter-limb-chip chip-yoga">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="yoga" data-key="1" checked>
+                <span>1. Vishkumbha</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-yoga">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="yoga" data-key="2" checked>
+                <span>2. Priti</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-yoga">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="yoga" data-key="3" checked>
+                <span>3. Ayushman</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-yoga">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="yoga" data-key="4" checked>
+                <span>4. Saubhagya</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-yoga">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="yoga" data-key="5" checked>
+                <span>5. Shobhana</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-yoga">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="yoga" data-key="6" checked>
+                <span>6. Atiganda</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-yoga">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="yoga" data-key="7" checked>
+                <span>7. Sukarma</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-yoga">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="yoga" data-key="8" checked>
+                <span>8. Dhriti</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-yoga">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="yoga" data-key="9" checked>
+                <span>9. Shoola</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-yoga">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="yoga" data-key="10" checked>
+                <span>10. Ganda</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-yoga">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="yoga" data-key="11" checked>
+                <span>11. Vriddhi</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-yoga">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="yoga" data-key="12" checked>
+                <span>12. Dhruva</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-yoga">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="yoga" data-key="13" checked>
+                <span>13. Vyaghata</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-yoga">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="yoga" data-key="14" checked>
+                <span>14. Harshana</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-yoga">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="yoga" data-key="15" checked>
+                <span>15. Vajra</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-yoga">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="yoga" data-key="16" checked>
+                <span>16. Siddhi</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-yoga">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="yoga" data-key="17" checked>
+                <span>17. Vyatipata</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-yoga">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="yoga" data-key="18" checked>
+                <span>18. Variyan</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-yoga">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="yoga" data-key="19" checked>
+                <span>19. Parigha</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-yoga">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="yoga" data-key="20" checked>
+                <span>20. Shiva</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-yoga">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="yoga" data-key="21" checked>
+                <span>21. Siddha</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-yoga">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="yoga" data-key="22" checked>
+                <span>22. Sadhya</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-yoga">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="yoga" data-key="23" checked>
+                <span>23. Shubha</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-yoga">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="yoga" data-key="24" checked>
+                <span>24. Shukla</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-yoga">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="yoga" data-key="25" checked>
+                <span>25. Brahma</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-yoga">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="yoga" data-key="26" checked>
+                <span>26. Indra</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-yoga">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="yoga" data-key="27" checked>
+                <span>27. Vaidhriti</span>
+              </label>
+            
+          </div>
+        </details>
+
+        <!-- 6. Karana -->
+        <details class="settings-filter-section">
+          <summary class="settings-filter-summary">
+            <span>🌓 Karana (Half-Tithi Divisions)</span>
+            <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: normal;">11 Karanas ▾</span>
+          </summary>
+          <div class="filter-chips-grid" style="grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));">
+            
+              <label class="filter-limb-chip chip-karana">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="karana" data-key="1" checked>
+                <span>1. Bava</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-karana">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="karana" data-key="2" checked>
+                <span>2. Balava</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-karana">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="karana" data-key="3" checked>
+                <span>3. Kaulava</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-karana">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="karana" data-key="4" checked>
+                <span>4. Taitila</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-karana">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="karana" data-key="5" checked>
+                <span>5. Garija</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-karana">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="karana" data-key="6" checked>
+                <span>6. Vanija</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-karana">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="karana" data-key="7" checked>
+                <span>7. Vishti (Bhadra)</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-karana">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="karana" data-key="8" checked>
+                <span>8. Shakuni</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-karana">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="karana" data-key="9" checked>
+                <span>9. Chatushpada</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-karana">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="karana" data-key="10" checked>
+                <span>10. Naga</span>
+              </label>
+            
+              <label class="filter-limb-chip chip-karana">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="karana" data-key="11" checked>
+                <span>11. Kimstughna</span>
+              </label>
+            
+          </div>
+        </details>
+
+        <!-- 7. Lagna Selection -->
+        <details class="settings-filter-section">
+          <summary class="settings-filter-summary">
+            <span>♈ Lagna / Ascendant Sign Selection (12 లగ్నాలు)</span>
+            <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: normal;">12 Signs ▾</span>
+          </summary>
+          <div style="font-size: 0.76rem; color: var(--text-muted); margin-bottom: 8px;">
+            ఏయే ఉదయ లగ్నాలను మాత్రమే ముహూర్తానికి పరిగణించాలో ఎంచుకోండి (అన్‌చెక్ చేసిన లగ్నాలు శోధనలో మినహాయించబడతాయి).
+          </div>
+          <div class="filter-chips-grid" style="grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));">
+            
+              <label class="filter-limb-chip chip-lagna" title="1. Mesha (Aries): చర లగ్నం (Movable)">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="lagna" data-key="0" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">1. Mesha (Aries)</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">చర లగ్నం (Movable)</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-lagna" title="2. Vrishabha (Taurus): స్థిర లగ్నం (Fixed) ⭐">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="lagna" data-key="1" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">2. Vrishabha (Taurus)</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">స్థిర లగ్నం (Fixed) ⭐</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-lagna" title="3. Mithuna (Gemini): ద్విస్వభావ లగ్నం (Dual)">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="lagna" data-key="2" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">3. Mithuna (Gemini)</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">ద్విస్వభావ లగ్నం (Dual)</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-lagna" title="4. Karkataka (Cancer): చర లగ్నం (Movable)">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="lagna" data-key="3" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">4. Karkataka (Cancer)</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">చర లగ్నం (Movable)</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-lagna" title="5. Simha (Leo): స్థిర లగ్నం (Fixed) ⭐">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="lagna" data-key="4" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">5. Simha (Leo)</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">స్థిర లగ్నం (Fixed) ⭐</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-lagna" title="6. Kanya (Virgo): ద్విస్వభావ లగ్నం (Dual)">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="lagna" data-key="5" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">6. Kanya (Virgo)</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">ద్విస్వభావ లగ్నం (Dual)</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-lagna" title="7. Tula (Libra): చర లగ్నం (Movable)">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="lagna" data-key="6" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">7. Tula (Libra)</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">చర లగ్నం (Movable)</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-lagna" title="8. Vrishchika (Scorpio): కీట / స్థిర లగ్నం (వివాహానికి నిషేధం)">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="lagna" data-key="7" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">8. Vrishchika (Scorpio)</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">కీట / స్థిర లగ్నం (వివాహానికి నిషేధం)</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-lagna" title="9. Dhanus (Sagittarius): ద్విస్వభావ లగ్నం (Dual)">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="lagna" data-key="8" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">9. Dhanus (Sagittarius)</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">ద్విస్వభావ లగ్నం (Dual)</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-lagna" title="10. Makara (Capricorn): చర లగ్నం (Movable)">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="lagna" data-key="9" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">10. Makara (Capricorn)</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">చర లగ్నం (Movable)</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-lagna" title="11. Kumbha (Aquarius): స్థిర లగ్నం (Fixed) ⭐">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="lagna" data-key="10" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">11. Kumbha (Aquarius)</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">స్థిర లగ్నం (Fixed) ⭐</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-lagna" title="12. Meena (Pisces): ద్విస్వభావ లగ్నం (Dual)">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="lagna" data-key="11" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">12. Meena (Pisces)</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">ద్విస్వభావ లగ్నం (Dual)</span>
+                </div>
+              </label>
+            
+          </div>
+        </details>
+
+        <!-- 8. Ekavimshathi Mahadoshas -->
+        <details class="settings-filter-section">
+          <summary class="settings-filter-summary">
+            <span>🔱 Ekavimshathi Mahadoshas (21 బృహత్ దోషాలు - B. V. Raman)</span>
+            <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: normal;">21 Doshas ▾</span>
+          </summary>
+          <div style="font-size: 0.76rem; color: var(--text-muted); margin-bottom: 8px;">
+            ముహూర్త పరిశీలనలో ఏయే మహాదోషాలను పరిగణించాలో ఎంచుకోండి (అన్‌చెక్ చేసిన దోషాలు ముహూర్త ఫలితాల్లో మినహాయించబడతాయి).
+          </div>
+          <div class="filter-chips-grid" style="grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));">
+            
+              <label class="filter-limb-chip chip-ekavimshati" title="1. Panchanga Suddhi: తిథి/వార/నక్షత్ర/యోగ/కరణ శుద్ధి">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="ekavimshati" data-key="1" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">1. Panchanga Suddhi</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">తిథి/వార/నక్షత్ర/యోగ/కరణ శుద్ధి</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-ekavimshati" title="2. Surya Sankramana: రవి సంక్రమణ వర్జ్యం (16 ఘటికలు)">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="ekavimshati" data-key="2" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">2. Surya Sankramana</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">రవి సంక్రమణ వర్జ్యం (16 ఘటికలు)</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-ekavimshati" title="3. Kartari Dosha: లగ్న/చంద్రునికి 12, 2 లో పాపగ్రహాలు">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="ekavimshati" data-key="3" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">3. Kartari Dosha</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">లగ్న/చంద్రునికి 12, 2 లో పాపగ్రహాలు</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-ekavimshati" title="4. Shashtashta Riphagatha Chandra: లగ్నానికి 6, 8, 12 లో చంద్రుడు">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="ekavimshati" data-key="4" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">4. Shashtashta Riphagatha Chandra</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">లగ్నానికి 6, 8, 12 లో చంద్రుడు</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-ekavimshati" title="5. Sagraha Chandra: చంద్రునితో పాపగ్రహ సంయోగం">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="ekavimshati" data-key="5" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">5. Sagraha Chandra</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">చంద్రునితో పాపగ్రహ సంయోగం</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-ekavimshati" title="6. Udayasta Suddhi: లగ్నము (1) & 7వ ఇంట పాపులుండరాదు">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="ekavimshati" data-key="6" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">6. Udayasta Suddhi</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">లగ్నము (1) & 7వ ఇంట పాపులుండరాదు</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-ekavimshati" title="7. Durmuhurtha: వారధిపతుల దుర్ముహూర్త సమయాలు">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="ekavimshati" data-key="7" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">7. Durmuhurtha</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">వారధిపతుల దుర్ముహూర్త సమయాలు</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-ekavimshati" title="8. Gandanthara: లగ్న/తిథి/నక్షత్ర గండాంతర సంధి">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="ekavimshati" data-key="8" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">8. Gandanthara</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">లగ్న/తిథి/నక్షత్ర గండాంతర సంధి</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-ekavimshati" title="9. Papa Shadvarga: షడ్వర్గాలలో 4+ వర్గాల్లో పాప క్షేత్రం">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="ekavimshati" data-key="9" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">9. Papa Shadvarga</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">షడ్వర్గాలలో 4+ వర్గాల్లో పాప క్షేత్రం</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-ekavimshati" title="10. Bhrigu Shatka: లగ్నానికి 6వ స్థానంలో శుక్రుడు">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="ekavimshati" data-key="10" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">10. Bhrigu Shatka</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">లగ్నానికి 6వ స్థానంలో శుక్రుడు</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-ekavimshati" title="11. Kujashtama: లగ్నానికి 8వ స్థానంలో కుజుడు">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="ekavimshati" data-key="11" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">11. Kujashtama</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">లగ్నానికి 8వ స్థానంలో కుజుడు</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-ekavimshati" title="12. Ashtama Lagna: జన్మ/గోచార చంద్రునికి 8వ రాశి లగ్నం">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="ekavimshati" data-key="12" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">12. Ashtama Lagna</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">జన్మ/గోచార చంద్రునికి 8వ రాశి లగ్నం</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-ekavimshati" title="13. Rasi Visha Ghatika: లగ్న త్యాజ్యం (విష ఘటికలు)">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="ekavimshati" data-key="13" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">13. Rasi Visha Ghatika</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">లగ్న త్యాజ్యం (విష ఘటికలు)</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-ekavimshati" title="14. Kunavamsa: నీచ/పాప/8వ అధిపతి నవాంశ లగ్నం">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="ekavimshati" data-key="14" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">14. Kunavamsa</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">నీచ/పాప/8వ అధిపతి నవాంశ లగ్నం</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-ekavimshati" title="15. Varadosha: నిషేధిత వారాలు (మంగళ/శనివారాలు)">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="ekavimshati" data-key="15" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">15. Varadosha</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">నిషేధిత వారాలు (మంగళ/శనివారాలు)</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-ekavimshati" title="16. Grahanothpatha: గ్రహణ వేధ & ఉత్పాత నక్షత్రాలు">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="ekavimshati" data-key="16" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">16. Grahanothpatha</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">గ్రహణ వేధ & ఉత్పాత నక్షత్రాలు</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-ekavimshati" title="17. Ekargala: సూర్య నక్షత్ర విష్ట ఏకార్గళ దోషం">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="ekavimshati" data-key="17" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">17. Ekargala</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">సూర్య నక్షత్ర విష్ట ఏకార్గళ దోషం</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-ekavimshati" title="18. Krura Samyuta: లగ్న/చంద్రునికి అతిసమీపంలో పాపులు (3°)">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="ekavimshati" data-key="18" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">18. Krura Samyuta</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">లగ్న/చంద్రునికి అతిసమీపంలో పాపులు (3°)</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-ekavimshati" title="19. Akalagharjitha Vrishti: అకాల వర్షం, పిడుగులు, ఉల్కాపాతం">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="ekavimshati" data-key="19" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">19. Akalagharjitha Vrishti</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">అకాల వర్షం, పిడుగులు, ఉల్కాపాతం</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-ekavimshati" title="20. Mahapatha (Vyatipata): 17వ వ్యతీపాత మహాపాత యోగం">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="ekavimshati" data-key="20" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">20. Mahapatha (Vyatipata)</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">17వ వ్యతీపాత మహాపాత యోగం</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-ekavimshati" title="21. Vaidhruthi: 27వ వైధృతి మహాపాత యోగం">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="ekavimshati" data-key="21" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">21. Vaidhruthi</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">27వ వైధృతి మహాపాత యోగం</span>
+                </div>
+              </label>
+            
+          </div>
+        </details>
+
+        <!-- 9. Other Muhurtha Rules & Restrictions -->
+        <details class="settings-filter-section">
+          <summary class="settings-filter-summary">
+            <span>⚖️ Other Muhurtha Rules & Restrictions (ఇతర ముహూర్త నియమాలు)</span>
+            <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: normal;">17 Rules ▾</span>
+          </summary>
+          <div style="font-size: 0.76rem; color: var(--text-muted); margin-bottom: 8px;">
+            ముహూర్త సాధనలో మాస శుద్ధి, మౌఢ్య నివారణ, బలవంత లగ్నం, కార్య భావ శుద్ధి, కాల దోషాలు, ప్రత్యేక యోగాల అమలును నియంత్రించండి.
+          </div>
+          <div class="filter-chips-grid" style="grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));">
+            
+              <label class="filter-limb-chip chip-other-rules" title="Maasa Shuddhi: మాస శుద్ధి (శాస్త్రీయ ప్రశస్త మాసాలు)">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="otherRules" data-key="masa_shuddhi" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">Maasa Shuddhi</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">మాస శుద్ధి (శాస్త్రీయ ప్రశస్త మాసాలు)</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-other-rules" title="Guru/Shukra Moudhya: గురు/శుక్ర మౌఢ్య నివారణ (Combustion)">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="otherRules" data-key="moudhya_combustion" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">Guru/Shukra Moudhya</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">గురు/శుక్ర మౌఢ్య నివారణ (Combustion)</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-other-rules" title="Balavanta Lagna: బలవంత లగ్నం (కేంద్ర శుభులు, 8లో పాపులుండరాదు)">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="otherRules" data-key="balavanta_lagna" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">Balavanta Lagna</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">బలవంత లగ్నం (కేంద్ర శుభులు, 8లో పాపులుండరాదు)</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-other-rules" title="Event Bhava Shuddhi: కార్య భావ శుద్ధి (వివాహం: 7, ఉపనయనం: 8, గృహప్రవేశం: 4, గృహారంభం: 12 శూన్యత)">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="otherRules" data-key="bhava_shuddhi" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">Event Bhava Shuddhi</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">కార్య భావ శుద్ధి (వివాహం: 7, ఉపనయనం: 8, గృహప్రవేశం: 4, గృహారంభం: 12 శూన్యత)</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-other-rules" title="Rahu Kalam: రాహు కాల వర్జ్యం">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="otherRules" data-key="rahu_kalam" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">Rahu Kalam</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">రాహు కాల వర్జ్యం</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-other-rules" title="Yamagandam: యమగండ వర్జ్యం">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="otherRules" data-key="yamagandam" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">Yamagandam</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">యమగండ వర్జ్యం</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-other-rules" title="Durmuhurtham: దుర్ముహూర్త కాల వర్జ్యం">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="otherRules" data-key="durmuhurtham" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">Durmuhurtham</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">దుర్ముహూర్త కాల వర్జ్యం</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-other-rules" title="Varjyam / Tyajyam: నక్షత్ర విష ఘటికలు (వర్జ్యం)">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="otherRules" data-key="varjyam" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">Varjyam / Tyajyam</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">నక్షత్ర విష ఘటికలు (వర్జ్యం)</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-other-rules" title="Lagna Tyajyam: రాశి లగ్న విష ఘటికలు">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="otherRules" data-key="lagna_tyajyam" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">Lagna Tyajyam</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">రాశి లగ్న విష ఘటికలు</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-other-rules" title="Sankranti Period: సూర్య సంక్రమణ పుణ్యకాల వర్జ్యం (16 ఘటికలు)">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="otherRules" data-key="sankranti_period" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">Sankranti Period</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">సూర్య సంక్రమణ పుణ్యకాల వర్జ్యం (16 ఘటికలు)</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-other-rules" title="Grahana Period: గ్రహణ వేధ & సూతక కాలం">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="otherRules" data-key="grahana_period" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">Grahana Period</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">గ్రహణ వేధ & సూతక కాలం</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-other-rules" title="Shadashtaka Dosha: షడాష్టక దోషం (లగ్న-చంద్రుల 6-8 సంబంధం)">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="otherRules" data-key="shadashtaka" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">Shadashtaka Dosha</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">షడాష్టక దోషం (లగ్న-చంద్రుల 6-8 సంబంధం)</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-other-rules" title="Dwirdwadasa Dosha: ద్విర్ద్వాదశ దోషం (లగ్న-చంద్రుల 2-12 సంబంధం)">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="otherRules" data-key="dwirdwadasa" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">Dwirdwadasa Dosha</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">ద్విర్ద్వాదశ దోషం (లగ్న-చంద్రుల 2-12 సంబంధం)</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-other-rules" title="Dagdha Tithi/Yoga: వార-తిథి దగ్ధ యోగాలు">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="otherRules" data-key="dagdha_tithi" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">Dagdha Tithi/Yoga</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">వార-తిథి దగ్ధ యోగాలు</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-other-rules" title="Yamaghanta Yoga: వార-నక్షత్ర యమఘంట యోగం">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="otherRules" data-key="yamaghanta_yoga" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">Yamaghanta Yoga</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">వార-నక్షత్ర యమఘంట యోగం</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-other-rules" title="Hutasana Yoga: వార-నక్షత్ర హుతాశన యోగం">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="otherRules" data-key="hutasana_yoga" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">Hutasana Yoga</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">వార-నక్షత్ర హుతాశన యోగం</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-other-rules" title="Panchaka Dosha: పరాశర పంచకం (మృత్యు/అగ్ని/రాజ/చోర/రోగ)">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="otherRules" data-key="panchaka_dosha" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">Panchaka Dosha</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">పరాశర పంచకం (మృత్యు/అగ్ని/రాజ/చోర/రోగ)</span>
+                </div>
+              </label>
+            
+          </div>
+        </details>
+
+        <!-- 10. Natal Alignment (Tarabala & Chandrabala) -->
+        <details class="settings-filter-section">
+          <summary class="settings-filter-summary">
+            <span>🌟 Natal Alignment (వ్యక్తిగత తారాబల & చంద్రబల నియమాలు)</span>
+            <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: normal;">3 Rules ▾</span>
+          </summary>
+          <div style="font-size: 0.76rem; color: var(--text-muted); margin-bottom: 8px;">
+            ఎంపిక చేసిన వ్యక్తి జాతక నక్షత్రం, జన్మ రాశి ఆధారంగా తారాబల/చంద్రబల/త్రిబల శుద్ధిని అమలు చేయండి.
+          </div>
+          <div class="filter-chips-grid" style="grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));">
+            
+              <label class="filter-limb-chip chip-tarabala" title="Tarabala Shuddhi (తారాబలం): జన్మ నక్షత్రం నుండి విపత్ (3), ప్రత్యక్ (5), నైధన (7) తారలను నివారించు">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="tarabala" data-key="enforce_tarabala" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">Tarabala Shuddhi (తారాబలం)</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">జన్మ నక్షత్రం నుండి విపత్ (3), ప్రత్యక్ (5), నైధన (7) తారలను నివారించు</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-tarabala" title="Chandrabala Shuddhi (చంద్రబలం): జన్మ రాశి నుండి 6, 8, 12 లో గోచార చంద్రుని నివారించు">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="tarabala" data-key="enforce_chandrabala" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">Chandrabala Shuddhi (చంద్రబలం)</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">జన్మ రాశి నుండి 6, 8, 12 లో గోచార చంద్రుని నివారించు</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-tarabala" title="Tribala Shuddhi (త్రిబల శుద్ధి): సూర్యబలం (వరునికి), గురుబలం (వధువు/వటువుకి), చంద్రబలం పరిశీలన">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="tarabala" data-key="enforce_tribala" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">Tribala Shuddhi (త్రిబల శుద్ధి)</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">సూర్యబలం (వరునికి), గురుబలం (వధువు/వటువుకి), చంద్రబలం పరిశీలన</span>
+                </div>
+              </label>
+            
+          </div>
+        </details>
+
+        <!-- 11. Dosha Apavadas & Protective Yogas -->
+        <details class="settings-filter-section">
+          <summary class="settings-filter-summary">
+            <span>🛡️ Dosha Apavadas & Protective Yogas (రక్షక యోగాలు & రాయితీలు)</span>
+            <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: normal;">4 Apavadas ▾</span>
+          </summary>
+          <div style="font-size: 0.76rem; color: var(--text-muted); margin-bottom: 8px;">
+            బలమైన రక్షక యోగాలు (గురు కేంద్ర రక్ష, పుష్కరాంశ, ఉపచయ పాపులు) ఉన్నప్పుడు దోషాలకు రాయితీ ఇవ్వాలా వద్దా అనేది ఎంచుకోండి.
+          </div>
+          <div class="filter-chips-grid" style="grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));">
+            
+              <label class="filter-limb-chip chip-apavada" title="Guru in Kendra (గురు కేంద్ర రక్ష): గురువు 1, 4, 7, 10 లలో ఉంటే లక్ష దోషాలను భస్మం చేయును (Supreme Protection)">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="apavadas" data-key="allow_guru_kendra" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">Guru in Kendra (గురు కేంద్ర రక్ష)</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">గురువు 1, 4, 7, 10 లలో ఉంటే లక్ష దోషాలను భస్మం చేయును (Supreme Protection)</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-apavada" title="Pushkara Navamsha/Bhaga (పుష్కరాంశ): పుష్కరాంశ స్థితి గల లగ్న/గ్రహాలకు విశేష రక్షణ రాయితీ">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="apavadas" data-key="allow_pushkara" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">Pushkara Navamsha/Bhaga (పుష్కరాంశ)</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">పుష్కరాంశ స్థితి గల లగ్న/గ్రహాలకు విశేష రక్షణ రాయితీ</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-apavada" title="Upachaya Malefics (ఉపచయ పాపులు): పాపగ్రహాలు 3, 6, 11 ఇళ్లలో ఉంటే శుభప్రద రక్షణ కవచం">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="apavadas" data-key="allow_upachaya" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">Upachaya Malefics (ఉపచయ పాపులు)</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">పాపగ్రహాలు 3, 6, 11 ఇళ్లలో ఉంటే శుభప్రద రక్షణ కవచం</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-apavada" title="Abhijit Muhurtha Exemption (అభిజిత్): మధ్యాహ్న అభిజిత్ సమయానికి తిథి/వార దోషాల నుండి మినహాయింపు">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="apavadas" data-key="allow_abhijit" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">Abhijit Muhurtha Exemption (అభిజిత్)</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">మధ్యాహ్న అభిజిత్ సమయానికి తిథి/వార దోషాల నుండి మినహాయింపు</span>
+                </div>
+              </label>
+            
+          </div>
+        </details>
+
+        <!-- 12. Pancha Bana Doshas -->
+        <details class="settings-filter-section">
+          <summary class="settings-filter-summary">
+            <span>🏹 Pancha Bana Doshas (పంచ బాణ దోషాలు)</span>
+            <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: normal;">5 Banam Rules ▾</span>
+          </summary>
+          <div style="font-size: 0.76rem; color: var(--text-muted); margin-bottom: 8px;">
+            శాస్త్రీయ పంచ బాణాలైన రోగ, అగ్ని, రాజ, చోర, మృత్యు బాణాల పరిశీలన మరియు నివారణ.
+          </div>
+          <div class="filter-chips-grid" style="grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));">
+            
+              <label class="filter-limb-chip chip-bana" title="Roga Banam (రోగ బాణం): ఆరోగ్య హానికర బాణ వర్జ్యం">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="banadosha" data-key="roga" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">Roga Banam (రోగ బాణం)</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">ఆరోగ్య హానికర బాణ వర్జ్యం</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-bana" title="Agni Banam (అగ్ని బాణం): అగ్ని ప్రమాదకారక బాణ వర్జ్యం">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="banadosha" data-key="agni" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">Agni Banam (అగ్ని బాణం)</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">అగ్ని ప్రమాదకారక బాణ వర్జ్యం</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-bana" title="Raja Banam (రాజ బాణం): అధికార విరోధ బాణ వర్జ్యం">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="banadosha" data-key="raja" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">Raja Banam (రాజ బాణం)</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">అధికార విరోధ బాణ వర్జ్యం</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-bana" title="Chora Banam (చోర బాణం): నష్టదాయక చోర బాణ వర్జ్యం">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="banadosha" data-key="chora" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">Chora Banam (చోర బాణం)</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">నష్టదాయక చోర బాణ వర్జ్యం</span>
+                </div>
+              </label>
+            
+              <label class="filter-limb-chip chip-bana" title="Mrityu Banam (మృత్యు బాణం): అత్యంత అనిష్ట మృత్యు బాణ వర్జ్యం">
+                <input type="checkbox" class="filter-limb-checkbox" data-filter-type="banadosha" data-key="mrityu" checked>
+                <div style="display: flex; flex-direction: column; text-align: left;">
+                  <span style="font-weight: 700; font-size: 0.76rem;">Mrityu Banam (మృత్యు బాణం)</span>
+                  <span style="font-size: 0.68rem; opacity: 0.85; line-height: 1.2;">అత్యంత అనిష్ట మృత్యు బాణ వర్జ్యం</span>
+                </div>
+              </label>
+            
+          </div>
+        </details>
+      </div>
+
+
+  
+
+
+      <!-- Printing & Patrika Customization Tab Content -->
+      <div class="settings-tab-pane" id="settings-tab-printing" style="display: none;">
+        <div class="form-group" style="margin-bottom: 12px;">
+          <label for="settingPrintKendraName"
+            style="font-weight: 700; color: var(--text-main); font-size: 0.85rem;">Jyotisha Center / Kendra Name</label>
+          <p style="font-size: 0.74rem; color: var(--text-muted); margin-bottom: 4px;">Displayed prominently at the top
+            of client reports:</p>
+          <input type="text" id="settingPrintKendraName" class="form-control"
+            placeholder="e.g. SRI VENKATESWARA JYOTISHALAYAM">
+        </div>
+
+        <div class="form-group" style="margin-bottom: 12px;">
+          <label for="settingPrintAstrologerName"
+            style="font-weight: 700; color: var(--text-main); font-size: 0.85rem;">Astrologer Name &
+            Qualifications</label>
+          <p style="font-size: 0.74rem; color: var(--text-muted); margin-bottom: 4px;">Appears in the signature and
+            consultant seal area:</p>
+          <input type="text" id="settingPrintAstrologerName" class="form-control"
+            placeholder="e.g. Pandit Vaiswanara Sharma, M.A. (Astrology)">
+        </div>
+
+        <div class="form-group" style="margin-bottom: 12px;">
+          <label for="settingPrintInvocations"
+            style="font-weight: 700; color: var(--text-main); font-size: 0.85rem;">Top Sacred Invocations /
+            Shlokas</label>
+          <p style="font-size: 0.74rem; color: var(--text-muted); margin-bottom: 4px;">Opening mantras at the top of
+            Page 1:</p>
+          <input type="text" id="settingPrintInvocations" class="form-control"
+            placeholder="|| Om Sri Ganeshayanamah ||  •  || Om Namo Bhagavate Vasudevaya ||  •  || Sri Gurubhyonamah ||">
+        </div>
+
+        <div class="form-row" style="margin-bottom: 12px;">
+          <div class="form-group" style="margin-bottom: 0;">
+            <label for="settingPrintContact"
+              style="font-weight: 700; color: var(--text-main); font-size: 0.85rem;">Contact & Footer Note</label>
+            <input type="text" id="settingPrintContact" class="form-control"
+              placeholder="e.g. Ph: +91 98765 43210 • Vedic Astrological Services">
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label for="settingPrintDefaultPages"
+              style="font-weight: 700; color: var(--text-main); font-size: 0.85rem;">Default Report Pages</label>
+            <select id="settingPrintDefaultPages" class="form-control">
+              <option value="1">1 Page (Concise Patrika)</option>
+              <option value="2">2 Pages (Standard Report)</option>
+              <option value="3" selected>3 Pages (Complete with Antardashas)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Backup & Data Tab Content -->
+      <div class="settings-tab-pane" id="settings-tab-backup" style="display: none;">
+        <div style="margin-bottom: 16px;">
+          <h4 style="font-size: 0.9rem; font-weight: 700; margin-bottom: 4px; color: var(--text-main);">📤 Export All
+            Horoscopes (.json)</h4>
+          <p style="font-size: 0.76rem; color: var(--text-muted); margin-bottom: 8px;">
+            Save a full backup of all your saved horoscopes as a standalone JSON file on your computer disk. Even if
+            browser cache is cleared, your data is safe.
+          </p>
+          <button type="button" class="btn btn-sm" id="btnModalExportJson" style="padding: 6px 14px; font-weight: 600;">
+            <span>📤</span> Export to File (.json)
+          </button>
+        </div>
+
+        <div style="margin-bottom: 16px; border-top: 1px dashed var(--border-color); padding-top: 14px;">
+          <h4 style="font-size: 0.9rem; font-weight: 700; margin-bottom: 4px; color: var(--text-main);">📥 Import
+            Horoscopes Backup (.json)</h4>
+          <p style="font-size: 0.76rem; color: var(--text-muted); margin-bottom: 8px;">
+            Restore or merge horoscopes from a previously saved JSON file on your computer. Existing horoscopes will be
+            preserved.
+          </p>
+          <button type="button" class="btn btn-sm" id="btnModalImportJson" style="padding: 6px 14px; font-weight: 600;">
+            <span>📥</span> Import File (.json)
+          </button>
+        </div>
+
+        <div style="border-top: 1px dashed var(--border-color); padding-top: 14px;">
+          <label
+            style="display: flex; align-items: center; gap: 8px; font-size: 0.825rem; font-weight: 600; cursor: pointer;">
+            <input type="checkbox" id="chkAutoDownloadJson" checked
+              style="accent-color: var(--primary); cursor: pointer;">
+            <span>Always download .json file to disk when saving a horoscope</span>
+          </label>
+          <p style="font-size: 0.74rem; color: var(--text-muted); margin-left: 24px; margin-top: 2px;">
+            Guarantees every horoscope is permanently saved to your computer disk.
+          </p>
+        </div>
+      </div>
+
+      <div class="settings-modal-footer">
+        <button type="button" class="btn btn-sm" id="btnCancelSettings" style="padding: 6px 14px;">Cancel</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btnSaveSettings" style="padding: 6px 18px;">💾 Save &
+          Apply</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Floating Toast Notification Pill -->
+  <div id="bulkToast" class="bulk-toast"></div>
+
+  <!-- Global Tooltip for Charts -->
+  <div id="planetTooltip" class="chart-tooltip" style="display: none;"></div>
+
+  <!-- Include App Logic as Module -->
+  <script type="module" src="./js/match_bulk.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,20 @@
+{
+  "name": "e-jataka",
+  "private": true,
+  "version": "0.1.0",
+  "description": "e-JATAKA — Vedic astrology suite. Monorepo: calculation engine (Rust/WASM) + web frontend (React).",
+  "workspaces": [
+    "apps/web"
+  ],
+  "scripts": {
+    "engine:build": "cd engine && deno task build",
+    "engine:build:inline": "cd engine && deno task build:inline",
+    "engine:build:npm": "cd engine && deno task build:npm",
+    "engine:test": "cd engine && deno task test",
+    "engine:bench": "cd engine && deno task bench",
+    "web:dev": "npm --workspace @e-jataka/web run dev",
+    "web:build": "npm --workspace @e-jataka/web run build",
+    "web:preview": "npm --workspace @e-jataka/web run preview",
+    "web:typecheck": "npm --workspace @e-jataka/web run typecheck"
+  }
+}

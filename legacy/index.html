@@ -1,0 +1,2173 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panchangam & Kundali - Vedic Astronomy Engine</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "panchangam": "./lib/browser/panchangam.js"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --bg-primary: #0a0a0f;
+        --bg-secondary: #14141f;
+        --bg-card: #1c1c28;
+        --accent: #ff9d00;
+        --accent-glow: rgba(255, 157, 0, 0.25);
+        --gold: #f5b041;
+        --text-primary: #f0f0f5;
+        --text-secondary: #a0a0b2;
+        --terminal-green: #00ff41;
+        --border: #2c2c3d;
+        --border-gold: rgba(245, 176, 65, 0.4);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 20px;
+        background-color: var(--bg-primary);
+        color: var(--text-primary);
+        font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, "Inter", Roboto, sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        min-height: 100vh;
+      }
+
+      .header {
+        margin-bottom: 1.5rem;
+        text-align: center;
+      }
+
+      .header h1 {
+        font-size: 2.3rem;
+        margin: 0 0 0.4rem 0;
+        background: linear-gradient(45deg, #ff9d00, #ff5e00, #f5b041);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        letter-spacing: -0.5px;
+      }
+
+      .header p {
+        color: var(--text-secondary);
+        font-size: 1rem;
+        margin: 0;
+      }
+
+      /* Quick toolbar */
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 15px;
+        justify-content: center;
+      }
+
+      .tool-btn {
+        background: var(--bg-secondary);
+        color: var(--text-primary);
+        border: 1px solid var(--border);
+        padding: 8px 16px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        transition: all 0.2s ease;
+      }
+
+      .tool-btn:hover {
+        background: var(--bg-card);
+        border-color: var(--accent);
+        color: var(--accent);
+        transform: translateY(-1px);
+      }
+
+      .tool-btn.primary {
+        background: linear-gradient(135deg, #ff9d00, #e65100);
+        color: #fff;
+        border: none;
+        box-shadow: 0 4px 15px rgba(255, 157, 0, 0.3);
+      }
+
+      .tool-btn.primary:hover {
+        background: linear-gradient(135deg, #ffa81a, #ff5e00);
+        transform: translateY(-1px);
+        box-shadow: 0 6px 20px rgba(255, 157, 0, 0.4);
+      }
+
+      /* Modal Dialog for Chart */
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.75);
+        backdrop-filter: blur(4px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+        padding: 20px;
+      }
+
+      .modal-backdrop.open {
+        display: flex;
+      }
+
+      .modal-card {
+        background: var(--bg-secondary);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        width: 100%;
+        max-width: 520px;
+        padding: 24px;
+        box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7);
+      }
+
+      .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+      }
+
+      .modal-title {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: var(--gold);
+        margin: 0;
+      }
+
+      .close-btn {
+        background: transparent;
+        border: none;
+        color: var(--text-secondary);
+        font-size: 20px;
+        cursor: pointer;
+      }
+
+      .form-group {
+        margin-bottom: 15px;
+      }
+
+      .form-group label {
+        display: block;
+        font-size: 13px;
+        color: var(--text-secondary);
+        margin-bottom: 6px;
+      }
+
+      .form-control {
+        width: 100%;
+        padding: 10px 12px;
+        background: #0d0d14;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        color: #fff;
+        font-size: 14px;
+      }
+
+      .form-control:focus {
+        outline: none;
+        border-color: var(--accent);
+      }
+
+      .form-row {
+        display: flex;
+        gap: 12px;
+      }
+
+      .form-row .form-group {
+        flex: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <h1>Panchangam & Vedic Kundali</h1>
+      <p>High-Precision Swiss Ephemeris | South Indian Chart (రాశి చక్రం) & వింశోత్తరి దశ</p>
+    </div>
+
+    <!-- Quick action buttons -->
+    <div class="toolbar">
+      <a href="jataka.html" class="tool-btn primary" style="text-decoration: none;">
+        <span>🌟</span> <b>Launch e-JATAKA Suite</b>
+      </a>
+      <a href="muhurtha.html" class="tool-btn" style="text-decoration: none; border-color: #f59e0b; color: #f59e0b;">
+        <span>⏱️</span> <b>Muhurtha Suite</b>
+      </a>
+      <button class="tool-btn" id="openKundaliModal">
+        <span>🕉️</span> <b>Quick Chart Form</b>
+      </button>
+      <button class="tool-btn" id="btnQuickChart">
+        <span>✨</span> Current Chart (ఇప్పటి చక్రం)
+      </button>
+      <button class="tool-btn" id="btnTodayPanchang">
+        <span>📅</span> Today's Panchang
+      </button>
+      <button class="tool-btn" id="btnProfiles">
+        <span>👤</span> Profiles
+      </button>
+      <button class="tool-btn" id="btnPlanets">
+        <span>🪐</span> Planetary Positions
+      </button>
+      <button class="tool-btn" id="btnDasha">
+        <span>🌟</span> Vimshottari Dasha
+      </button>
+      <button class="tool-btn" id="btnHelp">
+        <span>❓</span> Help
+      </button>
+    </div>
+
+    <!-- Interactive Birth Chart Modal -->
+    <div class="modal-backdrop" id="kundaliModal">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 class="modal-title">🕉️ జన్మ పత్రిక / Birth Chart Details</h2>
+          <button class="close-btn" id="closeKundaliModal">&times;</button>
+        </div>
+        <form id="kundaliForm">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="birthDate">పుట్టిన తేదీ (Date of Birth)</label>
+              <input type="date" id="birthDate" class="form-control" value="1995-08-15" required>
+            </div>
+            <div class="form-group">
+              <label for="birthTime">సమయం (Time)</label>
+              <input type="time" id="birthTime" class="form-control" value="10:30" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="birthCity">ఊరు / నగరం (City)</label>
+            <select id="birthCity" class="form-control">
+              <option value="hyderabad" selected>Hyderabad (హైదరాబాద్)</option>
+              <option value="amaravati">Amaravati (అమరావతి)</option>
+              <option value="vijayawada">Vijayawada (విజయవాడ)</option>
+              <option value="visakhapatnam">Visakhapatnam (విశాఖపట్నం)</option>
+              <option value="tirupati">Tirupati (తిరుపతి)</option>
+              <option value="warangal">Warangal (వరంగల్)</option>
+              <option value="bangalore">Bengaluru (బెంగళూరు)</option>
+              <option value="chennai">Chennai (చెన్నై)</option>
+              <option value="delhi">New Delhi (ఢిల్లీ)</option>
+              <option value="mumbai">Mumbai (ముంబై)</option>
+              <option value="kolkata">Kolkata (కోల్‌కతా)</option>
+              <option value="ayodhya">Ayodhya (అయోధ్య)</option>
+              <option value="varanasi">Varanasi (వారణాసి)</option>
+              <option value="london">London (UK)</option>
+              <option value="newyork">New York (USA)</option>
+              <option value="dallas">Dallas (USA)</option>
+              <option value="dubai">Dubai (UAE)</option>
+              <option value="singapore">Singapore</option>
+            </select>
+          </div>
+          <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px;">
+            <button type="button" class="tool-btn" id="cancelModal">రద్దు (Cancel)</button>
+            <button type="submit" class="tool-btn primary">
+              <span>🌟</span> చక్రం నిర్మించండి (Generate Chart)
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <live-terminal id="terminal">
+      <template shadowrootmode="open">
+        <style>
+          :host {
+            display: block;
+            width: 94vw;
+            max-width: 920px;
+            height: 600px;
+            background: #101018;
+            border: 1px solid #28283a;
+            border-radius: 14px;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6);
+            font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+            overflow: hidden;
+            position: relative;
+          }
+
+          .terminal-header {
+            background: #171724;
+            padding: 12px 18px;
+            border-bottom: 1px solid #28283a;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+          }
+
+          .dots {
+            display: flex;
+            gap: 8px;
+          }
+
+          .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+          }
+
+          .dot.red { background: #ff5f56; }
+          .dot.yellow { background: #ffbd2e; }
+          .dot.green { background: #27c93f; }
+
+          .terminal-title {
+            color: #8c8ca5;
+            font-size: 13px;
+            font-weight: 500;
+          }
+
+          #output {
+            padding: 20px;
+            height: calc(100% - 95px);
+            overflow-y: auto;
+            color: #d8d8ea;
+            font-size: 14px;
+            line-height: 1.6;
+            scrollbar-width: thin;
+            scrollbar-color: #2e2e42 transparent;
+          }
+
+          #output::-webkit-scrollbar {
+            width: 6px;
+          }
+          #output::-webkit-scrollbar-thumb {
+            background: #2e2e42;
+            border-radius: 3px;
+          }
+
+          .prompt-line {
+            display: flex;
+            gap: 10px;
+            padding: 8px 20px;
+            background: #101018;
+            border-top: 1px solid #28283a;
+          }
+
+          .prompt-symbol {
+            color: #00ff41;
+            font-size: 15px;
+          }
+
+          #input {
+            background: transparent;
+            border: none;
+            color: #fff;
+            font-family: inherit;
+            font-size: 14px;
+            width: 100%;
+            outline: none;
+          }
+
+          .version-tag {
+            color: #ff9d00;
+            font-weight: bold;
+          }
+
+          .cmd-output {
+            margin-bottom: 20px;
+          }
+
+          .cmd-echo {
+            color: #7b7b96;
+            margin-bottom: 8px;
+            font-size: 13px;
+          }
+
+          /* --- South Indian Chart CSS Grid --- */
+          .south-chart-container {
+            margin: 14px 0;
+            background: #13131e;
+            border: 2px solid #e5a93b;
+            border-radius: 12px;
+            padding: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            max-width: 680px;
+          }
+
+          .south-chart-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: repeat(4, 110px);
+            gap: 4px;
+            background: #26263b;
+            border: 2px solid #e5a93b;
+            border-radius: 8px;
+            overflow: hidden;
+          }
+
+          .rasi-cell {
+            background: #161623;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            font-size: 12px;
+            border: 1px solid rgba(229, 169, 59, 0.25);
+            transition: background 0.2s;
+          }
+
+          .rasi-cell:hover {
+            background: #1e1e30;
+          }
+
+          .rasi-cell.has-lagna {
+            border: 1.5px solid #ffbd2e;
+            background: rgba(255, 189, 46, 0.08);
+          }
+
+          .rasi-name {
+            font-size: 11px;
+            font-weight: bold;
+            color: #a5a5c0;
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            border-bottom: 1px dashed rgba(255, 255, 255, 0.1);
+            padding-bottom: 2px;
+          }
+
+          .rasi-cell.has-lagna .rasi-name {
+            color: #ffbd2e;
+          }
+
+          .rasi-planets {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            overflow-y: auto;
+            scrollbar-width: none;
+          }
+
+          .rasi-planets::-webkit-scrollbar {
+            display: none;
+          }
+
+          .planet-badge {
+            font-size: 11px;
+            padding: 1px 4px;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.05);
+            color: #e4e4f0;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+          }
+
+          .planet-badge.lagna-tag {
+            background: #ff9d00;
+            color: #000;
+            font-weight: 700;
+            font-size: 10px;
+          }
+
+          .planet-badge.exalted {
+            color: #27c93f;
+          }
+
+          .planet-badge.debilitated {
+            color: #ff5f56;
+          }
+
+          /* Center of South Indian Chart */
+          .chart-center {
+            grid-column: 2 / span 2;
+            grid-row: 2 / span 2;
+            background: radial-gradient(circle, #1a1a2b 0%, #12121c 100%);
+            border: 2px solid #e5a93b;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 12px;
+          }
+
+          .center-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #f5b041;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+          }
+
+          .center-subtitle {
+            font-size: 11px;
+            color: #b0b0cc;
+            line-height: 1.4;
+          }
+
+          /* Vimshottari Card */
+          .dasha-card {
+            margin-top: 14px;
+            background: #141422;
+            border: 1px solid #36364e;
+            border-radius: 10px;
+            padding: 14px 18px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            max-width: 680px;
+          }
+
+          .dasha-header {
+            font-size: 13px;
+            font-weight: 700;
+            color: #ffbd2e;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #28283a;
+            padding-bottom: 6px;
+          }
+
+          .dasha-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 10px;
+            font-size: 12px;
+          }
+
+          .dasha-item {
+            background: #1a1a2c;
+            padding: 8px 12px;
+            border-radius: 6px;
+            border-left: 3px solid #ff9d00;
+          }
+
+          .dasha-item span {
+            color: #8f8fa8;
+            font-size: 11px;
+            display: block;
+            margin-bottom: 2px;
+          }
+
+          .dasha-item strong {
+            color: #f0f0f8;
+            font-size: 13px;
+          }
+
+          /* Dasha Schedule & Tables */
+          .term-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            margin: 8px 0 12px 0;
+          }
+
+          .term-table th {
+            text-align: left;
+            padding: 6px 10px;
+            color: #ff9d00;
+            border-bottom: 1px solid #36364e;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            background: rgba(255, 157, 0, 0.05);
+          }
+
+          .term-table td {
+            padding: 6px 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+          }
+
+          .term-table tr:hover {
+            background: rgba(255, 255, 255, 0.04);
+          }
+
+          .dasha-current-row {
+            background: rgba(255, 157, 0, 0.12) !important;
+            border-left: 3px solid #ff9d00;
+          }
+
+          .term-breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            margin-bottom: 10px;
+            color: #94a3b8;
+          }
+
+          .term-breadcrumb .arrow {
+            color: #ff9d00;
+            font-weight: bold;
+          }
+        </style>
+        <div class="terminal-header">
+          <div class="dots">
+            <div class="dot red"></div>
+            <div class="dot yellow"></div>
+            <div class="dot green"></div>
+          </div>
+          <div class="terminal-title">panchangam@wasm: ~ (Kundali & Vedic Astrology Engine)</div>
+          <div></div>
+        </div>
+        <div id="output">
+          <div class="cmd-output">
+            Welcome to <span class="version-tag">Panchangam & Vedic Kundali WASM</span><br>
+            Precision engine powered by Swiss Ephemeris.<br>
+            ✨ Try commands: <code style="color: #00ff41">chart</code>, <code style="color: #00ff41">panchang</code>, <code style="color: #00ff41">planets</code>, or <code style="color: #00ff41">help</code>
+          </div>
+        </div>
+        <div class="prompt-line">
+          <span class="prompt-symbol">❯</span>
+          <input type="text" id="input" autofocus placeholder="Type a command (e.g. chart, panchang, help)...">
+        </div>
+      </template>
+    </live-terminal>
+
+    <script type="module">
+      import * as panchangam from "panchangam";
+
+      const CITIES = {
+        hyderabad: { name: "Hyderabad", lat: 17.3850, lon: 78.4867, alt: 542, tz: "Asia/Kolkata" },
+        amaravati: { name: "Amaravati", lat: 16.5131, lon: 80.5165, alt: 25, tz: "Asia/Kolkata" },
+        vijayawada: { name: "Vijayawada", lat: 16.5062, lon: 80.6480, alt: 20, tz: "Asia/Kolkata" },
+        visakhapatnam: { name: "Visakhapatnam", lat: 17.6868, lon: 83.2185, alt: 45, tz: "Asia/Kolkata" },
+        vizag: { name: "Visakhapatnam", lat: 17.6868, lon: 83.2185, alt: 45, tz: "Asia/Kolkata" },
+        tirupati: { name: "Tirupati", lat: 13.6288, lon: 79.4192, alt: 161, tz: "Asia/Kolkata" },
+        warangal: { name: "Warangal", lat: 17.9689, lon: 79.5941, alt: 302, tz: "Asia/Kolkata" },
+        bangalore: { name: "Bengaluru", lat: 12.9716, lon: 77.5946, alt: 920, tz: "Asia/Kolkata" },
+        bengaluru: { name: "Bengaluru", lat: 12.9716, lon: 77.5946, alt: 920, tz: "Asia/Kolkata" },
+        chennai: { name: "Chennai", lat: 13.0827, lon: 80.2707, alt: 6, tz: "Asia/Kolkata" },
+        delhi: { name: "New Delhi", lat: 28.6139, lon: 77.2090, alt: 225, tz: "Asia/Kolkata" },
+        mumbai: { name: "Mumbai", lat: 19.0760, lon: 72.8777, alt: 14, tz: "Asia/Kolkata" },
+        kolkata: { name: "Kolkata", lat: 22.5726, lon: 88.3639, alt: 9, tz: "Asia/Kolkata" },
+        ayodhya: { name: "Ayodhya", lat: 26.7922, lon: 82.1998, alt: 102, tz: "Asia/Kolkata" },
+        varanasi: { name: "Varanasi", lat: 25.3176, lon: 82.9739, alt: 81, tz: "Asia/Kolkata" },
+        kashi: { name: "Varanasi", lat: 25.3176, lon: 82.9739, alt: 81, tz: "Asia/Kolkata" },
+        london: { name: "London", lat: 51.5074, lon: -0.1278, alt: 15, tz: "Europe/London" },
+        newyork: { name: "New York", lat: 40.7128, lon: -74.0060, alt: 10, tz: "America/New_York" },
+        sf: { name: "San Francisco", lat: 37.7749, lon: -122.4194, alt: 16, tz: "America/Los_Angeles" },
+        dallas: { name: "Dallas", lat: 32.7767, lon: -96.7970, alt: 131, tz: "America/Chicago" },
+        sydney: { name: "Sydney", lat: -33.8688, lon: 151.2093, alt: 3, tz: "Australia/Sydney" },
+        dubai: { name: "Dubai", lat: 25.2048, lon: 55.2708, alt: 5, tz: "Asia/Dubai" },
+        singapore: { name: "Singapore", lat: 1.3521, lon: 103.8198, alt: 15, tz: "Asia/Singapore" }
+      };
+
+      const RASI_INFO = [
+        { id: 0, telugu: "మేషం", name: "Mesha", eng: "Aries" },
+        { id: 1, telugu: "వృషభం", name: "Vrishabha", eng: "Taurus" },
+        { id: 2, telugu: "మిథునం", name: "Mithuna", eng: "Gemini" },
+        { id: 3, telugu: "కర్కాటకం", name: "Karka", eng: "Cancer" },
+        { id: 4, telugu: "సింహం", name: "Simha", eng: "Leo" },
+        { id: 5, telugu: "కన్య", name: "Kanya", eng: "Virgo" },
+        { id: 6, telugu: "తుల", name: "Tula", eng: "Libra" },
+        { id: 7, telugu: "వృశ్చికం", name: "Vrischika", eng: "Scorpio" },
+        { id: 8, telugu: "ధనుస్సు", name: "Dhanus", eng: "Sagittarius" },
+        { id: 9, telugu: "మకరం", name: "Makara", eng: "Capricorn" },
+        { id: 10, telugu: "కుంభం", name: "Kumbha", eng: "Aquarius" },
+        { id: 11, telugu: "మీనం", name: "Meena", eng: "Pisces" }
+      ];
+
+      const PLANET_SYMBOLS = {
+        sun: "☀️ రవి (Sun)",
+        moon: "🌙 చంద్ర (Moon)",
+        mars: "♂️ కుజ (Mars)",
+        mercury: "☿ బుధ (Merc)",
+        jupiter: "♃ గురు (Jupi)",
+        venus: "♀️ శుక్ర (Venus)",
+        saturn: "🪐 శని (Saturn)",
+        rahu: "☊ రాహు (Rahu)",
+        ketu: "☋ కేతు (Ketu)"
+      };
+
+      function parseDate(str) {
+        if (!str || str.toLowerCase() === "today") {
+          const d = new Date();
+          return { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate(), raw: d };
+        }
+        if (str.toLowerCase() === "tomorrow") {
+          const d = new Date(Date.now() + 86400000);
+          return { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate(), raw: d };
+        }
+        if (str.includes("-")) {
+          const parts = str.split("-").map(Number);
+          if (parts.length === 3) {
+            if (parts[0] > 1000) {
+              return { year: parts[0], month: parts[1], day: parts[2] };
+            } else {
+              return { year: parts[2], month: parts[1], day: parts[0] };
+            }
+          }
+        }
+        return null;
+      }
+
+      function formatClock(ms, tz = "Asia/Kolkata") {
+        if (!ms || isNaN(ms)) return "---";
+        try {
+          return new Intl.DateTimeFormat("en-IN", {
+            timeZone: tz,
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+            hour12: true
+          }).format(new Date(ms));
+        } catch (_) {
+          return new Date(ms).toLocaleTimeString();
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#039;");
+      }
+
+      function formatDateDisplay(ms) {
+        if (!ms || isNaN(ms)) return "--";
+        try {
+          return new Date(ms).toLocaleDateString("en-IN", {
+            year: "numeric",
+            month: "short",
+            day: "numeric"
+          });
+        } catch (_) {
+          return new Date(ms).toLocaleDateString();
+        }
+      }
+
+      const NAKSHATRAS = [
+        { name: "Ashwini", lord: "Ketu", span: 7 },
+        { name: "Bharani", lord: "Venus", span: 20 },
+        { name: "Krittika", lord: "Sun", span: 6 },
+        { name: "Rohini", lord: "Moon", span: 10 },
+        { name: "Mrigashira", lord: "Mars", span: 7 },
+        { name: "Ardra", lord: "Rahu", span: 18 },
+        { name: "Punarvasu", lord: "Jupiter", span: 16 },
+        { name: "Pushya", lord: "Saturn", span: 19 },
+        { name: "Ashlesha", lord: "Mercury", span: 17 },
+        { name: "Magha", lord: "Ketu", span: 7 },
+        { name: "Purva Phalguni", lord: "Venus", span: 20 },
+        { name: "Uttara Phalguni", lord: "Sun", span: 6 },
+        { name: "Hasta", lord: "Moon", span: 10 },
+        { name: "Chitra", lord: "Mars", span: 7 },
+        { name: "Swati", lord: "Rahu", span: 18 },
+        { name: "Vishakha", lord: "Jupiter", span: 16 },
+        { name: "Anuradha", lord: "Saturn", span: 19 },
+        { name: "Jyeshtha", lord: "Mercury", span: 17 },
+        { name: "Moola", lord: "Ketu", span: 7 },
+        { name: "Purva Ashadha", lord: "Venus", span: 20 },
+        { name: "Uttara Ashadha", lord: "Sun", span: 6 },
+        { name: "Shravana", lord: "Moon", span: 10 },
+        { name: "Dhanishta", lord: "Mars", span: 7 },
+        { name: "Shatabhisha", lord: "Rahu", span: 18 },
+        { name: "Purva Bhadrapada", lord: "Jupiter", span: 16 },
+        { name: "Uttara Bhadrapada", lord: "Saturn", span: 19 },
+        { name: "Revati", lord: "Mercury", span: 17 }
+      ];
+
+      const DASHA_SEQUENCE = [
+        { lord: "Ketu", years: 7 },
+        { lord: "Venus", years: 20 },
+        { lord: "Sun", years: 6 },
+        { lord: "Moon", years: 10 },
+        { lord: "Mars", years: 7 },
+        { lord: "Rahu", years: 18 },
+        { lord: "Jupiter", years: 16 },
+        { lord: "Saturn", years: 19 },
+        { lord: "Mercury", years: 17 }
+      ];
+
+      const PLANET_TOKEN_MAP = {
+        su: { abbr: "Su", name: "Sun", icon: "☀️" },
+        sun: { abbr: "Su", name: "Sun", icon: "☀️" },
+        mo: { abbr: "Mo", name: "Moon", icon: "🌙" },
+        moon: { abbr: "Mo", name: "Moon", icon: "🌙" },
+        ma: { abbr: "Ma", name: "Mars", icon: "♂️" },
+        mars: { abbr: "Ma", name: "Mars", icon: "♂️" },
+        me: { abbr: "Me", name: "Mercury", icon: "☿" },
+        mercury: { abbr: "Me", name: "Mercury", icon: "☿" },
+        ju: { abbr: "Ju", name: "Jupiter", icon: "♃" },
+        jupiter: { abbr: "Ju", name: "Jupiter", icon: "♃" },
+        ve: { abbr: "Ve", name: "Venus", icon: "♀️" },
+        venus: { abbr: "Ve", name: "Venus", icon: "♀️" },
+        sa: { abbr: "Sa", name: "Saturn", icon: "🪐" },
+        saturn: { abbr: "Sa", name: "Saturn", icon: "🪐" },
+        ra: { abbr: "Ra", name: "Rahu", icon: "☊" },
+        rahu: { abbr: "Ra", name: "Rahu", icon: "☊" },
+        ke: { abbr: "Ke", name: "Ketu", icon: "☋" },
+        ketu: { abbr: "Ke", name: "Ketu", icon: "☋" }
+      };
+
+      function resolvePlanetToken(token) {
+        if (!token) return null;
+        const clean = token.toLowerCase().trim();
+        return PLANET_TOKEN_MAP[clean] || null;
+      }
+
+      function getNakshatraInfo(longitude) {
+        const nakSpan = 360.0 / 27.0; // 13°20'
+        const index = Math.floor(longitude / nakSpan);
+        const rem = longitude % nakSpan;
+        const pada = Math.floor(rem / (nakSpan / 4)) + 1;
+        const nak = NAKSHATRAS[index % 27];
+        return {
+          index,
+          name: nak.name,
+          lord: nak.lord,
+          pada,
+          fractionRemaining: (nakSpan - rem) / nakSpan
+        };
+      }
+
+      function calculateFullDashaStructure(moonNak, birthMs) {
+        const startLord = moonNak.lord;
+        let startIdx = DASHA_SEQUENCE.findIndex(d => d.lord.toLowerCase() === startLord.toLowerCase());
+        if (startIdx === -1) startIdx = 0;
+
+        const firstSpanYears = DASHA_SEQUENCE[startIdx].years;
+        const balanceYears = firstSpanYears * moonNak.fractionRemaining;
+        const elapsedYears = firstSpanYears - balanceYears;
+
+        const YEAR_MS = 365.2425 * 24 * 3600 * 1000;
+        const nowMs = Date.now();
+
+        let mdStartMs = birthMs;
+        let mdAgeYears = 0;
+        const mahadashas = [];
+
+        let currentActiveMD = null;
+        let currentActiveAD = null;
+        let currentActivePD = null;
+
+        for (let m = 0; m < 9; m++) {
+          const seqIdx = (startIdx + m) % 9;
+          const mItem = DASHA_SEQUENCE[seqIdx];
+          const isBirthMD = (m === 0);
+          const mFullYears = mItem.years;
+          const mActualYears = isBirthMD ? balanceYears : mFullYears;
+          const mdEndMs = mdStartMs + (mActualYears * YEAR_MS);
+          const mdAgeEnd = mdAgeYears + mActualYears;
+          const isCurrentMD = (nowMs >= mdStartMs && nowMs < mdEndMs);
+
+          const antardashas = [];
+          let adStartMs = mdStartMs;
+          let adAgeYears = mdAgeYears;
+
+          const nominalElapsedYears = isBirthMD ? elapsedYears : 0;
+          let cumNominalYears = 0;
+
+          for (let a = 0; a < 9; a++) {
+            const aIdx = (seqIdx + a) % 9;
+            const aItem = DASHA_SEQUENCE[aIdx];
+            const aNominalYears = (mFullYears * aItem.years) / 120;
+            const nomADStart = cumNominalYears;
+            const nomADEnd = cumNominalYears + aNominalYears;
+            cumNominalYears = nomADEnd;
+
+            if (isBirthMD && nomADEnd <= nominalElapsedYears) {
+              continue;
+            }
+
+            let thisADYears = aNominalYears;
+            if (isBirthMD && nomADStart < nominalElapsedYears && nomADEnd > nominalElapsedYears) {
+              thisADYears = nomADEnd - nominalElapsedYears;
+            }
+
+            const adEndMs = adStartMs + (thisADYears * YEAR_MS);
+            const adAgeEnd = adAgeYears + thisADYears;
+            const isCurrentAD = (nowMs >= adStartMs && nowMs < adEndMs);
+
+            const pratyantardashas = [];
+            let pdStartMs = adStartMs;
+            const pdRatio = thisADYears / aNominalYears;
+
+            for (let p = 0; p < 9; p++) {
+              const pIdx = (aIdx + p) % 9;
+              const pItem = DASHA_SEQUENCE[pIdx];
+              const pdNominalYears = (mFullYears * aItem.years * pItem.years) / (120 * 120);
+              const pdActualYears = pdNominalYears * pdRatio;
+              const pdEndMs = pdStartMs + (pdActualYears * YEAR_MS);
+              const isCurrentPD = (nowMs >= pdStartMs && nowMs < pdEndMs);
+
+              const pdObj = {
+                lord: pItem.lord,
+                startMs: pdStartMs,
+                endMs: pdEndMs,
+                years: pdActualYears,
+                isCurrent: isCurrentPD
+              };
+              pratyantardashas.push(pdObj);
+              if (isCurrentPD) {
+                currentActivePD = { ...pdObj, mdLord: mItem.lord, adLord: aItem.lord };
+              }
+              pdStartMs = pdEndMs;
+            }
+
+            const adObj = {
+              lord: aItem.lord,
+              startMs: adStartMs,
+              endMs: adEndMs,
+              years: thisADYears,
+              ageStart: adAgeYears,
+              ageEnd: adAgeEnd,
+              isCurrent: isCurrentAD,
+              pratyantardashas
+            };
+            antardashas.push(adObj);
+            if (isCurrentAD) {
+              currentActiveAD = { ...adObj, mdLord: mItem.lord };
+            }
+
+            adStartMs = adEndMs;
+            adAgeYears = adAgeEnd;
+          }
+
+          const mdObj = {
+            lord: mItem.lord,
+            startMs: mdStartMs,
+            endMs: mdEndMs,
+            years: mActualYears,
+            nominalYears: mFullYears,
+            ageStart: mdAgeYears,
+            ageEnd: mdAgeEnd,
+            isBirthMD,
+            isCurrent: isCurrentMD,
+            antardashas
+          };
+          mahadashas.push(mdObj);
+          if (isCurrentMD) {
+            currentActiveMD = mdObj;
+          }
+
+          mdStartMs = mdEndMs;
+          mdAgeYears = mdAgeEnd;
+        }
+
+        const balanceWholeYears = Math.floor(balanceYears);
+        const balanceMonths = Math.floor((balanceYears - balanceWholeYears) * 12);
+        const balanceDays = Math.floor((((balanceYears - balanceWholeYears) * 12) - balanceMonths) * 30.4375);
+
+        return {
+          mahadashas,
+          currentActiveMD,
+          currentActiveAD,
+          currentActivePD,
+          balanceText: `${startLord}: ${balanceWholeYears}y ${balanceMonths}m ${balanceDays}d`,
+          balanceYears
+        };
+      }
+
+      function parseDashaQuery(cmdStr) {
+        const clean = cmdStr.trim();
+        const regex = /^md\s*[:=\s]\s*([a-zA-Z]+)(?:\s*(?:-|\/|>|➔)?\s*ad\s*[:=\s]\s*([a-zA-Z]+))?(?:\s*(?:-|\/|>|➔)?\s*pd\s*[:=\s]\s*([a-zA-Z]+))?$/i;
+        const match = clean.match(regex);
+
+        if (!match) {
+          if (/^md\s*$/i.test(clean)) {
+            return { error: "Please specify a planet abbreviation for Mahadasha. Examples: <code>MD Ju</code>, <code>MD Ju - AD Sa</code>, <code>MD Ju - AD Sa - PD Me</code>." };
+          }
+          if (/pd\s*[:=\s]/i.test(clean) && !/ad\s*[:=\s]/i.test(clean)) {
+            return { error: "Invalid command structure. Antardasha (AD) must precede Pratyantardasha (PD). Example: <code>MD Ju - AD Sa - PD Me</code>." };
+          }
+          return { error: "Invalid syntax. Expected format:<br>• <code>MD &lt;Planet&gt;</code> (e.g. <code>MD Ju</code>)<br>• <code>MD &lt;Planet&gt; - AD &lt;Planet&gt;</code> (e.g. <code>MD Ju - AD Sa</code>)<br>• <code>MD &lt;Planet&gt; - AD &lt;Planet&gt; - PD &lt;Planet&gt;</code> (e.g. <code>MD Ju - AD Sa - PD Me</code>)" };
+        }
+
+        const rawMD = match[1];
+        const rawAD = match[2] || null;
+        const rawPD = match[3] || null;
+
+        const mdPlanet = resolvePlanetToken(rawMD);
+        if (!mdPlanet) {
+          return { error: `Invalid planet abbreviation for Mahadasha: '<b>${escapeHtml(rawMD)}</b>'. Valid abbreviations: <b>Su, Mo, Ma, Me, Ju, Ve, Sa, Ra, Ke</b>.` };
+        }
+
+        let adPlanet = null;
+        if (rawAD) {
+          adPlanet = resolvePlanetToken(rawAD);
+          if (!adPlanet) {
+            return { error: `Invalid planet abbreviation for Antardasha: '<b>${escapeHtml(rawAD)}</b>'. Valid abbreviations: <b>Su, Mo, Ma, Me, Ju, Ve, Sa, Ra, Ke</b>.` };
+          }
+        }
+
+        let pdPlanet = null;
+        if (rawPD) {
+          pdPlanet = resolvePlanetToken(rawPD);
+          if (!pdPlanet) {
+            return { error: `Invalid planet abbreviation for Pratyantardasha: '<b>${escapeHtml(rawPD)}</b>'. Valid abbreviations: <b>Su, Mo, Ma, Me, Ju, Ve, Sa, Ra, Ke</b>.` };
+          }
+        }
+
+        return { mdPlanet, adPlanet, pdPlanet };
+      }
+
+      function renderDashaOverview(chartData) {
+        const { moonLong, birthMs, locationName, dateStr, timeStr } = chartData;
+        const moonNak = chartData.moonNak || getNakshatraInfo(moonLong);
+        const dashaTree = calculateFullDashaStructure(moonNak, birthMs);
+
+        const currentMD = dashaTree.currentActiveMD ? dashaTree.currentActiveMD.lord : "--";
+        const currentAD = dashaTree.currentActiveAD ? `${dashaTree.currentActiveAD.mdLord} - ${dashaTree.currentActiveAD.lord}` : "--";
+        const currentPD = dashaTree.currentActivePD ? `${dashaTree.currentActivePD.adLord} - ${dashaTree.currentActivePD.lord}` : "--";
+        const antarEnd = dashaTree.currentActiveAD ? formatDateDisplay(dashaTree.currentActiveAD.endMs) : "--";
+        const mahaEnd = dashaTree.currentActiveMD ? formatDateDisplay(dashaTree.currentActiveMD.endMs) : "--";
+
+        const scheduleRows = dashaTree.mahadashas.map(m => {
+          const isCur = Boolean(m.isCurrent);
+          const rowClass = isCur ? `class="dasha-current-row"` : "";
+          const curMarker = isCur ? `<span style="color: #ff9d00; font-weight: 800;">▶ ACTIVE</span>` : "";
+          const mLord = escapeHtml(m.lord);
+          const mInfo = resolvePlanetToken(m.lord);
+          const mIcon = mInfo ? mInfo.icon : "🪐";
+          const mAbbr = mInfo ? mInfo.abbr : m.lord.slice(0, 2);
+          const mDuration = `${m.years.toFixed(1)} yrs`;
+          const mStart = formatDateDisplay(m.startMs);
+          const mEnd = formatDateDisplay(m.endMs);
+          return `
+            <tr ${rowClass}>
+              <td>${mIcon} <b>${mLord}</b> (${mAbbr})</td>
+              <td>${mStart}</td>
+              <td>${mEnd}</td>
+              <td>${mDuration}</td>
+              <td>${curMarker}</td>
+            </tr>
+          `;
+        }).join("");
+
+        return `
+          <div class="dasha-card">
+            <div class="dasha-header">
+              <span>🌟 VIMSHOTTARI DASHA DETAILS (వింశోత్తరి దశ)</span>
+              <span style="font-weight: normal; font-size: 11px; color: #a0a0b2;">
+                📍 ${escapeHtml(locationName)} | 🗓️ ${escapeHtml(dateStr)} ${escapeHtml(timeStr)}
+              </span>
+            </div>
+            <div class="dasha-grid">
+              <div class="dasha-item">
+                <span>ప్రస్తుత మహర్దశ (Mahadasha)</span>
+                <strong>${escapeHtml(currentMD)}</strong>
+              </div>
+              <div class="dasha-item">
+                <span>ప్రస్తుత అంతర్దశ (Antardasha)</span>
+                <strong>${escapeHtml(currentAD)}</strong>
+              </div>
+              <div class="dasha-item">
+                <span>ప్రస్తుత అంతర్దశ (Antardasha)</span>
+                <strong>${escapeHtml(currentAD)}</strong>
+              </div>
+              <div class="dasha-item">
+                <span>ప్రత్యంతర్దశ (Pratyantardasha)</span>
+                <strong>${escapeHtml(currentPD)}</strong>
+              </div>
+              <div class="dasha-item">
+                <span>అంతర్దశ ముగింపు (Antar Ends)</span>
+                <strong>${antarEnd}</strong>
+              </div>
+              <div class="dasha-item">
+                <span>మహర్దశ ముగింపు (Maha Ends)</span>
+                <strong>${mahaEnd}</strong>
+              </div>
+              <div class="dasha-item">
+                <span>జన్మ దశ శేషం (Balance at Birth)</span>
+                <strong>${escapeHtml(dashaTree.balanceText)}</strong>
+              </div>
+            </div>
+
+            <div style="margin-top: 14px;">
+              <div style="font-size: 12px; font-weight: 700; color: #ffbd2e; margin-bottom: 6px; text-transform: uppercase;">
+                120-Year Mahadasha Schedule (120 సంవత్సరాల మహర్దశల పట్టిక)
+              </div>
+              <table class="term-table">
+                <thead>
+                  <tr>
+                    <th>Mahadasha</th>
+                    <th>Start Date</th>
+                    <th>End Date</th>
+                    <th>Duration</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${scheduleRows}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div style="font-size: 11.5px; color: #8f8fa8; margin-top: 6px;">
+            💡 Query hierarchical periods: <code>MD Ju</code>, <code>MD Ju - AD Sa</code>, or <code>MD Ju - AD Sa - PD Me</code>.
+          </div>
+        `;
+      }
+
+      function executeDashaQuery(query, chartData) {
+        const { mdPlanet, adPlanet, pdPlanet } = query;
+        const moonNak = chartData.moonNak || getNakshatraInfo(chartData.moonLong);
+        const dashaTree = calculateFullDashaStructure(moonNak, chartData.birthMs);
+
+        const mdObj = dashaTree.mahadashas.find(m => m.lord.toLowerCase() === mdPlanet.name.toLowerCase());
+        if (!mdObj) {
+          return `<div style="color: #ff5f56;">❌ Mahadasha for ${escapeHtml(mdPlanet.name)} (${escapeHtml(mdPlanet.abbr)}) not found in cycle.</div>`;
+        }
+
+        const mdYears = mdObj.years.toFixed(2);
+        const mdStart = formatDateDisplay(mdObj.startMs);
+        const mdEnd = formatDateDisplay(mdObj.endMs);
+        const mdActiveBadge = mdObj.isCurrent
+          ? `<span style="color: #ff9d00; font-weight: 800; margin-left: 6px;">▶ ACTIVE MAHADASHA</span>`
+          : "";
+
+        // LEVEL A: 'MD <Planet>'
+        if (!adPlanet) {
+          const adRows = (mdObj.antardashas || []).map(ad => {
+            const isCur = Boolean(ad.isCurrent);
+            const rowClass = isCur ? `class="dasha-current-row"` : "";
+            const curMarker = isCur ? `<span style="color: #ff9d00; font-weight: 800;">▶ ACTIVE</span>` : "";
+            const adInfo = resolvePlanetToken(ad.lord) || { abbr: ad.lord.slice(0, 2), icon: "🪐" };
+            const adLord = escapeHtml(ad.lord);
+            const adStart = formatDateDisplay(ad.startMs);
+            const adEnd = formatDateDisplay(ad.endMs);
+            const adYears = `${ad.years.toFixed(2)} yrs`;
+
+            return `
+              <tr ${rowClass}>
+                <td>${adInfo.icon} <b>AD ${adInfo.abbr}</b> (${adLord})</td>
+                <td>${adStart}</td>
+                <td>${adEnd}</td>
+                <td>${adYears}</td>
+                <td>${curMarker}</td>
+              </tr>
+            `;
+          }).join("");
+
+          return `
+            <div class="dasha-card">
+              <div class="dasha-header">
+                <span>${mdPlanet.icon} VIMSHOTTARI MAHADASHA: ${escapeHtml(mdPlanet.name)} (${escapeHtml(mdPlanet.abbr)})</span>
+                ${mdActiveBadge}
+              </div>
+              <div class="dasha-grid" style="margin-bottom: 12px;">
+                <div class="dasha-item">
+                  <span>Mahadasha Start Date</span>
+                  <strong>${mdStart}</strong>
+                </div>
+                <div class="dasha-item">
+                  <span>Mahadasha End Date</span>
+                  <strong>${mdEnd}</strong>
+                </div>
+                <div class="dasha-item">
+                  <span>Duration</span>
+                  <strong>${mdYears} years</strong>
+                </div>
+              </div>
+
+              <div style="font-size: 11.5px; font-weight: 700; color: #ffbd2e; margin-bottom: 6px; text-transform: uppercase;">
+                Antardashas within ${escapeHtml(mdPlanet.name)} Mahadasha (${(mdObj.antardashas || []).length} Periods)
+              </div>
+              <table class="term-table">
+                <thead>
+                  <tr>
+                    <th>Antardasha</th>
+                    <th>Start Date</th>
+                    <th>End Date</th>
+                    <th>Duration</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${adRows}
+                </tbody>
+              </table>
+            </div>
+            <div style="font-size: 11.5px; color: #8f8fa8; margin-top: 6px;">
+              💡 Query a specific Antardasha: <code>MD ${escapeHtml(mdPlanet.abbr)} - AD &lt;Planet&gt;</code> (e.g. <code>MD ${escapeHtml(mdPlanet.abbr)} - AD Sa</code>)
+            </div>
+          `;
+        }
+
+        // LEVEL B: 'MD <Planet> - AD <Planet>'
+        const adObj = (mdObj.antardashas || []).find(a => a.lord.toLowerCase() === adPlanet.name.toLowerCase());
+        if (!adObj) {
+          return `<div style="color: #ff5f56;">❌ Antardasha of ${escapeHtml(adPlanet.name)} (${escapeHtml(adPlanet.abbr)}) not found within ${escapeHtml(mdPlanet.name)} Mahadasha.</div>`;
+        }
+
+        const adStart = formatDateDisplay(adObj.startMs);
+        const adEnd = formatDateDisplay(adObj.endMs);
+        const adYears = `${adObj.years.toFixed(2)} years`;
+        const adActiveBadge = adObj.isCurrent
+          ? `<span style="color: #ff9d00; font-weight: 800; margin-left: 6px;">▶ ACTIVE ANTARDASHA</span>`
+          : "";
+
+        if (!pdPlanet) {
+          const pdRows = (adObj.pratyantardashas || []).map(pd => {
+            const isCur = Boolean(pd.isCurrent);
+            const rowClass = isCur ? `class="dasha-current-row"` : "";
+            const curMarker = isCur ? `<span style="color: #ff9d00; font-weight: 800;">▶ ACTIVE</span>` : "";
+            const pdInfo = resolvePlanetToken(pd.lord) || { abbr: pd.lord.slice(0, 2), icon: "🪐" };
+            const pdLord = escapeHtml(pd.lord);
+            const pdStart = formatDateDisplay(pd.startMs);
+            const pdEnd = formatDateDisplay(pd.endMs);
+            const pdDays = `${Math.round(pd.years * 365.2425)} days`;
+
+            return `
+              <tr ${rowClass}>
+                <td>${pdInfo.icon} <b>PD ${pdInfo.abbr}</b> (${pdLord})</td>
+                <td>${pdStart}</td>
+                <td>${pdEnd}</td>
+                <td>${pdDays}</td>
+                <td>${curMarker}</td>
+              </tr>
+            `;
+          }).join("");
+
+          return `
+            <div class="dasha-card">
+              <div class="term-breadcrumb">
+                <span>MD ${escapeHtml(mdPlanet.abbr)} (${escapeHtml(mdPlanet.name)})</span>
+                <span class="arrow">➔</span>
+                <span style="color: #ff9d00; font-weight: bold;">AD ${escapeHtml(adPlanet.abbr)} (${escapeHtml(adPlanet.name)})</span>
+              </div>
+
+              <div class="dasha-header">
+                <span>${adPlanet.icon} SELECTED ANTARDASHA: ${escapeHtml(adPlanet.name)} (${escapeHtml(adPlanet.abbr)})</span>
+                ${adActiveBadge}
+              </div>
+
+              <div class="dasha-grid" style="margin-bottom: 12px;">
+                <div class="dasha-item">
+                  <span>Antardasha Start Date</span>
+                  <strong>${adStart}</strong>
+                </div>
+                <div class="dasha-item">
+                  <span>Antardasha End Date</span>
+                  <strong>${adEnd}</strong>
+                </div>
+                <div class="dasha-item">
+                  <span>Duration</span>
+                  <strong>${adYears}</strong>
+                </div>
+                <div class="dasha-item">
+                  <span>Parent Mahadasha</span>
+                  <strong>${escapeHtml(mdPlanet.name)} (${mdStart} – ${mdEnd})</strong>
+                </div>
+              </div>
+
+              <div style="font-size: 11.5px; font-weight: 700; color: #ffbd2e; margin-bottom: 6px; text-transform: uppercase;">
+                Pratyantardashas within ${escapeHtml(adPlanet.name)} Antardasha (9 Sub-periods)
+              </div>
+              <table class="term-table">
+                <thead>
+                  <tr>
+                    <th>Pratyantardasha</th>
+                    <th>Start Date</th>
+                    <th>End Date</th>
+                    <th>Duration</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${pdRows}
+                </tbody>
+              </table>
+            </div>
+            <div style="font-size: 11.5px; color: #8f8fa8; margin-top: 6px;">
+              💡 Query a specific Pratyantardasha: <code>MD ${escapeHtml(mdPlanet.abbr)} - AD ${escapeHtml(adPlanet.abbr)} - PD &lt;Planet&gt;</code> (e.g. <code>MD ${escapeHtml(mdPlanet.abbr)} - AD ${escapeHtml(adPlanet.abbr)} - PD Me</code>)
+            </div>
+          `;
+        }
+
+        // LEVEL C: 'MD <Planet> - AD <Planet> - PD <Planet>'
+        const pdObj = (adObj.pratyantardashas || []).find(p => p.lord.toLowerCase() === pdPlanet.name.toLowerCase());
+        if (!pdObj) {
+          return `<div style="color: #ff5f56;">❌ Pratyantardasha of ${escapeHtml(pdPlanet.name)} (${escapeHtml(pdPlanet.abbr)}) not found within ${escapeHtml(adPlanet.name)} Antardasha.</div>`;
+        }
+
+        const pdStart = formatDateDisplay(pdObj.startMs);
+        const pdEnd = formatDateDisplay(pdObj.endMs);
+        const pdDays = `${Math.round(pdObj.years * 365.2425)} days`;
+        const pdActiveBadge = pdObj.isCurrent
+          ? `<span style="color: #ff9d00; font-weight: 800; margin-left: 6px;">▶ ACTIVE PRATYANTARDASHA</span>`
+          : "";
+
+        return `
+          <div class="dasha-card">
+            <div class="term-breadcrumb">
+              <span>MD ${escapeHtml(mdPlanet.abbr)} (${escapeHtml(mdPlanet.name)})</span>
+              <span class="arrow">➔</span>
+              <span>AD ${escapeHtml(adPlanet.abbr)} (${escapeHtml(adPlanet.name)})</span>
+              <span class="arrow">➔</span>
+              <span style="color: #ff9d00; font-weight: bold;">PD ${escapeHtml(pdPlanet.abbr)} (${escapeHtml(pdPlanet.name)})</span>
+            </div>
+
+            <div class="dasha-header">
+              <span>${pdPlanet.icon} SELECTED PRATYANTARDASHA: ${escapeHtml(pdPlanet.name)} (${escapeHtml(pdPlanet.abbr)})</span>
+              ${pdActiveBadge}
+            </div>
+
+            <div class="dasha-grid">
+              <div class="dasha-item">
+                <span>Pratyantardasha Start Date</span>
+                <strong>${pdStart}</strong>
+              </div>
+              <div class="dasha-item">
+                <span>Pratyantardasha End Date</span>
+                <strong>${pdEnd}</strong>
+              </div>
+              <div class="dasha-item">
+                <span>Duration</span>
+                <strong>${pdDays} (${pdObj.years.toFixed(3)} yrs)</strong>
+              </div>
+              <div class="dasha-item">
+                <span>Parent Antardasha</span>
+                <strong>${escapeHtml(adPlanet.name)} (${adStart} – ${adEnd})</strong>
+              </div>
+              <div class="dasha-item" style="grid-column: 1 / -1;">
+                <span>Parent Mahadasha</span>
+                <strong>${escapeHtml(mdPlanet.name)} (${mdStart} – ${mdEnd})</strong>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // Profiles Storage Key (Shared with ejataka.html)
+      const PROFILES_STORAGE_KEY = "ejataka_saved_profiles";
+
+      function getSavedProfiles() {
+        try {
+          const raw = localStorage.getItem(PROFILES_STORAGE_KEY);
+          return raw ? JSON.parse(raw) : [];
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function renderProfilesList(profiles, activeProfileName = "") {
+        if (!Array.isArray(profiles) || profiles.length === 0) {
+          return `
+            <div class="dasha-card" style="border-left: 3px solid #f5b041;">
+              <div style="font-weight: 700; color: #ffbd2e; margin-bottom: 6px; font-size: 13px;">
+                👤 SAVED BIRTH PROFILES (జాతక ప్రొఫైల్స్)
+              </div>
+              <div style="color: #a0a0b2; font-size: 12.5px; line-height: 1.6;">
+                ℹ️ No saved birth profiles found in browser storage.<br>
+                You can create and save birth profiles in the <b>e-JATAKA Suite</b> (ejataka.html) using the 💾 <b>Save Current</b> button.
+              </div>
+            </div>
+          `;
+        }
+
+        const rows = profiles.map((p, idx) => {
+          const num = idx + 1;
+          const name = escapeHtml(p.name || "Unnamed");
+          const gender = escapeHtml(p.gender || "Unknown");
+          const dateStr = escapeHtml(p.dateStr || "--");
+          const timeStr = escapeHtml(p.timeStr || "--");
+          const locName = escapeHtml((p.location && p.location.name) || p.cityKey || "Default");
+          const isCur = activeProfileName && p.name && activeProfileName.trim().toLowerCase() === p.name.trim().toLowerCase();
+          const rowClass = isCur ? `class="dasha-current-row"` : "";
+          const activeBadge = isCur ? `<span style="color: #ff9d00; font-weight: 800;">▶ ACTIVE</span>` : "";
+
+          return `
+            <tr ${rowClass}>
+              <td style="font-weight: 700; color: #ff9d00; text-align: center;">${num}</td>
+              <td><b>${name}</b></td>
+              <td>${gender}</td>
+              <td>${dateStr} ${timeStr}</td>
+              <td>${locName}</td>
+              <td>${activeBadge}</td>
+            </tr>
+          `;
+        }).join("");
+
+        return `
+          <div class="dasha-card">
+            <div class="dasha-header">
+              <span>👤 SAVED BIRTH PROFILES (${profiles.length} Profiles)</span>
+              <span style="font-size: 11px; font-weight: normal; color: #a0a0b2;">Shared with e-JATAKA</span>
+            </div>
+            <table class="term-table">
+              <thead>
+                <tr>
+                  <th style="width: 40px; text-align: center;">#</th>
+                  <th>Name</th>
+                  <th>Gender</th>
+                  <th>Birth Date &amp; Time</th>
+                  <th>Location</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rows}
+              </tbody>
+            </table>
+            <div style="font-size: 12px; color: #ffbd2e; margin-top: 8px;">
+              💡 To activate a profile: Type <code>profile &lt;number&gt;</code> (e.g. <code>profile 1</code>).
+            </div>
+          </div>
+        `;
+      }
+
+      // Render South Indian Chart HTML
+      function renderSouthIndianChart(chartData) {
+        const { dateStr, timeStr, locationName, lagnaRasi, lagnaDeg, rasiContents, dasha } = chartData;
+
+        // South Indian fixed cells grid placement:
+        // Row 1: [11: Meena  ][0: Mesha    ][1: Vrishabha][2: Mithuna ]
+        // Row 2: [10: Kumbha ][Center Span              ][3: Karka   ]
+        // Row 3: [9:  Makara ][Center Span              ][4: Simha   ]
+        // Row 4: [8:  Dhanus ][7: Vrischika][6: Tula     ][5: Kanya   ]
+        const cellMap = [
+          { rasi: 11, col: 1, row: 1 },
+          { rasi: 0,  col: 2, row: 1 },
+          { rasi: 1,  col: 3, row: 1 },
+          { rasi: 2,  col: 4, row: 1 },
+          { rasi: 3,  col: 4, row: 2 },
+          { rasi: 4,  col: 4, row: 3 },
+          { rasi: 5,  col: 4, row: 4 },
+          { rasi: 6,  col: 3, row: 4 },
+          { rasi: 7,  col: 2, row: 4 },
+          { rasi: 8,  col: 1, row: 4 },
+          { rasi: 9,  col: 1, row: 3 },
+          { rasi: 10, col: 1, row: 2 }
+        ];
+
+        let cellsHtml = "";
+        cellMap.forEach(({ rasi, col, row }) => {
+          const info = RASI_INFO[rasi];
+          const isLagna = rasi === lagnaRasi;
+          const planets = rasiContents[rasi] || [];
+
+          let planetsHtml = "";
+          planets.forEach(p => {
+            let badgeClass = "planet-badge";
+            if (p.isLagna) badgeClass += " lagna-tag";
+            else if (p.dignity === "Exalted") badgeClass += " exalted";
+            else if (p.dignity === "Debilitated") badgeClass += " debilitated";
+
+            planetsHtml += `<span class="${badgeClass}">${p.label} ${p.deg ? p.deg + '°' : ''}</span>`;
+          });
+
+          cellsHtml += `
+            <div class="rasi-cell ${isLagna ? 'has-lagna' : ''}" style="grid-column: ${col}; grid-row: ${row};">
+              <div class="rasi-name">${info.telugu} (${info.name})</div>
+              <div class="rasi-planets">
+                ${planetsHtml || '<span style="color: #4a4a60; font-size: 11px;">-</span>'}
+              </div>
+            </div>
+          `;
+        });
+
+        const dashaHtml = dasha ? `
+          <div class="dasha-card">
+            <div class="dasha-header">
+              <span>🌟 వింశోత్తరి దశ (Vimshottari Dasha)</span>
+              <span style="color: #9f9fb8; font-weight: normal; font-size: 11px;">జన్మ నక్షత్రం: <b>${dasha.nakshatra_name}</b> (పాదం ${dasha.nakshatra_pada})</span>
+            </div>
+            <div class="dasha-grid">
+              <div class="dasha-item">
+                <span>ప్రస్తుత దశ (Current)</span>
+                <strong>${dasha.mahadasha} - ${dasha.antardasha}</strong>
+              </div>
+              <div class="dasha-item">
+                <span>ప్రత్యంతర్దశ (Pratyantar)</span>
+                <strong>${dasha.pratyantardasha}</strong>
+              </div>
+              <div class="dasha-item">
+                <span>అంతర్దశ ముగింపు (Antar Ends)</span>
+                <strong>${new Date(dasha.antardasha_end_date).toLocaleDateString()}</strong>
+              </div>
+              <div class="dasha-item">
+                <span>మహర్దశ ముగింపు (Maha Ends)</span>
+                <strong>${new Date(dasha.mahadasha_end_date).toLocaleDateString()}</strong>
+              </div>
+            </div>
+          </div>
+        ` : '';
+
+        const chartTitle = chartData.profileName ? escapeHtml(chartData.profileName) : "రాశి చక్రం";
+
+        return `
+          <div class="south-chart-container">
+            <div class="south-chart-grid">
+              ${cellsHtml}
+              <div class="chart-center">
+                <div class="center-title">${chartTitle}</div>
+                <div class="center-subtitle">
+                  <b>South Indian Chart</b><br>
+                  📍 ${locationName}<br>
+                  🗓️ ${dateStr} ${timeStr}<br>
+                  🚩 లగ్నం: <b>${RASI_INFO[lagnaRasi].telugu}</b> (${lagnaDeg.toFixed(2)}°)
+                </div>
+              </div>
+            </div>
+          </div>
+          ${dashaHtml}
+        `;
+      }
+
+      class LiveTerminal extends HTMLElement {
+        constructor() {
+          super();
+          this.history = [];
+          this.activeChart = null;
+        }
+
+        ensureActiveChart() {
+          if (this.activeChart) return this.activeChart;
+          const now = new Date();
+          const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+          const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+          const d = parseDate(dateStr) || parseDate("today");
+          const [hh, mm] = [now.getHours(), now.getMinutes()];
+          const city = CITIES.hyderabad;
+          const lat = city.lat;
+          const lon = city.lon;
+          let utHour = hh + (mm || 0) / 60.0 - 5.5;
+          let dayOffset = 0;
+          if (utHour < 0) { utHour += 24.0; dayOffset = -1; }
+          const birthDate = new Date(Date.UTC(d.year, d.month - 1, d.day + dayOffset, Math.floor(utHour), Math.floor((utHour % 1) * 60)));
+          const birthMs = birthDate.getTime();
+          const currentMs = Date.now();
+          const jd = panchangam.p_julday(d.year, d.month, d.day + dayOffset, utHour, 1);
+          const houses = panchangam.calculate_houses(jd, lat, lon, "W", 1);
+          const ascendantLong = houses.ascendant;
+          const lagnaRasi = Math.floor(ascendantLong / 30);
+          const lagnaDeg = ascendantLong % 30;
+          const rawPlanets = panchangam.calculate_planets(jd, 1);
+          let moonLong = 0;
+          if (Array.isArray(rawPlanets)) {
+            const m = rawPlanets.find(p => p.name && p.name.toLowerCase() === "moon");
+            if (m) moonLong = m.longitude;
+          }
+          const moonNak = getNakshatraInfo(moonLong);
+          let dasha = null;
+          try {
+            dasha = panchangam.calculate_vimshottari(moonLong, birthMs, currentMs);
+          } catch (_) {}
+          this.activeChart = {
+            dateStr,
+            timeStr,
+            locationName: city.name,
+            cityName: "hyderabad",
+            lat,
+            lon,
+            birthMs,
+            moonLong,
+            moonNak,
+            lagnaRasi,
+            lagnaDeg,
+            dasha
+          };
+          return this.activeChart;
+        }
+
+        loadProfileByIndex(indexZeroBased) {
+          const profiles = getSavedProfiles();
+          if (!Array.isArray(profiles) || profiles.length === 0) {
+            return `
+              <div style="color: #ff5f56; margin-bottom: 8px;">
+                ❌ No saved profiles found in browser storage.
+              </div>
+              <div style="color: #a0a0b2; font-size: 12px;">
+                Save a horoscope in the <b>e-JATAKA Suite</b> (ejataka.html) first using the 💾 <b>Save Current</b> button.
+              </div>
+            `;
+          }
+
+          if (indexZeroBased < 0 || indexZeroBased >= profiles.length) {
+            return `<div style="color: #ff5f56;">❌ Invalid profile number #${indexZeroBased + 1}. Please choose between 1 and ${profiles.length}. Type <code>profiles</code> to view the list.</div>`;
+          }
+
+          const p = profiles[indexZeroBased];
+          const dateStr = p.dateStr;
+          const timeStr = p.timeStr;
+          const d = parseDate(dateStr) || parseDate("today");
+          const timeParts = timeStr.includes(":") ? timeStr.split(":").map(Number) : [12, 0];
+          const hh = timeParts[0] || 0;
+          const mm = timeParts[1] || 0;
+          const ss = timeParts[2] || 0;
+
+          // Location extraction
+          let locName = "Hyderabad";
+          let lat = 17.3850;
+          let lon = 78.4867;
+          let alt = 542.0;
+          let tzOffset = 5.5;
+
+          if (p.location && typeof p.location.lat === "number") {
+            locName = p.location.name || "Custom Location";
+            lat = p.location.lat;
+            lon = p.location.lon;
+            alt = p.location.alt || 500;
+            if (typeof p.location.tz === "number") {
+              tzOffset = p.location.tz;
+            }
+          } else if (p.cityKey && CITIES[p.cityKey.toLowerCase()]) {
+            const c = CITIES[p.cityKey.toLowerCase()];
+            locName = c.name;
+            lat = c.lat;
+            lon = c.lon;
+            alt = c.alt;
+          }
+
+          let utHour = hh + mm / 60.0 + ss / 3600.0 - tzOffset;
+          let dayOffset = 0;
+          if (utHour < 0) {
+            utHour += 24.0;
+            dayOffset = -1;
+          } else if (utHour >= 24.0) {
+            utHour -= 24.0;
+            dayOffset = 1;
+          }
+
+          const birthDate = new Date(Date.UTC(d.year, d.month - 1, d.day + dayOffset, Math.floor(utHour), Math.floor((utHour % 1) * 60)));
+          const birthMs = birthDate.getTime();
+          const currentMs = Date.now();
+
+          const jd = panchangam.p_julday(d.year, d.month, d.day + dayOffset, utHour, 1);
+          const houses = panchangam.calculate_houses(jd, lat, lon, "W", 1);
+          const ascendantLong = houses.ascendant;
+          const lagnaRasi = Math.floor(ascendantLong / 30);
+          const lagnaDeg = ascendantLong % 30;
+
+          const rawPlanets = panchangam.calculate_planets(jd, 1);
+          const rasiContents = Array.from({ length: 12 }, () => []);
+
+          rasiContents[lagnaRasi].push({
+            isLagna: true,
+            label: "🚩 లగ్నం [LAGNA]",
+            deg: lagnaDeg.toFixed(1)
+          });
+
+          let moonLong = 0;
+          if (Array.isArray(rawPlanets)) {
+            rawPlanets.forEach(pl => {
+              const pName = pl.name ? pl.name.toLowerCase() : "";
+              if (pName === "moon") moonLong = pl.longitude;
+              const rasi = Math.floor(pl.longitude / 30);
+              const deg = (pl.longitude % 30).toFixed(1);
+              const sym = PLANET_SYMBOLS[pName] ? PLANET_SYMBOLS[pName].split(" ")[0] : pl.name;
+              rasiContents[rasi].push({
+                isLagna: false,
+                label: `${sym} ${pl.name.slice(0, 4)}`,
+                deg: deg,
+                dignity: pl.dignity
+              });
+            });
+          }
+
+          let dasha = null;
+          try {
+            dasha = panchangam.calculate_vimshottari(moonLong, birthMs, currentMs);
+          } catch (_) {}
+
+          const moonNak = getNakshatraInfo(moonLong);
+          this.activeChart = {
+            profileName: p.name,
+            gender: p.gender || "Male",
+            dateStr: `${d.year}-${String(d.month).padStart(2, '0')}-${String(d.day).padStart(2, '0')}`,
+            timeStr: timeStr,
+            locationName: locName,
+            cityName: locName,
+            lat,
+            lon,
+            birthMs,
+            moonLong,
+            moonNak,
+            lagnaRasi,
+            lagnaDeg,
+            rasiContents,
+            dasha
+          };
+
+          const banner = `
+            <div style="background: rgba(34, 197, 94, 0.1); border-left: 4px solid #22c55e; padding: 10px 14px; border-radius: 6px; margin-bottom: 12px;">
+              <div style="font-weight: 700; color: #22c55e; font-size: 14px;">
+                ✅ Profile #${indexZeroBased + 1} Activated: <b>${escapeHtml(p.name)}</b> (${escapeHtml(p.gender || "Male")})
+              </div>
+              <div style="font-size: 12px; color: #b0b0cc; margin-top: 3px;">
+                🗓️ ${escapeHtml(dateStr)} ${escapeHtml(timeStr)} | 📍 ${escapeHtml(locName)}<br>
+                All subsequent commands (<code>dasha</code>, <code>MD Ju</code>, <code>planets</code>, etc.) will now use this profile!
+              </div>
+            </div>
+          `;
+
+          return banner + renderSouthIndianChart(this.activeChart);
+        }
+
+        connectedCallback() {
+          let root = this.shadowRoot;
+          if (!root) {
+            const template = this.querySelector("template");
+            if (template) {
+              root = this.attachShadow({ mode: "open" });
+              root.appendChild(template.content.cloneNode(true));
+            }
+          }
+          const input = root ? root.getElementById("input") : null;
+          const output = root ? root.getElementById("output") : null;
+
+          if (!input || !output) return;
+
+          input.addEventListener("keydown", async (e) => {
+            if (e.key === "Enter") {
+              const cmd = input.value.trim();
+              if (cmd) {
+                input.value = "";
+                await this.executeCommand(cmd);
+              }
+            }
+          });
+
+          this.addEventListener("click", () => input.focus());
+          this.appendOutput("✅ WASM Module Initialized", "system");
+          try {
+            this.appendOutput(
+              `Engine: Swiss Ephemeris v${panchangam.get_swisseph_version()} | Panchangam v${panchangam.get_version()}`,
+              "system",
+            );
+          } catch (_) {}
+        }
+
+        appendOutput(text, type = "normal") {
+          const root = this.shadowRoot;
+          if (!root) return;
+          const output = root.getElementById("output");
+          if (!output) return;
+          const div = document.createElement("div");
+          div.className = "cmd-output";
+          if (type === "system") div.style.color = "#7c7c8c";
+          if (type === "error") div.style.color = "#ff5f56";
+
+          // If text contains HTML elements, set innerHTML directly, else format newlines
+          if (text.includes("<div") || text.includes("<span") || text.includes("<table")) {
+            div.innerHTML = text;
+          } else {
+            div.innerHTML = text.replace(/\n/g, "<br>");
+          }
+          output.appendChild(div);
+          output.scrollTop = output.scrollHeight;
+        }
+
+        async executeCommand(cmd) {
+          const root = this.shadowRoot;
+          if (!root) return;
+          const output = root.getElementById("output");
+          if (!output) return;
+
+          const echo = document.createElement("div");
+          echo.className = "cmd-echo";
+          echo.textContent = `❯ ${cmd}`;
+          output.appendChild(echo);
+
+          try {
+            const result = await this.processCommand(cmd);
+            this.appendOutput(result);
+          } catch (err) {
+            this.appendOutput(`❌ Error: ${err.message}`, "error");
+          }
+        }
+
+        async processCommand(cmd) {
+          const trimmed = cmd.trim();
+          if (!trimmed) return "";
+
+          // Hierarchical Vimshottari query: MD <Planet> [- AD <Planet>] [- PD <Planet>]
+          if (/^md\b/i.test(trimmed)) {
+            const chartData = this.ensureActiveChart();
+            const query = parseDashaQuery(trimmed);
+            if (query.error) {
+              return `<div style="color: #ff5f56;">${query.error}</div>`;
+            }
+            return executeDashaQuery(query, chartData);
+          }
+
+          const parts = trimmed.split(/\s+/);
+          const action = parts[0].toLowerCase();
+          const args = parts.slice(1);
+
+          switch (action) {
+            case "help":
+              return `📖 Available Commands:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+1. profiles
+   List all saved birth profiles from e-JATAKA.
+   • profiles
+
+2. profile <number> (or load <number>)
+   Select and activate profile by number.
+   • profile 1
+   • profile 2
+
+3. chart [date] [time] [city]
+   Generate South Indian Birth Chart & Vimshottari Dasha!
+   • chart (current or active profile chart)
+   • chart 1995-08-15 10:30 hyderabad
+   • chart 2000-01-01 06:15 tirupati
+
+4. dasha
+   View full Vimshottari Dasha details & 120-year schedule.
+   • dasha
+
+5. MD <Planet> [- AD <Planet>] [- PD <Planet>]
+   Hierarchical Vimshottari queries with standard abbreviations:
+   Su, Mo, Ma, Me, Ju, Ve, Sa, Ra, Ke
+   • MD Ju (Mahadasha & all Antardashas)
+   • MD Ju - AD Sa (Antardasha & Pratyantardashas)
+   • MD Ju - AD Sa - PD Me (Pratyantardasha start & end)
+
+6. panchang [date] [city | lat lon] [timezone]
+   Calculate full daily panchang for any date & place.
+   • panchang
+   • panchang 2026-11-01 tirupati
+
+7. planets [date] [time]
+   View all 9 planetary longitudes & Dignity.
+   • planets
+   • planets 1995-08-15 10:30
+
+8. sunrise [date] [city]
+   Calculate exact sunrise & sunset.
+
+9. tithi [YYYY-MM-DD] [HH:MM]
+   Calculate instantaneous Tithi.
+
+10. cities
+    List popular preset cities
+
+11. clear
+    Clear the terminal screen`;
+
+            case "profiles":
+              return renderProfilesList(getSavedProfiles(), this.activeChart?.profileName);
+
+            case "profile":
+            case "load": {
+              if (args.length === 0) {
+                return renderProfilesList(getSavedProfiles(), this.activeChart?.profileName);
+              }
+              const num = parseInt(args[0], 10);
+              if (isNaN(num)) {
+                return `<div style="color: #ff5f56;">❌ Please enter a valid profile number. Example: <code>profile 1</code>. Type <code>profiles</code> to see the list.</div>`;
+              }
+              return this.loadProfileByIndex(num - 1);
+            }
+
+            case "dasha": {
+              const chartData = this.ensureActiveChart();
+              return renderDashaOverview(chartData);
+            }
+
+            case "kundali":
+            case "chart":
+            case "horoscope":
+            case "rasi": {
+              // Parse: [date] [time] [city]
+              let dateStr = "1995-08-15";
+              let timeStr = "10:30";
+              let cityName = "hyderabad";
+
+              if (args.length === 0) {
+                // Default to right now if no args
+                const now = new Date();
+                dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+                timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+              } else {
+                if (args[0]) dateStr = args[0];
+                if (args[1]) timeStr = args[1];
+                if (args[2]) cityName = args[2].toLowerCase();
+              }
+
+              const d = parseDate(dateStr) || parseDate("today");
+              const [hh, mm] = timeStr.includes(":") ? timeStr.split(":").map(Number) : [12, 0];
+
+              const city = CITIES[cityName] || CITIES.hyderabad;
+              const lat = city.lat;
+              const lon = city.lon;
+
+              // Convert local time (IST assumed +5.5 UTC)
+              let utHour = hh + (mm || 0) / 60.0 - 5.5;
+              let dayOffset = 0;
+              if (utHour < 0) {
+                utHour += 24.0;
+                dayOffset = -1;
+              }
+
+              const birthDate = new Date(Date.UTC(d.year, d.month - 1, d.day + dayOffset, Math.floor(utHour), Math.floor((utHour % 1) * 60)));
+              const birthMs = birthDate.getTime();
+              const currentMs = Date.now();
+
+              // 1. Julian Day (Lahiri Ayanamsha = 1)
+              const jd = panchangam.p_julday(d.year, d.month, d.day + dayOffset, utHour, 1);
+
+              // 2. Lagna & Houses
+              const houses = panchangam.calculate_houses(jd, lat, lon, "W", 1);
+              const ascendantLong = houses.ascendant;
+              const lagnaRasi = Math.floor(ascendantLong / 30);
+              const lagnaDeg = ascendantLong % 30;
+
+              // 3. Planets
+              const rawPlanets = panchangam.calculate_planets(jd, 1);
+              const rasiContents = Array.from({ length: 12 }, () => []);
+
+              // Put Lagna
+              rasiContents[lagnaRasi].push({
+                isLagna: true,
+                label: "🚩 లగ్నం [LAGNA]",
+                deg: lagnaDeg.toFixed(1)
+              });
+
+              let moonLong = 0;
+              if (Array.isArray(rawPlanets)) {
+                rawPlanets.forEach(p => {
+                  const pName = p.name ? p.name.toLowerCase() : "";
+                  if (pName === "moon") moonLong = p.longitude;
+                  const rasi = Math.floor(p.longitude / 30);
+                  const deg = (p.longitude % 30).toFixed(1);
+                  const sym = PLANET_SYMBOLS[pName] ? PLANET_SYMBOLS[pName].split(" ")[0] : p.name;
+                  rasiContents[rasi].push({
+                    isLagna: false,
+                    label: `${sym} ${p.name.slice(0, 4)}`,
+                    deg: deg,
+                    dignity: p.dignity
+                  });
+                });
+              }
+
+              // 4. Vimshottari Dasha
+              let dasha = null;
+              try {
+                dasha = panchangam.calculate_vimshottari(moonLong, birthMs, currentMs);
+              } catch (_) {}
+
+              const moonNak = getNakshatraInfo(moonLong);
+              this.activeChart = {
+                dateStr: `${d.year}-${String(d.month).padStart(2, '0')}-${String(d.day).padStart(2, '0')}`,
+                timeStr: timeStr,
+                locationName: city.name,
+                cityName,
+                lat,
+                lon,
+                birthMs,
+                moonLong,
+                moonNak,
+                lagnaRasi,
+                lagnaDeg,
+                rasiContents,
+                dasha
+              };
+
+              return renderSouthIndianChart(this.activeChart);
+            }
+
+            case "planets": {
+              let dateStr = "today";
+              let timeStr = "12:00";
+              let titleSuffix = "Current Transits (గోచార గ్రహాలు)";
+
+              if (args.length === 0 && this.activeChart && this.activeChart.profileName) {
+                dateStr = this.activeChart.dateStr;
+                timeStr = this.activeChart.timeStr;
+                titleSuffix = `Natal Chart for <b>${escapeHtml(this.activeChart.profileName)}</b>`;
+              } else {
+                if (args[0]) dateStr = args[0];
+                if (args[1]) timeStr = args[1];
+              }
+
+              const d = parseDate(dateStr) || parseDate("today");
+              const [hh, mm] = timeStr.includes(":") ? timeStr.split(":").map(Number) : [12, 0];
+              let utHour = hh + (mm || 0) / 60.0 - 5.5;
+              let dayOffset = 0;
+              if (utHour < 0) { utHour += 24.0; dayOffset = -1; }
+
+              const jd = panchangam.p_julday(d.year, d.month, d.day + dayOffset, utHour, 1);
+              const list = panchangam.calculate_planets(jd, 1);
+
+              let table = `🪐 <b>Planetary Positions (గ్రహ స్థితులు) — ${titleSuffix}</b>\n`;
+              table += `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n`;
+              list.forEach(p => {
+                const rasiIdx = Math.floor(p.longitude / 30);
+                const deg = (p.longitude % 30).toFixed(2);
+                const rasiName = RASI_INFO[rasiIdx].telugu;
+                const dign = p.dignity ? `(${p.dignity})` : '';
+                table += `• ${p.name.padEnd(8)}: ${p.longitude.toFixed(2)}° ➔ <b>${rasiName}</b> ${deg}° ${dign}\n`;
+              });
+              return table;
+            }
+
+            case "cities": {
+              const list = Object.keys(CITIES).map(k => `  • ${k.padEnd(14)}: ${CITIES[k].name} (${CITIES[k].lat.toFixed(2)}°N, ${CITIES[k].lon.toFixed(2)}°E)`).join("\n");
+              return `🌍 Preset Cities:\n${list}`;
+            }
+
+            case "version":
+              return `Panchangam: ${panchangam.get_version()}\nSwiss Ephemeris: ${panchangam.get_swisseph_version()}`;
+
+            case "panchang": {
+              let dateStr = "today";
+              let locationName = "Hyderabad";
+              let lat = 17.3850;
+              let lon = 78.4867;
+              let alt = 542.0;
+              let tz = "Asia/Kolkata";
+
+              let currentArgIdx = 0;
+              if (args.length > 0 && parseDate(args[0])) {
+                dateStr = args[0];
+                currentArgIdx = 1;
+              }
+              const remainingArgs = args.slice(currentArgIdx);
+              if (remainingArgs.length > 0) {
+                const firstRemaining = remainingArgs[0].toLowerCase();
+                if (CITIES[firstRemaining]) {
+                  const city = CITIES[firstRemaining];
+                  locationName = city.name;
+                  lat = city.lat;
+                  lon = city.lon;
+                  alt = city.alt;
+                  tz = city.tz;
+                } else if (!isNaN(parseFloat(firstRemaining))) {
+                  lat = parseFloat(remainingArgs[0]);
+                  if (remainingArgs.length > 1 && !isNaN(parseFloat(remainingArgs[1]))) {
+                    lon = parseFloat(remainingArgs[1]);
+                    locationName = `Custom (${lat.toFixed(4)}, ${lon.toFixed(4)})`;
+                  }
+                }
+              }
+
+              const d = parseDate(dateStr) || parseDate("today");
+              const loc = new panchangam.Location(lat, lon, alt);
+              try {
+                const p = panchangam.calculate_daily_panchang(d.year, d.month, d.day, loc, 1);
+                const dateDisplay = `${d.year}-${String(d.month).padStart(2, '0')}-${String(d.day).padStart(2, '0')}`;
+
+                return `🗓️  <b>PANCHANGAM FOR: ${dateDisplay}</b>
+📍 Location: ${locationName} (${lat.toFixed(4)}°, ${lon.toFixed(4)}°)
+⏰ Timezone: ${tz}
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🌅 Sunrise:  ${formatClock(p.sunrise, tz)}
+🌇 Sunset:   ${formatClock(p.sunset, tz)}
+
+--- 🕉️ Udaya Panchang (At Sunrise) ---
+🌔 Tithi:     <b>${p.tithi_name}</b> (${p.tithi_index}/30)
+   Ends at:   ${formatClock(p.tithi_end_time, tz)}
+🌟 Nakshatra: <b>${p.nakshatra_name}</b> (${p.nakshatra_index}/27)
+   Ends at:   ${formatClock(p.nakshatra_end_time, tz)}
+🧘 Yoga:      ${p.yoga_name} (${p.yoga_index}/27)
+   Ends at:   ${formatClock(p.yoga_end_time, tz)}
+⚖️  Karana:    ${p.karana_name} (${p.karana_index}/60)
+   Ends at:   ${formatClock(p.karana_end_time, tz)}
+📅 Vara:      ${p.vara_name}
+📐 Ayanamsha: ${p.ayanamsha_value.toFixed(4)}° (Lahiri)
+
+--- ⏳ Muhurats (ముహూర్తాలు) ---
+⛔ Rahu Kalam: ${formatClock(p.muhurats.rahu_kalam.start, tz)} - ${formatClock(p.muhurats.rahu_kalam.end, tz)}
+☠️  Yamaganda:  ${formatClock(p.muhurats.yamaganda.start, tz)} - ${formatClock(p.muhurats.yamaganda.end, tz)}
+🐍 Gulika:     ${formatClock(p.muhurats.gulika.start, tz)} - ${formatClock(p.muhurats.gulika.end, tz)}
+✨ Brahma:     ${formatClock(p.muhurats.brahma_muhurta?.start, tz)} - ${formatClock(p.muhurats.brahma_muhurta?.end, tz)}
+🏆 Abhijit:    ${formatClock(p.muhurats.abhijit_muhurta?.start, tz)} - ${formatClock(p.muhurats.abhijit_muhurta?.end, tz)}`;
+              } finally {
+                loc.free();
+              }
+            }
+
+            case "sunrise": {
+              let dateStr = "today";
+              let locationName = "Hyderabad";
+              let lat = 17.3850;
+              let lon = 78.4867;
+              let alt = 542.0;
+              let tz = "Asia/Kolkata";
+
+              let currentArgIdx = 0;
+              if (args.length > 0 && parseDate(args[0])) {
+                dateStr = args[0];
+                currentArgIdx = 1;
+              }
+              const rem = args.slice(currentArgIdx);
+              if (rem.length > 0 && CITIES[rem[0].toLowerCase()]) {
+                const c = CITIES[rem[0].toLowerCase()];
+                locationName = c.name;
+                lat = c.lat;
+                lon = c.lon;
+                alt = c.alt;
+              }
+              const d = parseDate(dateStr) || parseDate("today");
+              const loc = new panchangam.Location(lat, lon, alt);
+              try {
+                const sr = panchangam.calculate_sunrise(d.year, d.month, d.day, loc);
+                const ss = panchangam.calculate_sunset(d.year, d.month, d.day, loc);
+                return `🌅 Location: ${locationName} | Date: ${d.year}-${d.month}-${d.day}\nSunrise: ${formatClock(sr, tz)}\nSunset:  ${formatClock(ss, tz)}`;
+              } finally {
+                loc.free();
+              }
+            }
+
+            case "clear":
+              const root = this.shadowRoot;
+              if (root) {
+                const out = root.getElementById("output");
+                if (out) out.innerHTML = "";
+              }
+              return "Terminal cleared.";
+
+            default:
+              return `Unknown command: ${action}. Type 'help' to see syntax and examples.`;
+          }
+        }
+      }
+
+      customElements.define("live-terminal", LiveTerminal);
+
+      // Wire Toolbar and Modal actions
+      const terminalEl = document.getElementById("terminal");
+      const modal = document.getElementById("kundaliModal");
+      const openModalBtn = document.getElementById("openKundaliModal");
+      const closeModalBtn = document.getElementById("closeKundaliModal");
+      const cancelModalBtn = document.getElementById("cancelModal");
+      const kundaliForm = document.getElementById("kundaliForm");
+
+      openModalBtn.addEventListener("click", () => modal.classList.add("open"));
+      const closeModal = () => modal.classList.remove("open");
+      closeModalBtn.addEventListener("click", closeModal);
+      cancelModalBtn.addEventListener("click", closeModal);
+
+      kundaliForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const dateVal = document.getElementById("birthDate").value;
+        const timeVal = document.getElementById("birthTime").value;
+        const cityVal = document.getElementById("birthCity").value;
+        closeModal();
+
+        const cmd = `chart ${dateVal} ${timeVal} ${cityVal}`;
+        terminalEl.executeCommand(cmd);
+      });
+
+      document.getElementById("btnQuickChart").addEventListener("click", () => {
+        terminalEl.executeCommand("chart");
+      });
+      document.getElementById("btnTodayPanchang").addEventListener("click", () => {
+        terminalEl.executeCommand("panchang");
+      });
+      document.getElementById("btnProfiles").addEventListener("click", () => {
+        terminalEl.executeCommand("profiles");
+      });
+      document.getElementById("btnPlanets").addEventListener("click", () => {
+        terminalEl.executeCommand("planets");
+      });
+      document.getElementById("btnDasha").addEventListener("click", () => {
+        terminalEl.executeCommand("dasha");
+      });
+      document.getElementById("btnHelp").addEventListener("click", () => {
+        terminalEl.executeCommand("help");
+      });
+    </script>
+  </body>
+</html>
