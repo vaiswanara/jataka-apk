@@ -1,8 +1,8 @@
 {
-  "name": "e-muhurtha",
+  "name": "e-jataka",
   "private": true,
-  "version": "0.1.0",
-  "description": "e-Muhurtha — Vedic astrology & muhurtha suite. Monorepo: calculation engine (Rust/WASM) + web frontend (React).",
+  "version": "1.0.0",
+  "description": "e-Jataka 1.0 — Precision Vedic Astrology, Horoscope & Muhurtha Suite. Monorepo: calculation engine (Rust/WASM) + web frontend (React).",
   "workspaces": [
     "apps/web"
   ],
@@ -12,10 +12,10 @@
     "engine:build:npm": "cd engine && deno task build:npm",
     "engine:test": "cd engine && deno task test",
     "engine:bench": "cd engine && deno task bench",
-    "build": "npm --workspace @e-muhurtha/web run build",
-    "web:dev": "npm --workspace @e-muhurtha/web run dev",
-    "web:build": "npm --workspace @e-muhurtha/web run build",
-    "web:preview": "npm --workspace @e-muhurtha/web run preview",
-    "web:typecheck": "npm --workspace @e-muhurtha/web run typecheck"
+    "build": "npm --workspace @e-jataka/web run build",
+    "web:dev": "npm --workspace @e-jataka/web run dev",
+    "web:build": "npm --workspace @e-jataka/web run build",
+    "web:preview": "npm --workspace @e-jataka/web run preview",
+    "web:typecheck": "npm --workspace @e-jataka/web run typecheck"
   }
 }

@@ -1,26 +1,28 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#121316" />
-    <meta name="description" content="e-Muhurtha: High-precision Vedic Astrology, Panchangam &amp; Muhurtha Suite" />
+    <meta name="theme-color" content="#f8fafc" />
+    <meta name="description" content="e-Jataka 1.0: High-precision Vedic Astrology, Birth Chart, Navamsha &amp; Vimshottari Dasha Suite" />
     
-    <!-- iOS WebApp / Standalone tags -->
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="e-Muhurtha" />
-    <link rel="apple-touch-icon" href="/icon-192.png" />
-
-    <!-- Standard PWA Icons -->
-    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
-    <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png" />
-    <link rel="shortcut icon" href="/icon-192.png" />
+    <!-- Logo & Favicon -->
+    <link rel="icon" type="image/png" href="/logo.png" />
+    <link rel="shortcut icon" href="/logo.png" />
+    <link rel="apple-touch-icon" href="/logo.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
 
-    <title>e-Muhurtha — Vedic Astrology &amp; Panchangam Suite</title>
+    <title>e-Jataka 1.0 &mdash; Vedic Horoscope &amp; Astrology Suite</title>
 
     <script>
+      // Load user theme preference early to prevent flicker
+      (function() {
+        try {
+          var t = localStorage.getItem("ejataka-theme") || "light";
+          document.documentElement.setAttribute("data-theme", t);
+        } catch(e) {}
+      })();
+
       // Force service worker registration & update
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {
@@ -29,13 +31,12 @@
           }).catch(() => {});
         });
       }
-
     </script>
   </head>
   <body>
     <div id="root">
-      <main role="status" style="min-height:100vh;display:grid;place-items:center;background:#121316;color:#f3f4f6;font:16px sans-serif">
-        Loading e-Muhurtha…
+      <main role="status" style="min-height:100vh;display:grid;place-items:center;background:#f8fafc;color:#0f172a;font:16px sans-serif">
+        Loading e-Jataka 1.0…
       </main>
     </div>
     <script type="module" src="/src/main.tsx"></script>

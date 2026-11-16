@@ -1,5 +1,15 @@
 @echo off
-echo Starting e-Muhurtha Web Application...
+echo ===================================================
+echo Starting e-Jataka 1.0 Web Application...
+echo ===================================================
 cd apps\web
-call npm run dev
+
+where npm >nul 2>&1
+if %ERRORLEVEL% equ 0 (
+    call npm run dev
+) else (
+    echo npm not found in PATH, launching with Deno...
+    call deno run -A npm:vite dev
+)
+
 pause

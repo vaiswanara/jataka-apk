@@ -218,3 +218,61 @@ export function engineInfo(): { version: string; swisseph: string } {
     swisseph: engine.get_swisseph_version(),
   };
 }
+
+export interface BirthPanchanga {
+  tithi: { name: string; index: number; paksha: "Shukla" | "Krishna"; displayName: string };
+  vara: { name: string; index: number; displayName: string };
+  nakshatra: { name: string; index: number; pada: number; displayName: string };
+  yoga: { name: string; index: number };
+  karana: { name: string; index: number };
+}
+
+/** Compute the 5 core Panchanga Angas for birth moment Julian Day. */
+export function computeBirthPanchanga(jd: number, ayanamsha: AyanamshaMode): BirthPanchanga {
+  const t = engine.calculate_tithi(jd);
+  const v = engine.calculate_vara(jd);
+  const n = engine.calculate_nakshatra(jd, ayanamsha);
+  const y = engine.calculate_yoga(jd, ayanamsha);
+  const k = engine.calculate_karana(jd);
+
+  try {
+    const paksha = t.index <= 15 ? "Shukla" : "Krishna";
+    const varaNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    const varaDisplayName = varaNames[v.index % 7];
+
+    return {
+      tithi: {
+        name: t.name,
+        index: t.index,
+        paksha,
+        displayName: `${paksha} ${t.name}`,
+      },
+      vara: {
+        name: v.name,
+        index: v.index,
+        displayName: varaDisplayName,
+      },
+      nakshatra: {
+        name: n.name,
+        index: n.index,
+        pada: n.pada,
+        displayName: `${n.name} (Pada ${n.pada})`,
+      },
+      yoga: {
+        name: y.name,
+        index: y.index,
+      },
+      karana: {
+        name: k.name,
+        index: k.index,
+      },
+    };
+  } finally {
+    t.free();
+    v.free();
+    n.free();
+    y.free();
+    k.free();
+  }
+}
+

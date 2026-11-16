@@ -42,5 +42,11 @@ export default defineConfig({
     outDir: "dist",
     target: "es2020",
     chunkSizeWarningLimit: 2048,
+    rollupOptions: {
+      input: {
+        main: fileURLToPath(new URL("index.html", import.meta.url)),
+        jataka: fileURLToPath(new URL("jataka.html", import.meta.url)),
+      },
+    },
   },
 });

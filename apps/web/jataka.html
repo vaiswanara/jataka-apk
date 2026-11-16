@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f8fafc" />
+    <meta name="description" content="e-Jataka 1.0: High-precision Vedic Astrology, Birth Chart, Navamsha &amp; Vimshottari Dasha Suite" />
+    
+    <!-- Logo & Favicon -->
+    <link rel="icon" type="image/png" href="/logo.png" />
+    <link rel="shortcut icon" href="/logo.png" />
+    <link rel="apple-touch-icon" href="/logo.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+
+    <script>
+      (function() {
+        try {
+          var t = localStorage.getItem("ejataka-theme") || "light";
+          document.documentElement.setAttribute("data-theme", t);
+        } catch(e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root">
+      <main role="status" style="min-height:100vh;display:grid;place-items:center;background:#f8fafc;color:#0f172a;font:16px sans-serif">
+        Loading e-Jataka 1.0…
+      </main>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

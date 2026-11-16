@@ -1,0 +1,1312 @@
+/* ==========================================================================
+   e-Jataka 1.0 - Responsive Stylesheet (Clean Flat Cards, Wide Layout)
+   Supports Light (Default) and Dark modes seamlessly
+   ========================================================================== */
+
+:root,
+[data-theme="light"],
+.jataka-app.light {
+  --jk-bg-main: #f8fafc;
+  --jk-bg-card: #ffffff;
+  --jk-bg-header: #ffffff;
+  --jk-bg-subtle: #f1f5f9;
+  --jk-bg-hover: #e2e8f0;
+  
+  --jk-text-primary: #0f172a;
+  --jk-text-secondary: #334155;
+  --jk-text-muted: #64748b;
+  --jk-text-on-accent: #ffffff;
+  
+  --jk-border: #cbd5e1;
+  --jk-border-light: #e2e8f0;
+  --jk-border-focus: #f59e0b;
+  
+  --jk-accent: #d97706;
+  --jk-accent-hover: #b45309;
+  --jk-accent-bg: #fffbeb;
+  --jk-accent-text: #92400e;
+  
+  --jk-lagna-bg: #fef3c7;
+  --jk-lagna-border: #f59e0b;
+  --jk-lagna-text: #78350f;
+  
+  --jk-badge-retro-bg: #ffedd5;
+  --jk-badge-retro-text: #c2410c;
+  --jk-badge-combust-bg: #fee2e2;
+  --jk-badge-combust-text: #b91c1c;
+  --jk-badge-active-bg: #dcfce7;
+  --jk-badge-active-text: #15803d;
+  
+  --jk-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05);
+  --jk-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+  --jk-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
+
+  --jk-chart-grid-border: #94a3b8;
+  --jk-chart-cell-bg: #ffffff;
+  --jk-chart-center-bg: #f8fafc;
+  --jk-tree-line: #cbd5e1;
+}
+
+[data-theme="dark"],
+.jataka-app.dark {
+  --jk-bg-main: #0f1117;
+  --jk-bg-card: #181b24;
+  --jk-bg-header: #13161f;
+  --jk-bg-subtle: #1f2330;
+  --jk-bg-hover: #2a3042;
+  
+  --jk-text-primary: #f8fafc;
+  --jk-text-secondary: #cbd5e1;
+  --jk-text-muted: #94a3b8;
+  --jk-text-on-accent: #ffffff;
+  
+  --jk-border: #2e3547;
+  --jk-border-light: #252b3a;
+  --jk-border-focus: #fbbf24;
+  
+  --jk-accent: #f59e0b;
+  --jk-accent-hover: #d97706;
+  --jk-accent-bg: #2d230e;
+  --jk-accent-text: #fde68a;
+  
+  --jk-lagna-bg: #2d230e;
+  --jk-lagna-border: #f59e0b;
+  --jk-lagna-text: #fef08a;
+  
+  --jk-badge-retro-bg: #3d1e11;
+  --jk-badge-retro-text: #fb923c;
+  --jk-badge-combust-bg: #3c1414;
+  --jk-badge-combust-text: #f87171;
+  --jk-badge-active-bg: #143520;
+  --jk-badge-active-text: #4ade80;
+  
+  --jk-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+  --jk-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4);
+  --jk-shadow-lg: 0 10px 20px -3px rgba(0, 0, 0, 0.5);
+
+  --jk-chart-grid-border: #475569;
+  --jk-chart-cell-bg: #151821;
+  --jk-chart-center-bg: #10131a;
+  --jk-tree-line: #334155;
+}
+
+/* Base App Wrapper */
+.jataka-app {
+  min-height: 100vh;
+  background-color: var(--jk-bg-main);
+  color: var(--jk-text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.5;
+  transition: background-color 0.25s ease, color 0.25s ease;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header & Navigation */
+.jataka-top-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 28px;
+  background-color: var(--jk-bg-header);
+  border-bottom: 1px solid var(--jk-border);
+  box-shadow: var(--jk-shadow-sm);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.nav-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.brand-logo-wrap {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  background-color: transparent;
+}
+
+.brand-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.brand-title {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--jk-text-primary);
+  letter-spacing: -0.02em;
+}
+
+.brand-subtitle {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--jk-text-muted);
+}
+
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-theme-toggle {
+  padding: 7px 14px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--jk-border);
+  background-color: var(--jk-bg-card);
+  color: var(--jk-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s ease;
+}
+
+.btn-theme-toggle:hover {
+  background-color: var(--jk-bg-subtle);
+  border-color: var(--jk-accent);
+  color: var(--jk-accent);
+}
+
+/* Wide Main Container (Full screen utilized) */
+.jataka-main-content {
+  flex: 1;
+  max-width: 1560px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 16px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  box-sizing: border-box;
+}
+
+/* Results Wrapper */
+.results-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+}
+
+/* Flat Cards (Clean cards directly on empty background) */
+.jataka-card {
+  background-color: var(--jk-bg-card);
+  border: 1px solid var(--jk-border);
+  border-radius: 12px;
+  padding: 18px 20px;
+  box-shadow: var(--jk-shadow-sm);
+  transition: box-shadow 0.2s ease;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.jataka-card:hover {
+  box-shadow: var(--jk-shadow-md);
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--jk-border-light);
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.title-click-area {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+  border-radius: 6px;
+  padding: 2px 4px;
+  margin: -2px -4px;
+}
+
+.title-click-area:hover .card-title,
+.title-click-area:hover .section-title {
+  color: var(--jk-accent);
+}
+
+.card-header-actions,
+.section-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.section-collapse-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  border: 1px solid var(--jk-border);
+  background-color: var(--jk-bg-subtle);
+  color: var(--jk-text-secondary);
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.section-collapse-btn:hover {
+  background-color: var(--jk-bg-hover);
+  color: var(--jk-accent);
+  border-color: var(--jk-accent);
+}
+
+.card-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--jk-text-primary);
+}
+
+.card-icon {
+  font-size: 1.2rem;
+}
+
+.btn-text-action {
+  background: none;
+  border: none;
+  color: var(--jk-accent);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+
+.btn-text-action:hover {
+  background-color: var(--jk-bg-subtle);
+}
+
+/* Input Form Controls */
+.input-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  align-items: flex-end;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-group label {
+  font-size: 0.85rem;
+  color: var(--jk-text-secondary);
+}
+
+.form-control {
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--jk-border);
+  background-color: var(--jk-bg-card);
+  color: var(--jk-text-primary);
+  font-size: 0.95rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.form-control:focus {
+  outline: none;
+  border-color: var(--jk-border-focus);
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
+}
+
+.place-select-group {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-map-trigger {
+  padding: 8px 14px;
+  background-color: var(--jk-bg-subtle);
+  border: 1px solid var(--jk-border);
+  color: var(--jk-text-primary);
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.btn-map-trigger:hover {
+  background-color: var(--jk-bg-hover);
+  border-color: var(--jk-accent);
+}
+
+.btn-primary-calculate {
+  padding: 10px 20px;
+  background: linear-gradient(135deg, #d97706, #f59e0b);
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(217, 119, 6, 0.35);
+  transition: transform 0.1s ease, box-shadow 0.2s ease, filter 0.2s ease;
+  width: 100%;
+}
+
+.btn-primary-calculate:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 4px 12px rgba(217, 119, 6, 0.45);
+}
+
+.btn-primary-calculate:active {
+  transform: translateY(1px);
+}
+
+/* Manual Coordinates Accordion */
+.manual-coords-accordion {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--jk-border-light);
+}
+
+.accordion-toggle-btn {
+  background: none;
+  border: none;
+  color: var(--jk-accent);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.accordion-toggle-btn small {
+  color: var(--jk-text-muted);
+  font-weight: normal;
+}
+
+.manual-inputs-panel {
+  margin-top: 12px;
+  padding: 14px;
+  background-color: var(--jk-bg-subtle);
+  border-radius: 10px;
+}
+
+.manual-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+/* Error Banner */
+.error-banner {
+  background-color: var(--jk-badge-combust-bg);
+  color: var(--jk-badge-combust-text);
+  padding: 12px 16px;
+  border-radius: 8px;
+  border: 1px solid currentColor;
+}
+
+/* Charts Bar Header */
+.charts-bar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 2px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.checkbox-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--jk-text-secondary);
+  cursor: pointer;
+}
+
+.checkbox-toggle input {
+  accent-color: var(--jk-accent);
+}
+
+/* Charts Flat Grid: Side by Side on Desktop, cleanly stacked on Mobile */
+.charts-flat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+  gap: 20px;
+  width: 100%;
+}
+
+.chart-card-box {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* South Indian Kundali Container & Grid */
+.kundali-container {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.kundali-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kundali-badge {
+  background: var(--jk-accent-bg);
+  color: var(--jk-accent-text);
+  border: 1px solid var(--jk-accent);
+  font-weight: 800;
+  font-size: 0.8rem;
+  padding: 3px 8px;
+  border-radius: 4px;
+}
+
+.kundali-title {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--jk-text-primary);
+}
+
+/* The 4x4 South Indian Grid */
+.kundali-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(4, 1fr);
+  border: 2px solid var(--jk-chart-grid-border);
+  border-radius: 8px;
+  background-color: var(--jk-chart-grid-border);
+  gap: 1.5px;
+  overflow: hidden;
+  aspect-ratio: 1 / 1;
+  max-width: 620px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.kundali-cell {
+  background-color: var(--jk-chart-cell-bg);
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.kundali-cell.is-lagna {
+  background-color: var(--jk-lagna-bg);
+}
+
+/* ==========================================================================
+   2x2, 2x3 Centered Grid Distribution for Planets in Houses
+   ========================================================================== */
+
+.cell-occupants {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  box-sizing: border-box;
+}
+
+/* 1 Planet in cell: perfectly centered, large font */
+.kundali-cell[data-count="1"] .cell-occupants {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.kundali-cell[data-count="1"] .planet-chip {
+  font-size: 1.25rem;
+}
+
+/* 2 Planets in cell: clean vertical stack or 2 items centered */
+.kundali-cell[data-count="2"] .cell-occupants {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.kundali-cell[data-count="2"] .planet-chip {
+  font-size: 1.12rem;
+}
+
+/* 3 or 4 Planets in cell: 2 x 2 grid centered */
+.kundali-cell[data-count="3"] .cell-occupants,
+.kundali-cell[data-count="4"] .cell-occupants {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  justify-items: center;
+  align-content: center;
+  gap: 4px 6px;
+  padding: 2px 4px;
+}
+.kundali-cell[data-count="3"] .planet-chip,
+.kundali-cell[data-count="4"] .planet-chip {
+  font-size: 0.96rem;
+  justify-content: center;
+  text-align: center;
+}
+/* If 3 planets, center the 3rd across the 2 columns */
+.kundali-cell[data-count="3"] .cell-occupants .planet-chip:last-child {
+  grid-column: span 2;
+  justify-self: center;
+}
+
+/* 5 or 6 Planets in cell: 2 x 3 grid centered (fits beautifully!) */
+.kundali-cell[data-count="5"] .cell-occupants,
+.kundali-cell[data-count="6"] .cell-occupants {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  justify-items: center;
+  align-content: center;
+  gap: 2px 6px;
+  padding: 2px 3px;
+}
+.kundali-cell[data-count="5"] .planet-chip,
+.kundali-cell[data-count="6"] .planet-chip {
+  font-size: 0.85rem;
+  justify-content: center;
+  text-align: center;
+}
+/* If 5 planets, center the 5th across the 2 columns */
+.kundali-cell[data-count="5"] .cell-occupants .planet-chip:last-child {
+  grid-column: span 2;
+  justify-self: center;
+}
+
+/* 7+ Planets in cell (rare): 3 columns */
+.kundali-cell[data-count="7"] .cell-occupants,
+.kundali-cell[data-count="8"] .cell-occupants,
+.kundali-cell[data-count="9"] .cell-occupants {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  justify-items: center;
+  align-content: center;
+  gap: 2px 2px;
+}
+.kundali-cell[data-count="7"] .planet-chip,
+.kundali-cell[data-count="8"] .planet-chip,
+.kundali-cell[data-count="9"] .planet-chip {
+  font-size: 0.74rem;
+  justify-content: center;
+  text-align: center;
+}
+
+.planet-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  color: var(--jk-text-primary);
+  white-space: nowrap;
+  line-height: 1.15;
+}
+
+.planet-chip.chip-lagna {
+  color: var(--jk-accent);
+  font-weight: 900;
+}
+
+.chip-name {
+  letter-spacing: -0.01em;
+  display: inline-flex;
+  align-items: baseline;
+}
+
+.chip-deg {
+  font-size: 0.86em;
+  color: var(--jk-text-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 600;
+  margin-left: 2px;
+}
+
+/* Retrograde Superscript & Combustion Subscript - Attached with No Space */
+.status-sup {
+  font-size: 0.68em;
+  font-weight: 900;
+  color: var(--jk-badge-retro-text);
+  margin-left: 1px;
+  line-height: 0;
+  vertical-align: super;
+}
+
+.status-sub {
+  font-size: 0.68em;
+  font-weight: 900;
+  color: var(--jk-badge-combust-text);
+  margin-left: 1px;
+  line-height: 0;
+  vertical-align: sub;
+}
+
+/* Central Box in South Indian Chart */
+.kundali-center-box {
+  background-color: var(--jk-chart-center-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 12px;
+}
+
+.center-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.center-chart-type {
+  font-size: 2.2rem;
+  font-weight: 900;
+  color: var(--jk-accent);
+  letter-spacing: 0.05em;
+  line-height: 1;
+}
+
+.center-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--jk-text-secondary);
+}
+
+/* ==========================================================================
+   Panchanga Card Styles (Clean, No bottom subtext)
+   ========================================================================== */
+
+.panchanga-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.panchanga-anga-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.anga-item {
+  background-color: var(--jk-bg-subtle);
+  border: 1px solid var(--jk-border-light);
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: all 0.2s ease;
+}
+
+.anga-item:hover {
+  border-color: var(--jk-accent);
+  background-color: var(--jk-accent-bg);
+}
+
+.anga-label {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--jk-text-muted);
+  font-weight: 700;
+}
+
+.anga-val {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--jk-text-primary);
+}
+
+.highlight-gold {
+  color: var(--jk-accent);
+}
+
+.highlight-teal {
+  color: #0d9488;
+}
+
+[data-theme="dark"] .highlight-teal {
+  color: #2dd4bf;
+}
+
+/* Planetary Table */
+.planetary-table-container,
+.vimshottari-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+}
+
+.section-title-wrap {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.section-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--jk-text-primary);
+}
+
+.section-icon {
+  font-size: 1.25rem;
+}
+
+.section-hint {
+  font-size: 0.8rem;
+  color: var(--jk-text-muted);
+}
+
+.table-responsive-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--jk-border);
+  border-radius: 10px;
+}
+
+.jataka-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.95rem;
+}
+
+.planetary-table {
+  table-layout: fixed;
+  width: 100%;
+}
+
+.col-planet {
+  width: 25%;
+}
+
+.col-degrees {
+  width: 35%;
+}
+
+.col-nakshatra {
+  width: 40%;
+}
+
+.jataka-table th {
+  background-color: var(--jk-bg-subtle);
+  color: var(--jk-text-secondary);
+  font-weight: 700;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--jk-border);
+  white-space: nowrap;
+}
+
+.jataka-table td {
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--jk-border-light);
+  color: var(--jk-text-primary);
+}
+
+.jataka-table tbody tr:hover {
+  background-color: var(--jk-bg-subtle);
+}
+
+.row-ascendant {
+  background-color: var(--jk-accent-bg);
+}
+
+.planet-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.05rem;
+}
+
+.planet-short-label {
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  display: inline-flex;
+  align-items: baseline;
+}
+
+.planet-bullet {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--jk-accent);
+}
+
+.bullet-asc {
+  background-color: #ef4444;
+}
+
+.mono-deg {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.nakshatra-pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 5px;
+  font-size: 0.88rem;
+  background-color: var(--jk-bg-subtle);
+  border: 1px solid var(--jk-border-light);
+  font-weight: 700;
+}
+
+.status-badges {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.badge-asc {
+  background-color: var(--jk-accent-bg);
+  color: var(--jk-accent-text);
+  border: 1px solid var(--jk-accent);
+}
+
+.badge-retro {
+  background-color: var(--jk-badge-retro-bg);
+  color: var(--jk-badge-retro-text);
+}
+
+.badge-combust {
+  background-color: var(--jk-badge-combust-bg);
+  color: var(--jk-badge-combust-text);
+}
+
+.badge-direct {
+  background-color: var(--jk-bg-subtle);
+  color: var(--jk-text-muted);
+}
+
+/* ==========================================================================
+   Vimshottari Dasha Tree Styles (Without "ENDS:" Label)
+   ========================================================================== */
+
+.tree-quick-controls {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-tree-action {
+  background-color: var(--jk-bg-subtle);
+  border: 1px solid var(--jk-border);
+  color: var(--jk-text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.btn-tree-action:hover {
+  background-color: var(--jk-bg-hover);
+  color: var(--jk-accent);
+}
+
+.dasha-balance-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background-color: var(--jk-bg-subtle);
+  border: 1px solid var(--jk-border);
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-size: 0.92rem;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.current-dasha-pill {
+  background-color: var(--jk-accent-bg);
+  border: 1px solid var(--jk-accent);
+  color: var(--jk-accent-text);
+  padding: 4px 12px;
+  border-radius: 6px;
+  font-size: 0.88rem;
+}
+
+.dasha-tree-container {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 1px solid var(--jk-border);
+  border-radius: 10px;
+  padding: 8px;
+  background-color: var(--jk-bg-card);
+}
+
+.tree-node {
+  display: flex;
+  flex-direction: column;
+}
+
+.node-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  background-color: var(--jk-bg-subtle);
+  border: 1px solid transparent;
+  transition: all 0.15s ease;
+  user-select: none;
+}
+
+.node-row:hover {
+  background-color: var(--jk-bg-hover);
+}
+
+.node-row-sub {
+  background-color: var(--jk-bg-card);
+  padding: 8px 12px;
+  border-left: 3px solid var(--jk-border);
+}
+
+.node-row-sub:hover {
+  background-color: var(--jk-bg-subtle);
+}
+
+.node-row-leaf {
+  background-color: transparent;
+  padding: 6px 10px;
+  cursor: default;
+}
+
+.node-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tree-chevron {
+  font-size: 0.72rem;
+  color: var(--jk-text-muted);
+  width: 14px;
+}
+
+.sub-chevron {
+  font-size: 0.65rem;
+}
+
+.tree-leaf-bullet {
+  color: var(--jk-text-muted);
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.lord-bullet {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+  background-color: var(--jk-accent);
+}
+
+.lord-name {
+  font-size: 0.95rem;
+  color: var(--jk-text-primary);
+}
+
+.maha-name {
+  font-weight: 700;
+}
+
+.antar-name {
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+
+.prat-name {
+  font-weight: 500;
+  font-size: 0.82rem;
+  color: var(--jk-text-secondary);
+}
+
+.node-end-time {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.end-val {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--jk-text-primary);
+}
+
+.mono-small {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--jk-text-secondary);
+}
+
+/* Active Highlight States in Tree */
+.node-active-maha > .node-row {
+  border-color: var(--jk-accent);
+  background-color: var(--jk-accent-bg);
+  box-shadow: 0 0 0 1px var(--jk-accent);
+}
+
+.node-active-antar > .node-row-sub {
+  border-left-color: var(--jk-accent);
+  background-color: var(--jk-accent-bg);
+}
+
+.node-active-prat > .node-row-leaf {
+  background-color: var(--jk-accent-bg);
+  border-radius: 6px;
+}
+
+.badge-active-dasha {
+  background-color: var(--jk-badge-active-bg);
+  color: var(--jk-badge-active-text);
+  border: 1px solid currentColor;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.badge-active-sub {
+  background-color: var(--jk-badge-active-bg);
+  color: var(--jk-badge-active-text);
+  font-size: 0.68rem;
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-weight: 700;
+}
+
+.badge-active-leaf {
+  background-color: var(--jk-badge-active-bg);
+  color: var(--jk-badge-active-text);
+  font-size: 0.65rem;
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-weight: 700;
+}
+
+/* Tree Children indentation */
+.tree-children {
+  margin-left: 20px;
+  padding-left: 12px;
+  border-left: 2px solid var(--jk-tree-line);
+  margin-top: 4px;
+  margin-bottom: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tree-pratyantar-group {
+  margin-left: 16px;
+  padding-left: 10px;
+  border-left-style: dashed;
+}
+
+/* Footer */
+.jataka-footer {
+  text-align: center;
+  padding: 20px;
+  font-size: 0.8rem;
+  color: var(--jk-text-muted);
+  border-top: 1px solid var(--jk-border);
+  background-color: var(--jk-bg-header);
+  margin-top: auto;
+}
+
+/* Responsive Styles for Mobile */
+@media (max-width: 768px) {
+  .jataka-top-nav {
+    padding: 10px 16px;
+  }
+
+  .brand-title {
+    font-size: 1.15rem;
+  }
+
+  .jataka-main-content {
+    padding: 10px 8px;
+    gap: 14px;
+  }
+
+  .jataka-card {
+    padding: 14px 12px;
+    border-radius: 10px;
+  }
+
+  .input-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .charts-flat-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .kundali-grid {
+    aspect-ratio: 1 / 1;
+    max-width: 100%;
+  }
+
+  .kundali-cell {
+    padding: 2px;
+  }
+
+  .kundali-cell[data-count="1"] .planet-chip {
+    font-size: 1.05rem;
+  }
+
+  .kundali-cell[data-count="2"] .planet-chip {
+    font-size: 0.95rem;
+  }
+
+  .kundali-cell[data-count="3"] .planet-chip,
+  .kundali-cell[data-count="4"] .planet-chip {
+    font-size: 0.82rem;
+  }
+
+  .kundali-cell[data-count="5"] .planet-chip,
+  .kundali-cell[data-count="6"] .planet-chip {
+    font-size: 0.74rem;
+  }
+
+  .center-chart-type {
+    font-size: 1.5rem;
+  }
+
+  .center-title {
+    font-size: 0.75rem;
+  }
+
+  .panchanga-anga-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  /* Compact Mobile Planetary Table (No horizontal scroll, no huge gaps) */
+  .table-responsive-wrapper {
+    overflow-x: hidden;
+  }
+
+  .planetary-table th,
+  .planetary-table td {
+    padding: 8px 6px;
+    font-size: 0.88rem;
+  }
+
+  .col-planet {
+    width: 24%;
+  }
+
+  .col-degrees {
+    width: 36%;
+  }
+
+  .col-nakshatra {
+    width: 40%;
+  }
+
+  .planet-name-cell {
+    gap: 4px;
+  }
+
+  .planet-bullet {
+    width: 6px;
+    height: 6px;
+  }
+
+  .planet-short-label {
+    font-size: 0.98rem;
+  }
+
+  .mono-deg {
+    font-size: 0.9rem;
+  }
+
+  .nakshatra-pill {
+    padding: 2px 5px;
+    font-size: 0.8rem;
+  }
+
+  .node-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .node-end-time {
+    margin-left: 24px;
+  }
+
+  .dasha-balance-banner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
