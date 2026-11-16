@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   computeHouses,
   computePanchang,
@@ -10,8 +10,10 @@ import {
 } from "../engine/panchangam";
 import { CITIES, cityByKey } from "../engine/cities";
 import SettingsPage from "./SettingsPage";
-import { readAppSettings, saveAppSettings, MUHURTHA_CONDITIONS, PANCHANGA_OPTIONS, type AppSettings, type MuhurthaConditionKey } from "../lib/settings";
+import PanchangaPage from "./PanchangaPage";
+import { readAppSettings, saveAppSettings, PANCHANGA_OPTIONS, type AppSettings, type MuhurthaConditionKey } from "../lib/settings";
 import { readEclipseEvents, saveEclipseEvents, type EclipseEvent } from "../lib/eclipseCatalog";
+import { NAKSHATRAS, PADAS, calculatePersonBala, emptyBalaPerson, type BalaPerson, type PersonBalaResult } from "../lib/bala";
 import {
   formatClock,
   formatDms,
@@ -21,6 +23,28 @@ import {
 } from "../lib/format";
 
 const AYANAMSHA_MODE: AyanamshaMode = 1;
+const PANCHANGA_TABLES_STORAGE_KEY = "ejataka-panchanga-tables";
+const GLOBAL_NOTES_STORAGE_KEY = "ejataka-global-notes";
+const NOTE_CATEGORIES = ["All", "Marriage", "Upanayana", "Gruhapravesha", "Others"] as const;
+type GlobalNote = { date: string; category: typeof NOTE_CATEGORIES[number]; note: string; updatedAt: string };
+type MuhurthaPanchangaRow = { date: string; note?: string; panchang?: PanchangSnapshot; masa?: string; combustion?: string; balaValues?: [PersonBalaResult | null, PersonBalaResult | null] };
+type MuhurthaPanchangaTable = { name: string; cityKey: string; rows: MuhurthaPanchangaRow[]; balaPeople?: [BalaPerson, BalaPerson] };
+function readSavedPanchangaTables(): MuhurthaPanchangaTable[] {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(PANCHANGA_TABLES_STORAGE_KEY) ?? "[]");
+    return Array.isArray(saved) ? saved.filter((table): table is MuhurthaPanchangaTable => table && typeof table.name === "string" && typeof table.cityKey === "string" && Array.isArray(table.rows)) : [];
+  } catch { return []; }
+}
+function readGlobalNotes(): GlobalNote[] {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(GLOBAL_NOTES_STORAGE_KEY) ?? "[]");
+    return Array.isArray(saved) ? saved.filter((item): item is GlobalNote => item && typeof item.date === "string" && NOTE_CATEGORIES.includes(item.category) && typeof item.note === "string" && typeof item.updatedAt === "string") : [];
+  } catch { return []; }
+}
+function dateLabel(value: string) {
+  const [year, month, day] = value.split("-").map(Number);
+  return new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(year, month - 1, day)));
+}
 type ChartDisplayOptions = { showLongitudes: boolean; showD9: boolean };
 const COLLAPSE_STORAGE_KEY = "ejataka-collapsed-sections";
 
@@ -131,28 +155,10 @@ const MUHURTHA_NAMES = [
   { name: "Samudra", quality: "Good" },
 ] as const;
 
-const NAKSHATRAS = ["Ashwini", "Bharani", "Krittika", "Rohini", "Mrigashira", "Ardra", "Punarvasu", "Pushya", "Ashlesha", "Magha", "Purva Phalguni", "Uttara Phalguni", "Hasta", "Chitra", "Swati", "Vishakha", "Anuradha", "Jyeshtha", "Mula", "Purva Ashadha", "Uttara Ashadha", "Shravana", "Dhanishta", "Shatabhisha", "Purva Bhadrapada", "Uttara Bhadrapada", "Revati"];
-const PADAS = [1, 2, 3, 4];
-const TARA_NAMES = ["Janma", "Sampat", "Vipat", "Kshema", "Pratyak", "Sadhana", "Naidhana", "Mitra", "Parama Mitra"];
 function ordinal(value: number) {
   const remainder = value % 100;
   if (remainder >= 11 && remainder <= 13) return `${value}th`;
   return `${value}${value % 10 === 1 ? "st" : value % 10 === 2 ? "nd" : value % 10 === 3 ? "rd" : "th"}`;
-}
-
-type BalaPerson = { nakshatra: string; pada: number | "" };
-const emptyBalaPerson = (): BalaPerson => ({ nakshatra: "", pada: "" });
-
-function calculatePersonBala(person: BalaPerson, currentNakshatra: number, currentMoonSign: number) {
-  if (!person.nakshatra || !person.pada) return null;
-  const birthNakshatra = NAKSHATRAS.indexOf(person.nakshatra);
-  if (birthNakshatra < 0) return null;
-  const birthSign = Math.floor((birthNakshatra * 4 + person.pada - 1) / 9);
-  const taraNumber = ((currentNakshatra - birthNakshatra + 26) % 27) + 1;
-  const taraIndex = (taraNumber - 1) % 9;
-  const chandraNumber = ((currentMoonSign - birthSign + 12) % 12) + 1;
-  const chandraGood = [1, 3, 6, 7, 10, 11].includes(chandraNumber);
-  return { taraNumber, taraName: TARA_NAMES[taraIndex], taraGood: [1, 3, 5, 7, 8].includes(taraIndex), chandraNumber, chandraGood };
 }
 
 const VARJYAM_GHATIS = [50,  24, 30, 40, 14, 21, 30, 20, 32, 30, 20, 18, 21, 20, 14, 14, 10, 14, 56, 24, 20, 10, 10, 18, 16, 24, 30];
@@ -338,10 +344,23 @@ export default function MuhurthaView() {
   const [settings, setSettings] = useState<AppSettings>(readAppSettings);
   const [eclipseEvents, setEclipseEvents] = useState<EclipseEvent[]>(readEclipseEvents);
   const [showSettings, setShowSettings] = useState(false);
+  const [showPanchanga, setShowPanchanga] = useState(false);
   useEffect(() => saveAppSettings(settings), [settings]);
   useEffect(() => saveEclipseEvents(eclipseEvents), [eclipseEvents]);
 
   const [cityKey, setCityKey] = useState(settings.defaultCityKey);
+  const [savedPanchangaTables, setSavedPanchangaTables] = useState<MuhurthaPanchangaTable[]>(readSavedPanchangaTables);
+  const [selectedPanchangaTable, setSelectedPanchangaTable] = useState("");
+  const [selectedPanchangaDate, setSelectedPanchangaDate] = useState("");
+  const [selectedPanchangaRows, setSelectedPanchangaRows] = useState<string[]>([]);
+  const [showAuspiciousPanchangaRows, setShowAuspiciousPanchangaRows] = useState(false);
+  const [noteCategory, setNoteCategory] = useState<typeof NOTE_CATEGORIES[number]>("All");
+  const [globalNotesApplyCategory, setGlobalNotesApplyCategory] = useState<typeof NOTE_CATEGORIES[number]>("All");
+  const [globalNotes, setGlobalNotes] = useState<GlobalNote[]>(readGlobalNotes);
+  const [noteDraft, setNoteDraft] = useState("");
+  const [noteMessage, setNoteMessage] = useState("");
+  const [tableNotesMessage, setTableNotesMessage] = useState("");
+  const currentPanchangaTable = savedPanchangaTables.find((table) => table.name === selectedPanchangaTable);
   const [chartOptions, setChartOptions] = useState<ChartDisplayOptions>(readChartDisplayOptions);
   const [chartCollapsed, setChartCollapsed] = usePersistentCollapse("chart");
   const [showChartSettings, setShowChartSettings] = useState(false);
@@ -386,6 +405,144 @@ export default function MuhurthaView() {
   const initial = nowLocal(city.timeZone);
   const [dateStr, setDateStr] = useState(initial.date);
   const [timeStr, setTimeStr] = useState(initial.time);
+  const noteDate = selectedPanchangaDate || dateStr;
+  const notesForDate = globalNotes.filter((item) => item.date === noteDate && item.note.trim().length > 0).sort((a, b) => NOTE_CATEGORIES.indexOf(a.category) - NOTE_CATEGORIES.indexOf(b.category));
+  useEffect(() => {
+    setNoteDraft(noteCategory === "All"
+      ? notesForDate.map((item) => `${item.category}: ${item.note}`).join("\n\n")
+      : globalNotes.find((item) => item.date === noteDate && item.category === noteCategory)?.note ?? "");
+  }, [globalNotes, noteDate, noteCategory]);
+  const deleteSelectedPanchangaRows = () => {
+    if (!currentPanchangaTable || !selectedPanchangaRows.length) return;
+    const remainingRows = currentPanchangaTable.rows.filter((row) => !selectedPanchangaRows.includes(row.date));
+    const updatedTables = remainingRows.length
+      ? savedPanchangaTables.map((table) => table.name === currentPanchangaTable.name ? { ...table, rows: remainingRows } : table)
+      : savedPanchangaTables.filter((table) => table.name !== currentPanchangaTable.name);
+    setSavedPanchangaTables(updatedTables);
+    localStorage.setItem(PANCHANGA_TABLES_STORAGE_KEY, JSON.stringify(updatedTables));
+    setSelectedPanchangaRows([]);
+    if (!remainingRows.length) {
+      setSelectedPanchangaTable(""); setSelectedPanchangaDate("");
+    } else if (selectedPanchangaRows.includes(selectedPanchangaDate)) {
+      setSelectedPanchangaDate(remainingRows[0].date); setDateStr(remainingRows[0].date);
+    }
+  };
+  const updateSavedPanchangaNote = (date: string, note: string) => {
+    if (!currentPanchangaTable) return;
+    const updatedTables = savedPanchangaTables.map((table) => table.name !== currentPanchangaTable.name ? table : {
+      ...table,
+      rows: table.rows.map((row) => row.date === date ? { ...row, note } : row),
+    });
+    setSavedPanchangaTables(updatedTables);
+    localStorage.setItem(PANCHANGA_TABLES_STORAGE_KEY, JSON.stringify(updatedTables));
+  };
+
+  const applyGlobalNotesToTable = () => {
+    if (!currentPanchangaTable) return;
+    const matchingNotes = globalNotes.filter((item) => item.note.trim().length > 0 && (globalNotesApplyCategory === "All" || item.category === globalNotesApplyCategory));
+    const notesByDate = new Map<string, string[]>();
+    matchingNotes.forEach((item) => notesByDate.set(item.date, [
+      ...(notesByDate.get(item.date) ?? []),
+      globalNotesApplyCategory === "All" ? `${item.category}: ${item.note}` : item.note,
+    ]));
+    const updatedTables = savedPanchangaTables.map((table) => table.name !== currentPanchangaTable.name ? table : {
+      ...table,
+      rows: table.rows.map((row) => {
+        const entries = notesByDate.get(row.date);
+        return entries?.length ? { ...row, note: entries.join("\n") } : row;
+      }),
+    });
+    setSavedPanchangaTables(updatedTables);
+    localStorage.setItem(PANCHANGA_TABLES_STORAGE_KEY, JSON.stringify(updatedTables));
+    setTableNotesMessage(matchingNotes.length
+      ? `Applied ${matchingNotes.length} ${globalNotesApplyCategory === "All" ? "global" : globalNotesApplyCategory} note(s) to ${currentPanchangaTable.name}.`
+      : `No ${globalNotesApplyCategory === "All" ? "global" : globalNotesApplyCategory} notes match dates in this table.`);
+  };
+
+  const clearCurrentTableNotes = () => {
+    if (!currentPanchangaTable) return;
+    const updatedTables = savedPanchangaTables.map((table) => table.name !== currentPanchangaTable.name ? table : {
+      ...table,
+      rows: table.rows.map((row) => ({ ...row, note: "" })),
+    });
+    setSavedPanchangaTables(updatedTables);
+    localStorage.setItem(PANCHANGA_TABLES_STORAGE_KEY, JSON.stringify(updatedTables));
+    setTableNotesMessage(`Cleared notes from ${currentPanchangaTable.name}.`);
+  };
+
+  const isPanchangaRowAuspicious = (row: MuhurthaPanchangaRow) => {
+    if (!row.panchang || !row.masa) return false;
+    const weekdayIndex = new Date(`${row.date}T00:00:00Z`).getUTCDay();
+    const selected = settings.panchanga;
+    const basicsGood = selected.masa.includes(row.masa.startsWith("Adhika ") ? "Adhika" : row.masa)
+      && selected.vara.includes(["Ravivara", "Somavara", "Mangalavara", "Budhavara", "Guruvara", "Shukravara", "Shanivara"][weekdayIndex])
+      && selected.tithi.includes(row.panchang.tithi.index)
+      && selected.nakshatra.includes(row.panchang.nakshatra.index)
+      && selected.yoga.includes(row.panchang.yoga.index)
+      && selected.karana.includes(row.panchang.karana.name)
+      && (!row.combustion || row.combustion.trim() === "—");
+    return basicsGood;
+  };
+
+  const exportSelectedPanchangaRows = () => {
+    if (!currentPanchangaTable || !selectedPanchangaRows.length) return;
+    const headers = ["Date", "Weekday", "Combustion", "Maasa", "Paksha-Tithi", "Nakshatra", "Yoga", "Karana", "Sunrise", ...(currentPanchangaTable.balaPeople?.flatMap((person, index) => person.nakshatra && person.pada ? [`${index === 0 ? "1st" : "2nd"} Tarabala`, `${index === 0 ? "1st" : "2nd"} Chandrabala`] : []) ?? []), "Notes"];
+    const csvCell = (value: unknown) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+    const rows = currentPanchangaTable.rows.filter((row) => selectedPanchangaRows.includes(row.date)).sort((a, b) => a.date.localeCompare(b.date));
+    const lines = [headers, ...rows.map((row) => {
+      const panchang = row.panchang;
+      const weekday = new Date(`${row.date}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
+      return [dateLabel(row.date), weekday, row.combustion ?? "—", row.masa ?? "—", panchang ? `${panchang.tithi.index <= 15 ? "Shukla" : "Krishna"} ${panchang.tithi.name}` : "—", panchang?.nakshatra.name ?? "—", panchang?.yoga.name ?? "—", panchang?.karana.name ?? "—", panchang ? formatClock(panchang.sunrise, cityByKey(currentPanchangaTable.cityKey).timeZone) : "—", ...(currentPanchangaTable.balaPeople?.flatMap((person, index) => person.nakshatra && person.pada ? [row.balaValues?.[index]?.taraName ?? "—", row.balaValues?.[index]?.chandraNumber ?? "—"] : []) ?? []), row.note ?? ""];
+    })];
+    const blob = new Blob(["\uFEFF" + lines.map((line) => line.map(csvCell).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url; anchor.download = `${currentPanchangaTable.name.replace(/[^a-z0-9-_]+/gi, "-")}-selected.csv`; anchor.click(); URL.revokeObjectURL(url);
+  };
+
+  const saveGlobalNote = () => {
+    if (noteCategory === "All") return;
+    const nextNotes = globalNotes.filter((item) => item.date !== noteDate || item.category !== noteCategory);
+    nextNotes.push({ date: noteDate, category: noteCategory, note: noteDraft, updatedAt: new Date().toISOString() });
+    nextNotes.sort((a, b) => a.date.localeCompare(b.date) || a.category.localeCompare(b.category));
+    setGlobalNotes(nextNotes);
+    localStorage.setItem(GLOBAL_NOTES_STORAGE_KEY, JSON.stringify(nextNotes));
+    setNoteMessage(`${noteCategory} note saved for ${dateLabel(noteDate)}.`);
+  };
+
+  const exportGlobalNotes = () => {
+    const blob = new Blob([JSON.stringify({ version: 1, notes: globalNotes }, null, 2)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url; anchor.download = "e-muhurtha-global-notes.json"; anchor.click();
+    URL.revokeObjectURL(url);
+    setNoteMessage("Global notes exported as JSON.");
+  };
+
+  const importGlobalNotes = async (file?: File) => {
+    if (!file) return;
+    try {
+      const parsed: unknown = JSON.parse(await file.text());
+      const importedValue = Array.isArray(parsed) ? parsed : (parsed as { notes?: unknown } | null)?.notes;
+      if (!Array.isArray(importedValue)) throw new Error("JSON file must contain a notes array.");
+      const imported: GlobalNote[] = importedValue.map((item) => {
+        if (!item || typeof item !== "object") throw new Error("JSON contains an invalid note.");
+        const record = item as Record<string, unknown>;
+        if (typeof record.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(record.date) || !NOTE_CATEGORIES.includes(record.category as typeof NOTE_CATEGORIES[number]) || record.category === "All" || typeof record.note !== "string") {
+          throw new Error("Each note needs a valid date, category, and note text.");
+        }
+        return { date: record.date, category: record.category as GlobalNote["category"], note: record.note, updatedAt: typeof record.updatedAt === "string" ? record.updatedAt : new Date().toISOString() };
+      });
+      const merged = new Map(globalNotes.map((item) => [`${item.date}|${item.category}`, item]));
+      imported.forEach((item) => merged.set(`${item.date}|${item.category}`, item));
+      const nextNotes = [...merged.values()].sort((a, b) => a.date.localeCompare(b.date) || a.category.localeCompare(b.category));
+      setGlobalNotes(nextNotes);
+      localStorage.setItem(GLOBAL_NOTES_STORAGE_KEY, JSON.stringify(nextNotes));
+      setNoteMessage(`Imported ${imported.length} note${imported.length === 1 ? "" : "s"}.`);
+    } catch (cause) {
+      setNoteMessage(cause instanceof Error ? cause.message : "Could not import this JSON file.");
+    }
+  };
 
   const outcome = useMemo<
     | {
@@ -533,15 +690,31 @@ export default function MuhurthaView() {
     );
   }
 
+  if (showPanchanga) {
+    return <PanchangaPage onBack={() => { setSavedPanchangaTables(readSavedPanchangaTables()); setShowPanchanga(false); }} calculateMasa={calculateLunarMasa} balaPeople={balaPeople} />;
+  }
+
   return (
     <section className="panel muhurtha-shell">
-      <div className="page-header">
-        <div className="muhurtha-title">
+      <div className="page-header muhurtha-page-header">
+        <div className="muhurtha-title-actions">
+          <div className="muhurtha-title">
           <span className="eyebrow">Astrology Dashboard</span>
           <h1>e-Muhurtha</h1>
+          </div>
+          <button className="panchanga-nav-button" type="button" onClick={() => setShowPanchanga(true)}><span aria-hidden="true">☼</span> e-Panchanga</button>
         </div>
         <div className="muhurtha-header-controls" aria-label="Date, time, place, and appearance">
-          <input aria-label="Date" type="date" value={dateStr} onChange={(e) => setDateStr(e.target.value)} />
+          <label className="header-saved-field"><span>Saved table</span><select value={selectedPanchangaTable} onChange={(event) => {
+            const table = savedPanchangaTables.find((item) => item.name === event.target.value);
+            setSelectedPanchangaTable(event.target.value);
+            setSelectedPanchangaRows([]);
+            const firstRow = table?.rows.slice().sort((a, b) => a.date.localeCompare(b.date))[0];
+            setSelectedPanchangaDate(firstRow?.date ?? "");
+            if (table) { setCityKey(cityByKey(table.cityKey).key); if (firstRow) setDateStr(firstRow.date); }
+          }}><option value="">Select table</option>{savedPanchangaTables.map((table) => <option key={table.name} value={table.name}>{table.name}</option>)}</select></label>
+          <label className="header-saved-field"><span>Table date</span><select value={selectedPanchangaDate} disabled={!currentPanchangaTable} onChange={(event) => { setSelectedPanchangaDate(event.target.value); setDateStr(event.target.value); }}><option value="">Select date</option>{currentPanchangaTable?.rows.slice().sort((a, b) => a.date.localeCompare(b.date)).map((row) => <option key={row.date} value={row.date}>{dateLabel(row.date)}</option>)}</select></label>
+          <input aria-label="Date" type="date" value={dateStr} onChange={(e) => { setDateStr(e.target.value); setSelectedPanchangaDate(""); }} />
           <input aria-label="Time" type="time" value={timeStr} onChange={(e) => setTimeStr(e.target.value)} />
           <select aria-label="Place" value={cityKey} onChange={(e) => setCityKey(e.target.value)}>
             {CITIES.map((c) => (
@@ -563,7 +736,7 @@ export default function MuhurthaView() {
         </div>
       </div>
 
-      {"error" in outcome && outcome.error && <div className="error">⚠️ {outcome.error}</div>}
+      {"error" in outcome && outcome.error && <div className="error">⚠ï¸ {outcome.error}</div>}
 
       {"panchang" in outcome && outcome.panchang && (
         <div className="muhurtha-layout">
@@ -665,8 +838,33 @@ export default function MuhurthaView() {
                 division={chartOptions.showD9 ? 9 : 1}
                 showLongitudes={chartOptions.showLongitudes}
               />}
+              <label className="muhurtha-date-note"><span>Notes for {dateLabel(noteDate)}{noteCategory === "All" ? " — All categories" : ` — ${noteCategory}`}</span><textarea value={noteDraft} readOnly={noteCategory === "All"} placeholder={noteCategory === "All" ? "No notes saved for this date." : "Write a note for the selected date…"} onChange={(event) => setNoteDraft(event.target.value)} /></label>
+              <div className="muhurtha-global-note-actions"><label><span>Category</span><select value={noteCategory} onChange={(event) => { setNoteCategory(event.target.value as typeof NOTE_CATEGORIES[number]); setNoteMessage(""); }}>{NOTE_CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}</select></label><button type="button" disabled={noteCategory === "All"} onClick={saveGlobalNote}>Save</button><button type="button" onClick={exportGlobalNotes}>Export JSON</button><button type="button" onClick={() => document.getElementById("global-notes-json-import")?.click()}>Import JSON</button><input id="global-notes-json-import" type="file" accept=".json,application/json" hidden onChange={(event) => { void importGlobalNotes(event.target.files?.[0]); event.currentTarget.value = ""; }} /></div>
+              {noteMessage && <p className="muhurtha-global-note-message" role="status">{noteMessage}</p>}
             </div>
           </div>
+          {currentPanchangaTable && <section className="muhurtha-saved-table section-block" aria-label={`Saved Panchanga table ${currentPanchangaTable.name}`}>
+            <div className="section-heading"><h2>{currentPanchangaTable.name}</h2><div className="section-heading-actions"><span className="muhurtha-table-row-count">{showAuspiciousPanchangaRows ? currentPanchangaTable.rows.filter(isPanchangaRowAuspicious).length : currentPanchangaTable.rows.length} rows</span><label className="muhurtha-apply-global-label"><span>Category</span><select aria-label="Global notes category to apply" value={globalNotesApplyCategory} onChange={(event) => setGlobalNotesApplyCategory(event.target.value as typeof NOTE_CATEGORIES[number])}>{NOTE_CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}</select></label><button className="panchanga-table-action" type="button" onClick={applyGlobalNotesToTable}>Apply Global Notes</button><button className="panchanga-table-action" type="button" onClick={clearCurrentTableNotes}>Clear Notes</button><button className="panchanga-table-action" type="button" aria-pressed={showAuspiciousPanchangaRows} onClick={() => setShowAuspiciousPanchangaRows((shown) => !shown)}>{showAuspiciousPanchangaRows ? "Show All Rows" : "Auspicious Dates Only"}</button><button className="panchanga-table-action" type="button" disabled={!selectedPanchangaRows.length} onClick={exportSelectedPanchangaRows}>Export Selected CSV ({selectedPanchangaRows.length})</button><button className="panchanga-delete-selected" type="button" disabled={!selectedPanchangaRows.length} onClick={deleteSelectedPanchangaRows}>Delete Selected Rows ({selectedPanchangaRows.length})</button></div></div>
+            {tableNotesMessage && <p className="muhurtha-global-note-message" role="status">{tableNotesMessage}</p>}
+            {currentPanchangaTable.balaPeople && <div className="muhurtha-table-bala-profile">{currentPanchangaTable.balaPeople.map((person, index) => person.nakshatra && person.pada ? <span key={index}>{index === 0 ? "First person" : "Second person"}: {person.nakshatra} — Pada {person.pada}</span> : null)}</div>}
+            <p className="muhurtha-table-edit-hint">Notes can be edited directly in the table. Changes are saved automatically.</p>
+            <div className="panchanga-table-wrap"><table className="panchanga-table muhurtha-saved-panchanga-table">
+              <thead><tr><th className="panchanga-check-cell"><input type="checkbox" aria-label="Select or deselect all saved rows" checked={currentPanchangaTable.rows.length > 0 && selectedPanchangaRows.length === currentPanchangaTable.rows.length} onChange={(event) => setSelectedPanchangaRows(event.target.checked ? currentPanchangaTable.rows.map((row) => row.date) : [])} /></th><th>Date</th><th>Weekday</th><th>Combustion</th><th>Maasa</th><th>Paksha-Tithi</th><th>Nakshatra</th><th>Yoga</th><th>Karana</th><th>Sunrise</th>{currentPanchangaTable.balaPeople?.flatMap((person, index) => person.nakshatra && person.pada ? [`${index === 0 ? "1st" : "2nd"} Tarabala`, `${index === 0 ? "1st" : "2nd"} Chandrabala`] : []).map((heading) => <th key={heading}>{heading}</th>)}<th>Notes</th></tr></thead>
+              <tbody>{currentPanchangaTable.rows.slice().sort((a, b) => a.date.localeCompare(b.date)).filter((row) => !showAuspiciousPanchangaRows || isPanchangaRowAuspicious(row)).map((row) => {
+                const panchang = row.panchang;
+                const weekdayIndex = new Date(`${row.date}T00:00:00Z`).getUTCDay();
+                const auspicious = panchang && row.masa ? { vara: settings.panchanga.vara.includes(["Ravivara", "Somavara", "Mangalavara", "Budhavara", "Guruvara", "Shukravara", "Shanivara"][weekdayIndex]), masa: settings.panchanga.masa.includes(row.masa.startsWith("Adhika ") ? "Adhika" : row.masa), tithi: settings.panchanga.tithi.includes(panchang.tithi.index), nakshatra: settings.panchanga.nakshatra.includes(panchang.nakshatra.index), yoga: settings.panchanga.yoga.includes(panchang.yoga.index), karana: settings.panchanga.karana.includes(panchang.karana.name) } : null;
+                const rowIsAuspicious = isPanchangaRowAuspicious(row);
+                return <tr key={row.date}>
+                  <td className="panchanga-check-cell"><input type="checkbox" aria-label={`Select saved row ${row.date}`} checked={selectedPanchangaRows.includes(row.date)} onChange={(event) => setSelectedPanchangaRows((selected) => event.target.checked ? [...selected, row.date] : selected.filter((date) => date !== row.date))} /></td>
+                  <td className={`panchanga-date ${rowIsAuspicious ? "date-auspicious" : ""}`}>{dateLabel(row.date)}</td><td className={auspicious ? auspicious.vara ? "value-auspicious" : "value-inauspicious" : ""}>{["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][weekdayIndex]}</td><td className={row.combustion && row.combustion !== "—" ? "value-inauspicious" : ""}>{row.combustion ?? "—"}</td><td className={auspicious ? auspicious.masa ? "value-auspicious" : "value-inauspicious" : ""}>{row.masa ?? "—"}</td>
+                  <td className={auspicious ? auspicious.tithi ? "value-auspicious" : "value-inauspicious" : ""}>{panchang ? `${panchang.tithi.index <= 15 ? "Shukla" : "Krishna"} ${panchang.tithi.name}` : "—"}</td><td className={auspicious ? auspicious.nakshatra ? "value-auspicious" : "value-inauspicious" : ""}>{panchang?.nakshatra.name ?? "—"}</td><td className={auspicious ? auspicious.yoga ? "value-auspicious" : "value-inauspicious" : ""}>{panchang?.yoga.name ?? "—"}</td><td className={auspicious ? auspicious.karana ? "value-auspicious" : "value-inauspicious" : ""}>{panchang?.karana.name ?? "—"}</td><td>{panchang ? formatClock(panchang.sunrise, city.timeZone) : "—"}</td>
+                  {currentPanchangaTable.balaPeople?.map((person, index) => person.nakshatra && person.pada ? <Fragment key={`${row.date}-bala-${index}`}><td className={row.balaValues?.[index]?.taraGood ? "value-auspicious" : "value-inauspicious"}>{row.balaValues?.[index]?.taraName ?? "—"}</td><td className={row.balaValues?.[index]?.chandraGood ? "value-auspicious" : "value-inauspicious"}>{row.balaValues?.[index]?.chandraNumber ?? "—"}</td></Fragment> : null)}
+                  <td><input className="panchanga-note" aria-label={`Edit note for ${row.date}`} value={row.note ?? ""} onChange={(event) => updateSavedPanchangaNote(row.date, event.target.value)} /></td>
+                </tr>;
+              })}</tbody>
+            </table></div>
+          </section>}
         </div>
       )}
     </section>
