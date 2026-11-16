@@ -1,7 +1,11 @@
-import { Component, StrictMode, type ErrorInfo, type ReactNode } from "react";
+import { Component, lazy, StrictMode, Suspense, type ErrorInfo, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import App from "./App";
 import "./styles.css";
+
+// Load the application after React has mounted. If an older mobile browser
+// cannot parse/instantiate the calculation engine's WASM module, the error
+// boundary below can show the failure instead of leaving a blank page.
+const App = lazy(() => import("./App"));
 
 interface Props {
   children: ReactNode;
@@ -70,7 +74,9 @@ if (!container) throw new Error("Root container #root not found");
 createRoot(container).render(
   <StrictMode>
     <ErrorBoundary>
-      <App />
+      <Suspense fallback={<div style={{ minHeight: "100vh", display: "grid", placeItems: "center", background: "#121316", color: "#f3f4f6", fontFamily: "sans-serif" }}>Loading e-Muhurtha…</div>}>
+        <App />
+      </Suspense>
     </ErrorBoundary>
   </StrictMode>,
 );

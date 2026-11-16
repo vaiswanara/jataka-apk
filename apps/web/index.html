@@ -30,27 +30,14 @@
         });
       }
 
-      // Auto-recover if old cached bundle attempts to load outdated chunks
-      window.addEventListener("error", (e) => {
-        const msg = String(e.message || "");
-        if (
-          msg.includes("dynamically imported module") ||
-          msg.includes("Failed to fetch") ||
-          msg.includes("Importing a module script failed") ||
-          msg.includes("404")
-        ) {
-          if ("serviceWorker" in navigator) {
-            navigator.serviceWorker.getRegistrations().then((regs) => {
-              regs.forEach((r) => r.unregister());
-              window.location.reload();
-            });
-          }
-        }
-      });
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <main role="status" style="min-height:100vh;display:grid;place-items:center;background:#121316;color:#f3f4f6;font:16px sans-serif">
+        Loading e-Muhurtha…
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
