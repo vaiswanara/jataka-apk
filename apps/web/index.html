@@ -4,19 +4,49 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#121316" />
-    <meta name="description" content="e-Muhurtha: High-precision Vedic Astrology, Panchangam & Muhurtha Suite" />
-    <link rel="icon" type="image/png" sizes="192x192" href="/logo.png" />
-    <link rel="icon" type="image/png" sizes="512x512" href="/logo.png" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/logo.png" />
-    <link rel="shortcut icon" href="/logo.png" />
+    <meta name="description" content="e-Muhurtha: High-precision Vedic Astrology, Panchangam &amp; Muhurtha Suite" />
+    
+    <!-- iOS WebApp / Standalone tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="e-Muhurtha" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+
+    <!-- Standard PWA Icons -->
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png" />
+    <link rel="shortcut icon" href="/icon-192.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
+
     <title>e-Muhurtha — Vedic Astrology &amp; Panchangam Suite</title>
+
     <script>
+      // Force service worker registration & update
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {
-          navigator.serviceWorker.register("/sw.js").catch(() => {});
+          navigator.serviceWorker.register("/sw.js").then((reg) => {
+            reg.update();
+          }).catch(() => {});
         });
       }
+
+      // Auto-recover if old cached bundle attempts to load outdated chunks
+      window.addEventListener("error", (e) => {
+        const msg = String(e.message || "");
+        if (
+          msg.includes("dynamically imported module") ||
+          msg.includes("Failed to fetch") ||
+          msg.includes("Importing a module script failed") ||
+          msg.includes("404")
+        ) {
+          if ("serviceWorker" in navigator) {
+            navigator.serviceWorker.getRegistrations().then((regs) => {
+              regs.forEach((r) => r.unregister());
+              window.location.reload();
+            });
+          }
+        }
+      });
     </script>
   </head>
   <body>

@@ -1,16 +1,19 @@
-// e-Muhurtha Service Worker for 100% Offline Support
-const CACHE_NAME = "e-muhurtha-v2";
+// e-Muhurtha Service Worker v3 (Network-First for HTML navigation to prevent blank screen)
+const CACHE_NAME = "e-muhurtha-v3";
 
 const STATIC_PRECACHE = [
   "/",
   "/index.html",
   "/manifest.webmanifest",
-  "/logo.png"
+  "/logo.png",
+  "/icon-192.png",
+  "/icon-512.png"
 ];
 
 self.addEventListener("install", (event) => {
+  self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_PRECACHE)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_PRECACHE)).catch(() => {})
   );
 });
 
@@ -29,39 +32,43 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
-  // Only handle GET requests
   if (event.request.method !== "GET") return;
 
   const url = new URL(event.request.url);
 
-  // Cache same-origin requests or cdn scripts/fonts
+  // 1. Navigation requests (HTML pages) MUST be Network-First to never serve outdated chunk hashes
+  if (event.request.mode === "navigate") {
+    event.respondWith(
+      fetch(event.request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const clone = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          }
+          return networkResponse;
+        })
+        .catch(() => {
+          // Offline fallback
+          return caches.match(event.request).then((cached) => cached || caches.match("/") || caches.match("/index.html"));
+        })
+    );
+    return;
+  }
+
+  // 2. Static assets & same-origin files
   if (url.origin === self.location.origin) {
     event.respondWith(
       caches.match(event.request).then((cachedResponse) => {
         if (cachedResponse) {
-          // Fetch updated version in background (Stale-While-Revalidate)
-          fetch(event.request).then((networkResponse) => {
-            if (networkResponse && networkResponse.status === 200) {
-              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, networkResponse.clone()));
-            }
-          }).catch(() => {
-            // Ignore offline fetch errors
-          });
           return cachedResponse;
         }
 
         return fetch(event.request).then((networkResponse) => {
-          if (!networkResponse || networkResponse.status !== 200 || networkResponse.type !== "basic") {
-            return networkResponse;
+          if (networkResponse && networkResponse.status === 200 && networkResponse.type === "basic") {
+            const clone = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
           }
-          const responseToCache = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseToCache));
           return networkResponse;
-        }).catch(() => {
-          // If offline and requesting navigation, fallback to root
-          if (event.request.mode === "navigate") {
-            return caches.match("/");
-          }
         });
       })
     );

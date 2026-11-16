@@ -40,7 +40,7 @@ export default defineConfig({
   },
   build: {
     outDir: "dist",
-    target: "esnext",
+    target: "es2020",
     chunkSizeWarningLimit: 2048,
   },
 });
