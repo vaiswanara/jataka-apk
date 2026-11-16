@@ -1,4 +1,3 @@
-import React from "react";
 import { type BirthPanchanga } from "../engine/panchangam";
 
 interface BirthPanchangaCardProps {
