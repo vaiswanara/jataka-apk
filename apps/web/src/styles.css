@@ -74,7 +74,8 @@ body {
 .panchanga-nav-button > span { display: grid; place-items: center; width: 23px; height: 23px; border-radius: 7px; background: rgba(245, 176, 65, .18); font-size: 15px; }
 .muhurtha-header-controls { width: auto; min-width: 0; flex: 1 1 auto; align-items: end; grid-template-columns: minmax(95px, .88fr) minmax(95px, .8fr) minmax(128px, 1.05fr) minmax(88px, .75fr) minmax(125px, 1.05fr) 42px 42px; gap: 7px; }
 .muhurtha-header-controls .header-saved-field { display: grid; min-width: 0; gap: 4px; align-content: end; color: var(--muted); font-size: 10px; font-weight: 700; }
-.muhurtha-header-controls .header-saved-field select { width: 100%; min-width: 0; height: 42px; padding: 7px 8px; font-size: 12px; }
+.muhurtha-header-controls .header-saved-field select,
+.muhurtha-header-controls .header-saved-field input { width: 100%; min-width: 0; height: 42px; padding: 7px 8px; font-size: 12px; }
 .muhurtha-header-controls > input, .muhurtha-header-controls > select, .muhurtha-header-controls > button { height: 42px; min-height: 42px; }
 .muhurtha-header-controls > input { padding: 8px; font-size: 12px; }
 .muhurtha-date-note { display: grid; gap: 7px; margin-top: 12px; color: var(--muted); font-size: 12px; font-weight: 700; }

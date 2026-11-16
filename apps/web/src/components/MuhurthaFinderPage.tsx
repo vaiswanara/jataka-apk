@@ -1,10 +1,12 @@
 import { useMemo, useState } from "react";
-import { CITIES, cityByKey } from "../engine/cities";
+import { CITIES, cityByKey, getAllCities, type City } from "../engine/cities";
 import { computeHouses, computePanchang, computePlanets, type PanchangSnapshot } from "../engine/panchangam";
 import { localToUtc, rashiIndex, RASHIS } from "../lib/format";
 import { readAppSettings, type AppSettings } from "../lib/settings";
 import { NAKSHATRAS, PADAS, calculatePersonBala, type BalaPerson, type PersonBalaResult } from "../lib/bala";
 import { readEclipseEvents } from "../lib/eclipseCatalog";
+import MapLocationModal from "./MapLocationModal";
+import { BUILD_INFO } from "../lib/buildInfo";
 import {
   AYANAMSHA_MODE,
   calculateMuhurthaDoshas,
@@ -30,51 +32,51 @@ interface EventRule {
 const EVENT_RULES: Record<EventType, EventRule> = {
   marriage: {
     id: "marriage",
-    title: "Marriage (వివాహం)",
-    teluguTitle: "వివాహ ముహూర్తం",
-    description: "గురు/శుక్ర మౌఢ్యమి, రవి సంక్రమణం, పంచాంగ అశుద్ధి, గ్రహణ దోషాలు నిషేధం. వధూవరుల తారాబలం & చంద్రబలం ప్రధానం.",
+    title: "Marriage (Vivaha)",
+    teluguTitle: "Vivaha Muhurtha",
+    description: "Jupiter/Venus combustion, Solar Sankranti, Panchanga Ashuddhi, and Eclipse doshas prohibited. Bride & Groom Tarabala and Chandrabala essential.",
     disallowCombustion: true,
     disallowSankranti: true,
   },
   gruhapravesha: {
     id: "gruhapravesha",
-    title: "House Warming (గృహప్రవేశం)",
-    teluguTitle: "గృహప్రవేశ ముహూర్తం",
-    description: "స్థిర లేదా ద్విస్వభావ రాశులలో రవి సంచారం శుభం. గురు/శుక్ర మౌఢ్యమి నిషేధం. కర్త తారాబలం ఆవశ్యకం.",
+    title: "House Warming (Grihapravesha)",
+    teluguTitle: "Grihapravesha Muhurtha",
+    description: "Sun transit in fixed or dual signs auspicious. Jupiter/Venus combustion prohibited. Karta Tarabala essential.",
     disallowCombustion: true,
     disallowSankranti: true,
     checkSolarSign: (sign) => [1, 2, 4, 5, 7, 8, 10, 11].includes(sign),
   },
   upanayana: {
     id: "upanayana",
-    title: "Upanayana (ఉపనయనం)",
-    teluguTitle: "ఉపనయన ముహూర్తం",
-    description: "ఉత్తరాయణ కాలం (మకరం నుండి మిథునం వరకు) ప్రాశస్త్యం. వటుని తారాబలం మరియు మౌఢ్యమి రహిత దినాలు ముఖ్యం.",
+    title: "Sacred Thread (Upanayana)",
+    teluguTitle: "Upanayana Muhurtha",
+    description: "Uttaranyana period (Makara to Mithuna) preferred. Vatu Tarabala and non-combust benefic days essential.",
     disallowCombustion: true,
     disallowSankranti: true,
     checkSolarSign: (sign) => sign >= 9 || sign <= 2,
   },
   vahana: {
     id: "vahana",
-    title: "Vehicle Purchase (వాహన కొనుగోలు)",
-    teluguTitle: "వాహన కొనుగోలు ముహూర్తం",
-    description: "చర & శుభ నక్షత్రాలు, పంచాంగ శుద్ధి, కర్త తారాబలం మరియు దుర్ముహూర్తం/రాహుకాలం లేని సమయం.",
+    title: "Vehicle Purchase (Vahana)",
+    teluguTitle: "Vehicle Purchase Muhurtha",
+    description: "Movable and auspicious constellations, Panchanga Shuddhi, Karta Tarabala, and avoidance of Rahu Kalam / Durmuhurtha.",
     disallowCombustion: false,
     disallowSankranti: true,
   },
   business: {
     id: "business",
-    title: "Business Opening (వ్యాపార ప్రారంభం)",
-    teluguTitle: "వ్యాపార ప్రారంభ ముహూర్తం",
-    description: "స్థిర లేదా శుభ నక్షత్రాలు, బుధ/గురు/శుక్రవారాలు. పంచాంగ శుద్ధి, యజమాని తారాబలం మరియు దోష రహిత ముహూర్తం.",
+    title: "Business Opening (Vyapara)",
+    teluguTitle: "Business Opening Muhurtha",
+    description: "Fixed or auspicious constellations, Wednesday/Thursday/Friday, Panchanga Shuddhi, and Karta Tarabala.",
     disallowCombustion: false,
     disallowSankranti: true,
   },
   general: {
     id: "general",
-    title: "General Auspicious (సర్వ శుభ ముహూర్తం)",
-    teluguTitle: "సర్వ సాధారణ శుభ ముహూర్తం",
-    description: "సెట్టింగ్స్ లో మీరు ఎంచుకున్న పంచాంగ శుద్ధి (తిథి, వారం, నక్షత్రం, యోగం, కరణం) మరియు 17 దోషాల ఆధారంగా పరిశీలన.",
+    title: "General Auspicious (Sarva Shubha)",
+    teluguTitle: "General Auspicious Muhurtha",
+    description: "Evaluated according to Panchanga Shuddhi (Tithi, Vara, Nakshatra, Yoga, Karana) and active 17 Muhurtha Doshas configured in Settings.",
     disallowCombustion: false,
     disallowSankranti: true,
   },
@@ -158,6 +160,8 @@ export default function MuhurthaFinderPage({
 }: MuhurthaFinderPageProps) {
   const [settings, setSettings] = useState<AppSettings>(readAppSettings);
   const [cityKey, setCityKey] = useState(settings.defaultCityKey);
+  const [showMapModal, setShowMapModal] = useState(false);
+  const [allCities, setAllCities] = useState<City[]>(getAllCities);
   const city = cityByKey(cityKey);
 
   const today = new Date().toISOString().slice(0, 10);
@@ -408,7 +412,7 @@ export default function MuhurthaFinderPage({
           `"${c.weekdayName}"`,
           `"${c.shuddhi.isAllGood ? "SHUDDHI PASS" : "PROHIBITED ANGA"}"`,
           c.shuddhaLagnas.length,
-          `"${c.shuddhaLagnas.map((l) => `${l.nameTe} (${l.spanLabel})`).join(" | ")}"`,
+          `"${c.shuddhaLagnas.map((l) => `${l.nameEn} (${l.spanLabel})`).join(" | ")}"`,
           `"${c.masa}"`,
           `"${pakshaTithi}"`,
           `"${c.panchang.nakshatra.name}"`,
@@ -452,7 +456,7 @@ export default function MuhurthaFinderPage({
         <div className="section-block" style={{ padding: "18px 22px" }}>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", alignItems: "center", marginBottom: "16px" }}>
             <label style={{ display: "flex", flexDirection: "column", gap: "6px", fontWeight: 600 }}>
-              <span style={{ color: "var(--gold)" }}>కార్య ఎంపిక (Event Type):</span>
+              <span style={{ color: "var(--gold)" }}>Event Type:</span>
               <select
                 value={eventType}
                 style={{
@@ -482,7 +486,7 @@ export default function MuhurthaFinderPage({
 
             {/* Time Window Dropdown */}
             <label style={{ display: "flex", flexDirection: "column", gap: "6px", fontWeight: 600 }}>
-              <span style={{ color: "var(--gold)" }}>సమయ పరిధి (Time Window):</span>
+              <span style={{ color: "var(--gold)" }}>Time Window:</span>
               <select
                 value={timeWindow}
                 style={{
@@ -496,9 +500,9 @@ export default function MuhurthaFinderPage({
                 }}
                 onChange={(e) => setTimeWindow(e.target.value as TimeWindowOption)}
               >
-                <option value="morning">☀️ ఉదయం – మధ్యాహ్నం 13:00 (శోడశ సంస్కారాలకు ఉత్తమం)</option>
-                <option value="daytime">🌤️ పగటి సమయం (సూర్యోదయం నుండి సూర్యాస్తమయం)</option>
-                <option value="fullday">🌙 రోజంతా (Full Day: 24 Hours)</option>
+                <option value="morning">☀️ Morning Window (Sunrise – 13:00 / Best for Samskaras)</option>
+                <option value="daytime">🌤️ Daytime Window (Sunrise – Sunset)</option>
+                <option value="fullday">🌙 Full Day (24 Hours)</option>
               </select>
             </label>
 
@@ -523,15 +527,48 @@ export default function MuhurthaFinderPage({
             </label>
 
             <label style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-              <span style={{ color: "var(--muted)", fontSize: "12px" }}>City / Location:</span>
+              <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "var(--muted)", fontSize: "12px" }}>
+                <span>City / Location:</span>
+                <button
+                  type="button"
+                  onClick={() => setShowMapModal(true)}
+                  style={{
+                    background: "none",
+                    border: "none",
+                    color: "var(--gold)",
+                    cursor: "pointer",
+                    fontSize: "11px",
+                    fontWeight: 700,
+                  }}
+                  title="Search place worldwide"
+                >
+                  🔍 Search Place
+                </button>
+              </span>
               <select
                 value={cityKey}
                 style={{ minHeight: "38px", padding: "6px 10px", borderRadius: "8px", background: "var(--bg-2)", color: "var(--text)", border: "1px solid var(--border)", font: "inherit" }}
-                onChange={(e) => setCityKey(e.target.value)}
+                onChange={(e) => {
+                  if (e.target.value === "__open_map__") {
+                    setShowMapModal(true);
+                  } else {
+                    setCityKey(e.target.value);
+                  }
+                }}
               >
-                {CITIES.map((c) => (
-                  <option key={c.key} value={c.key}>{c.name}</option>
-                ))}
+                <optgroup label="Default Cities">
+                  {CITIES.map((c) => (
+                    <option key={c.key} value={c.key}>{c.name}</option>
+                  ))}
+                </optgroup>
+                {allCities.filter((c) => c.isCustom).length > 0 && (
+                  <optgroup label="Custom Places">
+                    {allCities.filter((c) => c.isCustom).map((c) => (
+                      <option key={c.key} value={c.key}>📍 {c.name}</option>
+                    ))}
+                  </optgroup>
+                )}
+                <option value="__open_map__">🔍 + Search Place...</option>
               </select>
             </label>
 
@@ -569,7 +606,7 @@ export default function MuhurthaFinderPage({
             <div style={{ marginTop: "16px", padding: "14px", background: "rgba(255,255,255,0.03)", borderRadius: "8px", border: "1px dashed var(--border)" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px", marginBottom: "12px" }}>
                 <h3 style={{ fontSize: "13px", margin: 0, color: "var(--gold)" }}>
-                  వ్యక్తిగత తారాబలం &amp; చంద్రబలం (Personal Bala Setup):
+                  Personal Tarabala &amp; Chandrabala Setup:
                 </h3>
 
                 <label style={{ display: "inline-flex", alignItems: "center", gap: "6px", cursor: "pointer", fontSize: "12px", color: "var(--gold)" }}>
@@ -578,7 +615,7 @@ export default function MuhurthaFinderPage({
                     checked={enableSecondPerson}
                     onChange={(e) => setEnableSecondPerson(e.target.checked)}
                   />
-                  <span>రెండవ వ్యక్తిని చేర్చండి (2nd Person - వివాహం కోసం)</span>
+                  <span>Include 2nd Person (for Marriage Muhurtha)</span>
                 </label>
               </div>
 
@@ -586,7 +623,7 @@ export default function MuhurthaFinderPage({
                 {/* Person 1 (Always available) */}
                 <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
                   <span style={{ fontSize: "12px", color: "var(--muted)", fontWeight: 600 }}>
-                    {enableSecondPerson ? "1st Person (వధూ/వ్యక్తి 1):" : "కర్త / వ్యక్తి 1:"}
+                    {enableSecondPerson ? "1st Person (Bride / Karta):" : "Karta / 1st Person:"}
                   </span>
                   <select
                     value={balaPeople[0].nakshatra}
@@ -622,7 +659,7 @@ export default function MuhurthaFinderPage({
                 {/* Person 2 (Shown only when enableSecondPerson is checked) */}
                 {enableSecondPerson && (
                   <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                    <span style={{ fontSize: "12px", color: "var(--muted)", fontWeight: 600 }}>2nd Person (వరుడు/వ్యక్తి 2):</span>
+                    <span style={{ fontSize: "12px", color: "var(--muted)", fontWeight: 600 }}>2nd Person (Groom):</span>
                     <select
                       value={balaPeople[1]?.nakshatra ?? ""}
                       style={{ padding: "4px 8px", borderRadius: "6px", background: "var(--bg-2)", color: "var(--text)", border: "1px solid var(--border)", fontSize: "12px" }}
@@ -673,7 +710,7 @@ export default function MuhurthaFinderPage({
           <div className="section-block" style={{ padding: "16px 18px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px", flexWrap: "wrap", gap: "10px" }}>
               <h2 style={{ fontSize: "1.05rem", margin: 0, color: "var(--gold)" }}>
-                తేదీల జాబితా ({filteredCandidates.length})
+                Scanned Dates ({filteredCandidates.length})
               </h2>
 
               <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
@@ -682,9 +719,9 @@ export default function MuhurthaFinderPage({
                   style={{ padding: "4px 8px", borderRadius: "6px", background: "var(--bg-2)", color: "var(--text)", border: "1px solid var(--border)", fontSize: "12px" }}
                   onChange={(e) => setFilterMode(e.target.value as any)}
                 >
-                  <option value="shuddha_only">🌟 శుభ లగ్నాలు మాత్రమే</option>
-                  <option value="panchanga_shuddhi">✨ పంచాంగ శుద్ధి మాత్రమే</option>
-                  <option value="all">అన్ని రోజులు</option>
+                  <option value="shuddha_only">🌟 Shuddha Lagnas Only</option>
+                  <option value="panchanga_shuddhi">✨ Panchanga Shuddhi Only</option>
+                  <option value="all">All Dates</option>
                 </select>
 
                 <button
@@ -700,7 +737,7 @@ export default function MuhurthaFinderPage({
             </div>
 
             <p style={{ margin: "0 0 12px", fontSize: "11px", color: "var(--muted)" }}>
-              కుడివైపు ఆ రోజు లగ్నాల దోష వివరాలు చూడటానికి క్రింది తేదీని ఎంచుకోండి:
+              Select a date below to inspect its Lagna details and Muhurtha doshas on the right:
             </p>
 
             <div style={{ maxHeight: "720px", overflowY: "auto", paddingRight: "4px" }}>
@@ -735,28 +772,28 @@ export default function MuhurthaFinderPage({
                     {/* Bala Indicators on Date Card */}
                     {cand.balaValues?.[0] && (
                       <div style={{ fontSize: "11px", margin: "4px 0", color: cand.balaValues[0].taraGood && cand.balaValues[0].chandraGood ? "var(--green)" : "var(--red)" }}>
-                        👤 {balaPeople[0].nakshatra}: {cand.balaValues[0].taraName} ({cand.balaValues[0].taraGood ? "తార ✓" : "తార ✕"}) · చంద్ర {cand.balaValues[0].chandraNumber} ({cand.balaValues[0].chandraGood ? "✓" : "✕"})
+                        👤 {balaPeople[0].nakshatra}: {cand.balaValues[0].taraName} ({cand.balaValues[0].taraGood ? "Tara ✓" : "Tara ✕"}) · Chandra {cand.balaValues[0].chandraNumber} ({cand.balaValues[0].chandraGood ? "✓" : "✕"})
                       </div>
                     )}
                     {enableSecondPerson && cand.balaValues?.[1] && (
                       <div style={{ fontSize: "11px", marginBottom: "4px", color: cand.balaValues[1].taraGood && cand.balaValues[1].chandraGood ? "var(--green)" : "var(--red)" }}>
-                        👰 {balaPeople[1]?.nakshatra}: {cand.balaValues[1].taraName} ({cand.balaValues[1].taraGood ? "తార ✓" : "తార ✕"}) · చంద్ర {cand.balaValues[1].chandraNumber} ({cand.balaValues[1].chandraGood ? "✓" : "✕"})
+                        👰 {balaPeople[1]?.nakshatra}: {cand.balaValues[1].taraName} ({cand.balaValues[1].taraGood ? "Tara ✓" : "Tara ✕"}) · Chandra {cand.balaValues[1].chandraNumber} ({cand.balaValues[1].chandraGood ? "✓" : "✕"})
                       </div>
                     )}
 
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "11px", marginTop: "4px" }}>
                       {cand.shuddhaLagnas.length > 0 ? (
                         <span style={{ color: "var(--green)", fontWeight: 700 }}>
-                          🟢 {cand.shuddhaLagnas.length} శుభ లగ్నాలు లభ్యమయ్యాయి
+                          🟢 {cand.shuddhaLagnas.length} Auspicious Lagnas Found
                         </span>
                       ) : (
                         <span style={{ color: "var(--red)" }}>
-                          ✕ శుభ లగ్నాలు లేవు
+                          ✕ No Auspicious Lagnas
                         </span>
                       )}
 
                       {isSelected && (
-                        <span style={{ color: "var(--gold)", fontWeight: 700 }}>ఎంపికైంది ➔</span>
+                        <span style={{ color: "var(--gold)", fontWeight: 700 }}>Selected ➔</span>
                       )}
                     </div>
                   </button>
@@ -773,7 +810,7 @@ export default function MuhurthaFinderPage({
                 <div style={{ padding: "14px 16px", background: "rgba(255,255,255,0.025)", borderRadius: "10px", border: "1px solid var(--border)", marginBottom: "20px" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px", marginBottom: "8px" }}>
                     <div>
-                      <span className="eyebrow" style={{ fontSize: "11px" }}>ఎంచుకున్న తేదీ వివరాలు</span>
+                      <span className="eyebrow" style={{ fontSize: "11px" }}>Selected Date Details</span>
                       <h2 style={{ margin: "2px 0 0", fontSize: "1.3rem", color: "var(--gold)" }}>
                         {dateLabel(selectedCandidate.date)} ({selectedCandidate.weekdayName})
                       </h2>
@@ -782,41 +819,41 @@ export default function MuhurthaFinderPage({
                     <div>
                       {selectedCandidate.shuddhi.isAllGood ? (
                         <span style={{ padding: "4px 10px", borderRadius: "6px", background: "rgba(46,125,50,0.2)", border: "1px solid var(--green)", color: "var(--green)", fontWeight: 700, fontSize: "12px" }}>
-                          ✓ పంచాంగ శుద్ధి పాస్ (6/6)
+                          ✓ Panchanga Shuddhi Pass (6/6)
                         </span>
                       ) : (
                         <span style={{ padding: "4px 10px", borderRadius: "6px", background: "rgba(255,95,86,0.15)", border: "1px solid var(--red)", color: "var(--red)", fontWeight: 600, fontSize: "12px" }}>
-                          ⚠ పంచాంగ అశుద్ధం ({selectedCandidate.shuddhi.disallowedList.length} నిషేధాలు)
+                          ⚠ Panchanga Ashuddha ({selectedCandidate.shuddhi.disallowedList.length} Prohibitions)
                         </span>
                       )}
                     </div>
                   </div>
 
                   <div style={{ display: "flex", flexWrap: "wrap", gap: "14px 24px", fontSize: "12px", marginTop: "10px", color: "var(--text)" }}>
-                    <div><strong>మాసం:</strong> <span style={{ color: selectedCandidate.shuddhi.isMasaGood ? "var(--green)" : "var(--red)" }}>{selectedCandidate.masa}</span></div>
-                    <div><strong>తిథి:</strong> <span style={{ color: selectedCandidate.shuddhi.isTithiGood ? "var(--green)" : "var(--red)" }}>{selectedCandidate.panchang.tithi.index <= 15 ? "Shukla" : "Krishna"} {selectedCandidate.panchang.tithi.name}</span></div>
-                    <div><strong>నక్షత్రం:</strong> <span style={{ color: selectedCandidate.shuddhi.isNakshatraGood ? "var(--green)" : "var(--red)" }}>{selectedCandidate.panchang.nakshatra.name}</span></div>
-                    <div><strong>యోగం:</strong> <span style={{ color: selectedCandidate.shuddhi.isYogaGood ? "var(--green)" : "var(--red)" }}>{selectedCandidate.panchang.yoga.name}</span></div>
-                    <div><strong>కరణం:</strong> <span style={{ color: selectedCandidate.shuddhi.isKaranaGood ? "var(--green)" : "var(--red)" }}>{selectedCandidate.panchang.karana.name}</span></div>
-                    <div><strong>మౌఢ్యమి:</strong> <span style={{ color: selectedCandidate.combustion === "—" ? "inherit" : "var(--red)" }}>{selectedCandidate.combustion}</span></div>
-                    <div><strong>సూర్యోదయం:</strong> {formatClockShort(selectedCandidate.panchang.sunrise, city.timeZone)}</div>
+                    <div><strong>Maasa:</strong> <span style={{ color: selectedCandidate.shuddhi.isMasaGood ? "var(--green)" : "var(--red)" }}>{selectedCandidate.masa}</span></div>
+                    <div><strong>Tithi:</strong> <span style={{ color: selectedCandidate.shuddhi.isTithiGood ? "var(--green)" : "var(--red)" }}>{selectedCandidate.panchang.tithi.index <= 15 ? "Shukla" : "Krishna"} {selectedCandidate.panchang.tithi.name}</span></div>
+                    <div><strong>Nakshatra:</strong> <span style={{ color: selectedCandidate.shuddhi.isNakshatraGood ? "var(--green)" : "var(--red)" }}>{selectedCandidate.panchang.nakshatra.name}</span></div>
+                    <div><strong>Yoga:</strong> <span style={{ color: selectedCandidate.shuddhi.isYogaGood ? "var(--green)" : "var(--red)" }}>{selectedCandidate.panchang.yoga.name}</span></div>
+                    <div><strong>Karana:</strong> <span style={{ color: selectedCandidate.shuddhi.isKaranaGood ? "var(--green)" : "var(--red)" }}>{selectedCandidate.panchang.karana.name}</span></div>
+                    <div><strong>Combustion:</strong> <span style={{ color: selectedCandidate.combustion === "—" ? "inherit" : "var(--red)" }}>{selectedCandidate.combustion}</span></div>
+                    <div><strong>Sunrise:</strong> {formatClockShort(selectedCandidate.panchang.sunrise, city.timeZone)}</div>
                   </div>
 
                   {/* Prominent Tarabalam & Chandrabalam Panel */}
                   {(selectedCandidate.balaValues?.[0] || (enableSecondPerson && selectedCandidate.balaValues?.[1])) && (
                     <div style={{ marginTop: "12px", padding: "10px 14px", background: "rgba(200,148,50,0.06)", borderRadius: "8px", border: "1px dashed var(--gold)", fontSize: "12px" }}>
                       <strong style={{ color: "var(--gold)", display: "block", marginBottom: "6px" }}>
-                        వ్యక్తిగత తారాబలం &amp; చంద్రబలం (Personal Bala Profile):
+                        Personal Tarabala &amp; Chandrabala Profile:
                       </strong>
                       <div style={{ display: "grid", gap: "6px" }}>
                         {selectedCandidate.balaValues?.[0] && (
                           <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 14px" }}>
-                            <span style={{ fontWeight: 600 }}>👤 {enableSecondPerson ? "1st Person" : "కర్త"} ({balaPeople[0].nakshatra}-{balaPeople[0].pada}):</span>
+                            <span style={{ fontWeight: 600 }}>👤 {enableSecondPerson ? "1st Person" : "Karta"} ({balaPeople[0].nakshatra}-{balaPeople[0].pada}):</span>
                             <span style={{ color: selectedCandidate.balaValues[0].taraGood ? "var(--green)" : "var(--red)" }}>
-                              తారాబలం: <strong>{selectedCandidate.balaValues[0].taraName}</strong> ({selectedCandidate.balaValues[0].taraGood ? "శుభప్రదం ✓" : "ప్రతికూలం ✕"})
+                              Tarabala: <strong>{selectedCandidate.balaValues[0].taraName}</strong> ({selectedCandidate.balaValues[0].taraGood ? "Auspicious ✓" : "Inauspicious ✕"})
                             </span>
                             <span style={{ color: selectedCandidate.balaValues[0].chandraGood ? "var(--green)" : "var(--red)" }}>
-                              చంద్రబలం: <strong>జన్మరాశి నుండి {selectedCandidate.balaValues[0].chandraNumber}వ స్థానం</strong> ({selectedCandidate.balaValues[0].chandraGood ? "అనుకూలం ✓" : "అశుభం ✕"})
+                              Chandrabala: <strong>{selectedCandidate.balaValues[0].chandraNumber}th from Janma Rashi</strong> ({selectedCandidate.balaValues[0].chandraGood ? "Favorable ✓" : "Unfavorable ✕"})
                             </span>
                           </div>
                         )}
@@ -824,10 +861,10 @@ export default function MuhurthaFinderPage({
                           <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 14px" }}>
                             <span style={{ fontWeight: 600 }}>👰 2nd Person ({balaPeople[1]?.nakshatra}-{balaPeople[1]?.pada}):</span>
                             <span style={{ color: selectedCandidate.balaValues[1].taraGood ? "var(--green)" : "var(--red)" }}>
-                              తారాబలం: <strong>{selectedCandidate.balaValues[1].taraName}</strong> ({selectedCandidate.balaValues[1].taraGood ? "శుభప్రదం ✓" : "ప్రతికూలం ✕"})
+                              Tarabala: <strong>{selectedCandidate.balaValues[1].taraName}</strong> ({selectedCandidate.balaValues[1].taraGood ? "Auspicious ✓" : "Inauspicious ✕"})
                             </span>
                             <span style={{ color: selectedCandidate.balaValues[1].chandraGood ? "var(--green)" : "var(--red)" }}>
-                              చంద్రబలం: <strong>జన్మరాశి నుండి {selectedCandidate.balaValues[1].chandraNumber}వ స్థానం</strong> ({selectedCandidate.balaValues[1].chandraGood ? "అనుకూలం ✓" : "అశుభం ✕"})
+                              Chandrabala: <strong>{selectedCandidate.balaValues[1].chandraNumber}th from Janma Rashi</strong> ({selectedCandidate.balaValues[1].chandraGood ? "Favorable ✓" : "Unfavorable ✕"})
                             </span>
                           </div>
                         )}
@@ -837,7 +874,7 @@ export default function MuhurthaFinderPage({
 
                   {selectedCandidate.shuddhi.disallowedList.length > 0 && (
                     <div style={{ marginTop: "10px", padding: "8px 12px", background: "rgba(255,95,86,0.08)", borderRadius: "6px", fontSize: "11px", color: "var(--red)", lineHeight: "1.4" }}>
-                      <strong>నిషిద్ధ అంగాలు:</strong> {selectedCandidate.shuddhi.disallowedList.join(", ")}
+                      <strong>Prohibited Angas:</strong> {selectedCandidate.shuddhi.disallowedList.join(", ")}
                     </div>
                   )}
                 </div>
@@ -845,10 +882,10 @@ export default function MuhurthaFinderPage({
                 {/* Lagna Breakdown Header */}
                 <div style={{ marginBottom: "14px" }}>
                   <h3 style={{ margin: "0 0 4px", fontSize: "1.1rem", color: "var(--gold)" }}>
-                    ఈ రోజు లగ్నాల సమగ్ర విశ్లేషణ (Lagnas in Selected Window)
+                    Lagnas in Selected Window (Comprehensive Analysis)
                   </h3>
                   <p style={{ margin: 0, fontSize: "12px", color: "var(--muted)" }}>
-                    ఎంచుకున్న సమయ పరిధిలో వచ్చే ప్రతి లగ్నం, వాటికి వర్తించే సప్తమస్థ, చంద్ర, కుజ, పంచక, రాహుకాల దోషాలు:
+                    Detailed breakdown of each Lagna in the selected time window, including Saptamastha, Chandra, Kuja, Panchaka, and Rahu Kalam doshas:
                   </p>
                 </div>
 
@@ -862,7 +899,7 @@ export default function MuhurthaFinderPage({
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px", marginBottom: "8px" }}>
                         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                           <span style={{ fontSize: "1.05rem", fontWeight: 700, color: lagna.isShuddha ? "var(--green)" : "var(--text)" }}>
-                            {lagna.nameTe} లగ్నం ({lagna.nameEn})
+                            {lagna.nameEn} Lagna
                           </span>
                           <span style={{ color: "var(--gold)", fontWeight: 600, fontSize: "12px" }}>
                             ⏱️ {lagna.spanLabel}
@@ -872,11 +909,11 @@ export default function MuhurthaFinderPage({
                         <div>
                           {lagna.isShuddha ? (
                             <span style={{ padding: "3px 8px", borderRadius: "6px", background: "rgba(46,125,50,0.25)", color: "var(--green)", border: "1px solid var(--green)", fontWeight: 700, fontSize: "11px" }}>
-                              🟢 పరిపూర్ణ శుభ లగ్నం (0 దోషాలు)
+                              🟢 Auspicious Shuddha Lagna (0 Doshas)
                             </span>
                           ) : (
                             <span style={{ padding: "3px 8px", borderRadius: "6px", background: "rgba(255,95,86,0.15)", color: "var(--red)", border: "1px solid var(--red)", fontWeight: 600, fontSize: "11px" }}>
-                              ⚠ దోషమున్న లగ్నం ({lagna.activeDoshas.length} దోషాలు)
+                              ⚠ Inauspicious Lagna ({lagna.activeDoshas.length} Doshas)
                             </span>
                           )}
                         </div>
@@ -886,12 +923,12 @@ export default function MuhurthaFinderPage({
                       {lagna.isShuddha ? (
                         <div>
                           <div style={{ display: "flex", flexWrap: "wrap", gap: "8px 18px", fontSize: "11px", color: "var(--green)", marginBottom: "10px", lineHeight: "1.5" }}>
-                            <span>✓ సప్తమ శుద్ధి (7వ ఇల్లు ఖాళీగా ఉంది)</span>
-                            <span>✓ చంద్ర శుద్ధి (చంద్రుడు 6, 8, 12 లో లేడు)</span>
-                            <span>✓ అష్టమ కుజ దోషం లేదు</span>
-                            <span>✓ భృగు షట్క దోషం లేదు</span>
-                            <span>✓ పంచక రహితం (శుభ పంచకం)</span>
-                            <span>✓ రాహుకాలం / వర్జ్యం / దుర్ముహూర్తం లేవు</span>
+                            <span>✓ Saptama Shuddhi (7th house unoccupied)</span>
+                            <span>✓ Chandra Shuddhi (Moon not in 6, 8, 12)</span>
+                            <span>✓ No Ashtama Kuja Dosha</span>
+                            <span>✓ No Bhrigu Shatka Dosha</span>
+                            <span>✓ Panchaka Rahita (Auspicious Panchaka)</span>
+                            <span>✓ No Rahu Kalam / Varjyam / Durmuhurtha</span>
                           </div>
 
                           <button
@@ -909,7 +946,7 @@ export default function MuhurthaFinderPage({
                             }}
                             onClick={() => onSelectDate(selectedCandidate.date, cityKey, lagna.timeStr24)}
                           >
-                            👁️ ఈ శుభ లగ్నం కుండలిని డ్యాష్‌బోర్డ్‌లో చూడండి ➔
+                            👁️ View this Auspicious Lagna Chart on Dashboard ➔
                           </button>
                         </div>
                       ) : (
@@ -935,7 +972,7 @@ export default function MuhurthaFinderPage({
                             }}
                             onClick={() => onSelectDate(selectedCandidate.date, cityKey, lagna.timeStr24)}
                           >
-                            ఈ లగ్నం కుండలి పరిశీలించండి
+                            Inspect this Lagna Chart
                           </button>
                         </div>
                       )}
@@ -945,12 +982,57 @@ export default function MuhurthaFinderPage({
               </div>
             ) : (
               <div style={{ textAlign: "center", padding: "40px 20px", color: "var(--muted)" }}>
-                ఎడమవైపు జాబితా నుండి ఒక తేదీని ఎంచుకోండి.
+                Please select a date from the left list.
               </div>
             )}
           </div>
         </div>
       )}
+
+      <footer
+        className="app-footer"
+        style={{
+          marginTop: "28px",
+          padding: "16px 8px 8px",
+          borderTop: "1px solid var(--border)",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: "10px",
+          fontSize: "11px",
+          color: "var(--muted)",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          <img src="/logo.png" alt="e-Muhurtha" style={{ height: "18px", width: "18px", objectFit: "contain", borderRadius: "4px" }} />
+          <strong style={{ color: "var(--text)" }}>e-Muhurtha Finder</strong>
+          <span>• Vedic Astrology Suite</span>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+          <span>Git Build:</span>
+          <a
+            href={`https://github.com/vaiswanara/e-muhurtha/commit/${BUILD_INFO.commit}`}
+            target="_blank"
+            rel="noreferrer"
+            style={{ color: "var(--gold)", textDecoration: "none", fontWeight: 700 }}
+            title="View commit on GitHub"
+          >
+            #{BUILD_INFO.build} ({BUILD_INFO.commit})
+          </a>
+          <span>• {BUILD_INFO.date}</span>
+        </div>
+      </footer>
+
+      <MapLocationModal
+        isOpen={showMapModal}
+        onClose={() => setShowMapModal(false)}
+        onSelectCity={(newKey) => {
+          setAllCities(getAllCities());
+          setCityKey(newKey);
+        }}
+        currentCity={city}
+      />
     </section>
   );
 }

@@ -12,6 +12,7 @@
     "engine:build:npm": "cd engine && deno task build:npm",
     "engine:test": "cd engine && deno task test",
     "engine:bench": "cd engine && deno task bench",
+    "build": "npm --workspace @e-muhurtha/web run build",
     "web:dev": "npm --workspace @e-muhurtha/web run dev",
     "web:build": "npm --workspace @e-muhurtha/web run build",
     "web:preview": "npm --workspace @e-muhurtha/web run preview",

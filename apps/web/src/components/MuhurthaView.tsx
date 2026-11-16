@@ -8,10 +8,12 @@ import {
   type PlanetRow,
   type PanchangSnapshot,
 } from "../engine/panchangam";
-import { CITIES, cityByKey } from "../engine/cities";
+import { CITIES, cityByKey, getAllCities, type City } from "../engine/cities";
 import SettingsPage from "./SettingsPage";
 import PanchangaPage from "./PanchangaPage";
 import MuhurthaFinderPage from "./MuhurthaFinderPage";
+import MapLocationModal from "./MapLocationModal";
+import { BUILD_INFO } from "../lib/buildInfo";
 import { readAppSettings, saveAppSettings, PANCHANGA_OPTIONS, type AppSettings, type MuhurthaConditionKey } from "../lib/settings";
 import { readEclipseEvents, saveEclipseEvents, type EclipseEvent } from "../lib/eclipseCatalog";
 import { NAKSHATRAS, PADAS, calculatePersonBala, emptyBalaPerson, type BalaPerson, type PersonBalaResult } from "../lib/bala";
@@ -351,6 +353,8 @@ export default function MuhurthaView() {
   useEffect(() => saveEclipseEvents(eclipseEvents), [eclipseEvents]);
 
   const [cityKey, setCityKey] = useState(settings.defaultCityKey);
+  const [showMapModal, setShowMapModal] = useState(false);
+  const [allCities, setAllCities] = useState<City[]>(getAllCities);
   const [savedPanchangaTables, setSavedPanchangaTables] = useState<MuhurthaPanchangaTable[]>(readSavedPanchangaTables);
   const [selectedPanchangaTable, setSelectedPanchangaTable] = useState("");
   const [selectedPanchangaDate, setSelectedPanchangaDate] = useState("");
@@ -727,8 +731,8 @@ export default function MuhurthaView() {
               <h1>e-Muhurtha</h1>
             </div>
           </div>
-          <button className="panchanga-nav-button" type="button" onClick={() => setShowFinder(true)}><span aria-hidden="true">🔍</span> Muhurtha Finder</button>
-          <button className="panchanga-nav-button" type="button" onClick={() => setShowPanchanga(true)}><span aria-hidden="true">☼</span> e-Panchanga</button>
+          <button className="panchanga-nav-button" type="button" onClick={() => setShowFinder(true)}><span aria-hidden="true">🔍</span> Finder</button>
+          <button className="panchanga-nav-button" type="button" onClick={() => setShowPanchanga(true)}><span aria-hidden="true">☼</span> Panchanga</button>
         </div>
         <div className="muhurtha-header-controls" aria-label="Date, time, place, and appearance">
           <label className="header-saved-field"><span>Saved table</span><select value={selectedPanchangaTable} onChange={(event) => {
@@ -740,15 +744,69 @@ export default function MuhurthaView() {
             if (table) { setCityKey(cityByKey(table.cityKey).key); if (firstRow) setDateStr(firstRow.date); }
           }}><option value="">Select table</option>{savedPanchangaTables.map((table) => <option key={table.name} value={table.name}>{table.name}</option>)}</select></label>
           <label className="header-saved-field"><span>Table date</span><select value={selectedPanchangaDate} disabled={!currentPanchangaTable} onChange={(event) => { setSelectedPanchangaDate(event.target.value); setDateStr(event.target.value); }}><option value="">Select date</option>{currentPanchangaTable?.rows.slice().sort((a, b) => a.date.localeCompare(b.date)).map((row) => <option key={row.date} value={row.date}>{dateLabel(row.date)}</option>)}</select></label>
-          <input aria-label="Date" type="date" value={dateStr} onChange={(e) => { setDateStr(e.target.value); setSelectedPanchangaDate(""); }} />
-          <input aria-label="Time" type="time" value={timeStr} onChange={(e) => setTimeStr(e.target.value)} />
-          <select aria-label="Place" value={cityKey} onChange={(e) => setCityKey(e.target.value)}>
-            {CITIES.map((c) => (
-              <option key={c.key} value={c.key}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+          <label className="header-saved-field">
+            <span>Date</span>
+            <input aria-label="Date" type="date" value={dateStr} onChange={(e) => { setDateStr(e.target.value); setSelectedPanchangaDate(""); }} />
+          </label>
+          <label className="header-saved-field">
+            <span>Time</span>
+            <input aria-label="Time" type="time" value={timeStr} onChange={(e) => setTimeStr(e.target.value)} />
+          </label>
+          <label className="header-saved-field">
+            <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span>City / Place</span>
+              <button
+                type="button"
+                onClick={() => setShowMapModal(true)}
+                title="Search place worldwide"
+                style={{
+                  background: "none",
+                  border: "none",
+                  color: "var(--gold)",
+                  cursor: "pointer",
+                  padding: "0 2px",
+                  fontSize: "10px",
+                  fontWeight: 700,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "2px",
+                }}
+              >
+                🔍 Search Place
+              </button>
+            </span>
+            <select
+              aria-label="Place"
+              value={cityKey}
+              onChange={(e) => {
+                if (e.target.value === "__open_map__") {
+                  setShowMapModal(true);
+                } else {
+                  setCityKey(e.target.value);
+                }
+              }}
+            >
+              <optgroup label="Default Cities">
+                {CITIES.map((c) => (
+                  <option key={c.key} value={c.key}>
+                    {c.name}
+                  </option>
+                ))}
+              </optgroup>
+              {allCities.filter((c) => c.isCustom).length > 0 && (
+                <optgroup label="Custom Places">
+                  {allCities
+                    .filter((c) => c.isCustom)
+                    .map((c) => (
+                      <option key={c.key} value={c.key}>
+                        📍 {c.name}
+                      </option>
+                    ))}
+                </optgroup>
+              )}
+              <option value="__open_map__">🔍 + Search Place...</option>
+            </select>
+          </label>
           <button
             className="theme-toggle"
             type="button"
@@ -893,6 +951,51 @@ export default function MuhurthaView() {
           </section>}
         </div>
       )}
+
+      <footer
+        className="app-footer"
+        style={{
+          marginTop: "28px",
+          padding: "16px 8px 8px",
+          borderTop: "1px solid var(--border)",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: "10px",
+          fontSize: "11px",
+          color: "var(--muted)",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          <img src="/logo.png" alt="e-Muhurtha" style={{ height: "18px", width: "18px", objectFit: "contain", borderRadius: "4px" }} />
+          <strong style={{ color: "var(--text)" }}>e-Muhurtha</strong>
+          <span>• Vedic Astrology &amp; Panchangam Suite</span>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+          <span>Git Build:</span>
+          <a
+            href={`https://github.com/vaiswanara/e-muhurtha/commit/${BUILD_INFO.commit}`}
+            target="_blank"
+            rel="noreferrer"
+            style={{ color: "var(--gold)", textDecoration: "none", fontWeight: 700 }}
+            title="View commit on GitHub"
+          >
+            #{BUILD_INFO.build} ({BUILD_INFO.commit})
+          </a>
+          <span>• {BUILD_INFO.date}</span>
+        </div>
+      </footer>
+
+      <MapLocationModal
+        isOpen={showMapModal}
+        onClose={() => setShowMapModal(false)}
+        onSelectCity={(newKey) => {
+          setAllCities(getAllCities());
+          setCityKey(newKey);
+        }}
+        currentCity={city}
+      />
     </section>
   );
 }

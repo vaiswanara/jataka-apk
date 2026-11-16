@@ -386,12 +386,12 @@ export function evaluatePanchangaShuddhi(
   const isKaranaGood = settings.panchanga.karana.includes(karanaName);
 
   const disallowedList: string[] = [];
-  if (!isTithiGood) disallowedList.push(`నిషిద్ధ తిథి: ${panchang.tithi.index <= 15 ? "Shukla" : "Krishna"} ${panchang.tithi.name}`);
-  if (!isNakshatraGood) disallowedList.push(`నిషిద్ధ నక్షత్రం: ${panchang.nakshatra.name}`);
-  if (!isVaraGood) disallowedList.push(`నిషిద్ధ వారం: ${currentVaraName}`);
-  if (!isMasaGood) disallowedList.push(`నిషిద్ధ మాసం: ${masaName}`);
-  if (!isYogaGood) disallowedList.push(`నిషిద్ధ యోగం: ${panchang.yoga.name}`);
-  if (!isKaranaGood) disallowedList.push(`నిషిద్ధ కరణం: ${karanaName}`);
+  if (!isTithiGood) disallowedList.push(`Prohibited Tithi: ${panchang.tithi.index <= 15 ? "Shukla" : "Krishna"} ${panchang.tithi.name}`);
+  if (!isNakshatraGood) disallowedList.push(`Prohibited Nakshatra: ${panchang.nakshatra.name}`);
+  if (!isVaraGood) disallowedList.push(`Prohibited Weekday: ${currentVaraName}`);
+  if (!isMasaGood) disallowedList.push(`Prohibited Maasa: ${masaName}`);
+  if (!isYogaGood) disallowedList.push(`Prohibited Yoga: ${panchang.yoga.name}`);
+  if (!isKaranaGood) disallowedList.push(`Prohibited Karana: ${karanaName}`);
 
   const isAllGood = isMasaGood && isTithiGood && isVaraGood && isNakshatraGood && isYogaGood && isKaranaGood;
 

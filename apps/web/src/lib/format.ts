@@ -43,18 +43,18 @@ export function formatDms(degrees: number): string {
 
 /** The 12 zodiac signs (sidereal), starting from Aries. */
 export const RASHIS: ReadonlyArray<{ telugu: string; english: string }> = [
-  { telugu: "మేషం", english: "Mesha" },
-  { telugu: "వృషభం", english: "Vrishabha" },
-  { telugu: "మిథునం", english: "Mithuna" },
-  { telugu: "కర్కాటకం", english: "Karka" },
-  { telugu: "సింహం", english: "Simha" },
-  { telugu: "కన్య", english: "Kanya" },
-  { telugu: "తుల", english: "Tula" },
-  { telugu: "వృశ్చికం", english: "Vrischika" },
-  { telugu: "ధనుస్సు", english: "Dhanus" },
-  { telugu: "మకరం", english: "Makara" },
-  { telugu: "కుంభం", english: "Kumbha" },
-  { telugu: "మీనం", english: "Meena" },
+  { telugu: "Mesha", english: "Mesha" },
+  { telugu: "Vrishabha", english: "Vrishabha" },
+  { telugu: "Mithuna", english: "Mithuna" },
+  { telugu: "Karka", english: "Karka" },
+  { telugu: "Simha", english: "Simha" },
+  { telugu: "Kanya", english: "Kanya" },
+  { telugu: "Tula", english: "Tula" },
+  { telugu: "Vrischika", english: "Vrischika" },
+  { telugu: "Dhanus", english: "Dhanus" },
+  { telugu: "Makara", english: "Makara" },
+  { telugu: "Kumbha", english: "Kumbha" },
+  { telugu: "Meena", english: "Meena" },
 ];
 
 export function rashiIndex(longitude: number): number {

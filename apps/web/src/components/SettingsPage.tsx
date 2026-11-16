@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
-import { CITIES } from "../engine/cities";
+import { getAllCities } from "../engine/cities";
 import { MUHURTHA_CONDITIONS, PANCHANGA_OPTIONS, type AppSettings, type MuhurthaConditionKey, type PanchangaPreferences } from "../lib/settings";
 import { downloadEclipseCatalog, parseEclipseCatalog, type EclipseEvent } from "../lib/eclipseCatalog";
+import { BUILD_INFO } from "../lib/buildInfo";
 
 interface SettingsPageProps {
   settings: AppSettings;
@@ -177,12 +178,12 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
               value={settings.defaultCityKey}
               onChange={(event) => onChange({ ...settings, defaultCityKey: event.target.value })}
             >
-              {CITIES.map((city) => <option key={city.key} value={city.key}>{city.name}</option>)}
+              {getAllCities().map((city) => <option key={city.key} value={city.key}>{city.isCustom ? `📍 ${city.name}` : city.name}</option>)}
             </select>
           </label>
 
           <div style={{ marginTop: "32px", borderTop: "1px solid var(--border)", paddingTop: "20px" }}>
-            <h2>పూర్తి డేటా బ్యాకప్ & రీస్టోర్ (Full Data Backup & Restore)</h2>
+            <h2>Full Data Backup &amp; Restore</h2>
             <p style={{ margin: "4px 0 16px", color: "var(--muted)", fontSize: "13px" }}>
               Save all your custom settings, panchanga tables, personal notes, bala profiles, and eclipse events to a single JSON backup file, or restore them anytime.
             </p>
@@ -280,7 +281,7 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
               {eclipseEvents.length === 0 && <p>No eclipse entries yet.</p>}
               {eclipseEvents.map((event) => (
                 <article className="eclipse-event" key={event.id}>
-                  <div><strong>{event.type === "solar" ? "Solar" : "Lunar"} · {event.nakshatra || "Nakshatra not set"}</strong><small>{event.dateTimeIst.slice(0, 16).replace("T", " ")} IST · Visible in {event.visibleCityKeys.map((key) => CITIES.find((city) => city.key === key)?.name ?? key).join(", ") || "no selected cities"} · {event.enabled ? "Enabled" : "Disabled"}</small></div>
+                  <div><strong>{event.type === "solar" ? "Solar" : "Lunar"} · {event.nakshatra || "Nakshatra not set"}</strong><small>{event.dateTimeIst.slice(0, 16).replace("T", " ")} IST · Visible in {event.visibleCityKeys.map((key) => getAllCities().find((city) => city.key === key)?.name ?? key).join(", ") || "no selected cities"} · {event.enabled ? "Enabled" : "Disabled"}</small></div>
                   <div className="eclipse-event-actions">
                     <button type="button" onClick={() => editEclipseEvent(event)}>Edit</button>
                     <button type="button" onClick={() => onEclipseEventsChange(eclipseEvents.filter((item) => item.id !== event.id))}>Delete</button>
@@ -297,12 +298,12 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
               <fieldset className="eclipse-visible-cities">
                 <legend>Visible in these cities</legend>
                 <div className="eclipse-city-actions">
-                  <button type="button" onClick={() => setEclipseForm({ ...eclipseForm, visibleCityKeys: CITIES.filter((city) => city.timeZone === "Asia/Kolkata").map((city) => city.key) })}>Select India</button>
-                  <button type="button" onClick={() => setEclipseForm({ ...eclipseForm, visibleCityKeys: CITIES.map((city) => city.key) })}>Select all</button>
+                  <button type="button" onClick={() => setEclipseForm({ ...eclipseForm, visibleCityKeys: getAllCities().filter((city) => city.timeZone === "Asia/Kolkata").map((city) => city.key) })}>Select India</button>
+                  <button type="button" onClick={() => setEclipseForm({ ...eclipseForm, visibleCityKeys: getAllCities().map((city) => city.key) })}>Select all</button>
                   <button type="button" onClick={() => setEclipseForm({ ...eclipseForm, visibleCityKeys: [] })}>Clear</button>
                 </div>
                 <div className="eclipse-city-list">
-                  {CITIES.map((city) => <label key={city.key}><input type="checkbox" checked={eclipseForm.visibleCityKeys.includes(city.key)} onChange={() => setEclipseForm({ ...eclipseForm, visibleCityKeys: eclipseForm.visibleCityKeys.includes(city.key) ? eclipseForm.visibleCityKeys.filter((key) => key !== city.key) : [...eclipseForm.visibleCityKeys, city.key] })} /><span>{city.name}</span></label>)}
+                  {getAllCities().map((city) => <label key={city.key}><input type="checkbox" checked={eclipseForm.visibleCityKeys.includes(city.key)} onChange={() => setEclipseForm({ ...eclipseForm, visibleCityKeys: eclipseForm.visibleCityKeys.includes(city.key) ? eclipseForm.visibleCityKeys.filter((key) => key !== city.key) : [...eclipseForm.visibleCityKeys, city.key] })} /><span>{city.name}</span></label>)}
                 </div>
               </fieldset>
               <label className="eclipse-enabled"><input type="checkbox" checked={eclipseForm.enabled} onChange={(event) => setEclipseForm({ ...eclipseForm, enabled: event.target.checked })} /><span>Use this entry in dosha calculations</span></label>
@@ -311,6 +312,41 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
           </div>
         </section>
       )}
+
+      <footer
+        className="app-footer"
+        style={{
+          marginTop: "28px",
+          padding: "16px 8px 8px",
+          borderTop: "1px solid var(--border)",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: "10px",
+          fontSize: "11px",
+          color: "var(--muted)",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          <img src="/logo.png" alt="e-Muhurtha" style={{ height: "18px", width: "18px", objectFit: "contain", borderRadius: "4px" }} />
+          <strong style={{ color: "var(--text)" }}>e-Muhurtha Settings</strong>
+          <span>• Vedic Astrology Suite</span>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+          <span>Git Build:</span>
+          <a
+            href={`https://github.com/vaiswanara/e-muhurtha/commit/${BUILD_INFO.commit}`}
+            target="_blank"
+            rel="noreferrer"
+            style={{ color: "var(--gold)", textDecoration: "none", fontWeight: 700 }}
+            title="View commit on GitHub"
+          >
+            #{BUILD_INFO.build} ({BUILD_INFO.commit})
+          </a>
+          <span>• {BUILD_INFO.date}</span>
+        </div>
+      </footer>
     </section>
   );
 }

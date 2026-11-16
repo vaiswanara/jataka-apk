@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+import { execSync } from "node:child_process";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
@@ -8,8 +9,25 @@ const engineEntry = fileURLToPath(
   new URL("../../engine/lib/browser/panchangam.js", import.meta.url),
 );
 
+let gitCommit = "d4876de";
+let gitBuild = "7";
+let gitDate = new Date().toISOString().slice(0, 10);
+
+try {
+  gitCommit = execSync("git rev-parse --short HEAD").toString().trim();
+  gitBuild = execSync("git rev-list --count HEAD").toString().trim();
+  gitDate = execSync("git log -1 --format=%cd --date=short").toString().trim();
+} catch {}
+
 export default defineConfig({
   plugins: [react()],
+  define: {
+    __BUILD_INFO__: JSON.stringify({
+      commit: gitCommit,
+      build: gitBuild,
+      date: gitDate,
+    }),
+  },
   resolve: {
     alias: {
       "@engine": engineEntry,

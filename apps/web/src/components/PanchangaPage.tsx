@@ -1,10 +1,12 @@
 import { Fragment, useState, type FormEvent } from "react";
-import { CITIES, cityByKey } from "../engine/cities";
+import { CITIES, cityByKey, getAllCities, type City } from "../engine/cities";
 import { computePanchang, type PanchangSnapshot } from "../engine/panchangam";
 import { formatClock } from "../lib/format";
 import { readAppSettings } from "../lib/settings";
 import { calculatePersonBala, type BalaPerson, type PersonBalaResult } from "../lib/bala";
 import { rashiIndex } from "../lib/format";
+import MapLocationModal from "./MapLocationModal";
+import { BUILD_INFO } from "../lib/buildInfo";
 
 type Masa = { name: string; month: string; isAdhika: boolean };
 type Row = { date: string; panchang: PanchangSnapshot; masa: string; combustion: string; note: string; balaValues?: [PersonBalaResult | null, PersonBalaResult | null] };
@@ -33,6 +35,8 @@ export default function PanchangaPage({ onBack, calculateMasa, balaPeople }: { o
   const [fromDate, setFromDate] = useState(today);
   const [toDate, setToDate] = useState(today);
   const [cityKey, setCityKey] = useState(settings.defaultCityKey);
+  const [showMapModal, setShowMapModal] = useState(false);
+  const [allCities, setAllCities] = useState<City[]>(getAllCities);
   const [rows, setRows] = useState<Row[]>([]);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [selectedDates, setSelectedDates] = useState<string[]>([]);
@@ -129,7 +133,7 @@ export default function PanchangaPage({ onBack, calculateMasa, balaPeople }: { o
     setMessage(`Duplicated table as “${copyName}”.`); setError("");
   };
   const applyBala = () => {
-    if (!balaPeople.some((person) => person.nakshatra && person.pada)) { setError("Muhurtha పేజీలో కనీసం ఒక వ్యక్తికి Nakshatra, Pada ఎంచుకోండి."); return; }
+    if (!balaPeople.some((person) => person.nakshatra && person.pada)) { setError("Please select Nakshatra and Pada for at least one person in Muhurtha setup."); return; }
     const nextRows = rows.map((row) => {
       const moonLongitude = row.panchang.planets.find((planet) => planet.name === "Moon")?.longitude ?? 0;
       const values = balaPeople.map((person) => calculatePersonBala(person, row.panchang.nakshatra.index, rashiIndex(moonLongitude))) as [PersonBalaResult | null, PersonBalaResult | null];
@@ -139,8 +143,8 @@ export default function PanchangaPage({ onBack, calculateMasa, balaPeople }: { o
     if (activeTable) {
       const updatedTables = tables.map((table) => table.name === activeTable ? { ...table, rows: nextRows, balaPeople: balaPeople.map((person) => ({ ...person })) as [BalaPerson, BalaPerson] } : table);
       persist(updatedTables);
-      setMessage("Tarabala, Chandrabala లెక్కించి ఈ saved tableలో భద్రపరిచాను.");
-    } else setMessage("Tarabala, Chandrabala లెక్కించాను. Save Selected Rows నొక్కితే tableలో భద్రపడతాయి.");
+      setMessage("Calculated Tarabala and Chandrabala, and saved to this table.");
+    } else setMessage("Calculated Tarabala and Chandrabala. Click 'Save Selected Rows' to persist in table.");
     setError("");
   };
   const renameTable = () => {
@@ -175,7 +179,7 @@ export default function PanchangaPage({ onBack, calculateMasa, balaPeople }: { o
       const parsed: unknown = JSON.parse(await file.text());
       const importedTables = Array.isArray(parsed) ? parsed : (parsed && typeof parsed === "object" && "tables" in parsed && Array.isArray(parsed.tables) ? parsed.tables : null);
       if (!importedTables?.length) throw new Error("This JSON file does not contain saved Panchanga tables.");
-      const imported = importedTables.filter((table): table is SavedTable => table && typeof table.name === "string" && CITIES.some((city) => city.key === table.cityKey) && typeof table.fromDate === "string" && typeof table.toDate === "string" && Array.isArray(table.rows) && table.rows.every((row: Row) => typeof row.date === "string" && row.panchang && typeof row.panchang.sunrise === "number"));
+      const imported = importedTables.filter((table): table is SavedTable => table && typeof table.name === "string" && getAllCities().some((city) => city.key === table.cityKey) && typeof table.fromDate === "string" && typeof table.toDate === "string" && Array.isArray(table.rows) && table.rows.every((row: Row) => typeof row.date === "string" && row.panchang && typeof row.panchang.sunrise === "number"));
       if (!imported.length || imported.length !== importedTables.length) throw new Error("JSON includes a table with missing or invalid Panchanga data.");
       const importedByName = new Map(imported.map((table) => [table.name, table]));
       const next = [...tables.filter((table) => !importedByName.has(table.name)), ...imported];
@@ -200,7 +204,56 @@ export default function PanchangaPage({ onBack, calculateMasa, balaPeople }: { o
     <form className="panchanga-filters" onSubmit={generate}>
       <label><span>From Date</span><input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} required /></label>
       <label><span>To Date</span><input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} required /></label>
-      <label><span>City</span><select value={cityKey} onChange={(e) => setCityKey(e.target.value)}>{CITIES.map((item) => <option key={item.key} value={item.key}>{item.name}</option>)}</select></label>
+      <label>
+        <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <span>City</span>
+          <button
+            type="button"
+            onClick={() => setShowMapModal(true)}
+            style={{
+              background: "none",
+              border: "none",
+              color: "var(--gold)",
+              cursor: "pointer",
+              fontSize: "10px",
+              fontWeight: 700,
+            }}
+            title="Search place worldwide"
+          >
+            🔍 Search Place
+          </button>
+        </span>
+        <select
+          value={cityKey}
+          onChange={(e) => {
+            if (e.target.value === "__open_map__") {
+              setShowMapModal(true);
+            } else {
+              setCityKey(e.target.value);
+            }
+          }}
+        >
+          <optgroup label="Default Cities">
+            {CITIES.map((item) => (
+              <option key={item.key} value={item.key}>
+                {item.name}
+              </option>
+            ))}
+          </optgroup>
+          {allCities.filter((c) => c.isCustom).length > 0 && (
+            <optgroup label="Custom Places (Open Maps)">
+              {allCities
+                .filter((c) => c.isCustom)
+                .map((c) => (
+                  <option key={c.key} value={c.key}>
+                    📍 {c.name}
+                  </option>
+                ))}
+            </optgroup>
+          )}
+          <option value="__open_map__">🗺️ + Pick on Map...</option>
+        </select>
+      </label>
       <button className="panchanga-generate" type="submit">Show Panchanga</button>
     </form>
     {error && <p className="error" role="alert">{error}</p>}{message && <p className="panchanga-message" role="status">{message}</p>}
@@ -232,5 +285,50 @@ export default function PanchangaPage({ onBack, calculateMasa, balaPeople }: { o
         })}</tbody>
       </table></div>
     </>}
+
+    <footer
+      className="app-footer"
+      style={{
+        marginTop: "28px",
+        padding: "16px 8px 8px",
+        borderTop: "1px solid var(--border)",
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+        flexWrap: "wrap",
+        gap: "10px",
+        fontSize: "11px",
+        color: "var(--muted)",
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+        <img src="/logo.png" alt="e-Muhurtha" style={{ height: "18px", width: "18px", objectFit: "contain", borderRadius: "4px" }} />
+        <strong style={{ color: "var(--text)" }}>e-Panchanga</strong>
+        <span>• Vedic Astrology Suite</span>
+      </div>
+      <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+        <span>Git Build:</span>
+        <a
+          href={`https://github.com/vaiswanara/e-muhurtha/commit/${BUILD_INFO.commit}`}
+          target="_blank"
+          rel="noreferrer"
+          style={{ color: "var(--gold)", textDecoration: "none", fontWeight: 700 }}
+          title="View commit on GitHub"
+        >
+          #{BUILD_INFO.build} ({BUILD_INFO.commit})
+        </a>
+        <span>• {BUILD_INFO.date}</span>
+      </div>
+    </footer>
+
+    <MapLocationModal
+      isOpen={showMapModal}
+      onClose={() => setShowMapModal(false)}
+      onSelectCity={(newKey) => {
+        setAllCities(getAllCities());
+        setCityKey(newKey);
+      }}
+      currentCity={city}
+    />
   </section>;
 }
