@@ -276,3 +276,188 @@ export function computeBirthPanchanga(jd: number, ayanamsha: AyanamshaMode): Bir
   }
 }
 
+export interface ShadbalaPlanetRow {
+  id: number;
+  name: string;
+  shortName: string;
+  teluguName: string;
+  sthanaBala: number;
+  digBala: number;
+  kalaBala: number;
+  chestaBala: number;
+  naisargikaBala: number;
+  drikBala: number;
+  totalVirupas: number;
+  totalRupas: number;
+  requiredRupas: number;
+  ratio: number;
+  strengthPercent: number;
+  isStrong: boolean;
+  rank: number;
+}
+
+export interface PlanetBav {
+  planetId: number;
+  name: string;
+  shortName: string;
+  teluguName: string;
+  bindus: number[];
+  total: number;
+}
+
+export interface AshtakavargaData {
+  sarvashtakavarga: {
+    name: string;
+    shortName: string;
+    bindus: number[];
+    total: number;
+  };
+  bav: PlanetBav[];
+}
+
+const REQUIRED_RUPAS: Record<number, number> = {
+  0: 6.5, // Sun
+  1: 6.0, // Moon
+  2: 5.0, // Mars
+  3: 7.0, // Mercury
+  4: 6.5, // Jupiter
+  5: 5.5, // Venus
+  6: 5.0, // Saturn
+};
+
+const SHADBALA_PLANETS_META = [
+  { id: 0, name: "Sun", shortName: "Su", teluguName: "సూర్యుడు", key: "sun" as const },
+  { id: 1, name: "Moon", shortName: "Ch", teluguName: "చంద్రుడు", key: "moon" as const },
+  { id: 2, name: "Mars", shortName: "Ku", teluguName: "కుజుడు", key: "mars" as const },
+  { id: 3, name: "Mercury", shortName: "Bu", teluguName: "బుధుడు", key: "mercury" as const },
+  { id: 4, name: "Jupiter", shortName: "Gu", teluguName: "గురుడు", key: "jupiter" as const },
+  { id: 5, name: "Venus", shortName: "Sk", teluguName: "శుక్రుడు", key: "venus" as const },
+  { id: 6, name: "Saturn", shortName: "Sa", teluguName: "శని", key: "saturn" as const },
+];
+
+/** Compute Shadbala (6-fold planetary strengths) for Sun..Saturn */
+export function computeShadbala(
+  jd: number,
+  ascendant: number,
+  planets: PlanetRow[],
+): ShadbalaPlanetRow[] {
+  const planetInputs = SHADBALA_PLANETS_META.map((meta) => {
+    const p = planets.find((x) => x.id === meta.id);
+    return {
+      id: meta.id,
+      longitude: p ? p.longitude : 0,
+      speed: p ? p.speed : 1.0,
+    };
+  });
+
+  const profile = engine.calculate_full_shadbala(planetInputs, jd, ascendant);
+  try {
+    const rows: ShadbalaPlanetRow[] = SHADBALA_PLANETS_META.map((meta) => {
+      const res = (profile as any)[meta.key];
+      try {
+        const req = REQUIRED_RUPAS[meta.id] || 5.0;
+        const totalRupas = res.total_rupas;
+        const ratio = totalRupas / req;
+        return {
+          id: meta.id,
+          name: meta.name,
+          shortName: meta.shortName,
+          teluguName: meta.teluguName,
+          sthanaBala: Math.round(res.sthana_bala * 10) / 10,
+          digBala: Math.round(res.dig_bala * 10) / 10,
+          kalaBala: Math.round(res.kala_bala * 10) / 10,
+          chestaBala: Math.round(res.chesta_bala * 10) / 10,
+          naisargikaBala: Math.round(res.naisargika_bala * 10) / 10,
+          drikBala: Math.round(res.drik_bala * 10) / 10,
+          totalVirupas: Math.round((totalRupas * 60) * 10) / 10,
+          totalRupas: Math.round(totalRupas * 100) / 100,
+          requiredRupas: req,
+          ratio: Math.round(ratio * 100) / 100,
+          strengthPercent: Math.round(ratio * 100),
+          isStrong: ratio >= 1.0,
+          rank: 0,
+        };
+      } finally {
+        if (typeof res?.free === "function") {
+          res.free();
+        }
+      }
+    });
+
+    // Sort to determine ranks
+    const sorted = [...rows].sort((a, b) => b.ratio - a.ratio);
+    sorted.forEach((row, i) => {
+      row.rank = i + 1;
+    });
+
+    return rows;
+  } finally {
+    profile.free();
+  }
+}
+
+/** Compute Bhinnashtakavarga (7 planets) and Sarvashtakavarga (SAV) */
+export function computeAshtakavarga(
+  ascendant: number,
+  planets: PlanetRow[],
+): AshtakavargaData {
+  const planetInputs = SHADBALA_PLANETS_META.map((meta) => {
+    const p = planets.find((x) => x.id === meta.id);
+    return {
+      id: meta.id,
+      longitude: p ? p.longitude : 0,
+      speed: p ? p.speed : 1.0,
+    };
+  });
+
+  // Sarvashtakavarga
+  const sav = engine.calculate_ashtakavarga(planetInputs, ascendant);
+  let savBindus: number[] = [];
+  let savTotal = 0;
+  try {
+    savBindus = Array.from(sav.totals);
+    savTotal = savBindus.reduce((a, b) => a + b, 0);
+  } finally {
+    sav.free();
+  }
+
+  // Bhinnashtakavarga for each of the 7 planets
+  const bavList: PlanetBav[] = SHADBALA_PLANETS_META.map((meta) => {
+    const prastara = engine.calculate_prastara_ashtakavarga(meta.id, planetInputs, ascendant);
+    try {
+      const grid = prastara.grid;
+      const bindus: number[] = [];
+      let total = 0;
+      for (let s = 0; s < 12; s++) {
+        let sum = 0;
+        for (let r = 0; r < 8; r++) {
+          sum += grid[r * 12 + s];
+        }
+        bindus.push(sum);
+        total += sum;
+      }
+      return {
+        planetId: meta.id,
+        name: meta.name,
+        shortName: meta.shortName,
+        teluguName: meta.teluguName,
+        bindus,
+        total,
+      };
+    } finally {
+      prastara.free();
+    }
+  });
+
+  return {
+    sarvashtakavarga: {
+      name: "Sarvashtakavarga",
+      shortName: "Sarva",
+      bindus: savBindus,
+      total: savTotal,
+    },
+    bav: bavList,
+  };
+}
+
+

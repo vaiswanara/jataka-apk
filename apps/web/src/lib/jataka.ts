@@ -7,10 +7,14 @@ import {
   computeHouses,
   computePlanets,
   computeBirthPanchanga,
+  computeShadbala,
+  computeAshtakavarga,
   julianDay,
   type AyanamshaMode,
   type PlanetRow,
   type BirthPanchanga,
+  type ShadbalaPlanetRow,
+  type AshtakavargaData,
 } from "../engine/panchangam";
 import { NAKSHATRAS } from "./bala";
 
@@ -135,6 +139,8 @@ export interface JatakaCalculationResult {
     antardasha: string;
     pratyantardasha: string;
   };
+  shadbala: ShadbalaPlanetRow[];
+  ashtakavarga: AshtakavargaData;
 }
 
 /** Format angle to degree and minutes (no seconds) e.g. "1° 15'" */
@@ -542,6 +548,10 @@ export function calculateJataka(params: {
   const pad = (n: number) => String(n).padStart(2, "0");
   const birthTimeLocalString = `${year}-${pad(month)}-${pad(day)} ${pad(hour)}:${pad(minute)}:${pad(second)}`;
 
+  // Compute Shadbala & Ashtakavarga
+  const shadbala = computeShadbala(jd, houseData.ascendant, rawPlanets);
+  const ashtakavarga = computeAshtakavarga(houseData.ascendant, rawPlanets);
+
   return {
     birthTimeUtc,
     birthTimeLocalString,
@@ -556,5 +566,7 @@ export function calculateJataka(params: {
     dashaBalance: dashaSystem.balance,
     mahadashas: dashaSystem.mahadashas,
     currentDasha: dashaSystem.currentDasha,
+    shadbala,
+    ashtakavarga,
   };
 }

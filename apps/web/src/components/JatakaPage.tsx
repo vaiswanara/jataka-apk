@@ -13,6 +13,8 @@ import SouthIndianKundali from "./SouthIndianKundali";
 import BirthPanchangaCard from "./BirthPanchangaCard";
 import PlanetaryPositionsTable from "./PlanetaryPositionsTable";
 import VimshottariDashaTable from "./VimshottariDashaTable";
+import ShadbalaTable from "./ShadbalaTable";
+import AshtakavargaChart from "./AshtakavargaChart";
 import MapLocationModal from "./MapLocationModal";
 
 export default function JatakaPage() {
@@ -144,7 +146,7 @@ export default function JatakaPage() {
           </div>
           <div>
             <h1 className="brand-title">e-Jataka 1.0</h1>
-            <p className="brand-subtitle">Vedic Astrology &amp; Horoscope Calculations</p>
+            <p className="brand-subtitle">Vedic Astrology</p>
           </div>
         </div>
 
@@ -157,7 +159,7 @@ export default function JatakaPage() {
             title={`Switch to ${theme === "light" ? "Dark" : "Light"} mode`}
             aria-label="Toggle theme mode"
           >
-            {theme === "light" ? "🌙 Dark Mode" : "☀️ Light Mode"}
+            {theme === "light" ? "🌙" : "☀️"}
           </button>
         </div>
       </header>
@@ -414,6 +416,15 @@ export default function JatakaPage() {
                 currentDasha={calculationResult.currentDasha}
               />
             </div>
+
+            {/* Shadbala Table Card */}
+            <ShadbalaTable shadbala={calculationResult.shadbala} />
+
+            {/* Ashtakavarga Chart Card */}
+            <AshtakavargaChart
+              ashtakavarga={calculationResult.ashtakavarga}
+              ascendantRasiIndex={calculationResult.ascendant.rasiIndex}
+            />
           </section>
         )}
       </main>

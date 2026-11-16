@@ -1310,3 +1310,447 @@
     align-items: flex-start;
   }
 }
+
+/* ==========================================================================
+   Shadbala Table Styles
+   ========================================================================== */
+
+.shadbala-card {
+  margin-bottom: 24px;
+}
+
+.shadbala-subtitle,
+.ashtakavarga-subtitle {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--jk-text-muted);
+  font-weight: 500;
+  margin-top: 2px;
+}
+
+.shadbala-content {
+  padding: 16px 20px;
+}
+
+.shadbala-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+  text-align: left;
+}
+
+.shadbala-table thead th {
+  background: var(--jk-card-hover-bg, rgba(245, 158, 11, 0.05));
+  padding: 10px 12px;
+  font-weight: 600;
+  color: var(--jk-text-secondary);
+  border-bottom: 2px solid var(--jk-border-color);
+  font-size: 0.84rem;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+}
+
+.shadbala-table thead th.th-num,
+.shadbala-table tbody td.td-num {
+  text-align: right;
+}
+
+.shadbala-table thead th.th-highlight {
+  color: var(--jk-primary-color);
+}
+
+.shadbala-table tbody tr {
+  border-bottom: 1px solid var(--jk-border-color);
+  transition: background-color 0.15s ease;
+}
+
+.shadbala-table tbody tr:hover {
+  background-color: var(--jk-card-hover-bg, rgba(245, 158, 11, 0.04));
+}
+
+.shadbala-table tbody td {
+  padding: 10px 12px;
+  color: var(--jk-text-primary);
+  vertical-align: middle;
+}
+
+.td-planet {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.planet-short-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: var(--jk-primary-gradient, linear-gradient(135deg, #d97706, #b45309));
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+}
+
+.planet-full-name {
+  font-size: 0.92rem;
+}
+
+.td-virupas {
+  color: var(--jk-text-secondary);
+  font-size: 0.88rem;
+}
+
+.td-rupas {
+  color: var(--jk-text-primary);
+  font-size: 1rem;
+}
+
+.td-req {
+  color: var(--jk-text-muted);
+  font-size: 0.88rem;
+}
+
+.strength-badge {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 12px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-align: center;
+  min-width: 52px;
+}
+
+.badge-strong {
+  background: rgba(16, 185, 129, 0.15);
+  color: #059669;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+[data-theme="dark"] .badge-strong {
+  background: rgba(16, 185, 129, 0.25);
+  color: #34d399;
+}
+
+.badge-moderate {
+  background: rgba(245, 158, 11, 0.12);
+  color: #d97706;
+  border: 1px solid rgba(245, 158, 11, 0.25);
+}
+
+[data-theme="dark"] .badge-moderate {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fbbf24;
+}
+
+.td-rank {
+  text-align: center;
+}
+
+.rank-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  background: var(--jk-badge-bg, rgba(100, 116, 139, 0.12));
+  color: var(--jk-text-secondary);
+}
+
+.rank-top {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #ffffff;
+  box-shadow: 0 2px 4px rgba(217, 119, 6, 0.3);
+}
+
+.shadbala-footer-notes {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--jk-text-muted);
+  flex-wrap: wrap;
+}
+
+.note-divider {
+  opacity: 0.5;
+}
+
+/* ==========================================================================
+   Ashtakavarga Chart Styles (South Indian 4x4 Grid + 7+1 Buttons)
+   ========================================================================== */
+
+.ashtakavarga-card {
+  margin-bottom: 24px;
+}
+
+.ashtakavarga-content {
+  padding: 16px 20px 24px 20px;
+}
+
+/* 7+1 Buttons Toolbar */
+.av-buttons-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.av-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 16px;
+  border-radius: 20px;
+  border: 1.5px solid var(--jk-border-color);
+  background: var(--jk-card-bg);
+  color: var(--jk-text-primary);
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  user-select: none;
+}
+
+.av-btn:hover {
+  border-color: var(--jk-primary-color);
+  color: var(--jk-primary-color);
+  transform: translateY(-1px);
+}
+
+.av-btn-active {
+  background: var(--jk-primary-gradient, linear-gradient(135deg, #d97706, #b45309));
+  border-color: transparent !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 10px rgba(217, 119, 6, 0.35);
+}
+
+.av-btn-sarva {
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  padding: 7px 20px;
+}
+
+/* Outer wrapper for chart */
+.av-chart-outer-container {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.av-kundali-grid {
+  max-width: 540px;
+  width: 100%;
+}
+
+.av-cell {
+  padding: 8px 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: stretch;
+}
+
+.av-cell-lagna {
+  background-color: var(--jk-lagna-bg) !important;
+}
+
+.av-cell-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.av-rashi-name {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--jk-text-muted);
+}
+
+.av-lagna-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: #f59e0b;
+  color: #ffffff;
+}
+
+.av-cell-body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  padding: 6px 0;
+}
+
+.av-bindu-value {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 1.35rem;
+  font-weight: 800;
+  transition: all 0.2s ease;
+}
+
+.bindu-auspicious {
+  background: rgba(16, 185, 129, 0.16);
+  color: #059669;
+  border: 1.5px solid rgba(16, 185, 129, 0.35);
+}
+
+[data-theme="dark"] .bindu-auspicious {
+  background: rgba(16, 185, 129, 0.28);
+  color: #34d399;
+}
+
+.bindu-moderate {
+  background: var(--jk-badge-bg, rgba(148, 163, 184, 0.12));
+  color: var(--jk-text-secondary);
+  border: 1.5px solid var(--jk-border-color);
+}
+
+/* Center Summary Box */
+.av-center-summary {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 16px;
+  background: var(--jk-chart-center-bg, rgba(245, 158, 11, 0.03));
+}
+
+.av-center-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--jk-primary-color);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  margin-bottom: 6px;
+}
+
+.av-center-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--jk-text-primary);
+  margin-bottom: 8px;
+}
+
+.av-center-metric {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.av-metric-number {
+  font-size: 2.1rem;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--jk-primary-color);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.av-metric-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--jk-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-top: 2px;
+}
+
+.av-center-sub {
+  font-size: 0.8rem;
+  color: var(--jk-text-secondary);
+  margin-top: 4px;
+}
+
+/* Ashtakavarga Legend */
+.ashtakavarga-legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 18px;
+  flex-wrap: wrap;
+  font-size: 0.84rem;
+  color: var(--jk-text-secondary);
+}
+
+.legend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.dot-auspicious {
+  background-color: #10b981;
+}
+
+.dot-moderate {
+  background-color: #94a3b8;
+}
+
+@media (max-width: 640px) {
+  .shadbala-content,
+  .ashtakavarga-content {
+    padding: 12px 10px 18px 10px;
+  }
+
+  .shadbala-table th,
+  .shadbala-table td {
+    padding: 8px 6px;
+    font-size: 0.82rem;
+  }
+
+  .av-btn {
+    padding: 6px 12px;
+    font-size: 0.84rem;
+  }
+
+  .av-btn-sarva {
+    padding: 6px 14px;
+  }
+
+  .av-bindu-value {
+    width: 36px;
+    height: 36px;
+    font-size: 1.15rem;
+  }
+
+  .av-center-title {
+    font-size: 0.92rem;
+  }
+
+  .av-metric-number {
+    font-size: 1.7rem;
+  }
+}
+
