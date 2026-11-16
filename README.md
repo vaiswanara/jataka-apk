@@ -71,4 +71,22 @@ npm run web:preview      # preview the production build
 
 ## License
 
-MIT
+This project is licensed under the [GNU General Public License v3.0 (GPL-3.0)](./LICENSE).
+
+The calculation engine links with and embeds portions of the [Swiss Ephemeris](https://www.astro.com/swisseph/) by Astrodienst AG, licensed under the GNU General Public License (GPL).
+
+---
+
+## నిరాకరణ / Disclaimer
+
+> **English:**
+> **Astrological & Educational Research Disclaimer:**  
+> This software is provided strictly for educational, informational, and astrological research purposes on an **"AS IS"** and **"AS AVAILABLE"** basis without warranty of any kind, either express or implied, including but not limited to the implied warranties of merchantability, fitness for a particular purpose, or accuracy of calculations.  
+> 
+> Astrological and Panchanga calculations involve diverse traditional calculation systems (Ayanamsha, sunrise definitions, local variations). Users and astrologers are strongly advised to independently verify all calculations and muhurtha timings before making any personal, spiritual, religious, or financial decisions. The author/contributors assume no liability or responsibility for any decisions made or actions taken based on this application.
+
+> **తెలుగు (Telugu):**
+> **జ్యోతిష్య పరిశోధన &amp; సమాచార నిరాకరణ:**  
+> ఈ సాఫ్ట్‌వేర్ కేవలం విద్య, సమాచార మరియు జ్యోతిష్య పరిశోధన ప్రయోజనాల కోసం మాత్రమే **"యథాతథంగా" (AS-IS)** ఉచితంగా అందించబడుతోంది. గణనల కచ్చితత్వం లేదా ఫలితాలపై ఎటువంటి ప్రత్యక్ష లేదా పరోక్ష హామీలు ఉండవు.  
+> 
+> పంచాంగ, ముహూర్త నిర్ణయాలలో వివిధ ఆయనాంశాలు మరియు స్థానిక సిద్ధాంత భేదాలు ఉంటాయి. కాబట్టి వ్యక్తిగత, ధార్మిక లేదా ఇతర ముఖ్య నిర్ణయాలు తీసుకునే ముందు వినియోగదారులు అనుభవజ్ఞులైన పంచాంగకర్తలు/జ్యోతిష పండితులతో సరిచూసుకోవాల్సిందిగా సూచించడమైనది. ఈ అప్లికేషన్ ఆధారంగా తీసుకునే నిర్ణయాలు లేదా జరిగే పరిణామాలకు సృష్టికర్తలకు ఎటువంటి బాధ్యత ఉండదు.
