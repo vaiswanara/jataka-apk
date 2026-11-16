@@ -1,12 +1,11 @@
 // e-Muhurtha Service Worker for 100% Offline Support
-const CACHE_NAME = "e-muhurtha-v1";
+const CACHE_NAME = "e-muhurtha-v2";
 
 const STATIC_PRECACHE = [
   "/",
   "/index.html",
   "/manifest.webmanifest",
-  "/logo.png",
-  "/icon.svg"
+  "/logo.png"
 ];
 
 self.addEventListener("install", (event) => {
