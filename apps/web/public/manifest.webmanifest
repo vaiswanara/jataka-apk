@@ -5,6 +5,7 @@
   "description": "High-precision Vedic Astrology, Panchangam & Muhurtha Suite",
   "start_url": "/",
   "scope": "/",
+  "display_override": ["standalone", "minimal-ui"],
   "display": "standalone",
   "orientation": "any",
   "background_color": "#121316",

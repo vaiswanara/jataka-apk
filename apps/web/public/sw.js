@@ -1,76 +1,50 @@
-// e-Muhurtha Service Worker v3 (Network-First for HTML navigation to prevent blank screen)
-const CACHE_NAME = "e-muhurtha-v3";
-
-const STATIC_PRECACHE = [
-  "/",
-  "/index.html",
-  "/manifest.webmanifest",
-  "/logo.png",
-  "/icon-192.png",
-  "/icon-512.png"
-];
+// Keep the application shell fresh after each deployment. Older versions
+// cached every same-origin response indefinitely, which could leave HTML,
+// JavaScript and CSS from different releases mixed together.
+const CACHE_NAME = "e-muhurtha-v4";
 
 self.addEventListener("install", (event) => {
-  self.skipWaiting();
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_PRECACHE)).catch(() => {})
-  );
+  // Do not make installation wait for a large list of icons/assets to download.
+  // This lets mobile browsers finish installing the PWA promptly.
+  event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys.map((key) => {
-          if (key !== CACHE_NAME) {
-            return caches.delete(key);
-          }
-        })
-      )
-    ).then(() => self.clients.claim())
+    caches.keys()
+      .then((keys) => Promise.all(
+        keys.filter((key) => key.startsWith("e-muhurtha-") && key !== CACHE_NAME)
+          .map((key) => caches.delete(key)),
+      ))
+      .then(() => self.clients.claim()),
   );
 });
 
 self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") return;
+  const request = event.request;
+  if (request.method !== "GET") return;
 
-  const url = new URL(event.request.url);
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
 
-  // 1. Navigation requests (HTML pages) MUST be Network-First to never serve outdated chunk hashes
-  if (event.request.mode === "navigate") {
-    event.respondWith(
-      fetch(event.request)
-        .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
-            const clone = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-          }
-          return networkResponse;
-        })
-        .catch(() => {
-          // Offline fallback
-          return caches.match(event.request).then((cached) => cached || caches.match("/") || caches.match("/index.html"));
-        })
-    );
-    return;
-  }
-
-  // 2. Static assets & same-origin files
-  if (url.origin === self.location.origin) {
-    event.respondWith(
-      caches.match(event.request).then((cachedResponse) => {
-        if (cachedResponse) {
-          return cachedResponse;
+  // Always ask the network for the current app shell and assets. Keep a copy
+  // only as an offline fallback, and never replace a good copy with an error.
+  event.respondWith(
+    fetch(request)
+      .then((response) => {
+        if (response.ok && response.type === "basic") {
+          const copy = response.clone();
+          event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)));
         }
-
-        return fetch(event.request).then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200 && networkResponse.type === "basic") {
-            const clone = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-          }
-          return networkResponse;
-        });
+        return response;
       })
-    );
-  }
+      .catch(async () => {
+        const cached = await caches.match(request);
+        if (cached) return cached;
+        if (request.mode === "navigate") {
+          return (await caches.match("/")) || (await caches.match("/index.html"));
+        }
+        return Response.error();
+      }),
+  );
 });

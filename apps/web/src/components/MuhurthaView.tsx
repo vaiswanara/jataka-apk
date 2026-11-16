@@ -337,11 +337,21 @@ function calculateMuhurthaDoshas(planets: PlanetRow[], ascendant: number, dateSt
 
 export default function MuhurthaView() {
   const [theme, setTheme] = useState<"dark" | "light">(() =>
-    localStorage.getItem("ejataka-theme") === "light" ? "light" : "dark",
+    (() => {
+      try {
+        return localStorage.getItem("ejataka-theme") === "light" ? "light" : "dark";
+      } catch {
+        return "dark";
+      }
+    })(),
   );
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    localStorage.setItem("ejataka-theme", theme);
+    try {
+      localStorage.setItem("ejataka-theme", theme);
+    } catch {
+      // The app remains usable when browser storage is unavailable.
+    }
   }, [theme]);
 
   const [settings, setSettings] = useState<AppSettings>(readAppSettings);
