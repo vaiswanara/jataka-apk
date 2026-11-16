@@ -69,6 +69,13 @@ npm run web:build        # type-check + production build → apps/web/dist
 npm run web:preview      # preview the production build
 ```
 
+## Acknowledgements & Credits
+
+- **Calculation Engine:** The underlying calculation engine is adapted from [`fusionstrings/panchangam`](https://github.com/fusionstrings/panchangam), an open-source Rust/WASM library released under the MIT License.
+- **Ephemeris:** High-precision planetary calculations are powered by the [Swiss Ephemeris](https://www.astro.com/swisseph/) by Astrodienst AG.
+
+---
+
 ## License
 
 This project is licensed under the [GNU General Public License v3.0 (GPL-3.0)](./LICENSE).

@@ -1,9 +1,9 @@
 {
-  "name": "@e-jataka/web",
+  "name": "@e-muhurtha/web",
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "e-JATAKA web frontend (React + TypeScript + Vite) built on the panchangam engine",
+  "description": "e-Muhurtha web frontend (React + TypeScript + Vite) built on the panchangam engine",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

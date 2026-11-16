@@ -1242,3 +1242,74 @@ footer {
   font-size: 12px;
   text-align: center;
 }
+
+/* Muhurtha Finder Two-Column Layout */
+.finder-two-column-layout {
+  display: grid;
+  grid-template-columns: minmax(320px, 390px) 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 960px) {
+  .finder-two-column-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.finder-date-card {
+  padding: 14px 16px;
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  margin-bottom: 10px;
+  text-align: left;
+  width: 100%;
+  color: inherit;
+  font: inherit;
+  display: block;
+}
+
+.finder-date-card:hover {
+  border-color: var(--gold);
+  background: rgba(200, 148, 50, 0.05);
+}
+
+.finder-date-card.active {
+  border-color: var(--gold);
+  background: rgba(200, 148, 50, 0.12);
+  box-shadow: 0 0 14px rgba(200, 148, 50, 0.18);
+}
+
+.finder-lagna-card {
+  padding: 16px 18px;
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 14px;
+}
+
+.finder-lagna-card.shuddha {
+  border-color: var(--green);
+  background: rgba(46, 125, 50, 0.08);
+}
+
+.finder-lagna-card.dosha {
+  border-color: rgba(255, 95, 86, 0.35);
+  background: rgba(255, 95, 86, 0.03);
+}
+
+:root[data-theme="light"] .finder-date-card {
+  background: #ffffff;
+}
+
+:root[data-theme="light"] .finder-date-card.active {
+  background: #fff8e8;
+  border-color: #c89432;
+}
+
+:root[data-theme="light"] .finder-lagna-card {
+  background: #ffffff;
+}

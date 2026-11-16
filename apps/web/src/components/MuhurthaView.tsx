@@ -11,6 +11,7 @@ import {
 import { CITIES, cityByKey } from "../engine/cities";
 import SettingsPage from "./SettingsPage";
 import PanchangaPage from "./PanchangaPage";
+import MuhurthaFinderPage from "./MuhurthaFinderPage";
 import { readAppSettings, saveAppSettings, PANCHANGA_OPTIONS, type AppSettings, type MuhurthaConditionKey } from "../lib/settings";
 import { readEclipseEvents, saveEclipseEvents, type EclipseEvent } from "../lib/eclipseCatalog";
 import { NAKSHATRAS, PADAS, calculatePersonBala, emptyBalaPerson, type BalaPerson, type PersonBalaResult } from "../lib/bala";
@@ -345,6 +346,7 @@ export default function MuhurthaView() {
   const [eclipseEvents, setEclipseEvents] = useState<EclipseEvent[]>(readEclipseEvents);
   const [showSettings, setShowSettings] = useState(false);
   const [showPanchanga, setShowPanchanga] = useState(false);
+  const [showFinder, setShowFinder] = useState(false);
   useEffect(() => saveAppSettings(settings), [settings]);
   useEffect(() => saveEclipseEvents(eclipseEvents), [eclipseEvents]);
 
@@ -690,6 +692,26 @@ export default function MuhurthaView() {
     );
   }
 
+  if (showFinder) {
+    return (
+      <MuhurthaFinderPage
+        onBack={() => setShowFinder(false)}
+        onSelectDate={(selectedDate, selectedCityKey, selectedTime) => {
+          setDateStr(selectedDate);
+          setCityKey(selectedCityKey);
+          if (selectedTime) {
+            setTimeStr(selectedTime);
+          }
+          setSelectedPanchangaDate("");
+          setShowFinder(false);
+        }}
+        calculateMasa={calculateLunarMasa}
+        balaPeople={balaPeople}
+        onBalaPeopleChange={setBalaPeople}
+      />
+    );
+  }
+
   if (showPanchanga) {
     return <PanchangaPage onBack={() => { setSavedPanchangaTables(readSavedPanchangaTables()); setShowPanchanga(false); }} calculateMasa={calculateLunarMasa} balaPeople={balaPeople} />;
   }
@@ -698,10 +720,14 @@ export default function MuhurthaView() {
     <section className="panel muhurtha-shell">
       <div className="page-header muhurtha-page-header">
         <div className="muhurtha-title-actions">
-          <div className="muhurtha-title">
-          <span className="eyebrow">Astrology Dashboard</span>
-          <h1>e-Muhurtha</h1>
+          <div className="muhurtha-title" style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            <img src="/logo.png" alt="e-Muhurtha" style={{ height: "42px", width: "42px", borderRadius: "8px", objectFit: "contain" }} />
+            <div>
+              <span className="eyebrow">Astrology Dashboard</span>
+              <h1>e-Muhurtha</h1>
+            </div>
           </div>
+          <button className="panchanga-nav-button" type="button" onClick={() => setShowFinder(true)}><span aria-hidden="true">🔍</span> Muhurtha Finder</button>
           <button className="panchanga-nav-button" type="button" onClick={() => setShowPanchanga(true)}><span aria-hidden="true">☼</span> e-Panchanga</button>
         </div>
         <div className="muhurtha-header-controls" aria-label="Date, time, place, and appearance">

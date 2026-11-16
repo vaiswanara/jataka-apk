@@ -25,7 +25,64 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
   const [editingId, setEditingId] = useState<string | null>(null);
   const [eclipseForm, setEclipseForm] = useState({ dateTimeIst: "", type: "solar" as "solar" | "lunar", nakshatra: "", visibleCityKeys: [] as string[], enabled: true });
   const [catalogError, setCatalogError] = useState("");
+  const [backupMessage, setBackupMessage] = useState("");
   const eclipseFileRef = useRef<HTMLInputElement>(null);
+  const backupFileRef = useRef<HTMLInputElement>(null);
+
+  const exportFullBackup = () => {
+    try {
+      const backup = {
+        appName: "e-Muhurtha",
+        version: "1.0",
+        exportedAt: new Date().toISOString(),
+        data: {
+          settings: localStorage.getItem("ejataka-settings"),
+          panchangaTables: localStorage.getItem("ejataka-panchanga-tables"),
+          globalNotes: localStorage.getItem("ejataka-global-notes"),
+          eclipseEvents: localStorage.getItem("ejataka-eclipse-events"),
+          chartOptions: localStorage.getItem("ejataka-chart-options"),
+          theme: localStorage.getItem("ejataka-theme"),
+          collapsedSections: localStorage.getItem("ejataka-collapsed-sections"),
+        },
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `e-muhurtha-full-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+      setBackupMessage("✓ Full backup exported successfully!");
+    } catch {
+      setBackupMessage("Failed to export backup.");
+    }
+  };
+
+  const importFullBackup = async (file?: File) => {
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      if (!parsed || typeof parsed !== "object" || !parsed.data) {
+        throw new Error("Invalid backup format: missing data container.");
+      }
+      const data = parsed.data;
+      if (typeof data.settings === "string") localStorage.setItem("ejataka-settings", data.settings);
+      if (typeof data.panchangaTables === "string") localStorage.setItem("ejataka-panchanga-tables", data.panchangaTables);
+      if (typeof data.globalNotes === "string") localStorage.setItem("ejataka-global-notes", data.globalNotes);
+      if (typeof data.eclipseEvents === "string") localStorage.setItem("ejataka-eclipse-events", data.eclipseEvents);
+      if (typeof data.chartOptions === "string") localStorage.setItem("ejataka-chart-options", data.chartOptions);
+      if (typeof data.theme === "string") localStorage.setItem("ejataka-theme", data.theme);
+      if (typeof data.collapsedSections === "string") localStorage.setItem("ejataka-collapsed-sections", data.collapsedSections);
+
+      setBackupMessage("✓ Backup restored successfully! Reloading in 1s to apply changes...");
+      setTimeout(() => {
+        window.location.reload();
+      }, 1000);
+    } catch (error) {
+      setBackupMessage(error instanceof Error ? `Restore failed: ${error.message}` : "Restore failed.");
+    }
+  };
 
   const toggleValue = (category: keyof PanchangaPreferences, value: number | string) => {
     const current = settings.panchanga[category] as (number | string)[];
@@ -94,11 +151,14 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
   return (
     <section className="panel muhurtha-shell settings-shell">
       <div className="page-header settings-header">
-        <div>
-          <span className="eyebrow">Astrology Dashboard</span>
-          <h1>Settings</h1>
+        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+          <img src="/logo.png" alt="e-Muhurtha" style={{ height: "42px", width: "42px", borderRadius: "8px", objectFit: "contain" }} />
+          <div>
+            <span className="eyebrow">Astrology Dashboard</span>
+            <h1>Settings</h1>
+          </div>
         </div>
-        <button className="settings-back" type="button" onClick={onBack}>← Muhurtha</button>
+        <button className="settings-back" type="button" onClick={onBack}>← e-Muhurtha</button>
       </div>
 
       <div className="settings-tabs" role="tablist" aria-label="Settings sections">
@@ -120,6 +180,46 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
               {CITIES.map((city) => <option key={city.key} value={city.key}>{city.name}</option>)}
             </select>
           </label>
+
+          <div style={{ marginTop: "32px", borderTop: "1px solid var(--border)", paddingTop: "20px" }}>
+            <h2>పూర్తి డేటా బ్యాకప్ & రీస్టోర్ (Full Data Backup & Restore)</h2>
+            <p style={{ margin: "4px 0 16px", color: "var(--muted)", fontSize: "13px" }}>
+              Save all your custom settings, panchanga tables, personal notes, bala profiles, and eclipse events to a single JSON backup file, or restore them anytime.
+            </p>
+            <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", alignItems: "center" }}>
+              <button
+                type="button"
+                className="panchanga-table-action"
+                style={{ padding: "8px 16px", background: "var(--gold-soft)", borderColor: "var(--gold)", color: "var(--gold)" }}
+                onClick={exportFullBackup}
+              >
+                📥 Export Full Backup (JSON)
+              </button>
+              <button
+                type="button"
+                className="panchanga-table-action"
+                style={{ padding: "8px 16px" }}
+                onClick={() => backupFileRef.current?.click()}
+              >
+                📤 Restore Full Backup (JSON)
+              </button>
+              <input
+                ref={backupFileRef}
+                type="file"
+                accept=".json,application/json"
+                style={{ display: "none" }}
+                onChange={(e) => {
+                  void importFullBackup(e.target.files?.[0]);
+                  e.currentTarget.value = "";
+                }}
+              />
+            </div>
+            {backupMessage && (
+              <p style={{ marginTop: "12px", color: backupMessage.startsWith("✓") ? "var(--green)" : "var(--red)", fontSize: "13px", fontWeight: 600 }}>
+                {backupMessage}
+              </p>
+            )}
+          </div>
         </section>
       ) : activeTab === "panchanga" ? (
         <section className="settings-section" role="tabpanel">

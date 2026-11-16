@@ -1,0 +1,25 @@
+{
+  "name": "e-Muhurtha — Vedic Astrology & Muhurtha Suite",
+  "short_name": "e-Muhurtha",
+  "description": "High-precision Vedic Astrology, Panchangam & Muhurtha Suite with offline support.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#121316",
+  "theme_color": "#c89432",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "192x192 512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
