@@ -6,44 +6,30 @@ interface BirthPanchangaCardProps {
 
 export default function BirthPanchangaCard({ panchanga }: BirthPanchangaCardProps) {
   return (
-    <div className="jataka-card panchanga-card" aria-label="Birth Panchanga Details">
+    <section className="panchanga-card" aria-label="Birth Panchanga Details">
       <div className="section-title-wrap">
         <h3 className="section-title">
           <span className="section-icon">📜</span> Panchanga
         </h3>
       </div>
 
-      <div className="panchanga-anga-grid">
-        {/* 1. Tithi */}
-        <div className="anga-item">
-          <span className="anga-label">Tithi</span>
-          <span className="anga-val highlight-gold">{panchanga.tithi.displayName}</span>
+      <div className="panchanga-text-list">
+        <div className="panchanga-text-row">
+          <strong>Tithi:</strong><span className="highlight-gold">{panchanga.tithi.displayName}</span>
         </div>
-
-        {/* 2. Vara */}
-        <div className="anga-item">
-          <span className="anga-label">Vara</span>
-          <span className="anga-val">{panchanga.vara.displayName}</span>
+        <div className="panchanga-text-row">
+          <strong>Vara:</strong><span>{panchanga.vara.displayName}</span>
         </div>
-
-        {/* 3. Nakshatra */}
-        <div className="anga-item">
-          <span className="anga-label">Nakshatra</span>
-          <span className="anga-val highlight-teal">{panchanga.nakshatra.displayName}</span>
+        <div className="panchanga-text-row">
+          <strong>Nakshatra:</strong><span className="highlight-teal">{panchanga.nakshatra.name}-{panchanga.nakshatra.pada}</span>
         </div>
-
-        {/* 4. Yoga */}
-        <div className="anga-item">
-          <span className="anga-label">Yoga</span>
-          <span className="anga-val">{panchanga.yoga.name}</span>
+        <div className="panchanga-text-row">
+          <strong>Yoga:</strong><span>{panchanga.yoga.name}</span>
         </div>
-
-        {/* 5. Karana */}
-        <div className="anga-item">
-          <span className="anga-label">Karana</span>
-          <span className="anga-val">{panchanga.karana.name}</span>
+        <div className="panchanga-text-row">
+          <strong>Karana:</strong><span>{panchanga.karana.name}</span>
         </div>
       </div>
-    </div>
+    </section>
   );
 }

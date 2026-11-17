@@ -12,15 +12,32 @@ interface VimshottariDashaTableProps {
   currentDasha: { mahadasha: string; antardasha: string; pratyantardasha: string };
 }
 
-function formatEndTime(d: Date): string {
+const PLANET_SHORT_NAMES: Record<string, string> = {
+  Sun: "Su",
+  Moon: "Mo",
+  Mars: "Ma",
+  Mercury: "Me",
+  Jupiter: "Ju",
+  Venus: "Ve",
+  Saturn: "Sa",
+  Rahu: "Ra",
+  Ketu: "Ke",
+};
+
+function shortDashaName(name: string): string {
+  return PLANET_SHORT_NAMES[name] ?? name;
+}
+
+function shortDashaPath(name: string): string {
+  return name.split(" - ").map(shortDashaName).join(" - ");
+}
+
+function formatEndDate(d: Date): string {
   try {
     return new Intl.DateTimeFormat("en-GB", {
       day: "2-digit",
       month: "short",
       year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: true,
     }).format(d);
   } catch {
     return d.toLocaleDateString();
@@ -142,10 +159,10 @@ export default function VimshottariDashaTable({
           {/* Dasha Balance Summary */}
           <div className="dasha-balance-banner">
             <span>
-              <strong>Janma Dasha Balance:</strong> {dashaBalance.lord} Mahadasha ({dashaBalance.years}y {dashaBalance.months}m {dashaBalance.days}d) &bull; Moon in <strong>{moon.nakshatraPada}</strong>
+              <strong>Janma Dasha Balance:</strong> {shortDashaName(dashaBalance.lord)} Mahadasha ({dashaBalance.years}y {dashaBalance.months}m {dashaBalance.days}d) &bull; Moon in <strong>{moon.nakshatraPada}</strong>
             </span>
             <span className="current-dasha-pill">
-              Current: <strong>{currentDasha.mahadasha} › {currentDasha.antardasha} › {currentDasha.pratyantardasha}</strong>
+              Current: <strong>{shortDashaName(currentDasha.mahadasha)} › {shortDashaName(currentDasha.antardasha)} › {shortDashaName(currentDasha.pratyantardasha)}</strong>
             </span>
           </div>
 
@@ -175,11 +192,11 @@ export default function VimshottariDashaTable({
                     <div className="node-title-group">
                       <span className="tree-chevron">{isMahaOpen ? "▼" : "▶"}</span>
                       <span className={`lord-bullet bullet-${maha.lord.toLowerCase()}`} />
-                      <span className="lord-name maha-name">{maha.lord} Mahadasha</span>
-                      {maha.isCurrent && <span className="badge badge-active-dasha">Active Now</span>}
+                      <span className="lord-name maha-name">{shortDashaName(maha.lord)} Mahadasha</span>
+                      {maha.isCurrent && <span className="dasha-active-dot" role="img" aria-label="Active now" title="Active now" />}
                     </div>
                     <div className="node-end-time">
-                      <strong className="end-val">{formatEndTime(maha.endDate)}</strong>
+                      <strong className="end-val">{formatEndDate(maha.endDate)}</strong>
                     </div>
                   </div>
 
@@ -208,11 +225,11 @@ export default function VimshottariDashaTable({
                             >
                               <div className="node-title-group">
                                 <span className="tree-chevron sub-chevron">{isAntarOpen ? "▼" : "▶"}</span>
-                                <span className="lord-name antar-name">{antar.fullName}</span>
-                                {antar.isCurrent && <span className="badge badge-active-sub">Active</span>}
+                                <span className="lord-name antar-name">{shortDashaPath(antar.fullName)}</span>
+                                {antar.isCurrent && <span className="dasha-active-dot" role="img" aria-label="Active now" title="Active now" />}
                               </div>
                               <div className="node-end-time">
-                                <span className="end-val">{formatEndTime(antar.endDate)}</span>
+                                <span className="end-val">{formatEndDate(antar.endDate)}</span>
                               </div>
                             </div>
 
@@ -227,11 +244,11 @@ export default function VimshottariDashaTable({
                                     <div className="node-row node-row-leaf">
                                       <div className="node-title-group">
                                         <span className="tree-leaf-bullet">&bull;</span>
-                                        <span className="lord-name prat-name">{prat.fullName}</span>
-                                        {prat.isCurrent && <span className="badge badge-active-leaf">Active</span>}
+                                        <span className="lord-name prat-name">{shortDashaPath(prat.fullName)}</span>
+                                        {prat.isCurrent && <span className="dasha-active-dot" role="img" aria-label="Active now" title="Active now" />}
                                       </div>
                                       <div className="node-end-time">
-                                        <span className="end-val mono-small">{formatEndTime(prat.endDate)}</span>
+                                        <span className="end-val mono-small">{formatEndDate(prat.endDate)}</span>
                                       </div>
                                     </div>
                                   </div>

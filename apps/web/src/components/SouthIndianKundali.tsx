@@ -48,11 +48,6 @@ export default function SouthIndianKundali({
 }: SouthIndianKundaliProps) {
   return (
     <div className="kundali-container" aria-label={`${title} - South Indian Chart`}>
-      <div className="kundali-header">
-        <div className="kundali-badge">{divisionLabel}</div>
-        <h3 className="kundali-title">{title}</h3>
-      </div>
-
       <div className="kundali-grid">
         {/* Minimal Central Display Box */}
         <div className="kundali-center-box" style={{ gridRow: "2 / 4", gridColumn: "2 / 4" }}>

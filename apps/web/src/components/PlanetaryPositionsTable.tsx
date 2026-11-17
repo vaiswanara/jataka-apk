@@ -50,7 +50,6 @@ export default function PlanetaryPositionsTable({
           <h3 className="section-title">
             <span className="section-icon">🪐</span> Longitudes
           </h3>
-          <span className="section-hint">Lahiri (Chitrapaksha) Ayanamsha</span>
         </div>
 
         <button

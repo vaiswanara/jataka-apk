@@ -17,6 +17,52 @@ import ShadbalaTable from "./ShadbalaTable";
 import AshtakavargaChart from "./AshtakavargaChart";
 import MapLocationModal from "./MapLocationModal";
 
+interface BirthProfile {
+  id: string;
+  name: string;
+  gender: string;
+  date: string;
+  time: string;
+  cityKey: string;
+  manualCoords: boolean;
+  placeName: string;
+  latitude: number;
+  longitude: number;
+  timezoneOffset: number;
+}
+
+const BIRTH_PROFILES_STORAGE_KEY = "ejataka-birth-profiles";
+
+function readBirthProfiles(): BirthProfile[] {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(BIRTH_PROFILES_STORAGE_KEY) ?? "[]");
+    return Array.isArray(stored) ? stored.filter((profile): profile is BirthProfile =>
+      profile && typeof profile.id === "string" && typeof profile.name === "string" &&
+      typeof profile.date === "string" && typeof profile.time === "string" &&
+      typeof profile.cityKey === "string"
+    ) : [];
+  } catch {
+    return [];
+  }
+}
+
+function displayBirthDate(date: string): string {
+  const [year, month, day] = date.split("-");
+  return year && month && day ? `${day}-${month}-${year}` : date;
+}
+
+function currentLocalBirthDate(): string {
+  const now = new Date();
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+function currentLocalBirthTime(): string {
+  const now = new Date();
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+}
+
 export default function JatakaPage() {
   // Theme state: default to "light"
   const [theme, setTheme] = useState<"light" | "dark">(() => {
@@ -37,12 +83,11 @@ export default function JatakaPage() {
     setTheme((prev) => (prev === "light" ? "dark" : "light"));
   };
 
-  // Collapsible state for Birth Details: default false (expandable/open by default)
-  const [birthDetailsCollapsed, setBirthDetailsCollapsed] = useState(false);
-
   // Form inputs state
-  const [dateStr, setDateStr] = useState<string>("1995-08-15");
-  const [timeStr, setTimeStr] = useState<string>("10:30:00");
+  const [personName, setPersonName] = useState("");
+  const [gender, setGender] = useState("Male");
+  const [dateStr, setDateStr] = useState<string>(currentLocalBirthDate);
+  const [timeStr, setTimeStr] = useState<string>(currentLocalBirthTime);
   const [selectedCityKey, setSelectedCityKey] = useState<string>("hyderabad");
   const [allCitiesList, setAllCitiesList] = useState<City[]>(getAllCities);
 
@@ -55,14 +100,36 @@ export default function JatakaPage() {
   const [manualLongitude, setManualLongitude] = useState(currentCity.longitude);
   const [manualTzOffset, setManualTzOffset] = useState<number>(5.5); // Default IST +05:30
 
+  // Birth details editor and locally saved profiles
+  const [isBirthModalOpen, setIsBirthModalOpen] = useState(false);
+  const [profileTab, setProfileTab] = useState<"manual" | "saved">("manual");
+  const [savedProfiles, setSavedProfiles] = useState<BirthProfile[]>(readBirthProfiles);
+  const [profileMessage, setProfileMessage] = useState("");
+  const [editingProfileId, setEditingProfileId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isBirthModalOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsBirthModalOpen(false);
+    };
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [isBirthModalOpen]);
+
   // Sync manual inputs when city changes
   useEffect(() => {
+    if (showManualCoords) return;
     setManualPlaceName(currentCity.name);
     setManualLatitude(currentCity.latitude);
     setManualLongitude(currentCity.longitude);
     const offset = utcOffsetHours(currentCity.timeZone || "Asia/Kolkata", new Date());
     setManualTzOffset(offset);
-  }, [currentCity]);
+  }, [currentCity, showManualCoords]);
 
   // Map Modal
   const [isMapModalOpen, setIsMapModalOpen] = useState(false);
@@ -75,7 +142,7 @@ export default function JatakaPage() {
   const [calcError, setCalcError] = useState<string | null>(null);
 
   // Perform Calculation function
-  const runCalculation = () => {
+  const runCalculation = (): boolean => {
     setCalcError(null);
     try {
       const [yStr, mStr, dStr] = dateStr.split("-");
@@ -112,9 +179,11 @@ export default function JatakaPage() {
       });
 
       setCalculationResult(result);
+      return true;
     } catch (err: unknown) {
       console.error("Calculation failed:", err);
       setCalcError(err instanceof Error ? err.message : "Failed to calculate horoscope.");
+      return false;
     }
   };
 
@@ -123,17 +192,103 @@ export default function JatakaPage() {
     runCalculation();
   }, []);
 
-  const setTimeToNow = () => {
-    const now = new Date();
-    const pad = (n: number) => String(n).padStart(2, "0");
-    setDateStr(`${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`);
-    setTimeStr(`${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`);
-  };
-
   const handleCitySelectFromMap = (cityKey: string) => {
+    const city = cityByKey(cityKey);
     setAllCitiesList(getAllCities());
     setSelectedCityKey(cityKey);
+    if (showManualCoords) {
+      setManualPlaceName(city.name);
+      setManualLatitude(city.latitude);
+      setManualLongitude(city.longitude);
+      setManualTzOffset(utcOffsetHours(city.timeZone || "Asia/Kolkata", new Date()));
+    }
     setIsMapModalOpen(false);
+  };
+
+  const saveBirthProfile = () => {
+    const trimmedName = personName.trim();
+    if (!trimmedName) {
+      setProfileMessage("Please enter a name before saving this profile.");
+      return;
+    }
+
+    const existing = savedProfiles.find((profile) =>
+      profile.id === editingProfileId || profile.name.toLowerCase() === trimmedName.toLowerCase()
+    );
+    const profile: BirthProfile = {
+      id: existing?.id ?? (globalThis.crypto?.randomUUID?.() ?? `birth-${Date.now()}`),
+      name: trimmedName,
+      gender,
+      date: dateStr,
+      time: timeStr,
+      cityKey: selectedCityKey,
+      manualCoords: showManualCoords,
+      placeName: manualPlaceName,
+      latitude: manualLatitude,
+      longitude: manualLongitude,
+      timezoneOffset: manualTzOffset,
+    };
+    const nextProfiles = existing
+      ? savedProfiles.map((item) => item.id === existing.id ? profile : item)
+      : [...savedProfiles, profile];
+
+    try {
+      localStorage.setItem(BIRTH_PROFILES_STORAGE_KEY, JSON.stringify(nextProfiles));
+      setSavedProfiles(nextProfiles);
+      setEditingProfileId(profile.id);
+      setProfileMessage(`Saved ${trimmedName}'s birth details.`);
+      setProfileTab("saved");
+    } catch {
+      setProfileMessage("Could not save this profile in local storage.");
+    }
+  };
+
+  const loadBirthProfile = (profile: BirthProfile) => {
+    setEditingProfileId(profile.id);
+    setPersonName(profile.name);
+    setGender(profile.gender || "Male");
+    setDateStr(profile.date);
+    setTimeStr(profile.time);
+    setSelectedCityKey(profile.cityKey);
+    setShowManualCoords(profile.manualCoords);
+    setManualPlaceName(profile.placeName || cityByKey(profile.cityKey).name);
+    setManualLatitude(profile.latitude ?? cityByKey(profile.cityKey).latitude);
+    setManualLongitude(profile.longitude ?? cityByKey(profile.cityKey).longitude);
+    setManualTzOffset(profile.timezoneOffset ?? 5.5);
+    setProfileMessage(`${profile.name}'s details loaded. Select Apply to calculate.`);
+    setProfileTab("manual");
+  };
+
+  const startNewBirthProfile = () => {
+    setEditingProfileId(null);
+    setPersonName("");
+    setGender("Male");
+    setDateStr(currentLocalBirthDate());
+    setTimeStr(currentLocalBirthTime());
+    setShowManualCoords(false);
+    setSelectedCityKey("hyderabad");
+    setProfileMessage("Enter new birth details, then Save Profile or Apply.");
+    setProfileTab("manual");
+  };
+
+  const deleteBirthProfile = (profile: BirthProfile) => {
+    if (!window.confirm(`Delete ${profile.name}'s saved profile?`)) return;
+    const nextProfiles = savedProfiles.filter((item) => item.id !== profile.id);
+    try {
+      localStorage.setItem(BIRTH_PROFILES_STORAGE_KEY, JSON.stringify(nextProfiles));
+      setSavedProfiles(nextProfiles);
+      if (editingProfileId === profile.id) setEditingProfileId(null);
+      setProfileMessage(`Deleted ${profile.name}'s profile.`);
+    } catch {
+      setProfileMessage("Could not delete this profile from local storage.");
+    }
+  };
+
+  const applyBirthDetails = () => {
+    if (runCalculation()) {
+      setIsBirthModalOpen(false);
+      setProfileMessage("");
+    }
   };
 
   return (
@@ -165,187 +320,211 @@ export default function JatakaPage() {
       </header>
 
       <main className="jataka-main-content">
-        {/* Input Control Card */}
-        <section className="jataka-card input-card" aria-label="Birth Information Form">
-          <div className="card-header">
-            <div
-              className="title-click-area"
-              onClick={() => setBirthDetailsCollapsed((prev) => !prev)}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  setBirthDetailsCollapsed((prev) => !prev);
-                }
-              }}
+        <button
+          type="button"
+          className="birth-summary-card"
+          onClick={() => {
+            setProfileMessage("");
+            setProfileTab("manual");
+            setIsBirthModalOpen(true);
+          }}
+          aria-label="Change birth details"
+        >
+          <span className="birth-summary-row birth-summary-name">
+            <span aria-hidden="true">👤</span>
+            <strong>{personName.trim() || "Birth Details"}</strong>
+            <span className="birth-summary-gender">{gender}</span>
+          </span>
+          <span className="birth-summary-row birth-summary-date-time">
+            <span className="birth-summary-detail">
+              <span aria-hidden="true">📅</span>
+              <strong>{displayBirthDate(dateStr)}</strong>
+            </span>
+            <span className="birth-summary-detail">
+              <span aria-hidden="true">⏰</span>
+              <strong>{timeStr || "--:--"}</strong>
+            </span>
+          </span>
+          <span className="birth-summary-row birth-summary-place">
+            <span aria-hidden="true">📍</span>
+            <span>{showManualCoords ? manualPlaceName : currentCity.name}</span>
+          </span>
+        </button>
+
+        {isBirthModalOpen && (
+          <div
+            className="birth-modal-backdrop"
+            onMouseDown={(e) => {
+              if (e.target === e.currentTarget) setIsBirthModalOpen(false);
+            }}
+          >
+            <section
+              className="birth-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="birth-modal-title"
             >
-              <h2 className="card-title">
-                <span className="card-icon">📅</span> Birth Details
-              </h2>
-            </div>
-
-            <div className="card-header-actions">
-              {!birthDetailsCollapsed && (
-                <button
-                  type="button"
-                  className="btn-text-action"
-                  onClick={setTimeToNow}
-                  title="Set to Current Date &amp; Time"
-                >
-                  ⏱️ Set to Now
-                </button>
-              )}
-              <button
-                type="button"
-                className="section-collapse-btn"
-                onClick={() => setBirthDetailsCollapsed((prev) => !prev)}
-                aria-label={birthDetailsCollapsed ? "Expand Birth Details" : "Collapse Birth Details"}
-                title={birthDetailsCollapsed ? "Expand Birth Details" : "Collapse Birth Details"}
-              >
-                {birthDetailsCollapsed ? "+" : "−"}
-              </button>
-            </div>
-          </div>
-
-          {!birthDetailsCollapsed && (
-            <>
-              <form
-                className="input-form-grid"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  runCalculation();
-                }}
-              >
-                {/* Birth Date */}
-                <div className="form-group">
-                  <label htmlFor="birth-date">
-                    <strong>Birth Date</strong>
-                  </label>
-                  <input
-                    id="birth-date"
-                    type="date"
-                    className="form-control"
-                    value={dateStr}
-                    onChange={(e) => setDateStr(e.target.value)}
-                    required
-                  />
-                </div>
-
-                {/* Birth Time */}
-                <div className="form-group">
-                  <label htmlFor="birth-time">
-                    <strong>Birth Time (HH:MM:SS)</strong>
-                  </label>
-                  <input
-                    id="birth-time"
-                    type="time"
-                    step="1"
-                    className="form-control"
-                    value={timeStr}
-                    onChange={(e) => setTimeStr(e.target.value)}
-                    required
-                  />
-                </div>
-
-                {/* Place / City Dropdown */}
-                <div className="form-group">
-                  <label htmlFor="birth-place">
-                    <strong>Place of Birth</strong>
-                  </label>
-                  <div className="place-select-group">
-                    <select
-                      id="birth-place"
-                      className="form-control"
-                      value={selectedCityKey}
-                      onChange={(e) => setSelectedCityKey(e.target.value)}
-                      disabled={showManualCoords}
-                    >
-                      {allCitiesList.map((c) => (
-                        <option key={c.key} value={c.key}>
-                          {c.name} {c.isCustom ? "(Custom)" : ""} ({c.latitude > 0 ? `${c.latitude}°N` : `${Math.abs(c.latitude)}°S`}, {c.longitude > 0 ? `${c.longitude}°E` : `${Math.abs(c.longitude)}°W`})
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      className="btn-map-trigger"
-                      onClick={() => setIsMapModalOpen(true)}
-                      title="Search location or choose on interactive OpenStreetMap"
-                    >
-                      📍 Map
-                    </button>
-                  </div>
-                </div>
-
-                {/* Calculate Button */}
-                <div className="form-group form-actions">
-                  <button type="submit" className="btn-primary-calculate">
-                    ⚡ Calculate Horoscope
+              <header className="birth-modal-header">
+                <h2 id="birth-modal-title"><span aria-hidden="true">✏️</span> Change Details</h2>
+                <div className="birth-modal-header-actions">
+                  <button type="button" className="birth-new-button" onClick={startNewBirthProfile}>New</button>
+                  <button
+                    type="button"
+                    className="birth-modal-close"
+                    onClick={() => setIsBirthModalOpen(false)}
+                    aria-label="Close birth details"
+                  >
+                    ×
                   </button>
                 </div>
-              </form>
+              </header>
 
-              {/* Manual Coordinates Toggle */}
-              <div className="manual-coords-accordion">
+              <div className="birth-profile-tabs" role="tablist" aria-label="Birth profile options">
                 <button
                   type="button"
-                  className="accordion-toggle-btn"
-                  onClick={() => setShowManualCoords((prev) => !prev)}
+                  role="tab"
+                  aria-selected={profileTab === "manual"}
+                  className={profileTab === "manual" ? "active" : ""}
+                  onClick={() => { setProfileTab("manual"); setProfileMessage(""); }}
                 >
-                  <span>{showManualCoords ? "▾ Hide Manual Coordinates" : "▸ Enter Manual Coordinates & Timezone Offset"}</span>
-                  <small>({manualLatitude.toFixed(4)}°, {manualLongitude.toFixed(4)}°, UTC {manualTzOffset >= 0 ? `+${manualTzOffset}` : manualTzOffset})</small>
+                  Manual Entry
                 </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={profileTab === "saved"}
+                  className={profileTab === "saved" ? "active" : ""}
+                  onClick={() => { setProfileTab("saved"); setProfileMessage(""); }}
+                >
+                  Saved Profiles{savedProfiles.length > 0 ? ` (${savedProfiles.length})` : ""}
+                </button>
+              </div>
 
-                {showManualCoords && (
-                  <div className="manual-inputs-panel">
-                    <div className="manual-grid">
-                      <div className="form-group">
-                        <label>Place Name</label>
-                        <input
-                          type="text"
-                          className="form-control"
-                          value={manualPlaceName}
-                          onChange={(e) => setManualPlaceName(e.target.value)}
-                        />
+              {profileTab === "manual" ? (
+                <div className="birth-modal-content">
+                  <div className="birth-modal-fields">
+                    <label className="birth-modal-field birth-name-field">
+                      <span>Name (to Save Profile)</span>
+                      <input
+                        type="text"
+                        value={personName}
+                        onChange={(e) => setPersonName(e.target.value)}
+                        placeholder="Enter name here..."
+                        autoComplete="name"
+                      />
+                    </label>
+                    <label className="birth-modal-field birth-gender-field">
+                      <span>Gender</span>
+                      <select value={gender} onChange={(e) => setGender(e.target.value)}>
+                        <option>Male</option>
+                        <option>Female</option>
+                        <option>Other</option>
+                      </select>
+                    </label>
+                    <label className="birth-modal-field">
+                      <span>Date</span>
+                      <input type="date" value={dateStr} onChange={(e) => setDateStr(e.target.value)} required />
+                    </label>
+                    <label className="birth-modal-field">
+                      <span>Time</span>
+                      <input type="time" step="1" value={timeStr} onChange={(e) => setTimeStr(e.target.value)} required />
+                    </label>
+                    <label className="birth-modal-field birth-place-field">
+                      <span>Place</span>
+                      <div className="birth-place-controls">
+                        <select
+                          value={selectedCityKey}
+                          onChange={(e) => setSelectedCityKey(e.target.value)}
+                          disabled={showManualCoords}
+                          aria-label="Place of birth"
+                        >
+                          {allCitiesList.map((city) => (
+                            <option key={city.key} value={city.key}>
+                              {city.name}{city.isCustom ? " (Custom)" : ""}
+                            </option>
+                          ))}
+                        </select>
+                        <button type="button" onClick={() => setIsMapModalOpen(true)} title="Search or choose a place on the map">
+                          📍 Map
+                        </button>
                       </div>
-                      <div className="form-group">
-                        <label>Latitude (°)</label>
-                        <input
-                          type="number"
-                          step="0.0001"
-                          className="form-control"
-                          value={manualLatitude}
-                          onChange={(e) => setManualLatitude(Number(e.target.value))}
-                        />
+                    </label>
+                  </div>
+
+                  <details className="birth-manual-coordinates" open={showManualCoords}>
+                    <summary onClick={(e) => { e.preventDefault(); setShowManualCoords((value) => !value); }}>
+                      Manual Coordinates
+                    </summary>
+                    {showManualCoords && (
+                      <div className="birth-coordinate-fields">
+                        <label className="birth-modal-field">
+                          <span>Place Name</span>
+                          <input type="text" value={manualPlaceName} onChange={(e) => setManualPlaceName(e.target.value)} />
+                        </label>
+                        <label className="birth-modal-field">
+                          <span>Latitude</span>
+                          <input type="number" step="0.0001" value={manualLatitude} onChange={(e) => setManualLatitude(Number(e.target.value))} />
+                        </label>
+                        <label className="birth-modal-field">
+                          <span>Longitude</span>
+                          <input type="number" step="0.0001" value={manualLongitude} onChange={(e) => setManualLongitude(Number(e.target.value))} />
+                        </label>
+                        <label className="birth-modal-field">
+                          <span>Timezone Offset (UTC hours)</span>
+                          <input type="number" step="0.25" value={manualTzOffset} onChange={(e) => setManualTzOffset(Number(e.target.value))} />
+                        </label>
                       </div>
-                      <div className="form-group">
-                        <label>Longitude (°)</label>
-                        <input
-                          type="number"
-                          step="0.0001"
-                          className="form-control"
-                          value={manualLongitude}
-                          onChange={(e) => setManualLongitude(Number(e.target.value))}
-                        />
-                      </div>
-                      <div className="form-group">
-                        <label>Timezone Offset (Hours from UTC)</label>
-                        <input
-                          type="number"
-                          step="0.25"
-                          className="form-control"
-                          value={manualTzOffset}
-                          onChange={(e) => setManualTzOffset(Number(e.target.value))}
-                        />
+                    )}
+                  </details>
+                </div>
+              ) : (
+                <div className="saved-birth-profiles" role="tabpanel">
+                  {savedProfiles.length ? savedProfiles.map((profile) => (
+                    <div className="saved-birth-profile" key={profile.id}>
+                      <button
+                        type="button"
+                        className="saved-birth-profile-select"
+                        onClick={() => loadBirthProfile(profile)}
+                      >
+                        <strong>{profile.name}</strong>
+                        <span>{displayBirthDate(profile.date)} · {profile.time.slice(0, 5)} · {profile.manualCoords ? profile.placeName : cityByKey(profile.cityKey).name}</span>
+                      </button>
+                      <div className="saved-birth-profile-actions">
+                        <button
+                          type="button"
+                          className="saved-birth-profile-action"
+                          onClick={() => loadBirthProfile(profile)}
+                          aria-label={`Edit ${profile.name}`}
+                          title="Edit profile"
+                        >
+                          ✏️
+                        </button>
+                        <button
+                          type="button"
+                          className="saved-birth-profile-action delete"
+                          onClick={() => deleteBirthProfile(profile)}
+                          aria-label={`Delete ${profile.name}`}
+                          title="Delete profile"
+                        >
+                          🗑️
+                        </button>
                       </div>
                     </div>
-                  </div>
-                )}
-              </div>
-            </>
-          )}
-        </section>
+                  )) : (
+                    <p className="saved-profiles-empty">No saved profiles yet. Enter details and choose Save Profile.</p>
+                  )}
+                </div>
+              )}
+
+              {profileMessage && <p className="birth-profile-message" role="status">{profileMessage}</p>}
+
+              <footer className="birth-modal-actions">
+                <button type="button" className="birth-save-button" onClick={saveBirthProfile}>Save Profile</button>
+                <button type="button" className="birth-apply-button" onClick={applyBirthDetails}>Apply</button>
+              </footer>
+            </section>
+          </div>
+        )}
 
         {/* Error Notification */}
         {calcError && (
@@ -360,7 +539,7 @@ export default function JatakaPage() {
             {/* Kundali Charts Section (Clean Flat Cards directly on page, without nested outer background) */}
             <div className="charts-bar-header">
               <h2 className="section-title">
-                <span className="section-icon">☸️</span> Vedic Kundali Charts
+                <span className="section-icon">☸️</span> Birth Charts
               </h2>
               <label className="checkbox-toggle">
                 <input
@@ -368,7 +547,7 @@ export default function JatakaPage() {
                   checked={showChartDegrees}
                   onChange={(e) => setShowChartDegrees(e.target.checked)}
                 />
-                <span>Show Degrees in Chart</span>
+                <span>Show Degrees</span>
               </label>
             </div>
 

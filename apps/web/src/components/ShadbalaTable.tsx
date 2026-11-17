@@ -72,7 +72,6 @@ export default function ShadbalaTable({ shadbala }: ShadbalaTableProps) {
                     <tr key={row.id} className={row.isStrong ? "row-strong" : "row-adequate"}>
                       <td className="td-planet">
                         <span className="planet-short-badge">{row.shortName}</span>
-                        <span className="planet-full-name">{row.name}</span>
                       </td>
                       <td className="td-num">{row.sthanaBala.toFixed(1)}</td>
                       <td className="td-num">{row.digBala.toFixed(1)}</td>
@@ -114,3 +113,4 @@ export default function ShadbalaTable({ shadbala }: ShadbalaTableProps) {
     </div>
   );
 }
+

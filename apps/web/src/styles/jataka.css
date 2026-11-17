@@ -93,9 +93,11 @@
 /* Base App Wrapper */
 .jataka-app {
   min-height: 100vh;
+  overflow-x: clip;
   background-color: var(--jk-bg-main);
   color: var(--jk-text-primary);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 17px;
   line-height: 1.5;
   transition: background-color 0.25s ease, color 0.25s ease;
   display: flex;
@@ -194,6 +196,13 @@
   flex-direction: column;
   gap: 20px;
   box-sizing: border-box;
+}
+
+.form-group label,
+.checkbox-toggle,
+.jataka-table,
+.dasha-balance-banner {
+  font-size: 1rem;
 }
 
 /* Results Wrapper */
@@ -1194,13 +1203,21 @@
   }
 
   .jataka-main-content {
-    padding: 10px 8px;
-    gap: 14px;
+    max-width: none;
+    padding: 8px 0;
+    gap: 12px;
   }
 
   .jataka-card {
     padding: 14px 12px;
-    border-radius: 10px;
+    border-left: 0;
+    border-right: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .results-wrapper {
+    gap: 12px;
   }
 
   .input-form-grid {
@@ -1209,6 +1226,16 @@
 
   .charts-flat-grid {
     grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .chart-card-box {
+    padding: 12px 0;
+  }
+
+  .kundali-container {
+    padding: 0 10px;
+    box-sizing: border-box;
   }
 
   .kundali-grid {
@@ -1235,7 +1262,7 @@
 
   .kundali-cell[data-count="5"] .planet-chip,
   .kundali-cell[data-count="6"] .planet-chip {
-    font-size: 0.74rem;
+    font-size: 0.82rem;
   }
 
   .center-chart-type {
@@ -1250,15 +1277,15 @@
     grid-template-columns: 1fr 1fr;
   }
 
-  /* Compact Mobile Planetary Table (No horizontal scroll, no huge gaps) */
+  /* Keep wide data tables scrollable inside their own cards. */
   .table-responsive-wrapper {
-    overflow-x: hidden;
+    overflow-x: auto;
   }
 
   .planetary-table th,
   .planetary-table td {
     padding: 8px 6px;
-    font-size: 0.88rem;
+    font-size: 0.95rem;
   }
 
   .col-planet {
@@ -1292,22 +1319,70 @@
 
   .nakshatra-pill {
     padding: 2px 5px;
-    font-size: 0.8rem;
+    font-size: 0.88rem;
   }
 
   .node-row {
-    flex-direction: column;
+    flex-direction: row;
     align-items: flex-start;
-    gap: 6px;
+    gap: 8px;
+    padding: 9px 8px;
+  }
+
+  .node-title-group {
+    min-width: 0;
+    gap: 7px;
+  }
+
+  .lord-name {
+    font-size: 0.98rem;
+  }
+
+  .antar-name,
+  .prat-name {
+    font-size: 0.92rem;
+  }
+
+  .end-val,
+  .mono-small {
+    font-size: 0.82rem;
+  }
+
+  .tree-children {
+    margin-left: 8px;
+    padding-left: 6px;
+    margin-top: 3px;
+    margin-bottom: 4px;
+    gap: 3px;
+  }
+
+  .tree-pratyantar-group {
+    margin-left: 6px;
+    padding-left: 5px;
   }
 
   .node-end-time {
-    margin-left: 24px;
+    flex: 0 0 auto;
+    margin-left: 0;
+    max-width: 45%;
+    white-space: normal;
+    text-align: right;
   }
 
   .dasha-balance-banner {
     flex-direction: column;
     align-items: flex-start;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .current-dasha-pill {
+    font-size: 0.95rem;
+    line-height: 1.45;
+  }
+
+  .section-title {
+    font-size: 1.2rem;
   }
 }
 
@@ -1751,6 +1826,839 @@
 
   .av-metric-number {
     font-size: 1.7rem;
+  }
+}
+
+/* Birth summary card and editable profile dialog */
+.birth-summary-card {
+  display: grid;
+  gap: 4px;
+  width: min(100%, 560px);
+  margin: 0 auto;
+  padding: 11px 16px;
+  border: 1px solid var(--jk-border-light);
+  border-radius: 16px;
+  background: var(--jk-bg-card);
+  box-shadow: var(--jk-shadow-md);
+  color: var(--jk-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.birth-summary-card:hover,
+.birth-summary-card:focus-visible {
+  border-color: var(--jk-accent);
+  box-shadow: var(--jk-shadow-lg);
+  outline: none;
+}
+
+.birth-summary-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 8px;
+  line-height: 1.35;
+}
+
+.birth-summary-name > span:first-child,
+.birth-summary-place > span:first-child {
+  flex: 0 0 18px;
+  text-align: center;
+}
+
+.birth-summary-row strong {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 1rem;
+  font-weight: 750;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.birth-summary-name strong {
+  flex: 1;
+  font-size: 1.08rem;
+}
+
+.birth-summary-gender {
+  margin-left: auto;
+  color: var(--jk-text-muted);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.birth-summary-date-time {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.birth-summary-detail {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 8px;
+}
+
+.birth-summary-detail > span:first-child {
+  flex: 0 0 18px;
+  text-align: center;
+}
+
+.birth-summary-place > span:last-child {
+  overflow: hidden;
+  color: var(--jk-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.birth-modal-backdrop {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(4px);
+}
+
+.birth-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(100%, 560px);
+  max-height: min(92vh, 820px);
+  overflow-y: auto;
+  padding: 22px 24px 20px;
+  border: 1px solid var(--jk-border-light);
+  border-radius: 20px;
+  background: var(--jk-bg-card);
+  color: var(--jk-text-primary);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.24);
+}
+
+.birth-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--jk-border-light);
+}
+
+.birth-modal-header h2 {
+  margin: 0;
+  color: var(--jk-text-secondary);
+  font-size: 1.35rem;
+  font-weight: 750;
+}
+
+.birth-modal-header-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.birth-new-button {
+  min-width: 60px;
+  padding: 5px 12px;
+  border: 1px solid #35a5e8;
+  border-radius: 999px;
+  background: rgba(53, 165, 232, 0.1);
+  color: #248fcf;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.birth-modal-close {
+  display: grid;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--jk-bg-subtle);
+  color: #ef476f;
+  font-size: 1.9rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.birth-profile-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid var(--jk-border-light);
+}
+
+.birth-profile-tabs button {
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--jk-text-muted);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.birth-profile-tabs button.active {
+  border-bottom-color: #9b42b6;
+  color: #9b42b6;
+}
+
+.birth-modal-content {
+  display: grid;
+  gap: 14px;
+}
+
+.birth-modal-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(115px, 0.55fr);
+  gap: 16px 18px;
+}
+
+.birth-modal-field {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+  color: var(--jk-text-secondary);
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+
+.birth-name-field {
+  grid-column: 1;
+}
+
+.birth-gender-field {
+  grid-column: 2;
+}
+
+.birth-place-field {
+  grid-column: 1 / -1;
+}
+
+.birth-modal-field input,
+.birth-modal-field select,
+.birth-place-controls select {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--jk-border);
+  border-radius: 10px;
+  background: var(--jk-bg-card);
+  color: var(--jk-text-primary);
+  font: inherit;
+  font-weight: 500;
+}
+
+.birth-modal-field input:focus,
+.birth-modal-field select:focus,
+.birth-place-controls select:focus {
+  border-color: var(--jk-accent);
+  outline: 3px solid rgba(217, 119, 6, 0.14);
+}
+
+.birth-modal-field input::placeholder {
+  color: var(--jk-text-muted);
+}
+
+.birth-place-controls {
+  display: flex;
+  min-width: 0;
+  gap: 8px;
+}
+
+.birth-place-controls button {
+  flex: 0 0 auto;
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 1px solid var(--jk-border);
+  border-radius: 10px;
+  background: var(--jk-bg-subtle);
+  color: var(--jk-text-secondary);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.birth-manual-coordinates {
+  border: 1px solid var(--jk-border-light);
+  border-radius: 10px;
+  background: var(--jk-bg-card);
+}
+
+.birth-manual-coordinates summary {
+  padding: 13px 14px;
+  color: #248fcf;
+  font-weight: 750;
+  cursor: pointer;
+  list-style: none;
+}
+
+.birth-manual-coordinates summary::-webkit-details-marker {
+  display: none;
+}
+
+.birth-coordinate-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 0 14px 14px;
+}
+
+.saved-birth-profiles {
+  display: grid;
+  max-height: 300px;
+  gap: 8px;
+  overflow-y: auto;
+}
+
+.saved-birth-profile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 8px 14px;
+  border: 1px solid var(--jk-border-light);
+  border-radius: 10px;
+  background: var(--jk-bg-subtle);
+  color: var(--jk-text-primary);
+  transition: border-color 0.15s ease;
+}
+
+.saved-birth-profile:hover {
+  border-color: var(--jk-accent);
+}
+
+.saved-birth-profile-select {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 4px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--jk-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.saved-birth-profile-select strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.saved-birth-profile-select span,
+.saved-profiles-empty {
+  margin: 0;
+  color: var(--jk-text-muted);
+  font-size: 0.88rem;
+}
+
+.saved-birth-profile-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+}
+
+.saved-birth-profile-action {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--jk-border-light);
+  border-radius: 8px;
+  background: var(--jk-bg-card);
+  color: var(--jk-text-secondary);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.saved-birth-profile-action:hover {
+  border-color: var(--jk-accent);
+}
+
+.saved-birth-profile-action.delete:hover {
+  border-color: #ef476f;
+  color: #ef476f;
+}
+
+.birth-profile-message {
+  margin: -4px 0 0;
+  color: var(--jk-text-muted);
+  font-size: 0.88rem;
+}
+
+.birth-modal-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  padding-top: 2px;
+}
+
+.birth-modal-actions button {
+  min-height: 54px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 12px;
+  color: #fff;
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 5px 12px rgba(15, 23, 42, 0.15);
+}
+
+.birth-save-button {
+  background: #20ad62;
+}
+
+.birth-apply-button {
+  background: #9745b8;
+}
+
+@media (max-width: 560px) {
+  .birth-modal-backdrop {
+    align-items: flex-end;
+    padding: 10px;
+  }
+
+  .birth-modal {
+    max-height: 92dvh;
+    padding: 18px 16px 14px;
+    border-radius: 18px;
+  }
+
+  .birth-modal-fields {
+    gap: 13px 12px;
+  }
+
+  .birth-modal-field {
+    font-size: 0.92rem;
+  }
+
+  .birth-modal-field input,
+  .birth-modal-field select,
+  .birth-place-controls select {
+    min-height: 46px;
+    padding: 9px 10px;
+  }
+
+  .birth-place-controls button {
+    min-height: 46px;
+    padding: 7px 10px;
+  }
+
+  .birth-modal-actions {
+    gap: 10px;
+  }
+
+  .birth-modal-actions button {
+    min-height: 50px;
+    padding-inline: 8px;
+    font-size: 0.98rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .birth-modal-header {
+    gap: 6px;
+  }
+
+  .birth-modal-header h2 {
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+
+  .birth-modal-header-actions {
+    gap: 5px;
+  }
+
+  .birth-new-button {
+    min-width: 46px;
+    padding: 4px 7px;
+    font-size: 0.76rem;
+  }
+
+  .birth-modal-close {
+    flex-basis: 34px;
+    width: 34px;
+    height: 34px;
+    font-size: 1.5rem;
+  }
+
+  .birth-profile-tabs button {
+    padding: 6px 4px;
+    font-size: 0.76rem;
+    white-space: nowrap;
+  }
+
+  .birth-modal-fields,
+  .birth-coordinate-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .birth-name-field,
+  .birth-gender-field,
+  .birth-place-field {
+    grid-column: 1;
+  }
+
+  .birth-modal-field input,
+  .birth-modal-field select,
+  .birth-place-controls select {
+    font-size: 0.9rem;
+  }
+
+  .birth-modal-header h2 {
+    font-size: 0.9rem;
+  }
+
+  .birth-modal-actions {
+    gap: 6px;
+  }
+
+  .birth-modal-actions button {
+    min-width: 0;
+    padding-inline: 4px;
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+}
+
+/* Compact plain birth Panchanga */
+.panchanga-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px;
+  border-top: 1px solid var(--jk-border-light);
+  border-bottom: 1px solid var(--jk-border-light);
+}
+
+.panchanga-card .section-title-wrap {
+  justify-content: flex-start;
+}
+
+.panchanga-anga-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+}
+
+.panchanga-card .anga-item {
+  min-width: 110px;
+  padding: 0;
+  gap: 2px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+.panchanga-card .anga-item:hover {
+  background: transparent;
+  border-color: transparent;
+}
+
+.panchanga-card .anga-label {
+  font-size: 0.78rem;
+}
+
+.panchanga-card .anga-val {
+  font-size: 1.05rem;
+}
+
+.panchanga-text-list {
+  display: grid;
+  gap: 5px;
+}
+
+.panchanga-text-row {
+  display: grid;
+  grid-template-columns: minmax(100px, 130px) minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+  color: var(--jk-text-primary);
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.panchanga-text-row strong {
+  color: var(--jk-text-secondary);
+}
+
+/* Reference-style Ashtakavarga controls and South Indian chart */
+.jataka-card.ashtakavarga-card {
+  padding: 14px 16px;
+  border-radius: 10px;
+}
+
+.ashtakavarga-card .collapsible-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.ashtakavarga-card .header-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ashtakavarga-card .jataka-section-title {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.av-total-summary {
+  color: var(--jk-accent-text);
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+.ashtakavarga-content {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+}
+
+.av-selector {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.av-buttons-toolbar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+}
+
+.av-btn {
+  min-width: 0;
+  min-height: 38px;
+  padding: 5px 8px;
+  border: 1px solid var(--jk-border);
+  border-radius: 6px;
+  background: var(--jk-bg-card);
+  color: var(--jk-text-primary);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.av-btn-active {
+  background: #b45309;
+  border-color: #b45309 !important;
+  color: #fff !important;
+  box-shadow: none;
+}
+
+.av-btn-sarva {
+  width: 100%;
+  min-height: 42px;
+  border-radius: 6px;
+  font-size: 0.98rem;
+}
+
+.av-chart-outer-container {
+  display: block;
+  width: 100%;
+  margin: 6px auto 0;
+}
+
+.av-kundali-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  gap: 1.5px;
+  width: 100%;
+  max-width: 620px;
+  aspect-ratio: 1 / 1;
+  margin: 0 auto;
+  overflow: hidden;
+  border: 1.5px solid var(--jk-chart-grid-border);
+  border-radius: 0;
+  background: var(--jk-chart-grid-border);
+}
+
+.av-kundali-grid .south-cell-center {
+  grid-area: 2 / 2 / 4 / 4;
+}
+
+.av-cell {
+  min-width: 0;
+  padding: 7px 4px;
+  justify-content: center;
+  align-items: center;
+  background: var(--jk-bg-card);
+}
+
+.av-cell-header {
+  justify-content: center;
+  gap: 4px;
+}
+
+.av-rashi-name {
+  color: var(--jk-text-muted);
+  font-size: clamp(0.7rem, 2.8vw, 0.88rem);
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.av-lagna-badge {
+  padding: 0 3px;
+  font-size: 0.65rem;
+}
+
+.av-cell-body {
+  flex: none;
+  padding: 2px 0 0;
+}
+
+.av-bindu-value {
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: clamp(1.25rem, 5vw, 1.65rem);
+  line-height: 1.15;
+}
+
+.bindu-auspicious {
+  background: transparent;
+  border: 0;
+  color: #16a34a;
+}
+
+.bindu-moderate {
+  background: transparent;
+  border: 0;
+  color: var(--jk-text-primary);
+}
+
+.av-center-summary {
+  gap: 5px;
+  padding: 8px;
+  background: var(--jk-bg-card);
+}
+
+.av-center-badge {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--jk-accent);
+  font-size: 1.15rem;
+  letter-spacing: 0.08em;
+}
+
+.av-center-title {
+  margin: 0;
+  font-size: clamp(0.72rem, 2.9vw, 0.9rem);
+}
+
+.av-center-metric {
+  margin: 0;
+}
+
+.av-total-pill {
+  display: inline-block;
+  padding: 3px 8px;
+  border: 1px solid var(--jk-border);
+  border-radius: 14px;
+  color: var(--jk-text-secondary);
+  font-size: 0.76rem;
+  white-space: nowrap;
+}
+
+.dasha-active-dot {
+  display: inline-block;
+  flex: 0 0 10px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #16a34a;
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.14);
+  vertical-align: middle;
+}
+
+@media (max-width: 640px) {
+  .panchanga-card {
+    padding: 14px 12px;
+  }
+
+  .panchanga-anga-grid {
+    gap: 10px 18px;
+  }
+
+  .panchanga-card .anga-item {
+    min-width: calc(50% - 10px);
+  }
+
+  .panchanga-text-row {
+    grid-template-columns: minmax(94px, 112px) minmax(0, 1fr);
+  }
+
+  .jataka-card.ashtakavarga-card {
+    padding: 12px;
+  }
+
+  .av-total-summary {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: start;
+    max-width: 100%;
+    font-size: 0.8rem;
+    text-align: left;
+  }
+
+  .ashtakavarga-card .collapsible-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    row-gap: 2px;
+  }
+
+  .ashtakavarga-card .header-title-group {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .ashtakavarga-card .collapse-toggle-wrapper {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .av-center-summary {
+    gap: 3px;
+    padding: 4px;
+  }
+
+  .av-total-pill {
+    padding: 2px 5px;
+    font-size: 0.66rem;
   }
 }
 

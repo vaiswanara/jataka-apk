@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { type AshtakavargaData } from "../engine/panchangam";
-import { SHORT_RASHI_NAMES } from "../lib/jataka";
 
 interface AshtakavargaChartProps {
   ashtakavarga: AshtakavargaData;
@@ -30,6 +29,8 @@ const SOUTH_INDIAN_CELLS: Array<{ row: number; col: number; rasiIndex: number }>
   { row: 3, col: 3, rasiIndex: 5 },  // Kanya
 ];
 
+const SHORT_RASHI_LABELS = ["Ari", "Tau", "Gem", "Can", "Leo", "Vir", "Lib", "Sco", "Sag", "Cap", "Aqu", "Pis"];
+
 export default function AshtakavargaChart({
   ashtakavarga,
   ascendantRasiIndex,
@@ -45,7 +46,7 @@ export default function AshtakavargaChart({
     : null;
 
   const activeTitle = isSarva
-    ? "Sarvashtakavarga (SAV)"
+    ? "Sarvashtakavarga"
     : `${activePlanet?.name ?? ""} (${activePlanet?.shortName ?? ""}) BAV`;
 
   const activeBindus = isSarva
@@ -56,7 +57,6 @@ export default function AshtakavargaChart({
     ? ashtakavarga.sarvashtakavarga.total
     : activePlanet?.total ?? 0;
 
-  const averagePerSign = (activeTotal / 12).toFixed(1);
   const benchmarkThreshold = isSarva ? 28 : 4;
 
   return (
@@ -76,13 +76,9 @@ export default function AshtakavargaChart({
       >
         <div className="header-title-group">
           <span className="card-icon" aria-hidden="true">📊</span>
-          <div>
-            <h2 className="jataka-section-title">Ashtakavarga</h2>
-            <span className="ashtakavarga-subtitle">
-              South Indian Chart • Benefic Bindu Strengths
-            </span>
-          </div>
+          <h2 className="jataka-section-title">Ashtakavarga</h2>
         </div>
+        <span className="av-total-summary">Sarva (Total): {ashtakavarga.sarvashtakavarga.total} Bindus</span>
         <div className="collapse-toggle-wrapper">
           <button
             type="button"
@@ -100,8 +96,17 @@ export default function AshtakavargaChart({
 
       {!isCollapsed && (
         <div className="ashtakavarga-content">
-          {/* 7+1 Buttons: Su, Ch, Ku, Bu, Gu, Sk, Sa and Sarva */}
-          <div className="av-buttons-toolbar" role="tablist" aria-label="Ashtakavarga Planets">
+          <div className="av-selector" role="tablist" aria-label="Ashtakavarga views">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isSarva}
+              className={`av-btn av-btn-sarva ${isSarva ? "av-btn-active" : ""}`}
+              onClick={() => setSelectedKey("sarva")}
+            >
+              Sarva (Total)
+            </button>
+            <div className="av-buttons-toolbar" aria-label="Planetary Ashtakavarga">
             {ashtakavarga.bav.map((p) => {
               const isSelected = selectedKey === String(p.planetId);
               return (
@@ -118,17 +123,7 @@ export default function AshtakavargaChart({
                 </button>
               );
             })}
-
-            <button
-              type="button"
-              role="tab"
-              aria-selected={isSarva}
-              className={`av-btn av-btn-sarva ${isSarva ? "av-btn-active" : ""}`}
-              onClick={() => setSelectedKey("sarva")}
-              title="Sarvashtakavarga (Combined 7-planet totals)"
-            >
-              <span className="av-btn-short">Sarva</span>
-            </button>
+            </div>
           </div>
 
           {/* South Indian 4x4 Chart for Ashtakavarga */}
@@ -136,14 +131,10 @@ export default function AshtakavargaChart({
             <div className="south-kundali-grid av-kundali-grid">
               {/* Central 2x2 summary area */}
               <div className="south-cell-center av-center-summary">
-                <div className="av-center-badge">{isSarva ? "SAV" : "BAV"}</div>
+                <div className="av-center-badge">{isSarva ? "SAV" : activePlanet?.shortName ?? "BAV"}</div>
                 <div className="av-center-title">{activeTitle}</div>
                 <div className="av-center-metric">
-                  <span className="av-metric-number">{activeTotal}</span>
-                  <span className="av-metric-label">Total Bindus</span>
-                </div>
-                <div className="av-center-sub">
-                  Avg: <strong>{averagePerSign}</strong> / sign • Benchmark: &ge; {benchmarkThreshold}
+                  <span className="av-total-pill">Total: {activeTotal} Bindus</span>
                 </div>
               </div>
 
@@ -164,7 +155,7 @@ export default function AshtakavargaChart({
                   >
                     <div className="av-cell-header">
                       <span className="av-rashi-name">
-                        {SHORT_RASHI_NAMES[cell.rasiIndex]}
+                        {SHORT_RASHI_LABELS[cell.rasiIndex]}
                       </span>
                       {isLagna && <span className="av-lagna-badge">La</span>}
                     </div>
@@ -180,23 +171,9 @@ export default function AshtakavargaChart({
             </div>
           </div>
 
-          <div className="ashtakavarga-legend">
-            <div className="legend-chip">
-              <span className="legend-dot dot-auspicious"></span>
-              <span>&ge; {benchmarkThreshold} Strong / Auspicious</span>
-            </div>
-            <div className="legend-chip">
-              <span className="legend-dot dot-moderate"></span>
-              <span>&lt; {benchmarkThreshold} Moderate / Deficient</span>
-            </div>
-            {isSarva && (
-              <div className="legend-chip">
-                <span>Total Bindus across all 12 signs = <strong>337</strong></span>
-              </div>
-            )}
-          </div>
         </div>
       )}
     </div>
   );
 }
+
