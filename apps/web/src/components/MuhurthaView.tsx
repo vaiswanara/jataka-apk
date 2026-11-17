@@ -770,11 +770,13 @@ export default function MuhurthaView({
               <h1>e-Muhurtha</h1>
             </div>
           </div>
-          <button className="panchanga-nav-button" type="button" onClick={() => setShowFinder(true)}><span aria-hidden="true">🔍</span> Finder</button>
-          <button className="panchanga-nav-button" type="button" onClick={() => setShowPanchanga(true)}><span aria-hidden="true">☼</span> Panchanga</button>
+          <div className="muhurtha-nav-buttons">
+            <button className="panchanga-nav-button" type="button" onClick={() => setShowFinder(true)}><span aria-hidden="true">🔍</span> Finder</button>
+            <button className="panchanga-nav-button" type="button" onClick={() => setShowPanchanga(true)}><span aria-hidden="true">☼</span> Panchanga</button>
+          </div>
         </div>
         <div className="muhurtha-header-controls" aria-label="Date, time, place, and appearance">
-          <label className="header-saved-field"><span>Saved table</span><select value={selectedPanchangaTable} onChange={(event) => {
+          <label className="header-saved-field field-saved-table"><span>Saved table</span><select value={selectedPanchangaTable} onChange={(event) => {
             const table = savedPanchangaTables.find((item) => item.name === event.target.value);
             setSelectedPanchangaTable(event.target.value);
             setSelectedPanchangaRows([]);
@@ -782,71 +784,73 @@ export default function MuhurthaView({
             setSelectedPanchangaDate(firstRow?.date ?? "");
             if (table) { setCityKey(cityByKey(table.cityKey).key); if (firstRow) setDateStr(firstRow.date); }
           }}><option value="">Select table</option>{savedPanchangaTables.map((table) => <option key={table.name} value={table.name}>{table.name}</option>)}</select></label>
-          <label className="header-saved-field"><span>Table date</span><select value={selectedPanchangaDate} disabled={!currentPanchangaTable} onChange={(event) => { setSelectedPanchangaDate(event.target.value); setDateStr(event.target.value); }}><option value="">Select date</option>{currentPanchangaTable?.rows.slice().sort((a, b) => a.date.localeCompare(b.date)).map((row) => <option key={row.date} value={row.date}>{dateLabel(row.date)}</option>)}</select></label>
-          <label className="header-saved-field">
+          <label className="header-saved-field field-table-date"><span>Table date</span><select value={selectedPanchangaDate} disabled={!currentPanchangaTable} onChange={(event) => { setSelectedPanchangaDate(event.target.value); setDateStr(event.target.value); }}><option value="">Select date</option>{currentPanchangaTable?.rows.slice().sort((a, b) => a.date.localeCompare(b.date)).map((row) => <option key={row.date} value={row.date}>{dateLabel(row.date)}</option>)}</select></label>
+          <label className="header-saved-field field-date">
             <span>Date</span>
             <input aria-label="Date" type="date" value={dateStr} onChange={(e) => { setDateStr(e.target.value); setSelectedPanchangaDate(""); }} />
           </label>
-          <label className="header-saved-field">
+          <label className="header-saved-field field-time">
             <span>Time</span>
             <input aria-label="Time" type="time" value={timeStr} onChange={(e) => setTimeStr(e.target.value)} />
           </label>
-          <label className="header-saved-field">
-            <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span>City / Place</span>
-              <button
-                type="button"
-                onClick={() => setShowMapModal(true)}
-                title="Search place worldwide"
-                style={{
-                  background: "none",
-                  border: "none",
-                  color: "var(--gold)",
-                  cursor: "pointer",
-                  padding: "0 2px",
-                  fontSize: "10px",
-                  fontWeight: 700,
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "2px",
+          <div className="header-place-settings-wrap">
+            <label className="header-saved-field field-place">
+              <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span>City / Place</span>
+                <button
+                  type="button"
+                  onClick={() => setShowMapModal(true)}
+                  title="Search place worldwide"
+                  style={{
+                    background: "none",
+                    border: "none",
+                    color: "var(--gold)",
+                    cursor: "pointer",
+                    padding: "0 2px",
+                    fontSize: "10px",
+                    fontWeight: 700,
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "2px",
+                  }}
+                >
+                  🔍 Search Place
+                </button>
+              </span>
+              <select
+                aria-label="Place"
+                value={cityKey}
+                onChange={(e) => {
+                  if (e.target.value === "__open_map__") {
+                    setShowMapModal(true);
+                  } else {
+                    setCityKey(e.target.value);
+                  }
                 }}
               >
-                🔍 Search Place
-              </button>
-            </span>
-            <select
-              aria-label="Place"
-              value={cityKey}
-              onChange={(e) => {
-                if (e.target.value === "__open_map__") {
-                  setShowMapModal(true);
-                } else {
-                  setCityKey(e.target.value);
-                }
-              }}
-            >
-              <optgroup label="Default Cities">
-                {CITIES.map((c) => (
-                  <option key={c.key} value={c.key}>
-                    {c.name}
-                  </option>
-                ))}
-              </optgroup>
-              {allCities.filter((c) => c.isCustom).length > 0 && (
-                <optgroup label="Custom Places">
-                  {allCities
-                    .filter((c) => c.isCustom)
-                    .map((c) => (
-                      <option key={c.key} value={c.key}>
-                        📍 {c.name}
-                      </option>
-                    ))}
+                <optgroup label="Default Cities">
+                  {CITIES.map((c) => (
+                    <option key={c.key} value={c.key}>
+                      {c.name}
+                    </option>
+                  ))}
                 </optgroup>
-              )}
-              <option value="__open_map__">🔍 + Search Place...</option>
-            </select>
-          </label>
-          <button className="theme-toggle header-icon-button" type="button" aria-label="Open settings" title="Settings" onClick={() => setShowSettings(true)}>⚙</button>
+                {allCities.filter((c) => c.isCustom).length > 0 && (
+                  <optgroup label="Custom Places">
+                    {allCities
+                      .filter((c) => c.isCustom)
+                      .map((c) => (
+                        <option key={c.key} value={c.key}>
+                          📍 {c.name}
+                        </option>
+                      ))}
+                  </optgroup>
+                )}
+                <option value="__open_map__">🔍 + Search Place...</option>
+              </select>
+            </label>
+            <button className="theme-toggle header-icon-button" type="button" aria-label="Open settings" title="Settings" onClick={() => setShowSettings(true)}>⚙</button>
+          </div>
         </div>
       </div>
 

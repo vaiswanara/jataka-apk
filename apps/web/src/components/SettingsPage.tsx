@@ -132,10 +132,10 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
       const profilesArray = Array.isArray(parsed)
         ? parsed
         : Array.isArray(parsed?.profiles)
-        ? parsed.profiles
-        : Array.isArray(parsed?.data?.birthProfiles)
-        ? (typeof parsed.data.birthProfiles === "string" ? JSON.parse(parsed.data.birthProfiles) : parsed.data.birthProfiles)
-        : null;
+          ? parsed.profiles
+          : Array.isArray(parsed?.data?.birthProfiles)
+            ? (typeof parsed.data.birthProfiles === "string" ? JSON.parse(parsed.data.birthProfiles) : parsed.data.birthProfiles)
+            : null;
 
       if (!profilesArray || !Array.isArray(profilesArray)) {
         throw new Error("Invalid file: could not find valid birth profiles list.");
@@ -279,6 +279,32 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
                     {item.label}
                   </option>
                 ))}
+              </select>
+            </label>
+
+            <label className="settings-city-field">
+              <span>Planet Names</span>
+              <select
+                value={settings.planetNaming ?? "sanskrit"}
+                onChange={(event) =>
+                  onChange({ ...settings, planetNaming: event.target.value as "english" | "sanskrit" })
+                }
+              >
+                <option value="sanskrit">Sanskrit</option>
+                <option value="english">English</option>
+              </select>
+            </label>
+
+            <label className="settings-city-field">
+              <span>Rashi Names</span>
+              <select
+                value={settings.rashiNaming ?? "sanskrit"}
+                onChange={(event) =>
+                  onChange({ ...settings, rashiNaming: event.target.value as "english" | "sanskrit" })
+                }
+              >
+                <option value="sanskrit">Sanskrit</option>
+                <option value="english">English</option>
               </select>
             </label>
           </div>
@@ -489,15 +515,9 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
           <span>Git Build:</span>
-          <a
-            href={`https://github.com/vaiswanara/e-muhurtha/commit/${BUILD_INFO.commit}`}
-            target="_blank"
-            rel="noreferrer"
-            style={{ color: "var(--gold)", textDecoration: "none", fontWeight: 700 }}
-            title="View commit on GitHub"
-          >
+          <span style={{ color: "var(--gold)", fontWeight: 700 }}>
             #{BUILD_INFO.build} ({BUILD_INFO.commit})
-          </a>
+          </span>
           <span>• {BUILD_INFO.date}</span>
         </div>
       </footer>

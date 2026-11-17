@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { cityByKey, getAllCities, type City } from "../engine/cities";
 import { calculateJataka, type DetailedPlanetPosition } from "../lib/jataka";
-import { readAppSettings } from "../lib/settings";
+import { readAppSettings, formatRashiName } from "../lib/settings";
 import { utcOffsetHours } from "../lib/format";
 import {
   calculateAshtakuta,
@@ -96,9 +96,9 @@ export default function MarriageMatchingPage({
 }: MarriageMatchingPageProps) {
   const defaultCityKey = useMemo(() => {
     try {
-      return readAppSettings().defaultCityKey || "hyderabad";
+      return readAppSettings().defaultCityKey || "bengaluru";
     } catch {
-      return "hyderabad";
+      return "bengaluru";
     }
   }, []);
 
@@ -317,7 +317,7 @@ export default function MarriageMatchingPage({
         nakshatraIndex,
         nakshatraName,
         rashiIndex,
-        rashiName: RASHI_NAMES[rashiIndex] || res.moonPosition.rasiName,
+        rashiName: formatRashiName(rashiIndex),
         d1RasiMap: res.d1RasiMap,
         ascendantRasiIndex: res.ascendant.rasiIndex,
         d9NavamshaMap: res.d9NavamshaMap,
@@ -332,7 +332,7 @@ export default function MarriageMatchingPage({
         nakshatraIndex: 7, // Pushya
         nakshatraName: "Pushya",
         rashiIndex: 3, // Cancer
-        rashiName: "Cancer",
+        rashiName: formatRashiName(3),
         d1RasiMap: {} as Record<number, DetailedPlanetPosition[]>,
         ascendantRasiIndex: 3,
         d9NavamshaMap: {} as Record<number, DetailedPlanetPosition[]>,
@@ -372,7 +372,7 @@ export default function MarriageMatchingPage({
         nakshatraIndex,
         nakshatraName,
         rashiIndex,
-        rashiName: RASHI_NAMES[rashiIndex] || res.moonPosition.rasiName,
+        rashiName: formatRashiName(rashiIndex),
         d1RasiMap: res.d1RasiMap,
         ascendantRasiIndex: res.ascendant.rasiIndex,
         d9NavamshaMap: res.d9NavamshaMap,
@@ -387,7 +387,7 @@ export default function MarriageMatchingPage({
         nakshatraIndex: 17, // Jyeshtha
         nakshatraName: "Jyeshtha",
         rashiIndex: 7, // Scorpio
-        rashiName: "Scorpio",
+        rashiName: formatRashiName(7),
         d1RasiMap: {} as Record<number, DetailedPlanetPosition[]>,
         ascendantRasiIndex: 7,
         d9NavamshaMap: {} as Record<number, DetailedPlanetPosition[]>,

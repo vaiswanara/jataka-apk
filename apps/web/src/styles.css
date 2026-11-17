@@ -66,17 +66,91 @@ body {
   font-size: clamp(1.8rem, 2.5vw, 2.6rem);
   color: #fff;
 }
-.muhurtha-page-header { gap: 14px; min-height: 86px; margin-bottom: 16px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: linear-gradient(110deg, rgba(245, 176, 65, .055), rgba(255, 255, 255, .015) 45%, rgba(20, 20, 31, .12)); box-shadow: 0 8px 22px rgba(0, 0, 0, .06); }
-.muhurtha-title-actions { display: flex; align-items: center; gap: 14px; flex: 0 0 auto; min-width: max-content; }
-.muhurtha-title h1 { white-space: nowrap; font-size: clamp(1.35rem, 1.875vw, 1.95rem); }
-.panchanga-nav-button { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 13px; border: 1px solid rgba(245, 176, 65, .55); border-radius: 9px; background: linear-gradient(135deg, rgba(245, 176, 65, .18), rgba(255, 157, 0, .08)); color: var(--gold); font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; transition: border-color .15s ease, background .15s ease, transform .15s ease; }
+.muhurtha-page-header {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: linear-gradient(110deg, rgba(245, 176, 65, .055), rgba(255, 255, 255, .015) 45%, rgba(20, 20, 31, .12));
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .06);
+  width: 100%;
+  box-sizing: border-box;
+}
+.muhurtha-title-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  flex-wrap: wrap;
+  box-sizing: border-box;
+}
+.muhurtha-nav-buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.muhurtha-title h1 {
+  margin: 0;
+  white-space: nowrap;
+  font-size: clamp(1.25rem, 1.8vw, 1.85rem);
+}
+.panchanga-nav-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid rgba(245, 176, 65, .55);
+  border-radius: 8px;
+  background: linear-gradient(135deg, rgba(245, 176, 65, .18), rgba(255, 157, 0, .08));
+  color: var(--gold);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease, transform .15s ease;
+}
 .panchanga-nav-button:hover { border-color: var(--accent); background: rgba(255, 157, 0, .18); transform: translateY(-1px); }
-.panchanga-nav-button > span { display: grid; place-items: center; width: 23px; height: 23px; border-radius: 7px; background: rgba(245, 176, 65, .18); font-size: 15px; }
-.muhurtha-header-controls { width: auto; min-width: 0; flex: 1 1 auto; align-items: end; grid-template-columns: minmax(95px, .88fr) minmax(95px, .8fr) minmax(128px, 1.05fr) minmax(88px, .75fr) minmax(125px, 1.05fr) 42px 42px; gap: 7px; }
-.muhurtha-header-controls .header-saved-field { display: grid; min-width: 0; gap: 4px; align-content: end; color: var(--muted); font-size: 10px; font-weight: 700; }
+.panchanga-nav-button > span { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; background: rgba(245, 176, 65, .18); font-size: 13px; }
+.muhurtha-header-controls {
+  display: grid;
+  grid-template-columns: minmax(130px, 1fr) minmax(130px, 1fr) minmax(130px, 1fr) minmax(105px, 0.8fr) minmax(170px, 1.2fr);
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+  align-items: end;
+}
+.header-place-settings-wrap {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+.header-place-settings-wrap .field-place {
+  flex: 1;
+  min-width: 0;
+}
+.header-place-settings-wrap .header-icon-button {
+  height: 40px;
+  width: 40px;
+  min-height: 40px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+}
+.muhurtha-header-controls .header-saved-field { display: grid; min-width: 0; gap: 4px; align-content: end; color: var(--muted); font-size: 11px; font-weight: 700; }
 .muhurtha-header-controls .header-saved-field select,
-.muhurtha-header-controls .header-saved-field input { width: 100%; min-width: 0; height: 42px; padding: 7px 8px; font-size: 12px; }
-.muhurtha-header-controls > input, .muhurtha-header-controls > select, .muhurtha-header-controls > button { height: 42px; min-height: 42px; }
+.muhurtha-header-controls .header-saved-field input { width: 100%; min-width: 0; height: 40px; padding: 6px 10px; font-size: 13px; box-sizing: border-box; }
+.muhurtha-header-controls > input, .muhurtha-header-controls > select, .muhurtha-header-controls > button { height: 40px; min-height: 40px; }
 .muhurtha-header-controls > input { padding: 8px; font-size: 12px; }
 .muhurtha-date-note { display: grid; gap: 7px; margin-top: 12px; color: var(--muted); font-size: 12px; font-weight: 700; }
 .muhurtha-date-note textarea { width: 100%; min-height: 74px; resize: vertical; padding: 10px 11px; border: 1px solid var(--border); border-radius: 9px; background: var(--bg-2); color: var(--text); font: inherit; font-size: 13px; line-height: 1.45; }
@@ -137,26 +211,12 @@ body {
 .panchanga-table .value-inauspicious { color: var(--red); font-weight: 600; }
 .panchanga-check-cell { width: 34px; text-align: center !important; }
 
-.muhurtha-header-controls {
-  display: grid;
-  grid-template-columns: minmax(115px, 1.1fr) minmax(115px, 1fr) minmax(128px, 1.05fr) minmax(88px, .75fr) minmax(125px, 1.05fr) 40px 40px;
-  gap: 7px;
-  width: auto;
-  min-width: 0;
-  flex: 1 1 auto;
-  align-self: flex-end;
-}
-
 .muhurtha-header-controls input,
 .muhurtha-header-controls select {
-  width: 100%;
-  min-width: 0;
   background: #0d0d14;
   border: 1px solid var(--border);
   border-radius: 8px;
   color: var(--text);
-  padding: 9px 11px;
-  font-size: 14px;
 }
 
 .muhurtha-header-controls input:focus,
@@ -743,64 +803,228 @@ body {
   margin-top: 0;
 }
 
-@media (max-width: 980px) {
-  .panchanga-table-manager { grid-template-columns: 1fr; }
-  .panchanga-manager-actions { grid-column: 1 / -1; }
-  .panchanga-filters { grid-template-columns: repeat(2, minmax(140px, 1fr)); }
-  .panchanga-generate { min-height: 40px; }
+/* ==========================================================================
+   Responsive Rules for Muhurtha, Finder & Panchanga
+   ========================================================================== */
+
+/* Tablet & Smaller Desktops (< 1024px) */
+@media (max-width: 1024px) {
   .page-header {
     align-items: flex-start;
     flex-direction: column;
-    gap: 14px;
+    gap: 12px;
   }
 
   .muhurtha-header-controls {
-    align-self: stretch;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
     width: 100%;
-    grid-template-columns: minmax(105px, 1.2fr) minmax(105px, 1fr) minmax(110px, 1.2fr) minmax(85px, .8fr) minmax(115px, 1.2fr) 40px 40px;
   }
 
-  .muhurtha-title-actions { justify-content: space-between; width: 100%; }
+  .header-place-settings-wrap {
+    grid-column: 1 / -1;
+  }
 
   .muhurtha-layout {
     grid-template-columns: 1fr;
+    gap: 16px;
   }
 
   .chart-panel {
     position: static;
   }
 
+  .finder-two-column-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .panchanga-table-manager {
+    grid-template-columns: 1fr;
+  }
+
+  .panchanga-manager-actions {
+    grid-column: 1 / -1;
+  }
+
+  .panchanga-filters {
+    grid-template-columns: repeat(2, minmax(130px, 1fr));
+  }
+}
+
+/* Mobile Screens (< 768px) */
+@media (max-width: 768px) {
+  .panel,
+  .muhurtha-shell,
+  .panchanga-shell {
+    padding: 12px;
+    border-radius: 10px;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  .muhurtha-page-header {
+    padding: 10px 12px;
+    gap: 10px;
+  }
+
+  .muhurtha-title-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .muhurtha-title {
+    width: 100%;
+  }
+
+  .muhurtha-title h1 {
+    font-size: 1.35rem;
+  }
+
+  .muhurtha-nav-buttons {
+    width: 100%;
+    display: flex;
+    gap: 8px;
+  }
+
+  .muhurtha-nav-buttons .panchanga-nav-button {
+    flex: 1 1 0;
+    justify-content: center;
+    font-size: 12px;
+    height: 38px;
+    padding: 0 8px;
+  }
+
+  .muhurtha-header-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .muhurtha-header-controls .field-saved-table {
+    grid-column: 1 / -1;
+  }
+
+  .muhurtha-header-controls .field-table-date {
+    grid-column: 1 / -1;
+  }
+
+  .muhurtha-header-controls .field-date {
+    grid-column: 1;
+    min-width: 0;
+  }
+
+  .muhurtha-header-controls .field-time {
+    grid-column: 2;
+    min-width: 0;
+  }
+
+  .header-place-settings-wrap {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .header-place-settings-wrap .field-place {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .header-place-settings-wrap .header-icon-button {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+  }
+
   .data-row {
     grid-template-columns: 1fr;
     justify-items: start;
+    gap: 4px;
   }
 
   .data-row small {
     justify-self: start;
   }
-}
 
-@media (max-width: 560px) {
-  .panchanga-table-manager { grid-template-columns: 1fr; }
-  .panchanga-manager-actions { grid-column: auto; }
-  .panchanga-selection-bar { flex-wrap: wrap; }
-  .panchanga-selection-bar .panchanga-save-selected { margin-left: 0; }
-  .panchanga-filters { grid-template-columns: 1fr; }
-}
-
-@media (max-width: 560px) {
-  .muhurtha-header-controls {
-    grid-template-columns: minmax(110px, 1fr) minmax(110px, 1fr) 40px 40px;
+  /* Finder Mobile Styles */
+  .finder-controls-container {
+    padding: 12px 14px !important;
   }
 
-  .muhurtha-header-controls select {
+  .finder-controls-row {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .finder-form-field {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .finder-actions-row {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .finder-actions-row button {
+    width: 100%;
+    min-height: 42px;
+    font-size: 13px;
+  }
+
+  /* Panchanga Page Mobile Styles */
+  .panchanga-filters {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .panchanga-filters label:nth-child(3) {
     grid-column: 1 / -1;
   }
-  .muhurtha-page-header { gap: 12px; }
-  .muhurtha-title-actions { align-items: flex-start; gap: 10px; }
-  .panchanga-nav-button { min-height: 40px; padding: 0 11px; font-size: 12px; }
-  .muhurtha-header-controls .header-saved-field, .muhurtha-header-controls > input[type="date"], .muhurtha-header-controls > input[type="time"] { min-width: 0; }
-  .muhurtha-header-controls > select[aria-label="Place"] { grid-column: 1 / -1; }
+
+  .panchanga-generate {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-height: 42px;
+  }
+
+  .panchanga-selection-bar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .panchanga-selection-bar .panchanga-save-selected {
+    margin-left: 0;
+  }
+
+  .panchanga-table-wrap {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* Extra Small Mobile (< 480px) */
+@media (max-width: 480px) {
+  .panchanga-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .panchanga-manager-actions button {
+    flex: 1 1 100%;
+    text-align: center;
+  }
 }
 
 .settings-back,

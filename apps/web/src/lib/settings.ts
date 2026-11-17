@@ -33,9 +33,113 @@ export const MUHURTHA_CONDITIONS = [
 export type MuhurthaConditionKey = typeof MUHURTHA_CONDITIONS[number]["key"];
 export type MuhurthaPreferences = Record<MuhurthaConditionKey, boolean>;
 
+export type NamingLanguageMode = "english" | "sanskrit";
+
+// Full Sanskrit Planet Names (as requested by user)
+export const SANSKRIT_PLANET_NAMES: Record<string, string> = {
+  Sun: "Surya",
+  Moon: "Chandra",
+  Mars: "Kuja",
+  Mercury: "Budha",
+  Jupiter: "Guru",
+  Venus: "Sukra",
+  Saturn: "Shani",
+  Rahu: "Rahu",
+  Ketu: "Ketu",
+  Lagna: "Lagna",
+};
+
+// Short Sanskrit Planet Names (as requested by user)
+// Sun = Su, Moon = Ch, Mars = Ku, Mercury = Bu, Jupiter = Gu, Venus = Sk, Saturn = Sa, Rahu = Ra, Ketu = Ke, Lagna = La
+export const SANSKRIT_PLANET_SHORT: Record<string, string> = {
+  Sun: "Su",
+  Moon: "Ch",
+  Mars: "Ku",
+  Mercury: "Bu",
+  Jupiter: "Gu",
+  Venus: "Sk",
+  Saturn: "Sa",
+  Rahu: "Ra",
+  Ketu: "Ke",
+  Lagna: "La",
+};
+
+// Standard Short English Planet Names
+export const ENGLISH_PLANET_SHORT: Record<string, string> = {
+  Sun: "Su",
+  Moon: "Mo",
+  Mars: "Ma",
+  Mercury: "Me",
+  Jupiter: "Ju",
+  Venus: "Ve",
+  Saturn: "Sa",
+  Rahu: "Ra",
+  Ketu: "Ke",
+  Lagna: "La",
+};
+
+// 12 Sanskrit Rashi Names
+export const SANSKRIT_RASHI_NAMES = [
+  "Mesha",
+  "Vrishabha",
+  "Mithuna",
+  "Karka",
+  "Simha",
+  "Kanya",
+  "Tula",
+  "Vrischika",
+  "Dhanus",
+  "Makara",
+  "Kumbha",
+  "Meena",
+] as const;
+
+// 12 English Rashi Names
+export const ENGLISH_RASHI_NAMES = [
+  "Aries",
+  "Taurus",
+  "Gemini",
+  "Cancer",
+  "Leo",
+  "Virgo",
+  "Libra",
+  "Scorpio",
+  "Sagittarius",
+  "Capricorn",
+  "Aquarius",
+  "Pisces",
+] as const;
+
+export function formatPlanetName(name: string, mode?: NamingLanguageMode): string {
+  const currentMode = mode ?? readAppSettings().planetNaming ?? "english";
+  if (currentMode === "sanskrit") {
+    return SANSKRIT_PLANET_NAMES[name] ?? name;
+  }
+  return name;
+}
+
+export function formatPlanetShortName(name: string, mode?: NamingLanguageMode): string {
+  const currentMode = mode ?? readAppSettings().planetNaming ?? "english";
+  if (currentMode === "sanskrit") {
+    return SANSKRIT_PLANET_SHORT[name] ?? name.slice(0, 2);
+  }
+  return ENGLISH_PLANET_SHORT[name] ?? name.slice(0, 2);
+}
+
+export function formatRashiName(index: number, mode?: NamingLanguageMode): string {
+  const currentMode = mode ?? readAppSettings().rashiNaming ?? "english";
+  const safeIdx = ((index % 12) + 12) % 12;
+  if (currentMode === "sanskrit") {
+    return SANSKRIT_RASHI_NAMES[safeIdx];
+  }
+  return ENGLISH_RASHI_NAMES[safeIdx];
+}
+
 export interface AppSettings {
   defaultCityKey: string;
   ayanamsha: AyanamshaMode;
+  planetNaming: NamingLanguageMode;
+  rashiNaming: NamingLanguageMode;
   panchanga: PanchangaPreferences;
   muhurtha: MuhurthaPreferences;
 }
@@ -63,8 +167,10 @@ export const PANCHANGA_OPTIONS = {
 const STORAGE_KEY = "ejataka-settings";
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  defaultCityKey: "hyderabad",
+  defaultCityKey: "bengaluru",
   ayanamsha: 1,
+  planetNaming: "sanskrit",
+  rashiNaming: "sanskrit",
   muhurtha: DEFAULT_MUHURTHA_PREFERENCES,
   panchanga: {
     masa: ["Vaishakha", "Shravana", "Ashwayuja", "Margashira", "Magha", "Phalguna"],
@@ -87,10 +193,14 @@ export function readAppSettings(): AppSettings {
     const ayanamsha = typeof parsed.ayanamsha === "number" && AYANAMSHAS.some((a) => a.value === parsed.ayanamsha)
       ? (parsed.ayanamsha as AyanamshaMode)
       : DEFAULT_SETTINGS.ayanamsha;
+    const planetNaming = parsed.planetNaming === "english" ? "english" : "sanskrit";
+    const rashiNaming = parsed.rashiNaming === "english" ? "english" : "sanskrit";
     const panchanga = parsed.panchanga ?? DEFAULT_SETTINGS.panchanga;
     return {
       defaultCityKey: cityKey,
       ayanamsha,
+      planetNaming,
+      rashiNaming,
       muhurtha: Object.fromEntries(
         MUHURTHA_CONDITIONS.map(({ key }) => [key, parsed.muhurtha?.[key] ?? true]),
       ) as MuhurthaPreferences,

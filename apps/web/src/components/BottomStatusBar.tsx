@@ -81,7 +81,7 @@ export default function BottomStatusBar({
       case "matching":
         return "Marriage Matching";
       case "panchanga":
-        return "Panchanga";
+        return "Daily Panchanga";
       case "muhurtha":
         return "Muhurtha";
       case "finder":

@@ -103,9 +103,9 @@ export default function JatakaPage({
   const [timeStr, setTimeStr] = useState<string>(currentLocalBirthTime);
   const [selectedCityKey, setSelectedCityKey] = useState<string>(() => {
     try {
-      return readAppSettings().defaultCityKey || "hyderabad";
+      return readAppSettings().defaultCityKey || "bengaluru";
     } catch {
-      return "hyderabad";
+      return "bengaluru";
     }
   });
   const [allCitiesList, setAllCitiesList] = useState<City[]>(getAllCities);
@@ -295,9 +295,9 @@ export default function JatakaPage({
     setShowManualCoords(false);
     setSelectedCityKey(() => {
       try {
-        return readAppSettings().defaultCityKey || "hyderabad";
+        return readAppSettings().defaultCityKey || "bengaluru";
       } catch {
-        return "hyderabad";
+        return "bengaluru";
       }
     });
     setProfileMessage("Enter new birth details, then Save Profile or Apply.");

@@ -1,4 +1,5 @@
 import { type DetailedPlanetPosition } from "../lib/jataka";
+import { formatPlanetShortName, formatPlanetName } from "../lib/settings";
 
 interface SouthIndianKundaliProps {
   title: string;
@@ -77,14 +78,15 @@ export default function SouthIndianKundali({
               <div className="cell-occupants">
                 {occupants.map((occ, idx) => {
                   const isLagna = occ.name === "Lagna";
-                  const shortName = isLagna ? "La" : (PLANET_SHORT_NAMES[occ.name] ?? occ.name.slice(0, 2));
+                  const shortName = isLagna ? "La" : formatPlanetShortName(occ.name);
+                  const fullName = isLagna ? "Lagna" : formatPlanetName(occ.name);
                   const degreeOnly = Math.floor(occ.degInRasi);
 
                   return (
                     <div
                       key={`${occ.name}-${idx}`}
                       className={`planet-chip ${isLagna ? "chip-lagna" : ""}`}
-                      title={`${occ.name} ${degreeOnly}°${occ.isRetrograde ? " (Retrograde)" : ""}${occ.isCombust ? " (Combust)" : ""}`}
+                      title={`${fullName} ${degreeOnly}°${occ.isRetrograde ? " (Retrograde)" : ""}${occ.isCombust ? " (Combust)" : ""}`}
                     >
                       <span className="chip-name">
                         {shortName}

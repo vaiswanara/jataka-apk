@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { type DetailedPlanetPosition } from "../lib/jataka";
+import { formatPlanetShortName, formatPlanetName } from "../lib/settings";
 
 interface PlanetaryPositionsTableProps {
   ascendant: DetailedPlanetPosition;
@@ -76,7 +77,8 @@ export default function PlanetaryPositionsTable({
             <tbody>
               {allRows.map((row) => {
                 const isLagna = row.name === "Lagna";
-                const shortName = isLagna ? "La" : (PLANET_SHORT_NAMES[row.name] ?? row.name.slice(0, 2));
+                const shortName = isLagna ? "La" : formatPlanetShortName(row.name);
+                const fullName = isLagna ? "Lagna" : formatPlanetName(row.name);
 
                 return (
                   <tr key={row.name} className={isLagna ? "row-ascendant" : ""}>
@@ -87,6 +89,9 @@ export default function PlanetaryPositionsTable({
                         {row.isRetrograde && <sup className="status-sup">R</sup>}
                         {row.isCombust && <sub className="status-sub">C</sub>}
                       </strong>
+                      <span style={{ marginLeft: "6px", fontSize: "0.85rem", opacity: 0.85 }}>
+                        {fullName}
+                      </span>
                     </td>
                     <td className="mono-deg">{row.degMin}</td>
                     <td>

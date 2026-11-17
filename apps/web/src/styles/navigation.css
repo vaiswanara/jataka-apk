@@ -230,12 +230,21 @@
   display: flex;
   flex-direction: column;
   transform: translateX(-100%);
-  transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.26s ease;
   outline: none;
+}
+
+@media (max-width: 1023px) {
+  .sidebar-drawer:not(.open) {
+    visibility: hidden;
+    pointer-events: none;
+  }
 }
 
 .sidebar-drawer.open {
   transform: translateX(0);
+  visibility: visible;
+  pointer-events: auto;
 }
 
 /* Sidebar Header: EXACTLY Logo + "e-JATAKA" text, NO subtitle/caption */
@@ -483,6 +492,8 @@
     border-right: 1px solid var(--jk-border, #cbd5e1) !important;
     z-index: 100 !important;
     transition: none !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
   }
 
   /* Hide close button in permanent desktop sidebar */
@@ -1684,4 +1695,42 @@
 .sidebar-install-item .sidebar-page-title {
   color: var(--jk-accent-text, #b45309) !important;
   font-weight: 800 !important;
+}
+
+/* Sidebar Hard Refresh button */
+.sidebar-refresh-item {
+  margin-top: 6px;
+  border: 1px dashed var(--jk-border, #cbd5e1) !important;
+  background: var(--jk-bg-subtle, #f8fafc) !important;
+  transition: all 0.2s ease-in-out;
+}
+
+.sidebar-refresh-item:hover {
+  background: var(--jk-bg-hover, #f1f5f9) !important;
+  border-color: var(--jk-accent, #d97706) !important;
+}
+
+.sidebar-refresh-item .sidebar-page-icon {
+  color: var(--jk-text-secondary, #64748b) !important;
+  transition: transform 0.3s ease-in-out;
+}
+
+.sidebar-refresh-item:hover .sidebar-page-icon {
+  color: var(--jk-accent, #d97706) !important;
+  transform: rotate(90deg);
+}
+
+.sidebar-refresh-item .sidebar-page-title {
+  color: var(--jk-text-primary, #0f172a) !important;
+  font-weight: 700 !important;
+}
+
+[data-theme="dark"] .sidebar-refresh-item {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border-color: var(--jk-border, #334155) !important;
+}
+
+[data-theme="dark"] .sidebar-refresh-item:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: var(--jk-accent, #f59e0b) !important;
 }

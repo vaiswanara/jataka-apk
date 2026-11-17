@@ -1,11 +1,7 @@
-import { Component, lazy, StrictMode, Suspense, type ErrorInfo, type ReactNode } from "react";
+import { Component, StrictMode, Suspense, type ErrorInfo, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
+import App from "./App";
 import "./styles.css";
-
-// Load the application after React has mounted. If an older mobile browser
-// cannot parse/instantiate the calculation engine's WASM module, the error
-// boundary below can show the failure instead of leaving a blank page.
-const App = lazy(() => import("./App"));
 
 interface Props {
   children: ReactNode;
@@ -44,19 +40,19 @@ class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: "20px", background: "#121316", color: "#f3f4f6", fontFamily: "sans-serif" }}>
-          <div style={{ maxWidth: "500px", padding: "28px", borderRadius: "12px", background: "#1b1c22", border: "1px solid #333", textAlign: "center" }}>
-            <h2 style={{ color: "#e6a12b", margin: "0 0 12px" }}>e-Muhurtha</h2>
-            <p style={{ margin: "0 0 16px", fontSize: "14px", color: "#aaa" }}>
+        <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: "20px", background: "#ffffff", color: "#1e293b", fontFamily: "sans-serif" }}>
+          <div style={{ maxWidth: "500px", padding: "28px", borderRadius: "12px", background: "#f8fafc", border: "1px solid #e2e8f0", textAlign: "center" }}>
+            <h2 style={{ color: "#d97706", margin: "0 0 12px" }}>e-Jataka</h2>
+            <p style={{ margin: "0 0 16px", fontSize: "14px", color: "#64748b" }}>
               An unexpected error occurred while loading application data.
             </p>
-            <div style={{ padding: "10px", background: "#0d0d10", borderRadius: "6px", fontSize: "12px", color: "#ff6b6b", marginBottom: "20px", wordBreak: "break-word" }}>
+            <div style={{ padding: "10px", background: "#f1f5f9", borderRadius: "6px", fontSize: "12px", color: "#dc2626", marginBottom: "20px", wordBreak: "break-word" }}>
               {this.state.error?.message || "Unknown error"}
             </div>
             <button
               type="button"
               onClick={this.handleReset}
-              style={{ padding: "10px 24px", borderRadius: "8px", border: "none", background: "#e6a12b", color: "#000", fontWeight: 700, cursor: "pointer", fontSize: "13px" }}
+              style={{ padding: "10px 24px", borderRadius: "8px", border: "none", background: "#d97706", color: "#ffffff", fontWeight: 700, cursor: "pointer", fontSize: "13px" }}
             >
               Reset Cache &amp; Reload
             </button>
@@ -74,7 +70,50 @@ if (!container) throw new Error("Root container #root not found");
 createRoot(container).render(
   <StrictMode>
     <ErrorBoundary>
-      <Suspense fallback={<div style={{ minHeight: "100vh", display: "grid", placeItems: "center", background: "#121316", color: "#f3f4f6", fontFamily: "sans-serif" }}>Loading e-Muhurtha…</div>}>
+      <Suspense
+        fallback={
+          <div
+            style={{
+              position: "fixed",
+              inset: 0,
+              width: "100vw",
+              height: "100vh",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              background: "#ffffff",
+              color: "#1e293b",
+              fontFamily:
+                "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+              zIndex: 999999,
+            }}
+          >
+            <img
+              src="/logo.png"
+              alt="e-Jataka"
+              style={{
+                width: "125px",
+                height: "125px",
+                objectFit: "contain",
+                marginBottom: "20px",
+              }}
+            />
+            <div
+              style={{
+                fontSize: "1.85rem",
+                fontWeight: 800,
+                letterSpacing: "0.22em",
+                textTransform: "uppercase",
+                color: "#1e293b",
+                marginLeft: "0.22em",
+              }}
+            >
+              e-JATAKA
+            </div>
+          </div>
+        }
+      >
         <App />
       </Suspense>
     </ErrorBoundary>

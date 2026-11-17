@@ -4,6 +4,7 @@ import {
   type DetailedPlanetPosition,
   type MahadashaPeriod,
 } from "../lib/jataka";
+import { formatPlanetName, formatPlanetShortName } from "../lib/settings";
 
 interface VimshottariDashaTableProps {
   moon: DetailedPlanetPosition;
@@ -12,20 +13,12 @@ interface VimshottariDashaTableProps {
   currentDasha: { mahadasha: string; antardasha: string; pratyantardasha: string };
 }
 
-const PLANET_SHORT_NAMES: Record<string, string> = {
-  Sun: "Su",
-  Moon: "Mo",
-  Mars: "Ma",
-  Mercury: "Me",
-  Jupiter: "Ju",
-  Venus: "Ve",
-  Saturn: "Sa",
-  Rahu: "Ra",
-  Ketu: "Ke",
-};
-
 function shortDashaName(name: string): string {
-  return PLANET_SHORT_NAMES[name] ?? name;
+  return formatPlanetShortName(name);
+}
+
+function fullLordName(name: string): string {
+  return formatPlanetName(name);
 }
 
 function shortDashaPath(name: string): string {
@@ -159,7 +152,7 @@ export default function VimshottariDashaTable({
           {/* Dasha Balance Summary */}
           <div className="dasha-balance-banner">
             <span>
-              <strong>Janma Dasha Balance:</strong> {shortDashaName(dashaBalance.lord)} Mahadasha ({dashaBalance.years}y {dashaBalance.months}m {dashaBalance.days}d) &bull; Moon in <strong>{moon.nakshatraPada}</strong>
+              <strong>Janma Dasha Balance:</strong> {fullLordName(dashaBalance.lord)} Mahadasha ({dashaBalance.years}y {dashaBalance.months}m {dashaBalance.days}d) &bull; Moon in <strong>{moon.nakshatraPada}</strong>
             </span>
             <span className="current-dasha-pill">
               Current: <strong>{shortDashaName(currentDasha.mahadasha)} › {shortDashaName(currentDasha.antardasha)} › {shortDashaName(currentDasha.pratyantardasha)}</strong>
@@ -192,7 +185,7 @@ export default function VimshottariDashaTable({
                     <div className="node-title-group">
                       <span className="tree-chevron">{isMahaOpen ? "▼" : "▶"}</span>
                       <span className={`lord-bullet bullet-${maha.lord.toLowerCase()}`} />
-                      <span className="lord-name maha-name">{shortDashaName(maha.lord)} Mahadasha</span>
+                      <span className="lord-name maha-name">{fullLordName(maha.lord)} Mahadasha</span>
                       {maha.isCurrent && <span className="dasha-active-dot" role="img" aria-label="Active now" title="Active now" />}
                     </div>
                     <div className="node-end-time">

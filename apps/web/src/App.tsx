@@ -1,12 +1,15 @@
 import { useState, useEffect } from "react";
 import JatakaPage from "./components/JatakaPage";
 import MarriageMatchingPage from "./components/MarriageMatchingPage";
+import DailyPanchangaPage from "./components/DailyPanchangaPage";
 import MuhurthaView from "./components/MuhurthaView";
 import Sidebar, { type AppPageId } from "./components/Sidebar";
 import BottomStatusBar from "./components/BottomStatusBar";
 import PWAInstallPrompt from "./components/PWAInstallPrompt";
+import SplashScreen from "./components/SplashScreen";
 import "./styles/jataka.css";
 import "./styles/navigation.css";
+import "./styles/dailyPanchanga.css";
 
 export default function App() {
   const [activePage, setActivePage] = useState<AppPageId>("jataka");
@@ -81,9 +84,7 @@ export default function App() {
         )}
 
         {activePage === "panchanga" && (
-          <MuhurthaView
-            key="panchanga"
-            initialSubView="panchanga"
+          <DailyPanchangaPage
             theme={theme}
             onToggleTheme={toggleTheme}
             onOpenSidebar={handleOpenSidebar}
@@ -133,6 +134,9 @@ export default function App() {
 
       {/* PWA Install Prompt for Android & iOS */}
       <PWAInstallPrompt />
+
+      {/* 3-Second App Splash Screen */}
+      <SplashScreen duration={3000} />
     </div>
   );
 }

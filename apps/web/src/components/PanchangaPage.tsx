@@ -194,8 +194,31 @@ export default function PanchangaPage({ onBack, calculateMasa, balaPeople }: { o
     setNotes((old) => ({ ...old, [date]: note })); setRows((old) => old.map((row) => row.date === date ? { ...row, note } : row));
   };
 
-  return <section className="panel muhurtha-shell panchanga-shell">
-    <div className="page-header"><div style={{ display: "flex", alignItems: "center", gap: "12px" }}><img src="/logo.png" alt="e-Muhurtha" style={{ height: "42px", width: "42px", borderRadius: "8px", objectFit: "contain" }} /><div><span className="eyebrow">Astrology Dashboard</span><h1>e-Panchanga</h1></div></div><button className="settings-back" type="button" onClick={onBack}>← e-Muhurtha</button></div>
+  return (
+    <section className="panel muhurtha-shell panchanga-shell">
+      <div className="page-header muhurtha-page-header">
+        <div className="muhurtha-title-actions">
+          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            <img
+              src="/logo.png"
+              alt="e-Muhurtha"
+              style={{
+                height: "42px",
+                width: "42px",
+                borderRadius: "8px",
+                objectFit: "contain",
+              }}
+            />
+            <div>
+              <span className="eyebrow">Astrology Dashboard</span>
+              <h1>e-Panchanga</h1>
+            </div>
+          </div>
+          <button className="settings-back" type="button" onClick={onBack}>
+            ← e-Muhurtha
+          </button>
+        </div>
+      </div>
     <section className="panchanga-table-manager" aria-label="Saved Panchanga tables">
       <label className="panchanga-table-name"><span>Table name</span><input value={tableName} onChange={(e) => setTableName(e.target.value)} placeholder="Enter a table name" /></label>
       <div className="panchanga-saved-table-load"><label><span>Load saved table</span><select aria-label="Choose a saved Panchanga table" value={tableToLoad} onChange={(event) => setTableToLoad(event.target.value)}><option value="">Select saved table</option>{tables.map((table) => <option key={table.name} value={table.name}>{table.name}</option>)}</select></label><button type="button" onClick={() => { if (tableToLoad) loadTable(tableToLoad); }} disabled={!tableToLoad}>Load</button></div>
@@ -330,5 +353,6 @@ export default function PanchangaPage({ onBack, calculateMasa, balaPeople }: { o
       }}
       currentCity={city}
     />
-  </section>;
+    </section>
+  );
 }

@@ -453,9 +453,9 @@ export default function MuhurthaFinderPage({
 
       {/* Control Box */}
       <div style={{ display: "grid", gap: "16px", marginBottom: "20px" }}>
-        <div className="section-block" style={{ padding: "18px 22px" }}>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", alignItems: "center", marginBottom: "16px" }}>
-            <label style={{ display: "flex", flexDirection: "column", gap: "6px", fontWeight: 600 }}>
+        <div className="section-block finder-controls-container" style={{ padding: "18px 22px" }}>
+          <div className="finder-controls-row" style={{ display: "flex", flexWrap: "wrap", gap: "16px", alignItems: "center", marginBottom: "16px" }}>
+            <label className="finder-form-field finder-field-event" style={{ display: "flex", flexDirection: "column", gap: "6px", fontWeight: 600 }}>
               <span style={{ color: "var(--gold)" }}>Event Type:</span>
               <select
                 value={eventType}
@@ -485,7 +485,7 @@ export default function MuhurthaFinderPage({
             </label>
 
             {/* Time Window Dropdown */}
-            <label style={{ display: "flex", flexDirection: "column", gap: "6px", fontWeight: 600 }}>
+            <label className="finder-form-field finder-field-window" style={{ display: "flex", flexDirection: "column", gap: "6px", fontWeight: 600 }}>
               <span style={{ color: "var(--gold)" }}>Time Window:</span>
               <select
                 value={timeWindow}
@@ -506,7 +506,7 @@ export default function MuhurthaFinderPage({
               </select>
             </label>
 
-            <label style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+            <label className="finder-form-field finder-field-from" style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
               <span style={{ color: "var(--muted)", fontSize: "12px" }}>From Date:</span>
               <input
                 type="date"
@@ -516,7 +516,7 @@ export default function MuhurthaFinderPage({
               />
             </label>
 
-            <label style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+            <label className="finder-form-field finder-field-to" style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
               <span style={{ color: "var(--muted)", fontSize: "12px" }}>To Date:</span>
               <input
                 type="date"
@@ -526,7 +526,7 @@ export default function MuhurthaFinderPage({
               />
             </label>
 
-            <label style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+            <label className="finder-form-field finder-field-city" style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
               <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "var(--muted)", fontSize: "12px" }}>
                 <span>City / Location:</span>
                 <button
@@ -572,7 +572,7 @@ export default function MuhurthaFinderPage({
               </select>
             </label>
 
-            <div style={{ display: "flex", gap: "10px", marginTop: "22px" }}>
+            <div className="finder-actions-row" style={{ display: "flex", flexWrap: "wrap", gap: "10px", marginTop: "16px", width: "100%" }}>
               <button
                 type="button"
                 className="panchanga-table-action"

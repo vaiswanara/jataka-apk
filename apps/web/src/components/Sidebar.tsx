@@ -176,6 +176,23 @@ export const HamburgerIcon = () => (
   </svg>
 );
 
+export const RefreshIcon = () => (
+  <svg
+    viewBox="0 0 24 24"
+    width="20"
+    height="20"
+    stroke="currentColor"
+    strokeWidth="2.2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    fill="none"
+  >
+    <polyline points="23 4 23 10 17 10" />
+    <polyline points="1 20 1 14 7 14" />
+    <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+  </svg>
+);
+
 // All Pages in the application (Strictly English)
 export const APP_PAGES: PageMenuItem[] = [
   {
@@ -192,8 +209,8 @@ export const APP_PAGES: PageMenuItem[] = [
   },
   {
     id: "panchanga",
-    title: "Panchanga",
-    description: "Tithi, Nakshatra, Tarabala & Tables",
+    title: "Daily Panchanga",
+    description: "Daily Tithi, Nakshatra, Timings & Muhurtha",
     icon: <CalendarIcon />,
   },
   {
@@ -201,12 +218,6 @@ export const APP_PAGES: PageMenuItem[] = [
     title: "Muhurtha",
     description: "Auspicious Timings, Panchaka & Doshas",
     icon: <ClockIcon />,
-  },
-  {
-    id: "finder",
-    title: "Muhurtha Finder",
-    description: "Search & match auspicious date ranges",
-    icon: <SearchIcon />,
   },
   {
     id: "settings",
@@ -224,24 +235,49 @@ export default function Sidebar({
   theme,
   onToggleTheme,
 }: SidebarProps) {
+  const handleClose = () => {
+    if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+    onClose();
+  };
+
+  const handleHardRefresh = async () => {
+    try {
+      if (typeof window !== "undefined" && "caches" in window) {
+        const cacheNames = await caches.keys();
+        await Promise.all(cacheNames.map((name) => caches.delete(name)));
+      }
+      if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        for (const reg of regs) {
+          await reg.update().catch(() => { });
+        }
+      }
+    } catch (e) {
+      console.warn("Failed to clear cache during hard refresh:", e);
+    }
+    window.location.reload();
+  };
+
   // Close on Escape key press
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        onClose();
+        handleClose();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   return (
     <>
       {/* Backdrop overlay */}
       <div
         className={`sidebar-backdrop ${isOpen ? "open" : ""}`}
-        onClick={onClose}
+        onClick={handleClose}
         aria-hidden="true"
       />
 
@@ -249,7 +285,6 @@ export default function Sidebar({
       <aside
         className={`sidebar-drawer ${isOpen ? "open" : ""}`}
         aria-label="Application Navigation Sidebar"
-        aria-hidden={!isOpen}
       >
         {/* Top Header: Small logo and "e-JATAKA" text. No subtitle/caption. */}
         <div className="sidebar-header">
@@ -260,7 +295,7 @@ export default function Sidebar({
           <button
             type="button"
             className="sidebar-close-btn"
-            onClick={onClose}
+            onClick={handleClose}
             aria-label="Close sidebar"
             title="Close menu (Esc)"
           >
@@ -283,7 +318,7 @@ export default function Sidebar({
                 onClick={() => {
                   onSelectPage(page.id);
                   if (typeof window !== "undefined" && window.innerWidth < 1024) {
-                    onClose();
+                    handleClose();
                   }
                 }}
                 title={`${page.title} - ${page.description}`}
@@ -307,7 +342,7 @@ export default function Sidebar({
             onClick={() => {
               window.dispatchEvent(new CustomEvent("ejataka-trigger-install"));
               if (typeof window !== "undefined" && window.innerWidth < 1024) {
-                onClose();
+                handleClose();
               }
             }}
             title="Install e-Jataka as a Progressive Web App"
@@ -320,6 +355,24 @@ export default function Sidebar({
                 <span className="sidebar-page-title">Install App</span>
               </div>
               <div className="sidebar-page-desc">Add to phone home screen (Offline)</div>
+            </div>
+          </button>
+
+          {/* Hard Refresh button */}
+          <button
+            type="button"
+            className="sidebar-page-item sidebar-refresh-item"
+            onClick={handleHardRefresh}
+            title="Hard refresh: Clear cache & reload the latest application updates"
+          >
+            <div className="sidebar-page-icon">
+              <RefreshIcon />
+            </div>
+            <div className="sidebar-page-text">
+              <div className="sidebar-page-title-row">
+                <span className="sidebar-page-title">Hard Refresh</span>
+              </div>
+              <div className="sidebar-page-desc">Clear cache & reload app</div>
             </div>
           </button>
         </nav>

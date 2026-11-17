@@ -1,0 +1,303 @@
+/* ==========================================================================
+   Daily Panchanga Page Styling
+   Clean, modern, responsive, matching Jataka & Marriage Matching styling
+   ========================================================================== */
+
+.daily-panchanga-main {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  padding: 1.25rem 1rem 5.5rem 1rem;
+  box-sizing: border-box;
+}
+
+.daily-panchanga-content-container {
+  width: 100%;
+  max-width: 520px;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* Error Banner */
+.daily-panchanga-error-banner {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* 1. Date, Time & Refresh Controls Card */
+.panchanga-controls-card {
+  background: var(--bg-surface, #ffffff);
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 16px;
+  padding: 0.85rem 1rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.controls-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.control-input-group {
+  flex: 1;
+}
+
+.date-input,
+.time-input {
+  width: 100%;
+  padding: 0.65rem 0.75rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  font-family: inherit;
+  color: var(--text-primary, #1e293b);
+  background: var(--bg-input, #f8fafc);
+  border: 1px solid var(--border-color, #cbd5e1);
+  border-radius: 10px;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.date-input:focus,
+.time-input:focus {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+}
+
+.refresh-now-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 42px;
+  background: #3b82f6;
+  border: none;
+  border-radius: 10px;
+  color: #ffffff;
+  font-size: 1.25rem;
+  cursor: pointer;
+  transition: background-color 0.2s, transform 0.15s;
+  box-shadow: 0 2px 6px rgba(59, 130, 246, 0.35);
+  flex-shrink: 0;
+}
+
+.refresh-now-btn:hover {
+  background: #2563eb;
+  transform: rotate(30deg);
+}
+
+.refresh-now-btn:active {
+  transform: scale(0.95);
+}
+
+/* 2. Panchanga Details & Inauspicious Times Sections */
+.panchanga-card-section,
+.inauspicious-card-section {
+  background: var(--bg-surface, #ffffff);
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 18px;
+  padding: 1.15rem 1.35rem;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
+}
+
+.card-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  user-select: none;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border-subtle, #f1f5f9);
+}
+
+.header-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.section-header-icon {
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+.section-title-text {
+  margin: 0;
+  font-size: 1.18rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.panchanga-title {
+  color: #6366f1;
+}
+
+.inauspicious-title {
+  color: #d97706;
+}
+
+.accordion-chevron-btn {
+  background: transparent;
+  border: none;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #6366f1;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.inauspicious-chevron {
+  color: #d97706;
+}
+
+/* Card Section Content */
+.card-section-content {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Detail Row (Tithi, Vaara, Nakshatra, Yoga, Karana, Sunrise, Sunset) */
+.detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 0.95rem 0;
+  border-bottom: 1px solid var(--border-subtle, #f1f5f9);
+}
+
+.detail-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0.25rem;
+}
+
+.detail-label {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #64748b;
+  min-width: 90px;
+}
+
+.detail-value-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  text-align: right;
+}
+
+.detail-primary-name {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--text-primary, #0f172a);
+}
+
+.end-badge {
+  display: inline-block;
+  padding: 3px 9px;
+  font-size: 0.775rem;
+  font-weight: 600;
+  border-radius: 7px;
+  background: #fff7ed;
+  color: #c2410c;
+  border: 1px solid #fed7aa;
+  letter-spacing: 0.01em;
+}
+
+.next-info {
+  font-size: 0.785rem;
+  font-style: italic;
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+/* Inauspicious Rows (Rahu Kalam, Yamagandam, Gulika, Varjyam, Durmuhurtham) */
+.inauspicious-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.95rem 0;
+  border-bottom: 1px solid var(--border-subtle, #f1f5f9);
+}
+
+.inauspicious-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0.25rem;
+}
+
+.inauspicious-label {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.inauspicious-value {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #b45309;
+  letter-spacing: 0.01em;
+}
+
+/* --------------------------------------------------------------------------
+   Dark Mode Overrides
+   -------------------------------------------------------------------------- */
+[data-theme="dark"] .panchanga-controls-card,
+[data-theme="dark"] .panchanga-card-section,
+[data-theme="dark"] .inauspicious-card-section {
+  background: var(--bg-surface, #1e2430);
+  border-color: var(--border-color, #2d3748);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+
+[data-theme="dark"] .date-input,
+[data-theme="dark"] .time-input {
+  background: #0f172a;
+  border-color: #334155;
+  color: #f8fafc;
+  color-scheme: dark;
+}
+
+[data-theme="dark"] .card-section-header,
+[data-theme="dark"] .detail-row,
+[data-theme="dark"] .inauspicious-row {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="dark"] .panchanga-title,
+[data-theme="dark"] .accordion-chevron-btn {
+  color: #818cf8;
+}
+
+[data-theme="dark"] .inauspicious-title,
+[data-theme="dark"] .inauspicious-chevron {
+  color: #f59e0b;
+}
+
+[data-theme="dark"] .detail-label,
+[data-theme="dark"] .inauspicious-label {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .detail-primary-name {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .end-badge {
+  background: rgba(234, 88, 12, 0.18);
+  border-color: rgba(234, 88, 12, 0.38);
+  color: #fb923c;
+}
+
+[data-theme="dark"] .inauspicious-value {
+  color: #fb923c;
+}
+
+[data-theme="dark"] .next-info {
+  color: #64748b;
+}

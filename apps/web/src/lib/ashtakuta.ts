@@ -5,6 +5,8 @@
 // 4. Maitri (5 pts)  5. Yoni (4 pts)  6. Tara (3 pts)  7. Vashya (2 pts)  8. Varna (1 pt)
 // ============================================================================
 
+import { formatPlanetName, formatRashiName } from "./settings";
+
 export interface KutaResult {
   name: string;
   brideVal: string;
@@ -467,8 +469,8 @@ export function calculateAshtakuta(
     },
     {
       name: "Rashi",
-      brideVal: RASHI_NAMES[brideRashi % 12] ?? "Cancer",
-      groomVal: RASHI_NAMES[groomRashi % 12] ?? "Scorpio",
+      brideVal: formatRashiName(brideRashi),
+      groomVal: formatRashiName(groomRashi),
       max: 7,
       score: rashiScore,
     },
@@ -481,8 +483,8 @@ export function calculateAshtakuta(
     },
     {
       name: "Maitri",
-      brideVal: brideLord,
-      groomVal: groomLord,
+      brideVal: formatPlanetName(brideLord),
+      groomVal: formatPlanetName(groomLord),
       max: 5,
       score: maitriScore,
     },
@@ -557,8 +559,8 @@ export function calculateAshtakuta(
     if (navMaitriScore >= 3) {
       amshaMaitriException = {
         exist: true,
-        bride: brideNavLord,
-        groom: groomNavLord,
+        bride: formatPlanetName(brideNavLord),
+        groom: formatPlanetName(groomNavLord),
       };
     }
   }
