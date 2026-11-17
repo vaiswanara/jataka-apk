@@ -1,8 +1,18 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { type JatakaCalculationResult } from "../lib/jataka";
-import { formatPlanetName, formatPlanetShortName, formatRashiName } from "../lib/settings";
 import { AYANAMSHAS } from "../engine/panchangam";
+import {
+  type PrintLanguage,
+  type TranslationSchema,
+  getLocale,
+  translatePlanet,
+  translatePlanetShort,
+  translateRashi,
+  translateNakshatra,
+  translateGender,
+  translatePanchanga,
+} from "../locales";
 import "../styles/printReport.css";
 
 interface JatakaPrintModalProps {
@@ -46,7 +56,7 @@ function formatDateYMD(d: Date | string): string {
   return `${y}-${m}-${day}`;
 }
 
-function formatCoords(lat: number, lon: number, tz: number): string {
+function formatCoords(lat: number, lon: number, tz: number, loc: TranslationSchema): string {
   const latStr = `${Math.abs(lat).toFixed(2)}° ${lat >= 0 ? "N" : "S"}`;
   const lonStr = `${Math.abs(lon).toFixed(2)}° ${lon >= 0 ? "E" : "W"}`;
   const tzSign = tz >= 0 ? "+" : "-";
@@ -54,7 +64,7 @@ function formatCoords(lat: number, lon: number, tz: number): string {
   const tzH = Math.floor(absTz);
   const tzM = Math.round((absTz - tzH) * 60);
   const tzStr = `${tzSign}${String(tzH).padStart(2, "0")}:${String(tzM).padStart(2, "0")}`;
-  return `Lat: ${latStr} · Lon: ${lonStr} · TZ: ${tzStr}`;
+  return `${loc.profile.lat}: ${latStr} · ${loc.profile.lon}: ${lonStr} · ${loc.profile.tz}: ${tzStr}`;
 }
 
 export default function JatakaPrintModal({
@@ -70,6 +80,23 @@ export default function JatakaPrintModal({
   timezoneOffset,
   result,
 }: JatakaPrintModalProps) {
+  const [lang, setLang] = useState<PrintLanguage>(() => {
+    if (typeof window !== "undefined") {
+      const saved = localStorage.getItem("ejataka-print-lang") as PrintLanguage;
+      if (saved === "en" || saved === "te" || saved === "kn") return saved;
+    }
+    return "en";
+  });
+
+  const handleLangChange = (newLang: PrintLanguage) => {
+    setLang(newLang);
+    try {
+      localStorage.setItem("ejataka-print-lang", newLang);
+    } catch {}
+  };
+
+  const loc = getLocale(lang);
+
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -86,7 +113,24 @@ export default function JatakaPrintModal({
 
   // Format Panchanga at birth
   const p = result.birthPanchanga;
-  const panchangaStr = `${p.tithi.name} (${p.tithi.paksha}) · ${p.vara.name} · ${p.nakshatra.name} (Pada ${p.nakshatra.pada}) · ${p.yoga.name} · ${p.karana.name}`;
+  const panchangaStr = translatePanchanga(
+    p.tithi.name,
+    p.tithi.paksha,
+    p.vara.name,
+    p.nakshatra.name,
+    p.nakshatra.pada,
+    p.yoga.name,
+    p.karana.name,
+    lang
+  );
+
+  const formatStatus = (isRetrograde: boolean, isCombust: boolean, isLagna: boolean = false) => {
+    if (isLagna) return loc.planetaryPositions.ascendantStatus;
+    const parts: string[] = [];
+    if (isRetrograde) parts.push(loc.planetaryPositions.retrogradeStatus);
+    if (isCombust) parts.push(loc.planetaryPositions.combustStatus);
+    return parts.length > 0 ? parts.join(", ") : loc.planetaryPositions.directStatus;
+  };
 
   // Complete Graha list including Lagna
   const allGrahas: Array<{
@@ -98,25 +142,20 @@ export default function JatakaPrintModal({
     status: string;
   }> = [
     {
-      name: "Lagna",
-      rasi: formatRashiName(result.ascendant.rasiIndex),
+      name: translatePlanet("Lagna", lang),
+      rasi: translateRashi(result.ascendant.rasiIndex, lang),
       degFormatted: result.ascendant.degMin,
-      nakshatra: result.ascendant.nakshatraName,
+      nakshatra: translateNakshatra(result.ascendant.nakshatraName, lang),
       pada: result.ascendant.pada,
-      status: "Ascendant",
+      status: formatStatus(false, false, true),
     },
     ...result.planets.map((pl) => ({
-      name: formatPlanetName(pl.name),
-      rasi: formatRashiName(pl.rasiIndex),
+      name: translatePlanet(pl.name, lang),
+      rasi: translateRashi(pl.rasiIndex, lang),
       degFormatted: pl.degMin,
-      nakshatra: pl.nakshatraName,
+      nakshatra: translateNakshatra(pl.nakshatraName, lang),
       pada: pl.pada,
-      status: [
-        pl.isRetrograde ? "Retrograde (R)" : "",
-        pl.isCombust ? "Combust (C)" : "",
-      ]
-        .filter(Boolean)
-        .join(", ") || "Direct",
+      status: formatStatus(pl.isRetrograde, pl.isCombust, false),
     })),
   ];
 
@@ -125,20 +164,44 @@ export default function JatakaPrintModal({
       {/* Top Floating Control Toolbar */}
       <div className="print-modal-toolbar" onClick={(e) => e.stopPropagation()}>
         <div className="print-toolbar-title">
-          <span>🖨️ A4 Print &amp; PDF Export</span>
-          <span style={{ fontSize: "12px", color: "#94a3b8" }}>— Black &amp; White Optimized</span>
+          <span>{loc.toolbar.jatakaTitle}</span>
+          <span style={{ fontSize: "12px", color: "#94a3b8" }}>{loc.toolbar.bwOptimized}</span>
         </div>
         <div className="print-toolbar-actions">
+          {/* Language Switcher: English, Telugu, Kannada */}
+          <div className="print-lang-group" title={loc.toolbar.language}>
+            <button
+              type="button"
+              className={`print-lang-btn ${lang === "en" ? "active" : ""}`}
+              onClick={() => handleLangChange("en")}
+            >
+              English
+            </button>
+            <button
+              type="button"
+              className={`print-lang-btn ${lang === "te" ? "active" : ""}`}
+              onClick={() => handleLangChange("te")}
+            >
+              తెలుగు
+            </button>
+            <button
+              type="button"
+              className={`print-lang-btn ${lang === "kn" ? "active" : ""}`}
+              onClick={() => handleLangChange("kn")}
+            >
+              ಕನ್ನಡ
+            </button>
+          </div>
           <button
             type="button"
             className="btn-print-primary"
             onClick={() => window.print()}
             title="Open print dialog to print or save as PDF"
           >
-            🖨️ Print / Save as PDF
+            {loc.toolbar.printBtn}
           </button>
           <button type="button" className="btn-print-close" onClick={onClose}>
-            ✕ Close
+            {loc.toolbar.closeBtn}
           </button>
         </div>
       </div>
@@ -148,21 +211,20 @@ export default function JatakaPrintModal({
         {/* ====================================================================
             PAGE 1: RASI, NAVAMSHA & PLANETARY POSITIONS
             ==================================================================== */}
-        <article className="print-page">
+        <article className="print-page" data-lang={lang}>
           <div>
-            {/* Header: Logo centered on top, enlarged by 40% */}
+            {/* Header */}
             <header className="print-header">
               <div className="print-logo-wrap">
                 <img src="/logo.png" alt="e-Jataka" className="print-logo-img" />
               </div>
               <h1 className="print-main-title">
-                {personName.trim() ? personName.toUpperCase() : "JAATHAKA"}
+                {personName.trim() ? personName.toUpperCase() : loc.header.jatakaDefaultName}
               </h1>
-              <div className="print-sub-title">Natal Chart &amp; Planetary Details</div>
+              <div className="print-sub-title">{loc.header.jatakaSubTitle}</div>
               <hr className="print-header-divider" />
-              <div className="print-sloka">
-                jananī janmasaukhyānāṁ vardhinī kulasampadām |<br />
-                padavī pūrvapuṇyānāṁ likhyate janmapatrikā ||
+              <div className="print-sloka" style={{ whiteSpace: "pre-line" }}>
+                {loc.header.slokaText}
               </div>
             </header>
 
@@ -170,28 +232,28 @@ export default function JatakaPrintModal({
             <section className="print-info-grid">
               <div className="print-info-row">
                 <div className="print-info-item">
-                  <strong>Date:</strong> {dateStr}
+                  <strong>{loc.profile.dob}:</strong> {dateStr}
                 </div>
                 <div className="print-info-item">
-                  <strong>Time:</strong> {timeStr}
+                  <strong>{loc.profile.time}:</strong> {timeStr}
                 </div>
                 <div className="print-info-item">
-                  <strong>Place:</strong> {cityName} ({formatCoords(latitude, longitude, timezoneOffset)})
+                  <strong>{loc.profile.place}:</strong> {cityName} ({formatCoords(latitude, longitude, timezoneOffset, loc)})
                 </div>
                 {gender && (
                   <div className="print-info-item">
-                    <strong>Gender:</strong> {gender}
+                    <strong>{loc.profile.gender}:</strong> {translateGender(gender, lang)}
                   </div>
                 )}
               </div>
               <div className="print-info-row">
                 <div className="print-info-item">
-                  <strong>Panchanga:</strong> {panchangaStr}
+                  <strong>{loc.profile.panchanga}:</strong> {panchangaStr}
                 </div>
               </div>
               <div className="print-info-row">
                 <div className="print-info-item">
-                  <strong>Ayanamsha:</strong> {ayanamshaLabel}
+                  <strong>{loc.profile.ayanamsha}:</strong> {ayanamshaLabel}
                 </div>
               </div>
             </section>
@@ -202,8 +264,8 @@ export default function JatakaPrintModal({
               <div className="print-chart-box">
                 <div className="print-kundali-grid">
                   <div className="print-kundali-center" style={{ gridRow: "2 / 4", gridColumn: "2 / 4" }}>
-                    <div className="print-kundali-center-title">Rasi Chakra</div>
-                    <div className="print-kundali-center-sub">(D1)</div>
+                    <div className="print-kundali-center-title">{loc.charts.d1CenterTitle}</div>
+                    <div className="print-kundali-center-sub">{loc.charts.d1CenterSub}</div>
                   </div>
                   {SOUTH_INDIAN_CELLS.map((cell) => {
                     const isLagna = cell.rasiIndex === result.ascendant.rasiIndex;
@@ -217,7 +279,7 @@ export default function JatakaPrintModal({
                         <div className="print-cell-planets">
                           {occupants.map((occ, idx) => {
                             const isLg = occ.name === "Lagna";
-                            const sName = isLg ? "La" : formatPlanetShortName(occ.name);
+                            const sName = isLg ? translatePlanetShort("Lagna", lang) : translatePlanetShort(occ.name, lang);
                             return (
                               <span key={idx} className="print-planet-tag">
                                 {sName}
@@ -236,8 +298,8 @@ export default function JatakaPrintModal({
               <div className="print-chart-box">
                 <div className="print-kundali-grid">
                   <div className="print-kundali-center" style={{ gridRow: "2 / 4", gridColumn: "2 / 4" }}>
-                    <div className="print-kundali-center-title">Navamsha</div>
-                    <div className="print-kundali-center-sub">(D9)</div>
+                    <div className="print-kundali-center-title">{loc.charts.d9CenterTitle}</div>
+                    <div className="print-kundali-center-sub">{loc.charts.d9CenterSub}</div>
                   </div>
                   {SOUTH_INDIAN_CELLS.map((cell) => {
                     const isLagna = cell.rasiIndex === result.ascendant.navamshaRasiIndex;
@@ -251,7 +313,7 @@ export default function JatakaPrintModal({
                         <div className="print-cell-planets">
                           {occupants.map((occ, idx) => {
                             const isLg = occ.name === "Lagna";
-                            const sName = isLg ? "La" : formatPlanetShortName(occ.name);
+                            const sName = isLg ? translatePlanetShort("Lagna", lang) : translatePlanetShort(occ.name, lang);
                             return (
                               <span key={idx} className="print-planet-tag">
                                 {sName}
@@ -267,23 +329,22 @@ export default function JatakaPrintModal({
               </div>
             </div>
 
-            {/* Planetary Positions Table in exact requested column order:
-                Planet, Degree, Nakshatra, Pada, Rashi (Sign), Status */}
-            <div className="print-section-header">Planetary Positions (Graha Sphuta)</div>
+            {/* Planetary Positions Table */}
+            <div className="print-section-header">{loc.planetaryPositions.sectionHeader}</div>
             <table className="print-table">
               <thead>
                 <tr>
-                  <th>Planet</th>
-                  <th className="text-right">Degree</th>
-                  <th>Nakshatra</th>
-                  <th className="text-center">Pada</th>
-                  <th>Rashi (Sign)</th>
-                  <th>Status</th>
+                  <th>{loc.planetaryPositions.planetCol}</th>
+                  <th className="text-right">{loc.planetaryPositions.degCol}</th>
+                  <th>{loc.planetaryPositions.nakCol}</th>
+                  <th className="text-center">{loc.planetaryPositions.padaCol}</th>
+                  <th>{loc.planetaryPositions.rashiCol}</th>
+                  <th>{loc.planetaryPositions.statusCol}</th>
                 </tr>
               </thead>
               <tbody>
-                {allGrahas.map((g) => (
-                  <tr key={g.name}>
+                {allGrahas.map((g, idx) => (
+                  <tr key={idx}>
                     <td className="font-bold">{g.name}</td>
                     <td className="text-right">{g.degFormatted}</td>
                     <td>{g.nakshatra}</td>
@@ -298,29 +359,33 @@ export default function JatakaPrintModal({
 
           {/* Footer */}
           <footer className="print-footer">
-            <span><strong>e-Jataka</strong> · Vedic Astrology System</span>
-            <span>This application is purely for Educational Purposes Only – Not for Commercial Use.</span>
-            <span>Page 1 of 3</span>
+            <span><strong>{loc.footer.systemTitle}</strong></span>
+            <span>{loc.footer.educationalDisclaimer}</span>
+            <span>{loc.footer.pageOf(1, 3)}</span>
           </footer>
         </article>
 
         {/* ====================================================================
             PAGE 2: VIMSHOTTARI DASHA & BHUKTI
             ==================================================================== */}
-        <article className="print-page">
+        <article className="print-page" data-lang={lang}>
           <div>
             <header className="print-header">
               <div className="print-header-top">
                 <h1 className="print-main-title">
-                  {personName.trim() ? `${personName.toUpperCase()} — ` : ""}VIMSHOTTARI DASHA (MD &amp; AD)
+                  {personName.trim() ? `${personName.toUpperCase()} — ` : ""}{loc.header.dashaMainTitle}
                 </h1>
               </div>
-              <div className="print-sub-title">Complete Mahadasha &amp; Antardasha Chronology</div>
+              <div className="print-sub-title">{loc.header.dashaSubTitle}</div>
               <hr className="print-header-divider" />
               {result.dashaBalance && (
                 <div style={{ fontSize: "11px", fontWeight: 700, textAlign: "center", marginBottom: "4px" }}>
-                  Dasha Balance at Birth: {formatPlanetName(result.dashaBalance.lord)} —{" "}
-                  {result.dashaBalance.years}y {result.dashaBalance.months}m {result.dashaBalance.days}d
+                  {loc.dasha.balanceAtBirth(
+                    translatePlanet(result.dashaBalance.lord, lang),
+                    result.dashaBalance.years,
+                    result.dashaBalance.months,
+                    result.dashaBalance.days
+                  )}
                 </div>
               )}
             </header>
@@ -330,13 +395,13 @@ export default function JatakaPrintModal({
               {result.mahadashas.map((md) => (
                 <div className="print-dasha-card" key={md.lord}>
                   <div className="print-dasha-card-header">
-                    <span>{formatPlanetName(md.lord)}</span>
-                    <span>Ends: {formatDateYMD(md.endDate)}</span>
+                    <span>{translatePlanet(md.lord, lang)}</span>
+                    <span>{loc.dasha.endsPrefix}: {formatDateYMD(md.endDate)}</span>
                   </div>
                   <div className="print-dasha-card-content">
                     {md.antardashas.map((ad) => (
                       <div className="print-dasha-row" key={`${md.lord}-${ad.lord}`}>
-                        <span>{formatPlanetName(ad.lord)}</span>
+                        <span>{translatePlanet(ad.lord, lang)}</span>
                         <span>{formatDateYMD(ad.endDate)}</span>
                       </div>
                     ))}
@@ -347,46 +412,46 @@ export default function JatakaPrintModal({
           </div>
 
           <footer className="print-footer">
-            <span><strong>e-Jataka</strong> · Vedic Astrology System</span>
-            <span>This application is purely for Educational Purposes Only – Not for Commercial Use.</span>
-            <span>Page 2 of 3</span>
+            <span><strong>{loc.footer.systemTitle}</strong></span>
+            <span>{loc.footer.educationalDisclaimer}</span>
+            <span>{loc.footer.pageOf(2, 3)}</span>
           </footer>
         </article>
 
         {/* ====================================================================
             PAGE 3: PLANETARY STRENGTH & ASHTAKAVARGA
             ==================================================================== */}
-        <article className="print-page">
+        <article className="print-page" data-lang={lang}>
           <div>
             <header className="print-header">
               <div className="print-header-top">
-                <h1 className="print-main-title">PLANETARY STRENGTH &amp; ASHTAKAVARGA</h1>
+                <h1 className="print-main-title">{loc.header.shadbalaMainTitle}</h1>
               </div>
-              <div className="print-sub-title">Shadbala &amp; Ashtakavarga Bindu Analysis</div>
+              <div className="print-sub-title">{loc.header.shadbalaSubTitle}</div>
               <hr className="print-header-divider" />
             </header>
 
             {/* Shadbala Table */}
-            <div className="print-section-header">Shadbala (Six-Fold Planetary Strengths)</div>
+            <div className="print-section-header">{loc.shadbala.sectionHeader}</div>
             <table className="print-table">
               <thead>
                 <tr>
-                  <th>Planet</th>
-                  <th className="text-right">Sthana</th>
-                  <th className="text-right">Dig</th>
-                  <th className="text-right">Kala</th>
-                  <th className="text-right">Chesta</th>
-                  <th className="text-right">Naisargika</th>
-                  <th className="text-right">Drik</th>
-                  <th className="text-right">Total (Virupas)</th>
-                  <th className="text-right">Rupas</th>
-                  <th className="text-center">Status</th>
+                  <th>{loc.shadbala.planetCol}</th>
+                  <th className="text-right">{loc.shadbala.sthana}</th>
+                  <th className="text-right">{loc.shadbala.dig}</th>
+                  <th className="text-right">{loc.shadbala.kala}</th>
+                  <th className="text-right">{loc.shadbala.chesta}</th>
+                  <th className="text-right">{loc.shadbala.naisargika}</th>
+                  <th className="text-right">{loc.shadbala.drik}</th>
+                  <th className="text-right">{loc.shadbala.totalVirupas}</th>
+                  <th className="text-right">{loc.shadbala.rupas}</th>
+                  <th className="text-center">{loc.shadbala.status}</th>
                 </tr>
               </thead>
               <tbody>
                 {result.shadbala.map((sb) => (
                   <tr key={sb.id}>
-                    <td className="font-bold">{formatPlanetName(sb.name)}</td>
+                    <td className="font-bold">{translatePlanet(sb.name, lang)}</td>
                     <td className="text-right">{sb.sthanaBala.toFixed(1)}</td>
                     <td className="text-right">{sb.digBala.toFixed(1)}</td>
                     <td className="text-right">{sb.kalaBala.toFixed(1)}</td>
@@ -397,7 +462,7 @@ export default function JatakaPrintModal({
                     </td>
                     <td className="text-right font-bold">{sb.totalVirupas.toFixed(1)}</td>
                     <td className="text-right font-bold">{sb.totalRupas.toFixed(2)}</td>
-                    <td className="text-center">{sb.isStrong ? "Strong" : "Moderate"}</td>
+                    <td className="text-center">{sb.isStrong ? loc.shadbala.strong : loc.shadbala.moderate}</td>
                   </tr>
                 ))}
               </tbody>
@@ -405,15 +470,17 @@ export default function JatakaPrintModal({
 
             {/* Ashtakavarga 4x2 Grid */}
             <div className="print-section-header" style={{ marginTop: "14px" }}>
-              Ashtakavarga Charts (Bindu Distribution)
+              {loc.ashtakavarga.sectionHeader}
             </div>
             <div className="print-ashtakavarga-grid">
               {/* 1. Sarvashtakavarga (SAV) */}
               <div className="print-av-card">
                 <div className="print-av-grid">
                   <div className="print-av-center" style={{ gridRow: "2 / 4", gridColumn: "2 / 4" }}>
-                    <div className="print-av-center-title">SAV</div>
-                    <div className="print-av-center-sub">Total {result.ashtakavarga.sarvashtakavarga.total}</div>
+                    <div className="print-av-center-title">{loc.ashtakavarga.savCenterTitle}</div>
+                    <div className="print-av-center-sub">
+                      {loc.ashtakavarga.savTotalPrefix} {result.ashtakavarga.sarvashtakavarga.total}
+                    </div>
                   </div>
                   {SOUTH_INDIAN_CELLS.map((cell) => (
                     <div
@@ -432,8 +499,12 @@ export default function JatakaPrintModal({
                 <div className="print-av-card" key={bavPlanet.planetId}>
                   <div className="print-av-grid">
                     <div className="print-av-center" style={{ gridRow: "2 / 4", gridColumn: "2 / 4" }}>
-                      <div className="print-av-center-title">{bavPlanet.shortName} BAV</div>
-                      <div className="print-av-center-sub">Total {bavPlanet.total}</div>
+                      <div className="print-av-center-title">
+                        {loc.ashtakavarga.bavCenterTitle(translatePlanetShort(bavPlanet.name || bavPlanet.shortName, lang))}
+                      </div>
+                      <div className="print-av-center-sub">
+                        {loc.ashtakavarga.bavTotalPrefix} {bavPlanet.total}
+                      </div>
                     </div>
                     {SOUTH_INDIAN_CELLS.map((cell) => (
                       <div
@@ -451,9 +522,9 @@ export default function JatakaPrintModal({
           </div>
 
           <footer className="print-footer">
-            <span><strong>e-Jataka</strong> · Vedic Astrology System</span>
-            <span>This application is purely for Educational Purposes Only – Not for Commercial Use.</span>
-            <span>Page 3 of 3</span>
+            <span><strong>{loc.footer.systemTitle}</strong></span>
+            <span>{loc.footer.educationalDisclaimer}</span>
+            <span>{loc.footer.pageOf(3, 3)}</span>
           </footer>
         </article>
       </div>

@@ -1,8 +1,17 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { type DetailedPlanetPosition } from "../lib/jataka";
-import { formatPlanetShortName, formatRashiName } from "../lib/settings";
 import { type AshtakutaCalculation } from "../lib/ashtakuta";
+import {
+  type PrintLanguage,
+  type TranslationSchema,
+  getLocale,
+  translatePlanetShort,
+  translateRashi,
+  translateNakshatra,
+  translateKootaName,
+  translateKootaValue,
+} from "../locales";
 import "../styles/printReport.css";
 
 interface PersonData {
@@ -49,7 +58,7 @@ const SOUTH_INDIAN_CELLS: Array<{ row: number; col: number; rasiIndex: number }>
   { row: 4, col: 4, rasiIndex: 5 },  // Kanya
 ];
 
-function formatCoords(lat: number, lon: number, tz: number): string {
+function formatCoords(lat: number, lon: number, tz: number, loc: TranslationSchema): string {
   const latStr = `${Math.abs(lat).toFixed(2)}° ${lat >= 0 ? "N" : "S"}`;
   const lonStr = `${Math.abs(lon).toFixed(2)}° ${lon >= 0 ? "E" : "W"}`;
   const tzSign = tz >= 0 ? "+" : "-";
@@ -57,7 +66,7 @@ function formatCoords(lat: number, lon: number, tz: number): string {
   const tzH = Math.floor(absTz);
   const tzM = Math.round((absTz - tzH) * 60);
   const tzStr = `${tzSign}${String(tzH).padStart(2, "0")}:${String(tzM).padStart(2, "0")}`;
-  return `Lat: ${latStr} · Lon: ${lonStr} · TZ: ${tzStr}`;
+  return `${loc.profile.lat}: ${latStr} · ${loc.profile.lon}: ${lonStr} · ${loc.profile.tz}: ${tzStr}`;
 }
 
 export default function MatchingPrintModal({
@@ -68,6 +77,23 @@ export default function MatchingPrintModal({
   ashtakuta,
   ayanamshaLabel,
 }: MatchingPrintModalProps) {
+  const [lang, setLang] = useState<PrintLanguage>(() => {
+    if (typeof window !== "undefined") {
+      const saved = localStorage.getItem("ejataka-print-lang") as PrintLanguage;
+      if (saved === "en" || saved === "te" || saved === "kn") return saved;
+    }
+    return "en";
+  });
+
+  const handleLangChange = (newLang: PrintLanguage) => {
+    setLang(newLang);
+    try {
+      localStorage.setItem("ejataka-print-lang", newLang);
+    } catch {}
+  };
+
+  const loc = getLocale(lang);
+
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -79,25 +105,90 @@ export default function MatchingPrintModal({
 
   if (!isOpen || typeof document === "undefined") return null;
 
+  const getAdditionalKutaDescription = (ak: {
+    name: string;
+    brideVal: string;
+    groomVal: string;
+    status: string;
+    description?: string;
+  }) => {
+    if (lang === "en") return ak.description;
+    if (ak.name === "Mahendra") {
+      return ak.status === "Favorable"
+        ? loc.additionalKootaDescriptions.mahendraFavorable()
+        : loc.additionalKootaDescriptions.mahendraAbsent();
+    }
+    if (ak.name === "Shree Deergha") {
+      const match = ak.description?.match(/Distance:\s*(\d+)/i);
+      const dist = match ? match[1] : "";
+      return loc.additionalKootaDescriptions.shreeDeergha(dist);
+    }
+    if (ak.name === "Rajju") {
+      if (ak.status === "Rajju Dosha") {
+        return loc.additionalKootaDescriptions.rajjuDosha(translateKootaValue(ak.brideVal, lang));
+      } else {
+        return loc.additionalKootaDescriptions.rajjuNoDosha(
+          translateKootaValue(ak.brideVal, lang),
+          translateKootaValue(ak.groomVal, lang)
+        );
+      }
+    }
+    if (ak.name === "Vedha") {
+      if (ak.status === "Vedha Dosha") {
+        return loc.additionalKootaDescriptions.vedhaDosha(
+          translateNakshatra(ak.brideVal, lang),
+          translateNakshatra(ak.groomVal, lang)
+        );
+      } else {
+        return loc.additionalKootaDescriptions.vedhaNoDosha();
+      }
+    }
+    return ak.description;
+  };
+
   return createPortal(
     <div className="print-modal-overlay" onClick={onClose} role="dialog" aria-modal="true">
       {/* Top Floating Control Toolbar */}
       <div className="print-modal-toolbar" onClick={(e) => e.stopPropagation()}>
         <div className="print-toolbar-title">
-          <span>🖨️ A4 Marriage Compatibility Report</span>
-          <span style={{ fontSize: "12px", color: "#94a3b8" }}>— Black &amp; White Optimized</span>
+          <span>{loc.toolbar.matchingTitle}</span>
+          <span style={{ fontSize: "12px", color: "#94a3b8" }}>{loc.toolbar.bwOptimized}</span>
         </div>
         <div className="print-toolbar-actions">
+          {/* Language Switcher: English, Telugu, Kannada */}
+          <div className="print-lang-group" title={loc.toolbar.language}>
+            <button
+              type="button"
+              className={`print-lang-btn ${lang === "en" ? "active" : ""}`}
+              onClick={() => handleLangChange("en")}
+            >
+              English
+            </button>
+            <button
+              type="button"
+              className={`print-lang-btn ${lang === "te" ? "active" : ""}`}
+              onClick={() => handleLangChange("te")}
+            >
+              తెలుగు
+            </button>
+            <button
+              type="button"
+              className={`print-lang-btn ${lang === "kn" ? "active" : ""}`}
+              onClick={() => handleLangChange("kn")}
+            >
+              ಕನ್ನಡ
+            </button>
+          </div>
           <button
             type="button"
             className="btn-print-primary"
             onClick={() => window.print()}
             title="Open print dialog to print or save as PDF"
           >
-            🖨️ Print / Save as PDF
+            {loc.toolbar.printBtn}
           </button>
           <button type="button" className="btn-print-close" onClick={onClose}>
-            ✕ Close
+            {loc.toolbar.closeBtn}
           </button>
         </div>
       </div>
@@ -107,17 +198,17 @@ export default function MatchingPrintModal({
         {/* ====================================================================
             PAGE 1: ASHTAKUTA SCORES & ANALYSIS
             ==================================================================== */}
-        <article className="print-page print-matching-page">
+        <article className="print-page print-matching-page" data-lang={lang}>
           <div>
-            {/* Header: Logo centered on top, enlarged by 40% */}
+            {/* Header */}
             <header className="print-header">
               <div className="print-logo-wrap">
                 <img src="/logo.png" alt="e-Jataka" className="print-logo-img" />
               </div>
-              <h1 className="print-main-title">MARRIAGE COMPATIBILITY ANALYSIS</h1>
-              <div className="print-sub-title">Vedic Ashtakuta Matching</div>
+              <h1 className="print-main-title">{loc.header.matchingMainTitle}</h1>
+              <div className="print-sub-title">{loc.header.matchingSubTitle}</div>
               <div style={{ fontSize: "12px", color: "#333333", marginTop: "3px" }}>
-                Ayanamsha: {ayanamshaLabel}
+                {loc.profile.ayanamsha}: {ayanamshaLabel}
               </div>
               <hr className="print-header-divider" />
             </header>
@@ -126,66 +217,72 @@ export default function MatchingPrintModal({
             <div className="print-matching-profiles-row">
               <div className="print-matching-profile-card">
                 <div className="print-profile-card-header">
-                  Bride: {girl.name || "Bride"}
+                  {loc.profile.bride}: {girl.name || loc.profile.bride}
                 </div>
                 <div className="print-profile-card-body">
-                  <div><strong>Date of Birth:</strong> {girl.date} · {girl.time.slice(0, 5)}</div>
-                  <div><strong>Place:</strong> {girl.cityName}</div>
+                  <div>
+                    <strong>{loc.profile.dob}:</strong> {girl.date} · {girl.time.slice(0, 5)}
+                  </div>
+                  <div>
+                    <strong>{loc.profile.place}:</strong> {girl.cityName}
+                  </div>
                   <div style={{ fontSize: "13px", color: "#333333" }}>
-                    ({formatCoords(girl.latitude, girl.longitude, girl.timezoneOffset)})
+                    ({formatCoords(girl.latitude, girl.longitude, girl.timezoneOffset, loc)})
                   </div>
                   <div style={{ marginTop: "4px", borderTop: "1px dashed #ccc", paddingTop: "4px" }}>
-                    <strong>Nakshatra:</strong> {girl.nakshatraName}-{girl.pada}, {formatRashiName(girl.rashiIndex)}.
+                    <strong>{loc.profile.nakshatra}:</strong> {translateNakshatra(girl.nakshatraName, lang)}-{girl.pada}, {translateRashi(girl.rashiIndex, lang)}.
                   </div>
                 </div>
               </div>
 
               <div className="print-matching-profile-card">
                 <div className="print-profile-card-header">
-                  Groom: {boy.name || "Groom"}
+                  {loc.profile.groom}: {boy.name || loc.profile.groom}
                 </div>
                 <div className="print-profile-card-body">
-                  <div><strong>Date of Birth:</strong> {boy.date} · {boy.time.slice(0, 5)}</div>
-                  <div><strong>Place:</strong> {boy.cityName}</div>
+                  <div>
+                    <strong>{loc.profile.dob}:</strong> {boy.date} · {boy.time.slice(0, 5)}
+                  </div>
+                  <div>
+                    <strong>{loc.profile.place}:</strong> {boy.cityName}
+                  </div>
                   <div style={{ fontSize: "13px", color: "#333333" }}>
-                    ({formatCoords(boy.latitude, boy.longitude, boy.timezoneOffset)})
+                    ({formatCoords(boy.latitude, boy.longitude, boy.timezoneOffset, loc)})
                   </div>
                   <div style={{ marginTop: "4px", borderTop: "1px dashed #ccc", paddingTop: "4px" }}>
-                    <strong>Nakshatra:</strong> {boy.nakshatraName}-{boy.pada}, {formatRashiName(boy.rashiIndex)}.
+                    <strong>{loc.profile.nakshatra}:</strong> {translateNakshatra(boy.nakshatraName, lang)}-{boy.pada}, {translateRashi(boy.rashiIndex, lang)}.
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Ashtakuta 8 Kootas Table (Centered header with two-line top space) */}
+            {/* Ashtakuta 8 Kootas Table */}
             <div className="print-section-header print-kootas-header">
-              Ashtakuta Breakdown
+              {loc.ashtakuta.sectionHeader}
             </div>
             <table className="print-table">
               <thead>
                 <tr>
-                  <th style={{ width: "20%" }}>Koota</th>
-                  <th style={{ width: "28%" }}>{girl.name?.trim() || "Bride"}</th>
-                  <th style={{ width: "28%" }}>{boy.name?.trim() || "Groom"}</th>
-                  <th className="text-center" style={{ width: "11%" }}>Max</th>
-                  <th className="text-center" style={{ width: "13%" }}>Obtnd</th>
+                  <th style={{ width: "20%" }}>{loc.ashtakuta.kootaCol}</th>
+                  <th style={{ width: "28%" }}>{girl.name?.trim() || loc.profile.bride}</th>
+                  <th style={{ width: "28%" }}>{boy.name?.trim() || loc.profile.groom}</th>
+                  <th className="text-center" style={{ width: "11%" }}>{loc.ashtakuta.maxCol}</th>
+                  <th className="text-center" style={{ width: "13%" }}>{loc.ashtakuta.obtainedCol}</th>
                 </tr>
               </thead>
               <tbody>
                 {ashtakuta.kutas.map((k) => (
                   <tr key={k.name}>
-                    <td className="font-bold">{k.name}</td>
-                    <td>{k.brideVal}</td>
-                    <td>{k.groomVal}</td>
+                    <td className="font-bold">{translateKootaName(k.name, lang)}</td>
+                    <td>{translateKootaValue(k.brideVal, lang)}</td>
+                    <td>{translateKootaValue(k.groomVal, lang)}</td>
                     <td className="text-center">{k.max}</td>
-                    <td className="text-center font-bold">
-                      {k.score}
-                    </td>
+                    <td className="text-center font-bold">{k.score}</td>
                   </tr>
                 ))}
                 {/* Total Row */}
                 <tr style={{ background: "#f2f2f2", fontWeight: 800 }}>
-                  <td colSpan={3} className="font-bold">Total Ashtakuta Guna Score</td>
+                  <td colSpan={3} className="font-bold">{loc.ashtakuta.totalScoreLabel}</td>
                   <td className="text-center font-bold">{ashtakuta.maxScore}</td>
                   <td className="text-center font-bold">
                     {ashtakuta.totalScore} ({ashtakuta.percentage}%)
@@ -196,27 +293,36 @@ export default function MatchingPrintModal({
 
             {/* Exceptions & Additional Kootas Box */}
             <div className="print-notes-box">
-              <div className="print-notes-title">Exceptions &amp; Special Factors (Dvadashakuta)</div>
+              <div className="print-notes-title">{loc.ashtakuta.exceptionsHeader}</div>
               <ul>
-                {ashtakuta.additionalKutas?.map((ak) => (
-                  <li key={ak.name}>
-                    <strong>{ak.name}:</strong> {ak.status} (Bride: {ak.brideVal}; Groom: {ak.groomVal})
-                    {ak.description ? ` — ${ak.description}` : ""}
-                  </li>
-                ))}
+                {ashtakuta.additionalKutas?.map((ak) => {
+                  const desc = getAdditionalKutaDescription(ak);
+                  return (
+                    <li key={ak.name}>
+                      <strong>{translateKootaName(ak.name, lang)}:</strong> {translateKootaValue(ak.status, lang)} ({loc.profile.bride}: {translateKootaValue(ak.brideVal, lang)}; {loc.profile.groom}: {translateKootaValue(ak.groomVal, lang)})
+                      {desc ? ` — ${desc}` : ""}
+                    </li>
+                  );
+                })}
                 {ashtakuta.exceptions?.amshaNadi && (
                   <li>
-                    <strong>Amsha Nadi:</strong> Active. Bride Amsha: {ashtakuta.exceptions.amshaNadi.bride}; Groom Amsha: {ashtakuta.exceptions.amshaNadi.groom}.
+                    {loc.ashtakuta.amshaNadiNote(
+                      translateKootaValue(ashtakuta.exceptions.amshaNadi.bride, lang),
+                      translateKootaValue(ashtakuta.exceptions.amshaNadi.groom, lang)
+                    )}
                   </li>
                 )}
                 {ashtakuta.exceptions?.amshaMaitri && (
                   <li>
-                    <strong>Amsha Maitri:</strong> Active. Bride: {ashtakuta.exceptions.amshaMaitri.bride}; Groom: {ashtakuta.exceptions.amshaMaitri.groom}.
+                    {loc.ashtakuta.amshaMaitriNote(
+                      translateKootaValue(ashtakuta.exceptions.amshaMaitri.bride, lang),
+                      translateKootaValue(ashtakuta.exceptions.amshaMaitri.groom, lang)
+                    )}
                   </li>
                 )}
                 {boy.nakshatraName === girl.nakshatraName && (
                   <li>
-                    <strong>Same Nakshatra:</strong> Both share {boy.nakshatraName}. Special examination of Pada and Nadi cancellation applies.
+                    {loc.ashtakuta.sameNakshatraNote(translateNakshatra(boy.nakshatraName, lang))}
                   </li>
                 )}
               </ul>
@@ -225,37 +331,36 @@ export default function MatchingPrintModal({
 
           {/* Footer */}
           <footer className="print-footer">
-            <span><strong>e-Jataka</strong> · Vedic Astrology System</span>
-            <span>This application is purely for Educational Purposes Only – Not for Commercial Use.</span>
-            <span>Page 1 of 2</span>
+            <span><strong>{loc.footer.systemTitle}</strong></span>
+            <span>{loc.footer.educationalDisclaimer}</span>
+            <span>{loc.footer.pageOf(1, 2)}</span>
           </footer>
         </article>
 
         {/* ====================================================================
             PAGE 2: COMPARATIVE HOROSCOPE CHARTS (D1 & D9)
-            Planet fonts enlarged by 40% (.print-matching-planet-tag)
             ==================================================================== */}
-        <article className="print-page print-matching-page">
+        <article className="print-page print-matching-page" data-lang={lang}>
           <div>
             <header className="print-header">
               <div className="print-header-top">
-                <h1 className="print-main-title">HOROSCOPE CHARTS (D1 &amp; D9)</h1>
+                <h1 className="print-main-title">{loc.header.chartsTitle}</h1>
               </div>
-              <div className="print-sub-title">Comparative Rasi &amp; Navamsha Analysis</div>
+              <div className="print-sub-title">{loc.header.chartsSubTitle}</div>
               <hr className="print-header-divider" />
             </header>
 
             {/* Section 1: Bride (Girl) */}
             <div className="print-section-header">
-              Bride: {girl.name || "Bride"} — Rasi (D1) &amp; Navamsha (D9)
+              {loc.charts.sectionHeaderBride(girl.name || loc.profile.bride)}
             </div>
             <div className="print-charts-row" style={{ marginTop: "6px" }}>
               {/* Girl D1 */}
               <div className="print-chart-box">
                 <div className="print-kundali-grid">
                   <div className="print-kundali-center" style={{ gridRow: "2 / 4", gridColumn: "2 / 4" }}>
-                    <div className="print-kundali-center-title">Bride D1</div>
-                    <div className="print-kundali-center-sub">Rasi Chakra</div>
+                    <div className="print-kundali-center-title">{girl.name || loc.profile.bride} D1</div>
+                    <div className="print-kundali-center-sub">{loc.charts.d1CenterTitle}</div>
                   </div>
                   {SOUTH_INDIAN_CELLS.map((cell) => {
                     const isLagna = cell.rasiIndex === girl.ascendantRasiIndex;
@@ -269,7 +374,7 @@ export default function MatchingPrintModal({
                         <div className="print-cell-planets">
                           {occupants.map((occ, idx) => (
                             <span key={idx} className="print-matching-planet-tag">
-                              {occ.name === "Lagna" ? "La" : formatPlanetShortName(occ.name)}
+                              {translatePlanetShort(occ.name, lang)}
                               {occ.isRetrograde && <sup>R</sup>}
                             </span>
                           ))}
@@ -284,8 +389,8 @@ export default function MatchingPrintModal({
               <div className="print-chart-box">
                 <div className="print-kundali-grid">
                   <div className="print-kundali-center" style={{ gridRow: "2 / 4", gridColumn: "2 / 4" }}>
-                    <div className="print-kundali-center-title">Bride D9</div>
-                    <div className="print-kundali-center-sub">Navamsha</div>
+                    <div className="print-kundali-center-title">{girl.name || loc.profile.bride} D9</div>
+                    <div className="print-kundali-center-sub">{loc.charts.d9CenterTitle}</div>
                   </div>
                   {SOUTH_INDIAN_CELLS.map((cell) => {
                     const isLagna = cell.rasiIndex === girl.ascendantNavamshaRasiIndex;
@@ -299,7 +404,7 @@ export default function MatchingPrintModal({
                         <div className="print-cell-planets">
                           {occupants.map((occ, idx) => (
                             <span key={idx} className="print-matching-planet-tag">
-                              {occ.name === "Lagna" ? "La" : formatPlanetShortName(occ.name)}
+                              {translatePlanetShort(occ.name, lang)}
                               {occ.isRetrograde && <sup>R</sup>}
                             </span>
                           ))}
@@ -313,15 +418,15 @@ export default function MatchingPrintModal({
 
             {/* Section 2: Groom (Boy) */}
             <div className="print-section-header" style={{ marginTop: "14px" }}>
-              Groom: {boy.name || "Groom"} — Rasi (D1) &amp; Navamsha (D9)
+              {loc.charts.sectionHeaderGroom(boy.name || loc.profile.groom)}
             </div>
             <div className="print-charts-row" style={{ marginTop: "6px" }}>
               {/* Boy D1 */}
               <div className="print-chart-box">
                 <div className="print-kundali-grid">
                   <div className="print-kundali-center" style={{ gridRow: "2 / 4", gridColumn: "2 / 4" }}>
-                    <div className="print-kundali-center-title">Groom D1</div>
-                    <div className="print-kundali-center-sub">Rasi Chakra</div>
+                    <div className="print-kundali-center-title">{boy.name || loc.profile.groom} D1</div>
+                    <div className="print-kundali-center-sub">{loc.charts.d1CenterTitle}</div>
                   </div>
                   {SOUTH_INDIAN_CELLS.map((cell) => {
                     const isLagna = cell.rasiIndex === boy.ascendantRasiIndex;
@@ -335,7 +440,7 @@ export default function MatchingPrintModal({
                         <div className="print-cell-planets">
                           {occupants.map((occ, idx) => (
                             <span key={idx} className="print-matching-planet-tag">
-                              {occ.name === "Lagna" ? "La" : formatPlanetShortName(occ.name)}
+                              {translatePlanetShort(occ.name, lang)}
                               {occ.isRetrograde && <sup>R</sup>}
                             </span>
                           ))}
@@ -350,8 +455,8 @@ export default function MatchingPrintModal({
               <div className="print-chart-box">
                 <div className="print-kundali-grid">
                   <div className="print-kundali-center" style={{ gridRow: "2 / 4", gridColumn: "2 / 4" }}>
-                    <div className="print-kundali-center-title">Groom D9</div>
-                    <div className="print-kundali-center-sub">Navamsha</div>
+                    <div className="print-kundali-center-title">{boy.name || loc.profile.groom} D9</div>
+                    <div className="print-kundali-center-sub">{loc.charts.d9CenterTitle}</div>
                   </div>
                   {SOUTH_INDIAN_CELLS.map((cell) => {
                     const isLagna = cell.rasiIndex === boy.ascendantNavamshaRasiIndex;
@@ -365,7 +470,7 @@ export default function MatchingPrintModal({
                         <div className="print-cell-planets">
                           {occupants.map((occ, idx) => (
                             <span key={idx} className="print-matching-planet-tag">
-                              {occ.name === "Lagna" ? "La" : formatPlanetShortName(occ.name)}
+                              {translatePlanetShort(occ.name, lang)}
                               {occ.isRetrograde && <sup>R</sup>}
                             </span>
                           ))}
@@ -380,9 +485,9 @@ export default function MatchingPrintModal({
 
           {/* Footer */}
           <footer className="print-footer">
-            <span><strong>e-Jataka</strong> · Vedic Astrology System</span>
-            <span>This application is purely for Educational Purposes Only – Not for Commercial Use.</span>
-            <span>Page 2 of 2</span>
+            <span><strong>{loc.footer.systemTitle}</strong></span>
+            <span>{loc.footer.educationalDisclaimer}</span>
+            <span>{loc.footer.pageOf(2, 2)}</span>
           </footer>
         </article>
       </div>

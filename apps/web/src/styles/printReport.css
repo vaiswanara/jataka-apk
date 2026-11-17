@@ -1,7 +1,9 @@
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;500;600;700&display=swap');
+
 /* ==========================================================================
    e-Jataka 1.0 - Professional A4 Print & PDF Export Styles
    - Optimized for Black & White / Monochrome Laser Printers
-   - Zero Telugu/Kannada letters in print layout (English & Roman Sanskrit only)
+   - Multi-Language Support: English, Telugu (తెలుగు), Kannada (ಕನ್ನಡ)
    - Pixel-perfect A4 page-break management with React Portal support
    ========================================================================== */
 
@@ -53,7 +55,42 @@
 .print-toolbar-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
+}
+
+.print-lang-group {
+  display: inline-flex;
+  align-items: center;
+  background: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  padding: 3px;
+  gap: 3px;
+}
+
+.print-lang-btn {
+  background: transparent;
+  color: #94a3b8;
+  border: none;
+  padding: 5px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  line-height: 1.2;
+}
+
+.print-lang-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.print-lang-btn.active {
+  background: #2563eb;
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 }
 
 .btn-print-primary {
@@ -115,12 +152,27 @@
   box-sizing: border-box;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
   border-radius: 2px;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Nirmala UI", "Gautami", "Tunga", "Kohinoor Telugu", "Telugu Sangam MN", "Kohinoor Kannada", "Kannada Sangam MN", "Noto Sans Telugu", "Noto Sans Kannada", "Helvetica Neue", Arial, sans-serif;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   margin: 0 auto;
   position: relative;
+}
+
+/* Indic Script Font Adjustments */
+.print-page[data-lang="te"],
+.print-page[data-lang="kn"] {
+  line-height: 1.35;
+}
+
+.print-page[data-lang="te"] .print-matching-planet-tag,
+.print-page[data-lang="kn"] .print-matching-planet-tag,
+.print-page[data-lang="te"] .print-planet-tag,
+.print-page[data-lang="kn"] .print-planet-tag {
+  font-size: 11px;
+  line-height: 1.1;
+  padding: 1px 3px;
 }
 
 /* --------------------------------------------------------------------------
