@@ -1,5 +1,5 @@
-import { useState, useMemo } from "react";
-import { cityByKey, getAllCities, type City } from "../engine/cities";
+import { useState, useMemo, useEffect } from "react";
+import { cityByKey, getAllCities, saveCustomCity, type City } from "../engine/cities";
 import { calculateJataka, type DetailedPlanetPosition } from "../lib/jataka";
 import { readAppSettings, formatRashiName } from "../lib/settings";
 import { utcOffsetHours } from "../lib/format";
@@ -87,6 +87,145 @@ function displayBirthDate(date: string): string {
   return year && month && day ? `${day}-${month}-${year}` : date;
 }
 
+interface InitialMatchingUrlData {
+  name: string;
+  dob: string;
+  tob: string;
+  city: string;
+  place: string;
+  lat: number | null;
+  lon: number | null;
+  tz: number;
+}
+
+function getInitialMatchingParamsFromUrl(): {
+  bride: InitialMatchingUrlData | null;
+  groom: InitialMatchingUrlData | null;
+} | null {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const bDob = params.get("b_dob") || params.get("bride_dob");
+    const gDob = params.get("g_dob") || params.get("groom_dob");
+
+    if (!bDob && !gDob) return null;
+
+    // Bride
+    const bName = params.get("b_name") || params.get("bride_name") || "Bride";
+    const bTob = params.get("b_tob") || params.get("bride_tob") || "12:00:00";
+    const bCity = params.get("b_city") || params.get("bride_city") || "bengaluru";
+    let bPlace = params.get("b_place") || params.get("bride_place") || "";
+    if (!bPlace && bCity && bCity.startsWith("custom_")) {
+      const parts = bCity.split("_");
+      if (parts.length >= 2 && parts[1]) {
+        bPlace = parts[1].charAt(0).toUpperCase() + parts[1].slice(1);
+      }
+    }
+    const bLat = params.get("b_lat")
+      ? Number(params.get("b_lat"))
+      : params.get("bride_lat")
+      ? Number(params.get("bride_lat"))
+      : null;
+    const bLon = params.get("b_lon")
+      ? Number(params.get("b_lon"))
+      : params.get("bride_lon")
+      ? Number(params.get("bride_lon"))
+      : null;
+    const bTz = params.get("b_tz")
+      ? Number(params.get("b_tz"))
+      : params.get("bride_tz")
+      ? Number(params.get("bride_tz"))
+      : 5.5;
+
+    // Groom
+    const gName = params.get("g_name") || params.get("groom_name") || "Groom";
+    const gTob = params.get("g_tob") || params.get("groom_tob") || "12:00:00";
+    const gCity = params.get("g_city") || params.get("groom_city") || "bengaluru";
+    let gPlace = params.get("g_place") || params.get("groom_place") || "";
+    if (!gPlace && gCity && gCity.startsWith("custom_")) {
+      const parts = gCity.split("_");
+      if (parts.length >= 2 && parts[1]) {
+        gPlace = parts[1].charAt(0).toUpperCase() + parts[1].slice(1);
+      }
+    }
+    const gLat = params.get("g_lat")
+      ? Number(params.get("g_lat"))
+      : params.get("groom_lat")
+      ? Number(params.get("groom_lat"))
+      : null;
+    const gLon = params.get("g_lon")
+      ? Number(params.get("g_lon"))
+      : params.get("groom_lon")
+      ? Number(params.get("groom_lon"))
+      : null;
+    const gTz = params.get("g_tz")
+      ? Number(params.get("g_tz"))
+      : params.get("groom_tz")
+      ? Number(params.get("groom_tz"))
+      : 5.5;
+
+    return {
+      bride: bDob
+        ? {
+            name: bName,
+            dob: bDob,
+            tob: bTob,
+            city: bCity,
+            place: bPlace,
+            lat: bLat,
+            lon: bLon,
+            tz: bTz,
+          }
+        : null,
+      groom: gDob
+        ? {
+            name: gName,
+            dob: gDob,
+            tob: gTob,
+            city: gCity,
+            place: gPlace,
+            lat: gLat,
+            lon: gLon,
+            tz: gTz,
+          }
+        : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function buildMarriageShareUrl(bride: PersonMatchData, groom: PersonMatchData): string {
+  try {
+    const base = window.location.href.split("?")[0].split("#")[0];
+    const url = new URL(base);
+    url.searchParams.set("page", "matching");
+
+    // Bride
+    url.searchParams.set("b_name", bride.name || "Bride");
+    url.searchParams.set("b_dob", bride.date);
+    url.searchParams.set("b_tob", bride.time || "12:00:00");
+    url.searchParams.set("b_place", bride.placeName || "");
+    url.searchParams.set("b_lat", String(bride.latitude));
+    url.searchParams.set("b_lon", String(bride.longitude));
+    url.searchParams.set("b_tz", String(bride.timezoneOffset ?? 5.5));
+    if (bride.cityKey) url.searchParams.set("b_city", bride.cityKey);
+
+    // Groom
+    url.searchParams.set("g_name", groom.name || "Groom");
+    url.searchParams.set("g_dob", groom.date);
+    url.searchParams.set("g_tob", groom.time || "12:00:00");
+    url.searchParams.set("g_place", groom.placeName || "");
+    url.searchParams.set("g_lat", String(groom.latitude));
+    url.searchParams.set("g_lon", String(groom.longitude));
+    url.searchParams.set("g_tz", String(groom.timezoneOffset ?? 5.5));
+    if (groom.cityKey) url.searchParams.set("g_city", groom.cityKey);
+
+    return url.toString();
+  } catch {
+    return window.location.href;
+  }
+}
+
 interface MarriageMatchingPageProps {
   theme?: "light" | "dark";
   onOpenSidebar?: () => void;
@@ -107,35 +246,120 @@ export default function MarriageMatchingPage({
   const defaultCity = cityByKey(defaultCityKey);
   const bengaluruCity = cityByKey("bengaluru");
 
-  // Default Bride (Approx 28 years old)
-  const [bride, setBride] = useState<PersonMatchData>(() => ({
-    id: "bride-initial",
-    name: "Bride",
-    gender: "Female",
-    date: "1998-07-20",
-    time: "14:30:00",
-    cityKey: bengaluruCity.key,
-    manualCoords: false,
-    placeName: bengaluruCity.name,
-    latitude: bengaluruCity.latitude,
-    longitude: bengaluruCity.longitude,
-    timezoneOffset: 5.5,
-  }));
+  // URL initialization (Zero-Server Marriage Sharing)
+  const urlInit = useMemo(() => getInitialMatchingParamsFromUrl(), []);
+  const [urlBannerDismissed, setUrlBannerDismissed] = useState(false);
+  const [copySuccess, setCopySuccess] = useState(false);
 
-  // Default Groom (Approx 31 years old)
-  const [groom, setGroom] = useState<PersonMatchData>(() => ({
-    id: "groom-initial",
-    name: "Groom",
-    gender: "Male",
-    date: "1995-11-12",
-    time: "10:15:00",
-    cityKey: bengaluruCity.key,
-    manualCoords: false,
-    placeName: bengaluruCity.name,
-    latitude: bengaluruCity.latitude,
-    longitude: bengaluruCity.longitude,
-    timezoneOffset: 5.5,
-  }));
+  useEffect(() => {
+    if (!copySuccess) return;
+    const timer = setTimeout(() => setCopySuccess(false), 2500);
+    return () => clearTimeout(timer);
+  }, [copySuccess]);
+
+  // Default Bride (Approx 28 years old or from URL)
+  const [bride, setBride] = useState<PersonMatchData>(() => {
+    if (urlInit?.bride) {
+      const b = urlInit.bride;
+      const resolvedCity = cityByKey(b.city);
+      const hasCoords = b.lat !== null && b.lon !== null && !isNaN(b.lat) && !isNaN(b.lon);
+      const placeName = b.place || resolvedCity.name;
+      const lat = hasCoords ? (b.lat as number) : resolvedCity.latitude;
+      const lon = hasCoords ? (b.lon as number) : resolvedCity.longitude;
+
+      if (placeName && (hasCoords || (b.city && b.city.startsWith("custom_")))) {
+        saveCustomCity({
+          key: b.city || `custom_${placeName.toLowerCase().replace(/[^a-z0-9]/g, "_")}`,
+          name: placeName,
+          telugu: placeName,
+          latitude: lat,
+          longitude: lon,
+          altitude: 20,
+          timeZone: "Asia/Kolkata",
+          isCustom: true,
+        });
+      }
+
+      return {
+        id: "bride-initial",
+        name: b.name,
+        gender: "Female",
+        date: b.dob,
+        time: b.tob,
+        cityKey: b.city || resolvedCity.key,
+        manualCoords: hasCoords || Boolean(b.city && b.city.startsWith("custom_")),
+        placeName,
+        latitude: lat,
+        longitude: lon,
+        timezoneOffset: b.tz,
+      };
+    }
+    return {
+      id: "bride-initial",
+      name: "Bride",
+      gender: "Female",
+      date: "1998-07-20",
+      time: "14:30:00",
+      cityKey: bengaluruCity.key,
+      manualCoords: false,
+      placeName: bengaluruCity.name,
+      latitude: bengaluruCity.latitude,
+      longitude: bengaluruCity.longitude,
+      timezoneOffset: 5.5,
+    };
+  });
+
+  // Default Groom (Approx 31 years old or from URL)
+  const [groom, setGroom] = useState<PersonMatchData>(() => {
+    if (urlInit?.groom) {
+      const g = urlInit.groom;
+      const resolvedCity = cityByKey(g.city);
+      const hasCoords = g.lat !== null && g.lon !== null && !isNaN(g.lat) && !isNaN(g.lon);
+      const placeName = g.place || resolvedCity.name;
+      const lat = hasCoords ? (g.lat as number) : resolvedCity.latitude;
+      const lon = hasCoords ? (g.lon as number) : resolvedCity.longitude;
+
+      if (placeName && (hasCoords || (g.city && g.city.startsWith("custom_")))) {
+        saveCustomCity({
+          key: g.city || `custom_${placeName.toLowerCase().replace(/[^a-z0-9]/g, "_")}`,
+          name: placeName,
+          telugu: placeName,
+          latitude: lat,
+          longitude: lon,
+          altitude: 20,
+          timeZone: "Asia/Kolkata",
+          isCustom: true,
+        });
+      }
+
+      return {
+        id: "groom-initial",
+        name: g.name,
+        gender: "Male",
+        date: g.dob,
+        time: g.tob,
+        cityKey: g.city || resolvedCity.key,
+        manualCoords: hasCoords || Boolean(g.city && g.city.startsWith("custom_")),
+        placeName,
+        latitude: lat,
+        longitude: lon,
+        timezoneOffset: g.tz,
+      };
+    }
+    return {
+      id: "groom-initial",
+      name: "Groom",
+      gender: "Male",
+      date: "1995-11-12",
+      time: "10:15:00",
+      cityKey: bengaluruCity.key,
+      manualCoords: false,
+      placeName: bengaluruCity.name,
+      latitude: bengaluruCity.latitude,
+      longitude: bengaluruCity.longitude,
+      timezoneOffset: 5.5,
+    };
+  });
 
   // Modal State
   const [activeModal, setActiveModal] = useState<"bride" | "groom" | null>(null);
@@ -420,6 +644,44 @@ export default function MarriageMatchingPage({
   const brideAge = useMemo(() => calculateAge(bride.date), [bride.date]);
   const groomAge = useMemo(() => calculateAge(groom.date), [groom.date]);
 
+  const handleCopyShareLink = async () => {
+    try {
+      const url = buildMarriageShareUrl(bride, groom);
+
+      let copied = false;
+      if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(url);
+          copied = true;
+        } catch {}
+      }
+
+      if (!copied) {
+        try {
+          const textArea = document.createElement("textarea");
+          textArea.value = url;
+          textArea.style.position = "fixed";
+          textArea.style.left = "-999999px";
+          textArea.style.top = "-999999px";
+          document.body.appendChild(textArea);
+          textArea.focus();
+          textArea.select();
+          document.execCommand("copy");
+          textArea.remove();
+          copied = true;
+        } catch (err) {
+          console.error("Failed to copy marriage URL:", err);
+        }
+      }
+
+      if (copied) {
+        setCopySuccess(true);
+      }
+    } catch (e) {
+      console.error("Failed to copy share link:", e);
+    }
+  };
+
   return (
     <div className={`jataka-app ${theme}`}>
       {/* Top Header */}
@@ -436,6 +698,14 @@ export default function MarriageMatchingPage({
         <div className="jataka-top-actions">
           <button
             type="button"
+            className={`btn-share-action ${copySuccess ? "is-copied" : ""}`}
+            onClick={handleCopyShareLink}
+            title="Copy shareable marriage matching URL to clipboard"
+          >
+            {copySuccess ? "✓ Copied!" : "🔗 Share Link"}
+          </button>
+          <button
+            type="button"
             className="btn-print-action"
             onClick={() => setIsPrintModalOpen(true)}
             title="Print or Export A4 PDF Compatibility Report"
@@ -444,6 +714,31 @@ export default function MarriageMatchingPage({
           </button>
         </div>
       </header>
+
+      {/* Toast Notification when link copied */}
+      {copySuccess && (
+        <div className="share-toast-notification" role="status" aria-live="polite">
+          <span className="toast-icon">✓</span>
+          <span className="toast-message">Marriage matching link copied to clipboard!</span>
+        </div>
+      )}
+
+      {/* Shared Matching Loaded Banner */}
+      {urlInit && !urlBannerDismissed && (
+        <div className="shared-chart-notice" role="status">
+          <span className="shared-notice-text">
+            🔗 <strong>Shared Marriage Matching Loaded:</strong> {bride.name} ({displayBirthDate(bride.date)}, {bride.placeName}) &amp; {groom.name} ({displayBirthDate(groom.date)}, {groom.placeName})
+          </span>
+          <button
+            type="button"
+            className="btn-dismiss-notice"
+            onClick={() => setUrlBannerDismissed(true)}
+            aria-label="Dismiss notice"
+          >
+            &times;
+          </button>
+        </div>
+      )}
 
       <main className="jataka-main-content">
         {/* Bride & Groom Cards (Side-by-side in the same row) */}
@@ -870,6 +1165,9 @@ export default function MarriageMatchingPage({
           setDraftManualLat(c.latitude);
           setDraftManualLon(c.longitude);
           setDraftManualTzOffset(utcOffsetHours(c.timeZone, new Date()));
+          if (c.isCustom) {
+            setDraftShowManualCoords(true);
+          }
           setIsMapModalOpen(false);
         }}
       />

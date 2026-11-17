@@ -2,15 +2,19 @@ import { useState, useMemo, useEffect } from "react";
 import {
   cityByKey,
   getAllCities,
+  saveCustomCity,
   type City,
 } from "../engine/cities";
 import {
   calculateJataka,
+  computeDivisionalChart,
+  computeTransitChart,
+  DIVISIONAL_CHARTS,
   type JatakaCalculationResult,
 } from "../lib/jataka";
 import { utcOffsetHours } from "../lib/format";
 import { readAppSettings } from "../lib/settings";
-import SouthIndianKundali from "./SouthIndianKundali";
+import SouthIndianKundali, { type ChartDropdownOption } from "./SouthIndianKundali";
 import BirthPanchangaCard from "./BirthPanchangaCard";
 import PlanetaryPositionsTable from "./PlanetaryPositionsTable";
 import VimshottariDashaTable from "./VimshottariDashaTable";
@@ -18,6 +22,143 @@ import ShadbalaTable from "./ShadbalaTable";
 import AshtakavargaChart from "./AshtakavargaChart";
 import MapLocationModal from "./MapLocationModal";
 import JatakaPrintModal from "./JatakaPrintModal";
+
+function getInitialParamsFromUrl() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const dob = params.get("dob");
+    if (!dob) return null;
+
+    const name = params.get("name") || "";
+    const gender = params.get("gender") || "Male";
+    const tob = params.get("tob") || "12:00:00";
+    const city = params.get("city");
+    const manualParam = params.get("manual");
+    const place = params.get("place") || "";
+    const lat = params.get("lat") ? Number(params.get("lat")) : null;
+    const lon = params.get("lon") ? Number(params.get("lon")) : null;
+    const tz = params.get("tz") ? Number(params.get("tz")) : 5.5;
+    const varga = params.get("varga") ? Number(params.get("varga")) : null;
+    const mode: "natal" | "transit" = params.get("mode") === "transit" ? "transit" : "natal";
+
+    // If place was not provided but city key is like "custom_nellipatla_..."
+    let resolvedPlace = place;
+    if (!resolvedPlace && city && city.startsWith("custom_")) {
+      const parts = city.split("_");
+      if (parts.length >= 2 && parts[1]) {
+        resolvedPlace = parts[1].charAt(0).toUpperCase() + parts[1].slice(1);
+      }
+    }
+
+    const hasCoords = lat !== null && lon !== null && !isNaN(lat) && !isNaN(lon);
+    const isCustomCityKey = Boolean(city && city.startsWith("custom_"));
+    const manual = manualParam === "1" || manualParam === "true" || hasCoords || isCustomCityKey;
+
+    // Register into custom cities catalogue if coordinates and place are provided, or if custom key given
+    if (resolvedPlace && (hasCoords || isCustomCityKey)) {
+      const customKey = city || `custom_${resolvedPlace.toLowerCase().replace(/[^a-z0-9]/g, "_")}`;
+      saveCustomCity({
+        key: customKey,
+        name: resolvedPlace,
+        telugu: resolvedPlace,
+        latitude: hasCoords ? (lat as number) : 17.385,
+        longitude: hasCoords ? (lon as number) : 78.4867,
+        altitude: 20,
+        timeZone: "Asia/Kolkata",
+        isCustom: true,
+      });
+    }
+
+    return {
+      name,
+      gender,
+      dob,
+      tob,
+      city,
+      manual,
+      place: resolvedPlace,
+      lat,
+      lon,
+      tz,
+      varga,
+      mode,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function buildShareUrl(params: {
+  name: string;
+  gender: string;
+  dob: string;
+  tob: string;
+  cityKey: string;
+  manualCoords: boolean;
+  placeName: string;
+  lat: number;
+  lon: number;
+  tz: number;
+  selectedVarga?: number;
+  d1ChartMode?: string;
+}): string {
+  try {
+    const base = window.location.href.split("?")[0].split("#")[0];
+    const url = new URL(base);
+    if (params.name) url.searchParams.set("name", params.name);
+    if (params.gender && params.gender !== "Male") url.searchParams.set("gender", params.gender);
+    url.searchParams.set("dob", params.dob);
+    url.searchParams.set("tob", params.tob);
+
+    // ALWAYS encode place, lat, lon and tz so the link works 100% reliably
+    // on ANY recipient browser/device without requiring pre-existing localStorage
+    url.searchParams.set("place", params.placeName);
+    url.searchParams.set("lat", String(params.lat));
+    url.searchParams.set("lon", String(params.lon));
+    if (params.tz !== undefined && !isNaN(params.tz)) {
+      url.searchParams.set("tz", String(params.tz));
+    }
+
+    if (params.cityKey) {
+      url.searchParams.set("city", params.cityKey);
+    }
+
+    if (params.selectedVarga && params.selectedVarga !== 9) {
+      url.searchParams.set("varga", String(params.selectedVarga));
+    }
+    if (params.d1ChartMode && params.d1ChartMode !== "natal") {
+      url.searchParams.set("mode", params.d1ChartMode);
+    }
+
+    return url.toString();
+  } catch {
+    return window.location.href;
+  }
+}
+
+const DIVISIONAL_DROPDOWN_OPTIONS: ChartDropdownOption[] = [
+  { key: 1, name: "Natal", code: "D1" },
+  { key: 2, name: "Hora", code: "D2" },
+  { key: 3, name: "Drekkana", code: "D3" },
+  { key: 4, name: "Chaturthamsha", code: "D4" },
+  { key: 7, name: "Saptamsha", code: "D7" },
+  { key: 9, name: "Navamsha", code: "D9" },
+  { key: 10, name: "Dasamsha", code: "D10" },
+  { key: 12, name: "Dwadashamsha", code: "D12" },
+  { key: 16, name: "Shodashamsha", code: "D16" },
+  { key: 20, name: "Vimshamsha", code: "D20" },
+  { key: 24, name: "Chaturvimshamsha", code: "D24" },
+  { key: 27, name: "Saptavimshamsha", code: "D27" },
+  { key: 30, name: "Trimshamsha", code: "D30" },
+  { key: 40, name: "Khavedamsha", code: "D40" },
+  { key: 45, name: "Akshavedamsha", code: "D45" },
+  { key: 60, name: "Shashtiamsha", code: "D60" },
+];
+
+const D1_DROPDOWN_OPTIONS: ChartDropdownOption[] = [
+  { key: "natal", name: "Natal", code: "D1" },
+  { key: "transit", name: "Transit", code: "T1" },
+];
 
 interface BirthProfile {
   id: string;
@@ -97,12 +238,24 @@ export default function JatakaPage({
     setInternalTheme((prev) => (prev === "light" ? "dark" : "light"));
   });
 
-  // Form inputs state
-  const [personName, setPersonName] = useState("");
-  const [gender, setGender] = useState("Male");
-  const [dateStr, setDateStr] = useState<string>(currentLocalBirthDate);
-  const [timeStr, setTimeStr] = useState<string>(currentLocalBirthTime);
+  // URL Query Parameters (Zero-Server Chart Sharing)
+  const urlInit = useMemo(() => getInitialParamsFromUrl(), []);
+  const [urlBannerDismissed, setUrlBannerDismissed] = useState(false);
+  const [copySuccess, setCopySuccess] = useState(false);
+
+  useEffect(() => {
+    if (!copySuccess) return;
+    const timer = setTimeout(() => setCopySuccess(false), 2500);
+    return () => clearTimeout(timer);
+  }, [copySuccess]);
+
+  // Form inputs state (initialised from URL if available, else defaults)
+  const [personName, setPersonName] = useState(() => urlInit?.name || "");
+  const [gender, setGender] = useState(() => urlInit?.gender || "Male");
+  const [dateStr, setDateStr] = useState<string>(() => urlInit?.dob || currentLocalBirthDate());
+  const [timeStr, setTimeStr] = useState<string>(() => urlInit?.tob || currentLocalBirthTime());
   const [selectedCityKey, setSelectedCityKey] = useState<string>(() => {
+    if (urlInit?.city) return urlInit.city;
     try {
       return readAppSettings().defaultCityKey || "bengaluru";
     } catch {
@@ -112,13 +265,25 @@ export default function JatakaPage({
   const [allCitiesList, setAllCitiesList] = useState<City[]>(getAllCities);
 
   // Manual Coordinates Override Toggle & Values
-  const [showManualCoords, setShowManualCoords] = useState(false);
+  const [showManualCoords, setShowManualCoords] = useState(() => Boolean(urlInit?.manual));
   const currentCity = useMemo(() => cityByKey(selectedCityKey), [selectedCityKey]);
 
-  const [manualPlaceName, setManualPlaceName] = useState(currentCity.name);
-  const [manualLatitude, setManualLatitude] = useState(currentCity.latitude);
-  const [manualLongitude, setManualLongitude] = useState(currentCity.longitude);
-  const [manualTzOffset, setManualTzOffset] = useState<number>(5.5); // Default IST +05:30
+  const [manualPlaceName, setManualPlaceName] = useState(() => urlInit?.place || currentCity.name);
+  const [manualLatitude, setManualLatitude] = useState(() => urlInit?.lat ?? currentCity.latitude);
+  const [manualLongitude, setManualLongitude] = useState(() => urlInit?.lon ?? currentCity.longitude);
+  const [manualTzOffset, setManualTzOffset] = useState<number>(() => urlInit?.tz ?? 5.5);
+
+  const displayPlace = useMemo(() => {
+    if (showManualCoords && manualPlaceName) return manualPlaceName;
+    if (currentCity && currentCity.name && currentCity.key !== "hyderabad") return currentCity.name;
+    if (selectedCityKey && selectedCityKey.startsWith("custom_")) {
+      const parts = selectedCityKey.split("_");
+      if (parts.length >= 2 && parts[1]) {
+        return parts[1].charAt(0).toUpperCase() + parts[1].slice(1);
+      }
+    }
+    return currentCity.name || manualPlaceName || "Hyderabad";
+  }, [showManualCoords, manualPlaceName, currentCity, selectedCityKey]);
 
   // Birth details editor and locally saved profiles
   const [isBirthModalOpen, setIsBirthModalOpen] = useState(false);
@@ -141,7 +306,7 @@ export default function JatakaPage({
     };
   }, [isBirthModalOpen]);
 
-  // Sync manual inputs when city changes
+  // Sync manual inputs when city changes (only if manual coords override not active)
   useEffect(() => {
     if (showManualCoords) return;
     setManualPlaceName(currentCity.name);
@@ -160,9 +325,55 @@ export default function JatakaPage({
   // Chart view setting: show/hide degrees
   const [showChartDegrees, setShowChartDegrees] = useState(true);
 
+  // Divisional Chart state for right chart (defaults to D9 Navamsha or from URL)
+  const [selectedVarga, setSelectedVarga] = useState<number>(() => urlInit?.varga ?? 9);
+
+  // Natal vs Transit state for left chart (defaults to "natal" D1 or from URL)
+  const [d1ChartMode, setD1ChartMode] = useState<"natal" | "transit">(() => urlInit?.mode || "natal");
+  const [transitDate, setTransitDate] = useState<Date>(() => new Date());
+
   // Calculation Results
   const [calculationResult, setCalculationResult] = useState<JatakaCalculationResult | null>(null);
   const [calcError, setCalcError] = useState<string | null>(null);
+
+  // Active divisional chart info and calculated positions
+  const activeDivisionalInfo = useMemo(() => {
+    return DIVISIONAL_CHARTS.find((c) => c.varga === selectedVarga) ?? DIVISIONAL_CHARTS[5]; // Default D9
+  }, [selectedVarga]);
+
+  const divisionalChartData = useMemo(() => {
+    if (!calculationResult) return null;
+    if (selectedVarga === 9) {
+      return {
+        rasiMap: calculationResult.d9NavamshaMap,
+        ascendantRasiIndex: calculationResult.ascendant.navamshaRasiIndex,
+      };
+    }
+    if (selectedVarga === 1) {
+      return {
+        rasiMap: calculationResult.d1RasiMap,
+        ascendantRasiIndex: calculationResult.ascendant.rasiIndex,
+      };
+    }
+    return computeDivisionalChart(
+      selectedVarga,
+      calculationResult.ascendant,
+      calculationResult.planets
+    );
+  }, [calculationResult, selectedVarga]);
+
+  // Active transit chart data when T1 mode is selected
+  const transitData = useMemo(() => {
+    if (!calculationResult || d1ChartMode !== "transit") return null;
+    const lat = showManualCoords ? Number(manualLatitude) : currentCity.latitude;
+    const lon = showManualCoords ? Number(manualLongitude) : currentCity.longitude;
+    return computeTransitChart({
+      date: transitDate,
+      latitude: lat,
+      longitude: lon,
+      ayanamsha: calculationResult.ayanamshaMode,
+    });
+  }, [calculationResult, d1ChartMode, transitDate, showManualCoords, manualLatitude, currentCity, manualLongitude]);
 
   // Perform Calculation function
   const runCalculation = (): boolean => {
@@ -227,11 +438,13 @@ export default function JatakaPage({
     const city = cityByKey(cityKey);
     setAllCitiesList(getAllCities());
     setSelectedCityKey(cityKey);
-    if (showManualCoords) {
-      setManualPlaceName(city.name);
-      setManualLatitude(city.latitude);
-      setManualLongitude(city.longitude);
-      setManualTzOffset(utcOffsetHours(city.timeZone || "Asia/Kolkata", new Date()));
+    // Always sync manual coords fields so place name and coords are in sync everywhere
+    setManualPlaceName(city.name);
+    setManualLatitude(city.latitude);
+    setManualLongitude(city.longitude);
+    setManualTzOffset(utcOffsetHours(city.timeZone || "Asia/Kolkata", new Date()));
+    if (city.isCustom) {
+      setShowManualCoords(true);
     }
     setIsMapModalOpen(false);
   };
@@ -328,6 +541,67 @@ export default function JatakaPage({
     }
   };
 
+  const handleCopyShareLink = async () => {
+    try {
+      const activeCity = cityByKey(selectedCityKey);
+      const effectivePlace = displayPlace;
+      const effectiveLat = showManualCoords ? Number(manualLatitude) : (activeCity.latitude || Number(manualLatitude));
+      const effectiveLon = showManualCoords ? Number(manualLongitude) : (activeCity.longitude || Number(manualLongitude));
+      const effectiveTz = showManualCoords
+        ? Number(manualTzOffset)
+        : utcOffsetHours(activeCity.timeZone || "Asia/Kolkata", new Date());
+
+      const url = buildShareUrl({
+        name: personName,
+        gender,
+        dob: dateStr,
+        tob: timeStr,
+        cityKey: selectedCityKey,
+        manualCoords: showManualCoords || Boolean(activeCity.isCustom),
+        placeName: effectivePlace,
+        lat: effectiveLat,
+        lon: effectiveLon,
+        tz: effectiveTz,
+        selectedVarga,
+        d1ChartMode,
+      });
+
+      let copied = false;
+      if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(url);
+          copied = true;
+        } catch {
+          // Fallback below
+        }
+      }
+
+      if (!copied) {
+        try {
+          const textArea = document.createElement("textarea");
+          textArea.value = url;
+          textArea.style.position = "fixed";
+          textArea.style.left = "-999999px";
+          textArea.style.top = "-999999px";
+          document.body.appendChild(textArea);
+          textArea.focus();
+          textArea.select();
+          document.execCommand("copy");
+          textArea.remove();
+          copied = true;
+        } catch (err) {
+          console.error("Failed to copy URL:", err);
+        }
+      }
+
+      if (copied) {
+        setCopySuccess(true);
+      }
+    } catch (e) {
+      console.error("Failed to copy share link:", e);
+    }
+  };
+
   return (
     <div className={`jataka-app ${theme}`}>
       {/* Top Application Header */}
@@ -344,6 +618,14 @@ export default function JatakaPage({
         <div className="jataka-top-actions">
           <button
             type="button"
+            className={`btn-share-action ${copySuccess ? "is-copied" : ""}`}
+            onClick={handleCopyShareLink}
+            title="Copy shareable chart URL to clipboard"
+          >
+            {copySuccess ? "✓ Copied!" : "🔗 Share Link"}
+          </button>
+          <button
+            type="button"
             className="btn-print-action"
             onClick={() => setIsPrintModalOpen(true)}
             title="Print or Export A4 PDF Horoscope"
@@ -352,6 +634,31 @@ export default function JatakaPage({
           </button>
         </div>
       </header>
+
+      {/* Toast Notification when link copied */}
+      {copySuccess && (
+        <div className="share-toast-notification" role="status" aria-live="polite">
+          <span className="toast-icon">✓</span>
+          <span className="toast-message">Chart link copied to clipboard!</span>
+        </div>
+      )}
+
+      {/* Shared Chart Loaded Banner */}
+      {urlInit && !urlBannerDismissed && (
+        <div className="shared-chart-notice" role="status">
+          <span className="shared-notice-text">
+            🔗 <strong>Shared Chart Loaded:</strong> {personName || "Horoscope"} ({displayBirthDate(dateStr)} {timeStr}, {displayPlace})
+          </span>
+          <button
+            type="button"
+            className="btn-dismiss-notice"
+            onClick={() => setUrlBannerDismissed(true)}
+            aria-label="Dismiss notice"
+          >
+            &times;
+          </button>
+        </div>
+      )}
 
       <main className="jataka-main-content">
         <button
@@ -381,7 +688,7 @@ export default function JatakaPage({
           </span>
           <span className="birth-summary-row birth-summary-place">
             <span aria-hidden="true">📍</span>
-            <span>{showManualCoords ? manualPlaceName : currentCity.name}</span>
+            <span>{displayPlace}</span>
           </span>
         </button>
 
@@ -586,25 +893,38 @@ export default function JatakaPage({
             </div>
 
             <div className="charts-flat-grid">
-              {/* D1 Rasi Chart Card */}
+              {/* D1 Rasi / T1 Transit Chart Card */}
               <div className="jataka-card chart-card-box">
                 <SouthIndianKundali
-                  title="Birth Chart (D1)"
-                  divisionLabel="D1"
-                  rasiMap={calculationResult.d1RasiMap}
-                  ascendantRasiIndex={calculationResult.ascendant.rasiIndex}
+                  title={d1ChartMode === "transit" ? "Transit Chart (T1)" : "Birth Chart (D1)"}
+                  divisionLabel={d1ChartMode === "transit" ? "T1" : "D1"}
+                  centerTitle={d1ChartMode === "transit" ? "Transit Chart" : "Birth Chart"}
+                  rasiMap={d1ChartMode === "transit" && transitData ? transitData.t1RasiMap : calculationResult.d1RasiMap}
+                  ascendantRasiIndex={d1ChartMode === "transit" && transitData ? transitData.ascendant.rasiIndex : calculationResult.ascendant.rasiIndex}
                   showDegrees={showChartDegrees}
+                  dropdownOptions={D1_DROPDOWN_OPTIONS}
+                  selectedDropdownKey={d1ChartMode}
+                  onSelectDropdownOption={(key) => setD1ChartMode(key as "natal" | "transit")}
+                  gearTitle="Switch Natal / Transit"
                 />
               </div>
 
-              {/* D9 Navamsha Chart Card */}
+              {/* Divisional Chart Card (D9 Navamsha by default, switchable to any varga) */}
               <div className="jataka-card chart-card-box">
                 <SouthIndianKundali
-                  title="Navamsha Chart (D9)"
-                  divisionLabel="D9"
-                  rasiMap={calculationResult.d9NavamshaMap}
-                  ascendantRasiIndex={calculationResult.ascendant.navamshaRasiIndex}
-                  showDegrees={showChartDegrees}
+                  title={`${activeDivisionalInfo.name} Chart (${activeDivisionalInfo.label})`}
+                  divisionLabel={activeDivisionalInfo.label}
+                  centerTitle={activeDivisionalInfo.name}
+                  rasiMap={divisionalChartData?.rasiMap || calculationResult.d9NavamshaMap}
+                  ascendantRasiIndex={
+                    divisionalChartData?.ascendantRasiIndex ??
+                    calculationResult.ascendant.navamshaRasiIndex
+                  }
+                  showDegrees={false} /* Divisional charts lo Degrees display cheyadam vadhu */
+                  dropdownOptions={DIVISIONAL_DROPDOWN_OPTIONS}
+                  selectedDropdownKey={selectedVarga}
+                  onSelectDropdownOption={(key) => setSelectedVarga(Number(key))}
+                  gearTitle="Select Divisional Chart"
                 />
               </div>
             </div>
@@ -659,7 +979,7 @@ export default function JatakaPage({
           gender={gender}
           dateStr={dateStr}
           timeStr={timeStr}
-          cityName={showManualCoords ? manualPlaceName : currentCity.name}
+          cityName={displayPlace}
           latitude={showManualCoords ? Number(manualLatitude) : currentCity.latitude}
           longitude={showManualCoords ? Number(manualLongitude) : currentCity.longitude}
           timezoneOffset={

@@ -1,12 +1,24 @@
+import { useState, useRef, useEffect } from "react";
 import { type DetailedPlanetPosition } from "../lib/jataka";
 import { formatPlanetShortName, formatPlanetName } from "../lib/settings";
 
+export interface ChartDropdownOption {
+  key: string | number;
+  name: string;
+  code: string;
+}
+
 interface SouthIndianKundaliProps {
   title: string;
-  divisionLabel: "D1" | "D9";
+  divisionLabel: string;
+  centerTitle?: string;
   rasiMap: Record<number, DetailedPlanetPosition[]>;
   ascendantRasiIndex: number;
   showDegrees?: boolean;
+  dropdownOptions?: ChartDropdownOption[];
+  selectedDropdownKey?: string | number;
+  onSelectDropdownOption?: (key: string | number) => void;
+  gearTitle?: string;
 }
 
 // Fixed South Indian chart layout positions
@@ -43,18 +55,109 @@ const PLANET_SHORT_NAMES: Record<string, string> = {
 export default function SouthIndianKundali({
   title,
   divisionLabel,
+  centerTitle,
   rasiMap,
   ascendantRasiIndex,
   showDegrees = true,
+  dropdownOptions,
+  selectedDropdownKey,
+  onSelectDropdownOption,
+  gearTitle,
 }: SouthIndianKundaliProps) {
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isDropdownOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setIsDropdownOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isDropdownOpen]);
+
+  const hasDropdown = Boolean(dropdownOptions && dropdownOptions.length > 0);
+
   return (
     <div className="kundali-container" aria-label={`${title} - South Indian Chart`}>
       <div className="kundali-grid">
         {/* Minimal Central Display Box */}
         <div className="kundali-center-box" style={{ gridRow: "2 / 4", gridColumn: "2 / 4" }}>
           <div className="center-inner">
-            <span className="center-chart-type">{divisionLabel}</span>
-            <span className="center-title">{divisionLabel === "D1" ? "Birth Chart" : "Navamsha"}</span>
+            <div className="center-label-row" ref={dropdownRef}>
+              <span className="center-chart-type">{divisionLabel}</span>
+              {hasDropdown && (
+                <>
+                  <button
+                    type="button"
+                    className="center-gear-btn"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setIsDropdownOpen((prev) => !prev);
+                    }}
+                    title={gearTitle || "Options / Switch Chart"}
+                    aria-label={gearTitle || "Options"}
+                    aria-expanded={isDropdownOpen}
+                  >
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="center-gear-icon"
+                    >
+                      <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                  </button>
+
+                  {/* Clean Simple Dropdown Popover */}
+                  {isDropdownOpen && dropdownOptions && (
+                    <div className="simple-chart-dropdown" role="menu">
+                      <div className="simple-dropdown-scroll">
+                        {dropdownOptions.map((opt) => {
+                          const isSelected = opt.key === selectedDropdownKey;
+                          return (
+                            <button
+                              key={String(opt.key)}
+                              type="button"
+                              className={`simple-dropdown-item ${isSelected ? "is-active" : ""}`}
+                              onClick={() => {
+                                onSelectDropdownOption?.(opt.key);
+                                setIsDropdownOpen(false);
+                              }}
+                              role="menuitem"
+                            >
+                              <span className="dropdown-item-name">{opt.name}</span>
+                              <span className="dropdown-item-code">{opt.code}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+            <span className="center-title">
+              {centerTitle ?? (divisionLabel === "D1" ? "Birth Chart" : divisionLabel === "T1" ? "Transit Chart" : "Navamsha")}
+            </span>
           </div>
         </div>
 

@@ -460,4 +460,33 @@ export function computeAshtakavarga(
   };
 }
 
+export interface VargaPositionResult {
+  sign: number;
+  rasiIndex: number;
+  longitude: number;
+  fullLongitude: number;
+}
+
+/**
+ * Compute divisional chart (varga) position for a sidereal longitude.
+ * vargaVal: 1 (D1), 2 (D2), 3 (D3), 4 (D4), 7 (D7), 9 (D9), 10 (D10),
+ * 12 (D12), 16 (D16), 20 (D20), 24 (D24), 27 (D27), 30 (D30), 40 (D40), 45 (D45), 60 (D60)
+ */
+export function computeVargaPosition(
+  longitude: number,
+  vargaVal: number,
+): VargaPositionResult {
+  const pos = engine.calculate_varga(longitude, vargaVal, undefined);
+  try {
+    return {
+      sign: pos.sign,
+      rasiIndex: pos.sign - 1, // 0-based rasi index: 0 = Mesha, ..., 11 = Meena
+      longitude: pos.longitude,
+      fullLongitude: pos.full_longitude,
+    };
+  } finally {
+    pos.free();
+  }
+}
+
 

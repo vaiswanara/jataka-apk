@@ -9,6 +9,7 @@ import {
   computeBirthPanchanga,
   computeShadbala,
   computeAshtakavarga,
+  computeVargaPosition,
   julianDay,
   type AyanamshaMode,
   type PlanetRow,
@@ -570,3 +571,157 @@ export function calculateJataka(params: {
     ashtakavarga,
   };
 }
+
+export interface DivisionalChartInfo {
+  varga: number;
+  label: string;
+  name: string;
+  teluguName: string;
+  significance: string;
+  teluguSignificance: string;
+}
+
+export const DIVISIONAL_CHARTS: DivisionalChartInfo[] = [
+  { varga: 1, label: "D1", name: "Rashi", teluguName: "రాశి", significance: "Physical body & overall life", teluguSignificance: "శరీర తత్త్వం, ఆయుష్షు, సమగ్ర జీవితం" },
+  { varga: 2, label: "D2", name: "Hora", teluguName: "హోర", significance: "Wealth & prosperity", teluguSignificance: "సంపద, ఆర్థిక స్థితి, కుటుంబ సమృద్ధి" },
+  { varga: 3, label: "D3", name: "Drekkana", teluguName: "ద్రేక్కాణ", significance: "Siblings & courage", teluguSignificance: "తోబుట్టువులు, ధైర్యం, పరాక్రమం" },
+  { varga: 4, label: "D4", name: "Chaturthamsha", teluguName: "చతుర్థాంశ", significance: "Fixed assets & fortune", teluguSignificance: "గృహము, స్థిరాస్తులు, వాహన యోగం" },
+  { varga: 7, label: "D7", name: "Saptamsha", teluguName: "సప్తాంశ", significance: "Children & lineage", teluguSignificance: "సంతానం, వంశవృద్ధి, మనవళ్ళు" },
+  { varga: 9, label: "D9", name: "Navamsha", teluguName: "నవాంశ", significance: "Spouse, marriage & dharma", teluguSignificance: "వివాహం, జీవిత భాగస్వామి, ధర్మం" },
+  { varga: 10, label: "D10", name: "Dashamsha", teluguName: "దశాంశ", significance: "Career, profession & status", teluguSignificance: "ఉద్యోగం, వృత్తి, పదవి, అధికారం" },
+  { varga: 12, label: "D12", name: "Dwadashamsha", teluguName: "ద్వాదశాంశ", significance: "Parents & ancestral karma", teluguSignificance: "తల్లిదండ్రులు, పూర్వీకుల ప్రభావం" },
+  { varga: 16, label: "D16", name: "Shodashamsha", teluguName: "షోడశాంశ", significance: "Vehicles & luxuries", teluguSignificance: "వాహన సుఖం, విలాసాలు, సుఖశాంతులు" },
+  { varga: 20, label: "D20", name: "Vimshamsha", teluguName: "వింశాంశ", significance: "Spiritual progress & upasana", teluguSignificance: "ఆధ్యాత్మిక పురోగతి, ఉపాసన, భక్తి" },
+  { varga: 24, label: "D24", name: "Chaturvimshamsha", teluguName: "చతుర్వింశాంశ", significance: "Higher learning & knowledge", teluguSignificance: "ఉన్నత విద్య, పాండిత్యం, జ్ఞానం" },
+  { varga: 27, label: "D27", name: "Saptavimshamsha", teluguName: "సప్తవింశాంశ", significance: "Strengths & vitality", teluguSignificance: "శారీరక/మానసిక శక్తి, సహనశక్తి" },
+  { varga: 30, label: "D30", name: "Trimshamsha", teluguName: "త్రింశాంశ", significance: "Misfortunes, arishta & health", teluguSignificance: "అరిష్టాలు, రోగాలు, కష్టనష్టాలు" },
+  { varga: 40, label: "D40", name: "Khavedamsha", teluguName: "ఖవేదాంశ", significance: "Auspicious & inauspicious fruits", teluguSignificance: "శుభాశుభ ఫలాలు, మాతృవంశ ప్రభావం" },
+  { varga: 45, label: "D45", name: "Akshavedamsha", teluguName: "అక్షవేదాంశ", significance: "General character & integrity", teluguSignificance: "శీలము, సదాచారము, సమగ్రత" },
+  { varga: 60, label: "D60", name: "Shashtiamsha", teluguName: "షష్ట్యంశ", significance: "Root past life karma & subtle destiny", teluguSignificance: "పూర్వజన్మ కర్మ, సూక్ష్మ విధి, సమస్త ఫలాలు" },
+];
+
+/**
+ * Compute planet and ascendant placements for any Divisional Chart (Varga)
+ */
+export function computeDivisionalChart(
+  varga: number,
+  ascendant: DetailedPlanetPosition,
+  planets: DetailedPlanetPosition[],
+): {
+  rasiMap: Record<number, DetailedPlanetPosition[]>;
+  ascendantRasiIndex: number;
+} {
+  const rasiMap: Record<number, DetailedPlanetPosition[]> = {};
+  for (let i = 0; i < 12; i++) {
+    rasiMap[i] = [];
+  }
+
+  // Ascendant in this divisional chart
+  const ascVarga = computeVargaPosition(ascendant.fullLongitude, varga);
+  const ascRasiIndex = ascVarga.rasiIndex;
+
+  const ascItem: DetailedPlanetPosition = {
+    ...ascendant,
+    name: "Lagna",
+    rasiIndex: ascRasiIndex,
+    rasiName: SHORT_RASHI_NAMES[ascRasiIndex],
+    degInRasi: ascVarga.longitude,
+    degMin: formatDegreeMinutes(ascVarga.longitude),
+  };
+  rasiMap[ascRasiIndex].push(ascItem);
+
+  // Planets in this divisional chart
+  for (const p of planets) {
+    const pVarga = computeVargaPosition(p.fullLongitude, varga);
+    const pRasiIndex = pVarga.rasiIndex;
+    const pItem: DetailedPlanetPosition = {
+      ...p,
+      rasiIndex: pRasiIndex,
+      rasiName: SHORT_RASHI_NAMES[pRasiIndex],
+      degInRasi: pVarga.longitude,
+      degMin: formatDegreeMinutes(pVarga.longitude),
+    };
+    rasiMap[pRasiIndex].push(pItem);
+  }
+
+  return { rasiMap, ascendantRasiIndex: ascRasiIndex };
+}
+
+export interface TransitCalculationResult {
+  transitDate: Date;
+  julianDay: number;
+  ascendant: DetailedPlanetPosition;
+  planets: DetailedPlanetPosition[];
+  t1RasiMap: Record<number, DetailedPlanetPosition[]>;
+}
+
+/**
+ * Compute Transit Chart (Gocharam / T1) for a given date/time and geographical location
+ */
+export function computeTransitChart(params: {
+  date: Date;
+  latitude: number;
+  longitude: number;
+  ayanamsha?: AyanamshaMode;
+}): TransitCalculationResult {
+  const { date, latitude, longitude, ayanamsha = 1 } = params;
+
+  // Convert Date to UTC Julian Day
+  const year = date.getUTCFullYear();
+  const month = date.getUTCMonth() + 1;
+  const day = date.getUTCDate();
+  const utcHours =
+    date.getUTCHours() +
+    date.getUTCMinutes() / 60 +
+    date.getUTCSeconds() / 3600 +
+    date.getUTCMilliseconds() / 3600000;
+
+  const jd = julianDay(year, month, day, utcHours);
+
+  // Transit Ascendant using Whole Sign "W"
+  const houseData = computeHouses(jd, latitude, longitude, "W", ayanamsha);
+  const ascendantPos = buildPlanetPosition("Lagna", houseData.ascendant);
+
+  // Transit Planets
+  const rawPlanets: PlanetRow[] = computePlanets(jd, ayanamsha);
+  const GRAHA_ORDER = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu"];
+
+  const planets: DetailedPlanetPosition[] = [];
+  for (const grahaName of GRAHA_ORDER) {
+    const raw = rawPlanets.find((p) => p.name.toLowerCase() === grahaName.toLowerCase());
+    if (raw) {
+      planets.push(
+        buildPlanetPosition(
+          raw.name,
+          raw.longitude,
+          raw.isRetrograde,
+          raw.isCombust,
+          raw.dignity,
+          raw.speed,
+        ),
+      );
+    }
+  }
+
+  const t1RasiMap: Record<number, DetailedPlanetPosition[]> = {};
+  for (let i = 0; i < 12; i++) {
+    t1RasiMap[i] = [];
+  }
+
+  // Add Lagna
+  t1RasiMap[ascendantPos.rasiIndex].push(ascendantPos);
+
+  // Add Planets
+  for (const p of planets) {
+    t1RasiMap[p.rasiIndex].push(p);
+  }
+
+  return {
+    transitDate: date,
+    julianDay: jd,
+    ascendant: ascendantPos,
+    planets,
+    t1RasiMap,
+  };
+}
+

@@ -11,8 +11,27 @@ import "./styles/jataka.css";
 import "./styles/navigation.css";
 import "./styles/dailyPanchanga.css";
 
+function getInitialActivePage(): AppPageId {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const p = params.get("page");
+    if (p === "matching" || p === "panchanga" || p === "muhurtha" || p === "finder" || p === "settings" || p === "jataka") {
+      return p as AppPageId;
+    }
+    if (
+      params.get("b_dob") ||
+      params.get("g_dob") ||
+      params.get("bride_dob") ||
+      params.get("groom_dob")
+    ) {
+      return "matching";
+    }
+  } catch {}
+  return "jataka";
+}
+
 export default function App() {
-  const [activePage, setActivePage] = useState<AppPageId>("jataka");
+  const [activePage, setActivePage] = useState<AppPageId>(getInitialActivePage);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   // App-wide theme state synced with localStorage
