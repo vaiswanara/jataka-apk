@@ -1,0 +1,945 @@
+import { useState, useMemo } from "react";
+import { cityByKey, getAllCities, type City } from "../engine/cities";
+import { calculateJataka, type DetailedPlanetPosition } from "../lib/jataka";
+import { readAppSettings } from "../lib/settings";
+import { utcOffsetHours } from "../lib/format";
+import {
+  calculateAshtakuta,
+  calculateAge,
+  NAKSHATRA_NAMES,
+  RASHI_NAMES,
+  type AshtakutaCalculation,
+} from "../lib/ashtakuta";
+import MapLocationModal from "./MapLocationModal";
+import SouthIndianKundali from "./SouthIndianKundali";
+
+// South Indian Chart SVG Icon for Card Top-Right Corner
+function SouthIndianChartIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="18"
+      height="18"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="2" y="2" width="20" height="20" rx="2" />
+      <rect x="7.5" y="7.5" width="9" height="9" />
+      <line x1="7.5" y1="2" x2="7.5" y2="7.5" />
+      <line x1="16.5" y1="2" x2="16.5" y2="7.5" />
+      <line x1="7.5" y1="16.5" x2="7.5" y2="22" />
+      <line x1="16.5" y1="16.5" x2="16.5" y2="22" />
+      <line x1="2" y1="7.5" x2="7.5" y2="7.5" />
+      <line x1="16.5" y1="7.5" x2="22" y2="7.5" />
+      <line x1="2" y1="16.5" x2="7.5" y2="16.5" />
+      <line x1="16.5" y1="16.5" x2="22" y2="16.5" />
+    </svg>
+  );
+}
+
+export interface PersonMatchData {
+  id: string;
+  name: string;
+  gender: string;
+  date: string;
+  time: string;
+  cityKey: string;
+  manualCoords: boolean;
+  placeName: string;
+  latitude: number;
+  longitude: number;
+  timezoneOffset: number;
+}
+
+interface SavedBirthProfile {
+  id: string;
+  name: string;
+  gender: string;
+  date: string;
+  time: string;
+  cityKey: string;
+  manualCoords?: boolean;
+  placeName?: string;
+  latitude?: number;
+  longitude?: number;
+  timezoneOffset?: number;
+}
+
+const STORAGE_PROFILES_KEY = "ejataka-birth-profiles";
+
+function readProfiles(): SavedBirthProfile[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_PROFILES_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function displayBirthDate(date: string): string {
+  const [year, month, day] = date.split("-");
+  return year && month && day ? `${day}-${month}-${year}` : date;
+}
+
+interface MarriageMatchingPageProps {
+  theme?: "light" | "dark";
+  onOpenSidebar?: () => void;
+}
+
+export default function MarriageMatchingPage({
+  theme = "light",
+  onOpenSidebar,
+}: MarriageMatchingPageProps) {
+  const defaultCityKey = useMemo(() => {
+    try {
+      return readAppSettings().defaultCityKey || "hyderabad";
+    } catch {
+      return "hyderabad";
+    }
+  }, []);
+
+  const defaultCity = cityByKey(defaultCityKey);
+  const bengaluruCity = cityByKey("bengaluru");
+
+  // Default Bride (Approx 28 years old)
+  const [bride, setBride] = useState<PersonMatchData>(() => ({
+    id: "bride-initial",
+    name: "Bride",
+    gender: "Female",
+    date: "1998-07-20",
+    time: "14:30:00",
+    cityKey: bengaluruCity.key,
+    manualCoords: false,
+    placeName: bengaluruCity.name,
+    latitude: bengaluruCity.latitude,
+    longitude: bengaluruCity.longitude,
+    timezoneOffset: 5.5,
+  }));
+
+  // Default Groom (Approx 31 years old)
+  const [groom, setGroom] = useState<PersonMatchData>(() => ({
+    id: "groom-initial",
+    name: "Groom",
+    gender: "Male",
+    date: "1995-11-12",
+    time: "10:15:00",
+    cityKey: bengaluruCity.key,
+    manualCoords: false,
+    placeName: bengaluruCity.name,
+    latitude: bengaluruCity.latitude,
+    longitude: bengaluruCity.longitude,
+    timezoneOffset: 5.5,
+  }));
+
+  // Modal State
+  const [activeModal, setActiveModal] = useState<"bride" | "groom" | null>(null);
+  const [chartModalTarget, setChartModalTarget] = useState<"bride" | "groom" | null>(null);
+  const [chartDivision, setChartDivision] = useState<"D1" | "D9">("D1");
+  const [modalTab, setModalTab] = useState<"manual" | "saved">("manual");
+  const [modalMessage, setModalMessage] = useState("");
+  const [isMapModalOpen, setIsMapModalOpen] = useState(false);
+
+  // Draft state inside modal
+  const [draftName, setDraftName] = useState("");
+  const [draftGender, setDraftGender] = useState("Female");
+  const [draftDate, setDraftDate] = useState("");
+  const [draftTime, setDraftTime] = useState("");
+  const [draftCityKey, setDraftCityKey] = useState(defaultCityKey);
+  const [draftShowManualCoords, setDraftShowManualCoords] = useState(false);
+  const [draftManualPlaceName, setDraftManualPlaceName] = useState("");
+  const [draftManualLat, setDraftManualLat] = useState(0);
+  const [draftManualLon, setDraftManualLon] = useState(0);
+  const [draftManualTzOffset, setDraftManualTzOffset] = useState(5.5);
+
+  const [savedProfiles, setSavedProfiles] = useState<SavedBirthProfile[]>(readProfiles);
+  const allCitiesList: City[] = useMemo(() => getAllCities(), []);
+
+  // Open modal for editing Bride or Groom
+  const openEditModal = (target: "bride" | "groom") => {
+    const current = target === "bride" ? bride : groom;
+    setActiveModal(target);
+    setDraftName(current.name);
+    setDraftGender(current.gender || (target === "bride" ? "Female" : "Male"));
+    setDraftDate(current.date);
+    setDraftTime(current.time);
+    setDraftCityKey(current.cityKey);
+    setDraftShowManualCoords(current.manualCoords);
+    setDraftManualPlaceName(current.placeName);
+    setDraftManualLat(current.latitude);
+    setDraftManualLon(current.longitude);
+    setDraftManualTzOffset(current.timezoneOffset);
+    setModalMessage("");
+    setModalTab("manual");
+  };
+
+  const closeModal = () => {
+    setActiveModal(null);
+    setModalMessage("");
+  };
+
+  const startNewInModal = () => {
+    setDraftName("");
+    setDraftGender(activeModal === "bride" ? "Female" : "Male");
+    setDraftDate(activeModal === "bride" ? "1998-01-01" : "1995-01-01");
+    setDraftTime("12:00:00");
+    setDraftCityKey(defaultCityKey);
+    setDraftShowManualCoords(false);
+    setDraftManualPlaceName(defaultCity.name);
+    setDraftManualLat(defaultCity.latitude);
+    setDraftManualLon(defaultCity.longitude);
+    setDraftManualTzOffset(5.5);
+    setModalMessage("Enter new details, then choose Save Profile or Apply.");
+    setModalTab("manual");
+  };
+
+  const applyDetails = () => {
+    if (!activeModal) return;
+    const city = cityByKey(draftCityKey);
+    const updated: PersonMatchData = {
+      id: activeModal === "bride" ? bride.id : groom.id,
+      name: draftName.trim() || (activeModal === "bride" ? "Bride" : "Groom"),
+      gender: draftGender,
+      date: draftDate,
+      time: draftTime || "12:00:00",
+      cityKey: draftCityKey,
+      manualCoords: draftShowManualCoords,
+      placeName: draftShowManualCoords ? draftManualPlaceName : city.name,
+      latitude: draftShowManualCoords ? draftManualLat : city.latitude,
+      longitude: draftShowManualCoords ? draftManualLon : city.longitude,
+      timezoneOffset: draftShowManualCoords ? draftManualTzOffset : utcOffsetHours(city.timeZone, new Date()),
+    };
+
+    if (activeModal === "bride") {
+      setBride(updated);
+    } else {
+      setGroom(updated);
+    }
+    setActiveModal(null);
+  };
+
+  const saveProfileInModal = () => {
+    const trimmed = draftName.trim();
+    if (!trimmed) {
+      setModalMessage("Please enter a name before saving this profile.");
+      return;
+    }
+
+    const city = cityByKey(draftCityKey);
+    const newProfile: SavedBirthProfile = {
+      id: globalThis.crypto?.randomUUID?.() ?? `profile-${Date.now()}`,
+      name: trimmed,
+      gender: draftGender,
+      date: draftDate,
+      time: draftTime || "12:00:00",
+      cityKey: draftCityKey,
+      manualCoords: draftShowManualCoords,
+      placeName: draftShowManualCoords ? draftManualPlaceName : city.name,
+      latitude: draftShowManualCoords ? draftManualLat : city.latitude,
+      longitude: draftShowManualCoords ? draftManualLon : city.longitude,
+      timezoneOffset: draftShowManualCoords ? draftManualTzOffset : 5.5,
+    };
+
+    const nextList = [...savedProfiles.filter((p) => p.name.toLowerCase() !== trimmed.toLowerCase()), newProfile];
+    try {
+      localStorage.setItem(STORAGE_PROFILES_KEY, JSON.stringify(nextList));
+      setSavedProfiles(nextList);
+      setModalMessage(`Saved ${trimmed}'s profile successfully.`);
+    } catch {
+      setModalMessage("Could not save profile in local storage.");
+    }
+  };
+
+  const loadSavedProfile = (profile: SavedBirthProfile) => {
+    setDraftName(profile.name);
+    setDraftGender(profile.gender || (activeModal === "bride" ? "Female" : "Male"));
+    setDraftDate(profile.date);
+    setDraftTime(profile.time);
+    setDraftCityKey(profile.cityKey);
+    setDraftShowManualCoords(profile.manualCoords ?? false);
+    setDraftManualPlaceName(profile.placeName || cityByKey(profile.cityKey).name);
+    setDraftManualLat(profile.latitude ?? cityByKey(profile.cityKey).latitude);
+    setDraftManualLon(profile.longitude ?? cityByKey(profile.cityKey).longitude);
+    setDraftManualTzOffset(profile.timezoneOffset ?? 5.5);
+    setModalMessage(`Loaded ${profile.name}'s details. Click Apply to calculate.`);
+    setModalTab("manual");
+  };
+
+  const deleteSavedProfile = (profile: SavedBirthProfile) => {
+    if (!window.confirm(`Delete ${profile.name}'s saved profile?`)) return;
+    const nextList = savedProfiles.filter((p) => p.id !== profile.id);
+    try {
+      localStorage.setItem(STORAGE_PROFILES_KEY, JSON.stringify(nextList));
+      setSavedProfiles(nextList);
+      setModalMessage(`Deleted ${profile.name}'s profile.`);
+    } catch {
+      setModalMessage("Could not delete profile.");
+    }
+  };
+
+  // Gender-filtered saved profiles as requested
+  const filteredSavedProfiles = useMemo(() => {
+    if (!activeModal) return [];
+    if (activeModal === "bride") {
+      return savedProfiles.filter((p) => p.gender?.toLowerCase() === "female");
+    } else {
+      return savedProfiles.filter((p) => p.gender?.toLowerCase() === "male");
+    }
+  }, [activeModal, savedProfiles]);
+
+  // Compute Bride Moon Nakshatra & Rashi + D1 Rasi Map
+  const brideCalc = useMemo(() => {
+    try {
+      const [y, m, d] = bride.date.split("-").map(Number);
+      const [h, min, s] = (bride.time || "12:00:00").split(":").map(Number);
+      const userAyanamsha = readAppSettings().ayanamsha ?? 1;
+      const res = calculateJataka({
+        year: y,
+        month: m,
+        day: d,
+        hour: h || 0,
+        minute: min || 0,
+        second: s || 0,
+        tzOffsetHours: bride.timezoneOffset,
+        latitude: bride.latitude,
+        longitude: bride.longitude,
+        ayanamsha: userAyanamsha,
+      });
+      const nakshatraIndex = res.moonPosition.nakshatraIndex;
+      const rashiIndex = res.moonPosition.rasiIndex;
+      const nakshatraName = NAKSHATRA_NAMES[nakshatraIndex] || res.moonPosition.nakshatraName;
+      const pada = res.moonPosition.pada || 1;
+      const nakshatraPada = res.moonPosition.nakshatraPada || `${nakshatraName}-${pada}`;
+      return {
+        nakshatraIndex,
+        nakshatraName,
+        rashiIndex,
+        rashiName: RASHI_NAMES[rashiIndex] || res.moonPosition.rasiName,
+        d1RasiMap: res.d1RasiMap,
+        ascendantRasiIndex: res.ascendant.rasiIndex,
+        d9NavamshaMap: res.d9NavamshaMap,
+        ascendantNavamshaRasiIndex: res.ascendant.navamshaRasiIndex,
+        moonNavamshaRasiIndex: res.moonPosition.navamshaRasiIndex ?? 0,
+        moonNavamshaRasiName: res.moonPosition.navamshaRasiName,
+        pada,
+        nakshatraPada,
+      };
+    } catch {
+      return {
+        nakshatraIndex: 7, // Pushya
+        nakshatraName: "Pushya",
+        rashiIndex: 3, // Cancer
+        rashiName: "Cancer",
+        d1RasiMap: {} as Record<number, DetailedPlanetPosition[]>,
+        ascendantRasiIndex: 3,
+        d9NavamshaMap: {} as Record<number, DetailedPlanetPosition[]>,
+        ascendantNavamshaRasiIndex: 3,
+        moonNavamshaRasiIndex: 1,
+        moonNavamshaRasiName: "Cancer",
+        pada: 3,
+        nakshatraPada: "Rohini-3",
+      };
+    }
+  }, [bride]);
+
+  // Compute Groom Moon Nakshatra & Rashi + D1 Rasi Map
+  const groomCalc = useMemo(() => {
+    try {
+      const [y, m, d] = groom.date.split("-").map(Number);
+      const [h, min, s] = (groom.time || "12:00:00").split(":").map(Number);
+      const userAyanamsha = readAppSettings().ayanamsha ?? 1;
+      const res = calculateJataka({
+        year: y,
+        month: m,
+        day: d,
+        hour: h || 0,
+        minute: min || 0,
+        second: s || 0,
+        tzOffsetHours: groom.timezoneOffset,
+        latitude: groom.latitude,
+        longitude: groom.longitude,
+        ayanamsha: userAyanamsha,
+      });
+      const nakshatraIndex = res.moonPosition.nakshatraIndex;
+      const rashiIndex = res.moonPosition.rasiIndex;
+      const nakshatraName = NAKSHATRA_NAMES[nakshatraIndex] || res.moonPosition.nakshatraName;
+      const pada = res.moonPosition.pada || 1;
+      const nakshatraPada = res.moonPosition.nakshatraPada || `${nakshatraName}-${pada}`;
+      return {
+        nakshatraIndex,
+        nakshatraName,
+        rashiIndex,
+        rashiName: RASHI_NAMES[rashiIndex] || res.moonPosition.rasiName,
+        d1RasiMap: res.d1RasiMap,
+        ascendantRasiIndex: res.ascendant.rasiIndex,
+        d9NavamshaMap: res.d9NavamshaMap,
+        ascendantNavamshaRasiIndex: res.ascendant.navamshaRasiIndex,
+        moonNavamshaRasiIndex: res.moonPosition.navamshaRasiIndex ?? 0,
+        moonNavamshaRasiName: res.moonPosition.navamshaRasiName,
+        pada,
+        nakshatraPada,
+      };
+    } catch {
+      return {
+        nakshatraIndex: 17, // Jyeshtha
+        nakshatraName: "Jyeshtha",
+        rashiIndex: 7, // Scorpio
+        rashiName: "Scorpio",
+        d1RasiMap: {} as Record<number, DetailedPlanetPosition[]>,
+        ascendantRasiIndex: 7,
+        d9NavamshaMap: {} as Record<number, DetailedPlanetPosition[]>,
+        ascendantNavamshaRasiIndex: 7,
+        moonNavamshaRasiIndex: 2,
+        moonNavamshaRasiName: "Scorpio",
+        pada: 2,
+        nakshatraPada: "Ardra-2",
+      };
+    }
+  }, [groom]);
+
+  // Calculate Ashtakuta
+  const ashtakuta: AshtakutaCalculation = useMemo(() => {
+    return calculateAshtakuta(
+      brideCalc.nakshatraIndex,
+      brideCalc.rashiIndex,
+      groomCalc.nakshatraIndex,
+      groomCalc.rashiIndex,
+      brideCalc.pada,
+      groomCalc.pada,
+      brideCalc.moonNavamshaRasiIndex,
+      groomCalc.moonNavamshaRasiIndex,
+    );
+  }, [brideCalc, groomCalc]);
+
+  const brideAge = useMemo(() => calculateAge(bride.date), [bride.date]);
+  const groomAge = useMemo(() => calculateAge(groom.date), [groom.date]);
+
+  return (
+    <div className={`jataka-app ${theme}`}>
+      {/* Top Header */}
+      <header className="jataka-top-nav">
+        <div className="nav-brand">
+          <div className="brand-logo-wrap">
+            <img src="/logo.png" alt="e-Jataka Logo" className="brand-logo-img" />
+          </div>
+          <div>
+            <h1 className="brand-title">Marriage Matching</h1>
+            <p className="brand-subtitle">Ashtakuta Compatibility Analysis</p>
+          </div>
+        </div>
+      </header>
+
+      <main className="jataka-main-content">
+        {/* Bride & Groom Cards (Side-by-side in the same row) */}
+        <div className="matching-cards-container">
+          {/* Bride Card */}
+          <div
+            className="birth-summary-card matching-person-card"
+            onClick={() => openEditModal("bride")}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                openEditModal("bride");
+              }
+            }}
+            aria-label="Change Bride birth details"
+          >
+            {/* South Indian Chart Icon Button in Top-Right Corner */}
+            <button
+              type="button"
+              className="card-chart-btn"
+              onClick={(e) => {
+                e.stopPropagation();
+                setChartDivision("D1");
+                setChartModalTarget("bride");
+              }}
+              title="View Bride Chart (D1 / D9)"
+              aria-label="View Bride Chart (D1 / D9)"
+            >
+              <SouthIndianChartIcon />
+            </button>
+
+            <span className="birth-summary-row birth-summary-name">
+              <span aria-hidden="true">👧</span>
+              <strong>{bride.name.trim() || "Bride"} ({brideAge})</strong>
+            </span>
+            <span className="birth-summary-row birth-summary-datetime">
+              <span aria-hidden="true">📅</span>
+              <span>{displayBirthDate(bride.date)} ({bride.time ? bride.time.slice(0, 5) : "--:--"})</span>
+            </span>
+            <span className="birth-summary-row birth-summary-nakshatra">
+              <span aria-hidden="true">✨</span>
+              <span>{brideCalc.nakshatraPada} ({brideCalc.rashiName})</span>
+            </span>
+          </div>
+
+          {/* Groom Card */}
+          <div
+            className="birth-summary-card matching-person-card"
+            onClick={() => openEditModal("groom")}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                openEditModal("groom");
+              }
+            }}
+            aria-label="Change Groom birth details"
+          >
+            {/* South Indian Chart Icon Button in Top-Right Corner */}
+            <button
+              type="button"
+              className="card-chart-btn"
+              onClick={(e) => {
+                e.stopPropagation();
+                setChartDivision("D1");
+                setChartModalTarget("groom");
+              }}
+              title="View Groom Chart (D1 / D9)"
+              aria-label="View Groom Chart (D1 / D9)"
+            >
+              <SouthIndianChartIcon />
+            </button>
+
+            <span className="birth-summary-row birth-summary-name">
+              <span aria-hidden="true">👦</span>
+              <strong>{groom.name.trim() || "Groom"} ({groomAge})</strong>
+            </span>
+            <span className="birth-summary-row birth-summary-datetime">
+              <span aria-hidden="true">📅</span>
+              <span>{displayBirthDate(groom.date)} ({groom.time ? groom.time.slice(0, 5) : "--:--"})</span>
+            </span>
+            <span className="birth-summary-row birth-summary-nakshatra">
+              <span aria-hidden="true">✨</span>
+              <span>{groomCalc.nakshatraPada} ({groomCalc.rashiName})</span>
+            </span>
+          </div>
+        </div>
+
+        {/* Theme-compatible & Mobile-responsive Ashtakuta Table */}
+        <div className="ashtakuta-card">
+          <table className="ashtakuta-table">
+            <thead>
+              <tr>
+                <th className="col-kuta">Kuta</th>
+                <th className="col-bride">👧 Bride({brideAge})</th>
+                <th className="col-groom">👦 Groom({groomAge})</th>
+                <th className="col-max">Max</th>
+                <th className="col-score">Score</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ashtakuta.kutas.map((kuta) => (
+                <tr key={kuta.name}>
+                  <td className="cell-kuta">{kuta.name}</td>
+                  <td className="cell-bride">{kuta.brideVal}</td>
+                  <td className="cell-groom">{kuta.groomVal}</td>
+                  <td className="cell-max">{kuta.max}</td>
+                  <td className={`cell-score ${kuta.score > 0 ? "score-positive" : "score-zero"}`}>
+                    {kuta.score}
+                  </td>
+                </tr>
+              ))}
+
+              {/* Total Score Row - Merged Cells for Clean & Clear Display */}
+              <tr className="total-row">
+                <td colSpan={2} className="cell-total-label">
+                  Total Score
+                </td>
+                <td colSpan={3} className="cell-total-value">
+                  <div className="total-result-wrap">
+                    <span className="total-points">
+                      <strong>{ashtakuta.totalScore}</strong>
+                      <span className="total-max-sep"> / {ashtakuta.maxScore}</span>
+                    </span>
+                    <span className="total-pct-badge">{ashtakuta.percentage}%</span>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        {/* Exceptions (Amsha Nadi / Amsha Maitri) */}
+        {ashtakuta.exceptions && (ashtakuta.exceptions.amshaNadi || ashtakuta.exceptions.amshaMaitri) && (
+          <div className="matching-exceptions-card">
+            <h3 className="exceptions-title">Exceptions:</h3>
+            <ul className="exceptions-list">
+              {ashtakuta.exceptions.amshaNadi && (
+                <li className="exception-item">
+                  <span className="exception-bullet">-</span>
+                  <span>
+                    Amsha Nadi exist. Bride: {ashtakuta.exceptions.amshaNadi.bride}; Groom: {ashtakuta.exceptions.amshaNadi.groom}
+                  </span>
+                </li>
+              )}
+              {ashtakuta.exceptions.amshaMaitri && (
+                <li className="exception-item">
+                  <span className="exception-bullet">-</span>
+                  <span>
+                    Amsha Maitri exist. Bride: {ashtakuta.exceptions.amshaMaitri.bride}; Groom: {ashtakuta.exceptions.amshaMaitri.groom}
+                  </span>
+                </li>
+              )}
+            </ul>
+          </div>
+        )}
+
+        {/* Additional Kutas (Dvadashakuta) Card */}
+        {ashtakuta.additionalKutas && ashtakuta.additionalKutas.length > 0 && (
+          <div className="ashtakuta-card additional-kutas-card">
+            <div className="additional-kutas-header">
+              <h2 className="additional-kutas-title">Additional Kutas (Dvadashakuta)</h2>
+            </div>
+            <table className="ashtakuta-table">
+              <thead>
+                <tr>
+                  <th className="col-kuta">Kuta</th>
+                  <th className="col-bride">👧 Bride({brideAge})</th>
+                  <th className="col-groom">👦 Groom({groomAge})</th>
+                  <th className="col-status">Result</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ashtakuta.additionalKutas.map((kuta) => (
+                  <tr key={kuta.name}>
+                    <td className="cell-kuta">{kuta.name}</td>
+                    <td className="cell-bride">{kuta.brideVal}</td>
+                    <td className="cell-groom">{kuta.groomVal}</td>
+                    <td className={`cell-score ${kuta.isFavorable ? "score-positive" : "score-zero"}`}>
+                      {kuta.status}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </main>
+
+      {/* Birth Details Input Dialog (Identical to Jataka Page) */}
+      {activeModal && (
+        <div
+          className="birth-modal-backdrop"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) closeModal();
+          }}
+        >
+          <section
+            className="birth-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="birth-modal-title"
+          >
+            <header className="birth-modal-header">
+              <h2 id="birth-modal-title">
+                <span aria-hidden="true">✏️</span> {activeModal === "bride" ? "Bride Details" : "Groom Details"}
+              </h2>
+              <div className="birth-modal-header-actions">
+                <button type="button" className="birth-new-button" onClick={startNewInModal}>
+                  New
+                </button>
+                <button
+                  type="button"
+                  className="birth-modal-close"
+                  onClick={closeModal}
+                  aria-label="Close birth details"
+                >
+                  ×
+                </button>
+              </div>
+            </header>
+
+            {/* Profile Tabs */}
+            <div className="birth-profile-tabs" role="tablist" aria-label="Birth profile options">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={modalTab === "manual"}
+                className={modalTab === "manual" ? "active" : ""}
+                onClick={() => { setModalTab("manual"); setModalMessage(""); }}
+              >
+                Manual Entry
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={modalTab === "saved"}
+                className={modalTab === "saved" ? "active" : ""}
+                onClick={() => { setModalTab("saved"); setModalMessage(""); }}
+              >
+                Saved {activeModal === "bride" ? "Female" : "Male"} Profiles ({filteredSavedProfiles.length})
+              </button>
+            </div>
+
+            {modalTab === "manual" ? (
+              <div className="birth-modal-content">
+                <div className="birth-modal-fields">
+                  <label className="birth-modal-field birth-name-field">
+                    <span>Name (to Save Profile)</span>
+                    <input
+                      type="text"
+                      value={draftName}
+                      onChange={(e) => setDraftName(e.target.value)}
+                      placeholder={activeModal === "bride" ? "Bride Name" : "Groom Name"}
+                      autoComplete="name"
+                    />
+                  </label>
+                  <label className="birth-modal-field birth-gender-field">
+                    <span>Gender</span>
+                    <select value={draftGender} onChange={(e) => setDraftGender(e.target.value)}>
+                      <option>Female</option>
+                      <option>Male</option>
+                      <option>Other</option>
+                    </select>
+                  </label>
+                  <label className="birth-modal-field">
+                    <span>Date</span>
+                    <input type="date" value={draftDate} onChange={(e) => setDraftDate(e.target.value)} required />
+                  </label>
+                  <label className="birth-modal-field">
+                    <span>Time</span>
+                    <input type="time" step="1" value={draftTime} onChange={(e) => setDraftTime(e.target.value)} required />
+                  </label>
+                  <label className="birth-modal-field birth-place-field">
+                    <span>Place</span>
+                    <div className="birth-place-controls">
+                      <select
+                        value={draftCityKey}
+                        onChange={(e) => {
+                          setDraftCityKey(e.target.value);
+                          const city = cityByKey(e.target.value);
+                          setDraftManualPlaceName(city.name);
+                          setDraftManualLat(city.latitude);
+                          setDraftManualLon(city.longitude);
+                          setDraftManualTzOffset(utcOffsetHours(city.timeZone, new Date()));
+                        }}
+                        disabled={draftShowManualCoords}
+                        aria-label="Place of birth"
+                      >
+                        {allCitiesList.map((city) => (
+                          <option key={city.key} value={city.key}>
+                            {city.name}{city.isCustom ? " (Custom)" : ""}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => setIsMapModalOpen(true)}
+                        title="Search or choose a place on the map"
+                      >
+                        📍 Map
+                      </button>
+                    </div>
+                  </label>
+                </div>
+
+                <details className="birth-manual-coordinates" open={draftShowManualCoords}>
+                  <summary onClick={(e) => { e.preventDefault(); setDraftShowManualCoords((v) => !v); }}>
+                    Manual Coordinates
+                  </summary>
+                  {draftShowManualCoords && (
+                    <div className="birth-coordinate-fields">
+                      <label className="birth-modal-field">
+                        <span>Place Name</span>
+                        <input
+                          type="text"
+                          value={draftManualPlaceName}
+                          onChange={(e) => setDraftManualPlaceName(e.target.value)}
+                        />
+                      </label>
+                      <label className="birth-modal-field">
+                        <span>Latitude</span>
+                        <input
+                          type="number"
+                          step="0.0001"
+                          value={draftManualLat}
+                          onChange={(e) => setDraftManualLat(Number(e.target.value))}
+                        />
+                      </label>
+                      <label className="birth-modal-field">
+                        <span>Longitude</span>
+                        <input
+                          type="number"
+                          step="0.0001"
+                          value={draftManualLon}
+                          onChange={(e) => setDraftManualLon(Number(e.target.value))}
+                        />
+                      </label>
+                      <label className="birth-modal-field">
+                        <span>Timezone Offset (UTC hours)</span>
+                        <input
+                          type="number"
+                          step="0.25"
+                          value={draftManualTzOffset}
+                          onChange={(e) => setDraftManualTzOffset(Number(e.target.value))}
+                        />
+                      </label>
+                    </div>
+                  )}
+                </details>
+              </div>
+            ) : (
+              <div className="saved-birth-profiles" role="tabpanel">
+                {filteredSavedProfiles.length ? (
+                  filteredSavedProfiles.map((profile) => (
+                    <div className="saved-birth-profile" key={profile.id}>
+                      <button
+                        type="button"
+                        className="saved-birth-profile-select"
+                        onClick={() => loadSavedProfile(profile)}
+                      >
+                        <strong>{profile.name}</strong>
+                        <span>
+                          {displayBirthDate(profile.date)} · {(profile.time || "").slice(0, 5)} ·{" "}
+                          {profile.manualCoords ? profile.placeName : cityByKey(profile.cityKey).name}
+                        </span>
+                      </button>
+                      <div className="saved-birth-profile-actions">
+                        <button
+                          type="button"
+                          className="saved-birth-profile-action"
+                          onClick={() => loadSavedProfile(profile)}
+                          aria-label={`Edit ${profile.name}`}
+                          title="Edit profile"
+                        >
+                          ✏️
+                        </button>
+                        <button
+                          type="button"
+                          className="saved-birth-profile-action delete"
+                          onClick={() => deleteSavedProfile(profile)}
+                          aria-label={`Delete ${profile.name}`}
+                          title="Delete profile"
+                        >
+                          🗑️
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <p className="saved-profiles-empty">
+                    No saved {activeModal === "bride" ? "female" : "male"} profiles found. Enter details and choose Save Profile.
+                  </p>
+                )}
+              </div>
+            )}
+
+            {modalMessage && <p className="birth-profile-message" role="status">{modalMessage}</p>}
+
+            <footer className="birth-modal-actions">
+              <button type="button" className="birth-save-button" onClick={saveProfileInModal}>
+                Save Profile
+              </button>
+              <button type="button" className="birth-apply-button" onClick={applyDetails}>
+                Apply
+              </button>
+            </footer>
+          </section>
+        </div>
+      )}
+
+      {/* Map location picker modal */}
+      <MapLocationModal
+        isOpen={isMapModalOpen}
+        onClose={() => setIsMapModalOpen(false)}
+        currentCity={cityByKey(draftCityKey)}
+        onSelectCity={(cityKey) => {
+          setDraftCityKey(cityKey);
+          const c = cityByKey(cityKey);
+          setDraftManualPlaceName(c.name);
+          setDraftManualLat(c.latitude);
+          setDraftManualLon(c.longitude);
+          setDraftManualTzOffset(utcOffsetHours(c.timeZone, new Date()));
+          setIsMapModalOpen(false);
+        }}
+      />
+
+      {/* South Indian D1 / D9 Chart Popup Modal (Ultra-compact, minimal ~1mm borders, D1/D9 switch) */}
+      {chartModalTarget && (
+        <div
+          className="loc-modal-overlay"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setChartModalTarget(null);
+          }}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="chart-popup-title"
+        >
+          <div className="d1-chart-popup-dialog">
+            {/* Modal Header: Left side Bride/Name, Right side D1/D9 switch & Close button */}
+            <div className="d1-chart-popup-header">
+              <div style={{ minWidth: 0, overflow: "hidden" }}>
+                <h2 id="chart-popup-title" className="d1-chart-person-title">
+                  {chartModalTarget === "bride"
+                    ? (bride.name.trim() || "Bride")
+                    : (groom.name.trim() || "Groom")}
+                </h2>
+              </div>
+
+              <div className="d1-header-actions">
+                {/* D1 / D9 Switch Toggle */}
+                <div className="d1-d9-toggle" role="group" aria-label="Chart division">
+                  <button
+                    type="button"
+                    className={`d1-d9-btn ${chartDivision === "D1" ? "active" : ""}`}
+                    onClick={() => setChartDivision("D1")}
+                    title="View D1 Rasi Chart"
+                  >
+                    D1
+                  </button>
+                  <button
+                    type="button"
+                    className={`d1-d9-btn ${chartDivision === "D9" ? "active" : ""}`}
+                    onClick={() => setChartDivision("D9")}
+                    title="View D9 Navamsha Chart"
+                  >
+                    D9
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  className="loc-modal-close-btn"
+                  onClick={() => setChartModalTarget(null)}
+                  aria-label="Close chart modal"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+
+            {/* Modal Body: South Indian D1 / D9 Kundali Chart with minimal ~1mm margins */}
+            <div className="d1-chart-popup-body">
+              <SouthIndianKundali
+                title={
+                  chartModalTarget === "bride"
+                    ? `Bride ${chartDivision}`
+                    : `Groom ${chartDivision}`
+                }
+                divisionLabel={chartDivision}
+                rasiMap={
+                  chartDivision === "D1"
+                    ? (chartModalTarget === "bride" ? brideCalc.d1RasiMap : groomCalc.d1RasiMap)
+                    : (chartModalTarget === "bride" ? brideCalc.d9NavamshaMap : groomCalc.d9NavamshaMap)
+                }
+                ascendantRasiIndex={
+                  chartDivision === "D1"
+                    ? (chartModalTarget === "bride" ? brideCalc.ascendantRasiIndex : groomCalc.ascendantRasiIndex)
+                    : (chartModalTarget === "bride" ? brideCalc.ascendantNavamshaRasiIndex : groomCalc.ascendantNavamshaRasiIndex)
+                }
+                showDegrees={true}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

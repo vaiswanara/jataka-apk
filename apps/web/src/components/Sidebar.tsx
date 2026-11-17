@@ -1,0 +1,302 @@
+import { useEffect, type ReactNode } from "react";
+
+export type AppPageId = "jataka" | "matching" | "panchanga" | "muhurtha" | "finder" | "settings";
+
+export interface PageMenuItem {
+  id: AppPageId;
+  title: string;
+  description: string;
+  icon: ReactNode;
+}
+
+interface SidebarProps {
+  isOpen: boolean;
+  onClose: () => void;
+  activePage: AppPageId;
+  onSelectPage: (id: AppPageId) => void;
+  theme: "light" | "dark";
+  onToggleTheme: () => void;
+}
+
+// Crisp Vector SVG Icons
+export const SunIcon = () => (
+  <svg
+    className="sun-icon"
+    viewBox="0 0 24 24"
+    width="20"
+    height="20"
+    stroke="currentColor"
+    strokeWidth="2.2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    fill="none"
+  >
+    <circle cx="12" cy="12" r="4.5" fill="currentColor" fillOpacity="0.2" />
+    <line x1="12" y1="1.5" x2="12" y2="3.5" />
+    <line x1="12" y1="20.5" x2="12" y2="22.5" />
+    <line x1="4.57" y1="4.57" x2="5.98" y2="5.98" />
+    <line x1="18.02" y1="18.02" x2="19.43" y2="19.43" />
+    <line x1="1.5" y1="12" x2="3.5" y2="12" />
+    <line x1="20.5" y1="12" x2="22.5" y2="12" />
+    <line x1="4.57" y1="19.43" x2="5.98" y2="18.02" />
+    <line x1="18.02" y1="5.98" x2="19.43" y2="4.57" />
+  </svg>
+);
+
+export const MarriageIcon = () => (
+  <svg
+    viewBox="0 0 24 24"
+    width="20"
+    height="20"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    fill="none"
+  >
+    <circle cx="9" cy="13" r="5" />
+    <circle cx="15" cy="11" r="5" />
+    <path d="M12 3l1.8 2.5h3.2l-2.4 2.5.8 3.5-3.4-1.8" strokeWidth="1.5" />
+  </svg>
+);
+
+export const CalendarIcon = () => (
+  <svg
+    viewBox="0 0 24 24"
+    width="20"
+    height="20"
+    stroke="currentColor"
+    strokeWidth="2.2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    fill="none"
+  >
+    <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+    <line x1="16" y1="2" x2="16" y2="6" />
+    <line x1="8" y1="2" x2="8" y2="6" />
+    <line x1="3" y1="10" x2="21" y2="10" />
+  </svg>
+);
+
+export const ClockIcon = () => (
+  <svg
+    viewBox="0 0 24 24"
+    width="20"
+    height="20"
+    stroke="currentColor"
+    strokeWidth="2.2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    fill="none"
+  >
+    <circle cx="12" cy="12" r="10" />
+    <polyline points="12 6 12 12 16 14" />
+  </svg>
+);
+
+export const SearchIcon = () => (
+  <svg
+    viewBox="0 0 24 24"
+    width="20"
+    height="20"
+    stroke="currentColor"
+    strokeWidth="2.2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    fill="none"
+  >
+    <circle cx="11" cy="11" r="8" />
+    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+  </svg>
+);
+
+export const SettingsIcon = () => (
+  <svg
+    viewBox="0 0 24 24"
+    width="20"
+    height="20"
+    stroke="currentColor"
+    strokeWidth="2.2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    fill="none"
+  >
+    <circle cx="12" cy="12" r="3" />
+    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+  </svg>
+);
+
+export const CloseIcon = () => (
+  <svg
+    viewBox="0 0 24 24"
+    width="18"
+    height="18"
+    stroke="currentColor"
+    strokeWidth="2.2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    fill="none"
+  >
+    <line x1="18" y1="6" x2="6" y2="18" />
+    <line x1="6" y1="6" x2="18" y2="18" />
+  </svg>
+);
+
+export const HamburgerIcon = () => (
+  <svg
+    viewBox="0 0 24 24"
+    width="20"
+    height="20"
+    stroke="currentColor"
+    strokeWidth="2.2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    fill="none"
+  >
+    <line x1="3" y1="6" x2="21" y2="6" />
+    <line x1="3" y1="12" x2="21" y2="12" />
+    <line x1="3" y1="18" x2="21" y2="18" />
+  </svg>
+);
+
+// All Pages in the application (Strictly English)
+export const APP_PAGES: PageMenuItem[] = [
+  {
+    id: "jataka",
+    title: "Jataka",
+    description: "Horoscope, South Indian Kundali & Dasha",
+    icon: <SunIcon />,
+  },
+  {
+    id: "matching",
+    title: "Marriage Matching",
+    description: "Ashtakuta 36 Guna Horoscope Match",
+    icon: <MarriageIcon />,
+  },
+  {
+    id: "panchanga",
+    title: "Panchanga",
+    description: "Tithi, Nakshatra, Tarabala & Tables",
+    icon: <CalendarIcon />,
+  },
+  {
+    id: "muhurtha",
+    title: "Muhurtha",
+    description: "Auspicious Timings, Panchaka & Doshas",
+    icon: <ClockIcon />,
+  },
+  {
+    id: "finder",
+    title: "Muhurtha Finder",
+    description: "Search & match auspicious date ranges",
+    icon: <SearchIcon />,
+  },
+  {
+    id: "settings",
+    title: "Settings",
+    description: "Ayanamsha, City defaults & Backup",
+    icon: <SettingsIcon />,
+  },
+];
+
+export default function Sidebar({
+  isOpen,
+  onClose,
+  activePage,
+  onSelectPage,
+  theme,
+  onToggleTheme,
+}: SidebarProps) {
+  // Close on Escape key press
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
+
+  return (
+    <>
+      {/* Backdrop overlay */}
+      <div
+        className={`sidebar-backdrop ${isOpen ? "open" : ""}`}
+        onClick={onClose}
+        aria-hidden="true"
+      />
+
+      {/* Drawer */}
+      <aside
+        className={`sidebar-drawer ${isOpen ? "open" : ""}`}
+        aria-label="Application Navigation Sidebar"
+        aria-hidden={!isOpen}
+      >
+        {/* Top Header: Small logo and "e-JATAKA" text. No subtitle/caption. */}
+        <div className="sidebar-header">
+          <div className="sidebar-brand">
+            <img src="/logo.png" alt="e-JATAKA" className="sidebar-logo-img" />
+            <h2 className="sidebar-brand-title">e-JATAKA</h2>
+          </div>
+          <button
+            type="button"
+            className="sidebar-close-btn"
+            onClick={onClose}
+            aria-label="Close sidebar"
+            title="Close menu (Esc)"
+          >
+            <CloseIcon />
+          </button>
+        </div>
+
+        {/* Section Title (English) */}
+        <div className="sidebar-section-header">Navigation</div>
+
+        {/* Navigation list */}
+        <nav className="sidebar-content">
+          {APP_PAGES.map((page) => {
+            const isActive = activePage === page.id;
+            return (
+              <button
+                key={page.id}
+                type="button"
+                className={`sidebar-page-item ${isActive ? "active" : ""}`}
+                onClick={() => {
+                  onSelectPage(page.id);
+                  if (typeof window !== "undefined" && window.innerWidth < 1024) {
+                    onClose();
+                  }
+                }}
+                title={`${page.title} - ${page.description}`}
+              >
+                <div className="sidebar-page-icon">{page.icon}</div>
+                <div className="sidebar-page-text">
+                  <div className="sidebar-page-title-row">
+                    <span className="sidebar-page-title">{page.title}</span>
+                  </div>
+                  <div className="sidebar-page-desc">{page.description}</div>
+                </div>
+                {isActive && <div className="sidebar-active-indicator-dot" />}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Sidebar Footer with Theme Toggle */}
+        <div className="sidebar-footer">
+          <span className="sidebar-footer-version">e-Jataka 1.0</span>
+          <button
+            type="button"
+            className="sidebar-footer-theme-btn"
+            onClick={onToggleTheme}
+            title={`Switch to ${theme === "light" ? "Dark" : "Light"} mode`}
+          >
+            <span>{theme === "light" ? "🌙 Dark" : "☀️ Light"}</span>
+          </button>
+        </div>
+      </aside>
+    </>
+  );
+}

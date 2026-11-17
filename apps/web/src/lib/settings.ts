@@ -1,4 +1,5 @@
 import { CITIES } from "../engine/cities";
+import { AYANAMSHAS, type AyanamshaMode } from "../engine/panchangam";
 
 export interface PanchangaPreferences {
   masa: string[];
@@ -34,6 +35,7 @@ export type MuhurthaPreferences = Record<MuhurthaConditionKey, boolean>;
 
 export interface AppSettings {
   defaultCityKey: string;
+  ayanamsha: AyanamshaMode;
   panchanga: PanchangaPreferences;
   muhurtha: MuhurthaPreferences;
 }
@@ -62,6 +64,7 @@ const STORAGE_KEY = "ejataka-settings";
 
 export const DEFAULT_SETTINGS: AppSettings = {
   defaultCityKey: "hyderabad",
+  ayanamsha: 1,
   muhurtha: DEFAULT_MUHURTHA_PREFERENCES,
   panchanga: {
     masa: ["Vaishakha", "Shravana", "Ashwayuja", "Margashira", "Magha", "Phalguna"],
@@ -81,9 +84,13 @@ export function readAppSettings(): AppSettings {
     const cityKey = CITIES.some((city) => city.key === parsed.defaultCityKey)
       ? parsed.defaultCityKey!
       : DEFAULT_SETTINGS.defaultCityKey;
+    const ayanamsha = typeof parsed.ayanamsha === "number" && AYANAMSHAS.some((a) => a.value === parsed.ayanamsha)
+      ? (parsed.ayanamsha as AyanamshaMode)
+      : DEFAULT_SETTINGS.ayanamsha;
     const panchanga = parsed.panchanga ?? DEFAULT_SETTINGS.panchanga;
     return {
       defaultCityKey: cityKey,
+      ayanamsha,
       muhurtha: Object.fromEntries(
         MUHURTHA_CONDITIONS.map(({ key }) => [key, parsed.muhurtha?.[key] ?? true]),
       ) as MuhurthaPreferences,

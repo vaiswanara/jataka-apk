@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { getAllCities } from "../engine/cities";
+import { AYANAMSHAS, type AyanamshaMode } from "../engine/panchangam";
 import { MUHURTHA_CONDITIONS, PANCHANGA_OPTIONS, type AppSettings, type MuhurthaConditionKey, type PanchangaPreferences } from "../lib/settings";
 import { downloadEclipseCatalog, parseEclipseCatalog, type EclipseEvent } from "../lib/eclipseCatalog";
 import { BUILD_INFO } from "../lib/buildInfo";
@@ -22,22 +23,35 @@ const categories: { key: keyof PanchangaPreferences; title: string }[] = [
 ];
 
 export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsChange, onChange, onBack }: SettingsPageProps) {
-  const [activeTab, setActiveTab] = useState<"general" | "panchanga" | "muhurtha">("general");
+  const [activeTab, setActiveTab] = useState<"general" | "panchanga" | "muhurtha" | "backup">("general");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [eclipseForm, setEclipseForm] = useState({ dateTimeIst: "", type: "solar" as "solar" | "lunar", nakshatra: "", visibleCityKeys: [] as string[], enabled: true });
   const [catalogError, setCatalogError] = useState("");
   const [backupMessage, setBackupMessage] = useState("");
+  const [profileBackupMessage, setProfileBackupMessage] = useState("");
   const eclipseFileRef = useRef<HTMLInputElement>(null);
   const backupFileRef = useRef<HTMLInputElement>(null);
+  const profileFileRef = useRef<HTMLInputElement>(null);
+
+  const getSavedProfilesCount = () => {
+    try {
+      const raw = localStorage.getItem("ejataka-birth-profiles");
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.length : 0;
+    } catch {
+      return 0;
+    }
+  };
 
   const exportFullBackup = () => {
     try {
       const backup = {
-        appName: "e-Muhurtha",
+        appName: "e-Jataka",
         version: "1.0",
         exportedAt: new Date().toISOString(),
         data: {
           settings: localStorage.getItem("ejataka-settings"),
+          birthProfiles: localStorage.getItem("ejataka-birth-profiles"),
           panchangaTables: localStorage.getItem("ejataka-panchanga-tables"),
           globalNotes: localStorage.getItem("ejataka-global-notes"),
           eclipseEvents: localStorage.getItem("ejataka-eclipse-events"),
@@ -50,7 +64,7 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = `e-muhurtha-full-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      anchor.download = `e-jataka-full-backup-${new Date().toISOString().slice(0, 10)}.json`;
       anchor.click();
       URL.revokeObjectURL(url);
       setBackupMessage("✓ Full backup exported successfully!");
@@ -69,6 +83,7 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
       }
       const data = parsed.data;
       if (typeof data.settings === "string") localStorage.setItem("ejataka-settings", data.settings);
+      if (typeof data.birthProfiles === "string") localStorage.setItem("ejataka-birth-profiles", data.birthProfiles);
       if (typeof data.panchangaTables === "string") localStorage.setItem("ejataka-panchanga-tables", data.panchangaTables);
       if (typeof data.globalNotes === "string") localStorage.setItem("ejataka-global-notes", data.globalNotes);
       if (typeof data.eclipseEvents === "string") localStorage.setItem("ejataka-eclipse-events", data.eclipseEvents);
@@ -82,6 +97,75 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
       }, 1000);
     } catch (error) {
       setBackupMessage(error instanceof Error ? `Restore failed: ${error.message}` : "Restore failed.");
+    }
+  };
+
+  const exportBirthProfilesBackup = () => {
+    try {
+      const raw = localStorage.getItem("ejataka-birth-profiles") || "[]";
+      const parsed = JSON.parse(raw);
+      const count = Array.isArray(parsed) ? parsed.length : 0;
+      const backup = {
+        type: "ejataka-birth-profiles",
+        version: "1.0",
+        exportedAt: new Date().toISOString(),
+        profiles: parsed,
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `ejataka-birth-profiles-${new Date().toISOString().slice(0, 10)}.json`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+      setProfileBackupMessage(`✓ Exported ${count} birth profile(s) successfully!`);
+    } catch {
+      setProfileBackupMessage("Failed to export birth profiles.");
+    }
+  };
+
+  const importBirthProfilesBackup = async (file?: File) => {
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const profilesArray = Array.isArray(parsed)
+        ? parsed
+        : Array.isArray(parsed?.profiles)
+        ? parsed.profiles
+        : Array.isArray(parsed?.data?.birthProfiles)
+        ? (typeof parsed.data.birthProfiles === "string" ? JSON.parse(parsed.data.birthProfiles) : parsed.data.birthProfiles)
+        : null;
+
+      if (!profilesArray || !Array.isArray(profilesArray)) {
+        throw new Error("Invalid file: could not find valid birth profiles list.");
+      }
+
+      // Read existing
+      const existingRaw = localStorage.getItem("ejataka-birth-profiles") || "[]";
+      let existing: Array<{ id?: string; name?: string }> = [];
+      try {
+        existing = JSON.parse(existingRaw);
+        if (!Array.isArray(existing)) existing = [];
+      } catch {
+        existing = [];
+      }
+
+      const mergedMap = new Map<string, unknown>();
+      existing.forEach((p) => {
+        const key = p.id || p.name;
+        if (key) mergedMap.set(key, p);
+      });
+      profilesArray.forEach((p: { id?: string; name?: string }) => {
+        const key = p.id || p.name;
+        if (key) mergedMap.set(key, p);
+      });
+
+      const nextProfiles = Array.from(mergedMap.values());
+      localStorage.setItem("ejataka-birth-profiles", JSON.stringify(nextProfiles));
+      setProfileBackupMessage(`✓ Restored successfully! Total saved profiles: ${nextProfiles.length}.`);
+    } catch (err) {
+      setProfileBackupMessage(err instanceof Error ? `Import failed: ${err.message}` : "Import failed.");
     }
   };
 
@@ -166,26 +250,96 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
         <button type="button" role="tab" aria-selected={activeTab === "general"} className={activeTab === "general" ? "active" : ""} onClick={() => setActiveTab("general")}>General</button>
         <button type="button" role="tab" aria-selected={activeTab === "panchanga"} className={activeTab === "panchanga" ? "active" : ""} onClick={() => setActiveTab("panchanga")}>Panchanga</button>
         <button type="button" role="tab" aria-selected={activeTab === "muhurtha"} className={activeTab === "muhurtha" ? "active" : ""} onClick={() => setActiveTab("muhurtha")}>Muhurtha</button>
+        <button type="button" role="tab" aria-selected={activeTab === "backup"} className={activeTab === "backup" ? "active" : ""} onClick={() => setActiveTab("backup")}>Backup</button>
       </div>
 
       {activeTab === "general" ? (
         <section className="settings-section" role="tabpanel">
           <h2>General</h2>
-          <p>Choose the city used by default in Muhurtha Analysis.</p>
-          <label className="settings-city-field">
-            <span>Default city</span>
-            <select
-              value={settings.defaultCityKey}
-              onChange={(event) => onChange({ ...settings, defaultCityKey: event.target.value })}
-            >
-              {getAllCities().map((city) => <option key={city.key} value={city.key}>{city.isCustom ? `📍 ${city.name}` : city.name}</option>)}
-            </select>
-          </label>
+          <p>Choose the default city and ayanamsha used for calculations across the application.</p>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "16px", marginTop: "16px" }}>
+            <label className="settings-city-field">
+              <span>Default city</span>
+              <select
+                value={settings.defaultCityKey}
+                onChange={(event) => onChange({ ...settings, defaultCityKey: event.target.value })}
+              >
+                {getAllCities().map((city) => <option key={city.key} value={city.key}>{city.isCustom ? `📍 ${city.name}` : city.name}</option>)}
+              </select>
+            </label>
 
-          <div style={{ marginTop: "32px", borderTop: "1px solid var(--border)", paddingTop: "20px" }}>
-            <h2>Full Data Backup &amp; Restore</h2>
-            <p style={{ margin: "4px 0 16px", color: "var(--muted)", fontSize: "13px" }}>
-              Save all your custom settings, panchanga tables, personal notes, bala profiles, and eclipse events to a single JSON backup file, or restore them anytime.
+            <label className="settings-city-field">
+              <span>Ayanamsha</span>
+              <select
+                value={settings.ayanamsha ?? 1}
+                onChange={(event) => onChange({ ...settings, ayanamsha: Number(event.target.value) as AyanamshaMode })}
+              >
+                {AYANAMSHAS.map((item) => (
+                  <option key={item.value} value={item.value}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </section>
+      ) : activeTab === "backup" ? (
+        <section className="settings-section" role="tabpanel">
+          <h2>Backup &amp; Restore</h2>
+          <p style={{ margin: "4px 0 20px", color: "var(--muted)", fontSize: "13px" }}>
+            Manage and backup your e-Jataka birth profiles and complete application data securely.
+          </p>
+
+          {/* Section 1: Birth Profiles Backup & Restore */}
+          <div style={{ padding: "18px", border: "1px solid var(--border)", borderRadius: "10px", background: "var(--bg-2)", marginBottom: "20px" }}>
+            <h3 style={{ margin: "0 0 6px", fontSize: "16px", color: "var(--gold)" }}>
+              👤 Birth Profiles Backup &amp; Restore
+            </h3>
+            <p style={{ margin: "0 0 14px", color: "var(--muted)", fontSize: "13px" }}>
+              Currently saved profiles: <strong>{getSavedProfilesCount()}</strong> profile(s) in browser storage. Export them to keep a safe personal copy or restore them anytime.
+            </p>
+            <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", alignItems: "center" }}>
+              <button
+                type="button"
+                className="panchanga-table-action"
+                style={{ padding: "8px 16px", background: "var(--gold-soft)", borderColor: "var(--gold)", color: "var(--gold)" }}
+                onClick={exportBirthProfilesBackup}
+              >
+                📥 Export Birth Profiles (JSON)
+              </button>
+              <button
+                type="button"
+                className="panchanga-table-action"
+                style={{ padding: "8px 16px" }}
+                onClick={() => profileFileRef.current?.click()}
+              >
+                📤 Restore Birth Profiles (JSON)
+              </button>
+              <input
+                ref={profileFileRef}
+                type="file"
+                accept=".json,application/json"
+                style={{ display: "none" }}
+                onChange={(e) => {
+                  void importBirthProfilesBackup(e.target.files?.[0]);
+                  e.currentTarget.value = "";
+                }}
+              />
+            </div>
+            {profileBackupMessage && (
+              <p style={{ marginTop: "12px", color: profileBackupMessage.startsWith("✓") ? "var(--green)" : "var(--red)", fontSize: "13px", fontWeight: 600 }}>
+                {profileBackupMessage}
+              </p>
+            )}
+          </div>
+
+          {/* Section 2: Full Application Data Backup & Restore */}
+          <div style={{ padding: "18px", border: "1px solid var(--border)", borderRadius: "10px", background: "var(--bg-2)" }}>
+            <h3 style={{ margin: "0 0 6px", fontSize: "16px", color: "var(--gold)" }}>
+              🗄️ Full Application Data Backup &amp; Restore
+            </h3>
+            <p style={{ margin: "0 0 14px", color: "var(--muted)", fontSize: "13px" }}>
+              Save all your settings, birth profiles, panchanga tables, personal notes, and eclipse events to a single JSON backup file, or restore them anytime.
             </p>
             <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", alignItems: "center" }}>
               <button

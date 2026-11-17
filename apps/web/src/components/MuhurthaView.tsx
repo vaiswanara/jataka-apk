@@ -335,8 +335,20 @@ function calculateMuhurthaDoshas(planets: PlanetRow[], ascendant: number, dateSt
   return doshas;
 }
 
-export default function MuhurthaView() {
-  const [theme, setTheme] = useState<"dark" | "light">(() =>
+interface MuhurthaViewProps {
+  initialSubView?: "muhurtha" | "panchanga" | "finder" | "settings";
+  onOpenSidebar?: () => void;
+  theme?: "light" | "dark";
+  onToggleTheme?: () => void;
+}
+
+export default function MuhurthaView({
+  initialSubView = "muhurtha",
+  onOpenSidebar,
+  theme: propTheme,
+  onToggleTheme: propToggleTheme,
+}: MuhurthaViewProps = {}) {
+  const [internalTheme, setInternalTheme] = useState<"dark" | "light">(() =>
     (() => {
       try {
         return localStorage.getItem("ejataka-theme") === "light" ? "light" : "dark";
@@ -345,6 +357,17 @@ export default function MuhurthaView() {
       }
     })(),
   );
+
+  const theme = propTheme ?? internalTheme;
+
+  const setTheme = (nextTheme: "dark" | "light") => {
+    if (propToggleTheme) {
+      if (theme !== nextTheme) propToggleTheme();
+    } else {
+      setInternalTheme(nextTheme);
+    }
+  };
+
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     try {
@@ -356,9 +379,15 @@ export default function MuhurthaView() {
 
   const [settings, setSettings] = useState<AppSettings>(readAppSettings);
   const [eclipseEvents, setEclipseEvents] = useState<EclipseEvent[]>(readEclipseEvents);
-  const [showSettings, setShowSettings] = useState(false);
-  const [showPanchanga, setShowPanchanga] = useState(false);
-  const [showFinder, setShowFinder] = useState(false);
+  const [showSettings, setShowSettings] = useState(initialSubView === "settings");
+  const [showPanchanga, setShowPanchanga] = useState(initialSubView === "panchanga");
+  const [showFinder, setShowFinder] = useState(initialSubView === "finder");
+
+  useEffect(() => {
+    setShowSettings(initialSubView === "settings");
+    setShowPanchanga(initialSubView === "panchanga");
+    setShowFinder(initialSubView === "finder");
+  }, [initialSubView]);
   useEffect(() => saveAppSettings(settings), [settings]);
   useEffect(() => saveEclipseEvents(eclipseEvents), [eclipseEvents]);
 
@@ -817,15 +846,6 @@ export default function MuhurthaView() {
               <option value="__open_map__">🔍 + Search Place...</option>
             </select>
           </label>
-          <button
-            className="theme-toggle"
-            type="button"
-            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-            aria-pressed={theme === "light"}
-            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-          >
-            {theme === "dark" ? "☀" : "☾"}
-          </button>
           <button className="theme-toggle header-icon-button" type="button" aria-label="Open settings" title="Settings" onClick={() => setShowSettings(true)}>⚙</button>
         </div>
       </div>

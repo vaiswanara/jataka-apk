@@ -9,6 +9,7 @@ import {
   type JatakaCalculationResult,
 } from "../lib/jataka";
 import { utcOffsetHours } from "../lib/format";
+import { readAppSettings } from "../lib/settings";
 import SouthIndianKundali from "./SouthIndianKundali";
 import BirthPanchangaCard from "./BirthPanchangaCard";
 import PlanetaryPositionsTable from "./PlanetaryPositionsTable";
@@ -63,9 +64,19 @@ function currentLocalBirthTime(): string {
   return `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
 }
 
-export default function JatakaPage() {
+interface JatakaPageProps {
+  theme?: "light" | "dark";
+  onToggleTheme?: () => void;
+  onOpenSidebar?: () => void;
+}
+
+export default function JatakaPage({
+  theme: propTheme,
+  onToggleTheme: propToggleTheme,
+  onOpenSidebar,
+}: JatakaPageProps = {}) {
   // Theme state: default to "light"
-  const [theme, setTheme] = useState<"light" | "dark">(() => {
+  const [internalTheme, setInternalTheme] = useState<"light" | "dark">(() => {
     try {
       const saved = localStorage.getItem("ejataka-theme");
       return saved === "dark" ? "dark" : "light";
@@ -74,21 +85,29 @@ export default function JatakaPage() {
     }
   });
 
+  const theme = propTheme ?? internalTheme;
+
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
     localStorage.setItem("ejataka-theme", theme);
   }, [theme]);
 
-  const toggleTheme = () => {
-    setTheme((prev) => (prev === "light" ? "dark" : "light"));
-  };
+  const toggleTheme = propToggleTheme ?? (() => {
+    setInternalTheme((prev) => (prev === "light" ? "dark" : "light"));
+  });
 
   // Form inputs state
   const [personName, setPersonName] = useState("");
   const [gender, setGender] = useState("Male");
   const [dateStr, setDateStr] = useState<string>(currentLocalBirthDate);
   const [timeStr, setTimeStr] = useState<string>(currentLocalBirthTime);
-  const [selectedCityKey, setSelectedCityKey] = useState<string>("hyderabad");
+  const [selectedCityKey, setSelectedCityKey] = useState<string>(() => {
+    try {
+      return readAppSettings().defaultCityKey || "hyderabad";
+    } catch {
+      return "hyderabad";
+    }
+  });
   const [allCitiesList, setAllCitiesList] = useState<City[]>(getAllCities);
 
   // Manual Coordinates Override Toggle & Values
@@ -165,6 +184,14 @@ export default function JatakaPage() {
         ? Number(manualTzOffset)
         : utcOffsetHours(currentCity.timeZone, new Date(Date.UTC(year, month - 1, day)));
 
+      const userAyanamsha = (() => {
+        try {
+          return readAppSettings().ayanamsha ?? 1;
+        } catch {
+          return 1;
+        }
+      })();
+
       const result = calculateJataka({
         year,
         month,
@@ -175,7 +202,7 @@ export default function JatakaPage() {
         tzOffsetHours: tzOffset,
         latitude: lat,
         longitude: lon,
-        ayanamsha: 1, // Lahiri Chitrapaksha
+        ayanamsha: userAyanamsha,
       });
 
       setCalculationResult(result);
@@ -266,7 +293,13 @@ export default function JatakaPage() {
     setDateStr(currentLocalBirthDate());
     setTimeStr(currentLocalBirthTime());
     setShowManualCoords(false);
-    setSelectedCityKey("hyderabad");
+    setSelectedCityKey(() => {
+      try {
+        return readAppSettings().defaultCityKey || "hyderabad";
+      } catch {
+        return "hyderabad";
+      }
+    });
     setProfileMessage("Enter new birth details, then Save Profile or Apply.");
     setProfileTab("manual");
   };
@@ -303,19 +336,6 @@ export default function JatakaPage() {
             <h1 className="brand-title">e-Jataka 1.0</h1>
             <p className="brand-subtitle">Vedic Astrology</p>
           </div>
-        </div>
-
-        <div className="nav-actions">
-          {/* Theme Toggle Button */}
-          <button
-            type="button"
-            className="btn-theme-toggle"
-            onClick={toggleTheme}
-            title={`Switch to ${theme === "light" ? "Dark" : "Light"} mode`}
-            aria-label="Toggle theme mode"
-          >
-            {theme === "light" ? "🌙" : "☀️"}
-          </button>
         </div>
       </header>
 

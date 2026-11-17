@@ -1,6 +1,134 @@
+import { useState, useEffect } from "react";
 import JatakaPage from "./components/JatakaPage";
+import MarriageMatchingPage from "./components/MarriageMatchingPage";
+import MuhurthaView from "./components/MuhurthaView";
+import Sidebar, { type AppPageId } from "./components/Sidebar";
+import BottomStatusBar from "./components/BottomStatusBar";
 import "./styles/jataka.css";
+import "./styles/navigation.css";
 
 export default function App() {
-  return <JatakaPage />;
+  const [activePage, setActivePage] = useState<AppPageId>("jataka");
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
+  // App-wide theme state synced with localStorage
+  const [theme, setTheme] = useState<"light" | "dark">(() => {
+    try {
+      const saved = localStorage.getItem("ejataka-theme");
+      return saved === "dark" ? "dark" : "light";
+    } catch {
+      return "light";
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem("ejataka-theme", theme);
+    } catch {}
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme((prev) => (prev === "light" ? "dark" : "light"));
+  };
+
+  const handleSelectPage = (pageId: AppPageId) => {
+    setActivePage(pageId);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleToggleSidebar = () => {
+    setIsSidebarOpen((prev) => !prev);
+  };
+
+  const handleCloseSidebar = () => {
+    setIsSidebarOpen(false);
+  };
+
+  const handleOpenSidebar = () => {
+    setIsSidebarOpen(true);
+  };
+
+  return (
+    <div className={`app-root ${theme}`}>
+      {/* Sidebar Drawer Navigation */}
+      <Sidebar
+        isOpen={isSidebarOpen}
+        onClose={handleCloseSidebar}
+        activePage={activePage}
+        onSelectPage={handleSelectPage}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+      />
+
+      {/* Main Page Content with clearance for Bottom Status Bar */}
+      <div className="app-content-wrapper">
+        {activePage === "jataka" && (
+          <JatakaPage
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            onOpenSidebar={handleOpenSidebar}
+          />
+        )}
+
+        {activePage === "matching" && (
+          <MarriageMatchingPage
+            theme={theme}
+            onOpenSidebar={handleOpenSidebar}
+          />
+        )}
+
+        {activePage === "panchanga" && (
+          <MuhurthaView
+            key="panchanga"
+            initialSubView="panchanga"
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            onOpenSidebar={handleOpenSidebar}
+          />
+        )}
+
+        {activePage === "muhurtha" && (
+          <MuhurthaView
+            key="muhurtha"
+            initialSubView="muhurtha"
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            onOpenSidebar={handleOpenSidebar}
+          />
+        )}
+
+        {activePage === "finder" && (
+          <MuhurthaView
+            key="finder"
+            initialSubView="finder"
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            onOpenSidebar={handleOpenSidebar}
+          />
+        )}
+
+        {activePage === "settings" && (
+          <MuhurthaView
+            key="settings"
+            initialSubView="settings"
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            onOpenSidebar={handleOpenSidebar}
+          />
+        )}
+      </div>
+
+      {/* Andamaina Status Bar (Bottom bar) */}
+      <BottomStatusBar
+        activePage={activePage}
+        onSelectPage={handleSelectPage}
+        onToggleSidebar={handleToggleSidebar}
+        isSidebarOpen={isSidebarOpen}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+      />
+    </div>
+  );
 }
