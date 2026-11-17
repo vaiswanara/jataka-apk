@@ -64,6 +64,21 @@ class ErrorBoundary extends Component<Props, State> {
   }
 }
 
+// Handle PWA link capturing via Launch Queue API
+if ("launchQueue" in window) {
+  try {
+    (window as unknown as { launchQueue: { setConsumer: (cb: (params: { targetURL?: string }) => void) => void } }).launchQueue.setConsumer((launchParams) => {
+      if (!launchParams.targetURL) return;
+      try {
+        const targetUrl = new URL(launchParams.targetURL);
+        if (targetUrl.search && targetUrl.search !== window.location.search) {
+          window.location.href = launchParams.targetURL;
+        }
+      } catch {}
+    });
+  } catch {}
+}
+
 const container = document.getElementById("root");
 if (!container) throw new Error("Root container #root not found");
 
