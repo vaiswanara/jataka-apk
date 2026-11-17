@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { getAllCities } from "../engine/cities";
 import { AYANAMSHAS, type AyanamshaMode } from "../engine/panchangam";
-import { MUHURTHA_CONDITIONS, PANCHANGA_OPTIONS, type AppSettings, type MuhurthaConditionKey, type PanchangaPreferences } from "../lib/settings";
+import { MUHURTHA_CONDITIONS, PANCHANGA_OPTIONS, DEFAULT_SETTINGS, type AppSettings, type MuhurthaConditionKey, type PanchangaPreferences } from "../lib/settings";
 import { downloadEclipseCatalog, parseEclipseCatalog, type EclipseEvent } from "../lib/eclipseCatalog";
 import { BUILD_INFO } from "../lib/buildInfo";
 
@@ -404,7 +404,23 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
         </section>
       ) : activeTab === "panchanga" ? (
         <section className="settings-section" role="tabpanel">
-          <h2>Panchanga Shuddhi</h2>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
+            <h2>Panchanga Shuddhi</h2>
+            <button
+              type="button"
+              className="panchanga-table-action"
+              style={{ fontSize: "12px", padding: "4px 12px" }}
+              onClick={() => {
+                onChange({
+                  ...settings,
+                  panchanga: DEFAULT_SETTINGS.panchanga,
+                });
+              }}
+              title="Reset Panchanga Shuddhi to default auspicious values"
+            >
+              ↺ Reset to Defaults
+            </button>
+          </div>
           <p>Checked values are auspicious and appear green in Muhurtha Analysis. Unchecked values appear red. Changes save automatically.</p>
           <div className="settings-category-list">
             {categories.map((category) => {

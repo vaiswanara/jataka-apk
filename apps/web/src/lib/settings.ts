@@ -165,6 +165,7 @@ export const PANCHANGA_OPTIONS = {
 } as const;
 
 const STORAGE_KEY = "ejataka-settings";
+const DEFAULTS_VERSION_KEY = "ejataka-panchanga-defaults-v3";
 
 export const DEFAULT_SETTINGS: AppSettings = {
   defaultCityKey: "bengaluru",
@@ -173,11 +174,11 @@ export const DEFAULT_SETTINGS: AppSettings = {
   rashiNaming: "sanskrit",
   muhurtha: DEFAULT_MUHURTHA_PREFERENCES,
   panchanga: {
-    masa: ["Vaishakha", "Shravana", "Ashwayuja", "Margashira", "Magha", "Phalguna"],
+    masa: ["Chaitra", "Vaishakha", "Jyeshtha", "Shravana", "Ashwayuja", "Kartika", "Margashira", "Magha", "Phalguna"],
     tithi: [2, 3, 5, 7, 10, 13, 17, 18, 20, 22, 25, 28],
-    vara: ["Budhavara", "Guruvara", "Shukravara"],
-    nakshatra: [1, 4, 5, 7, 8, 12, 13, 14, 15, 17, 21, 22, 23, 24, 26, 27],
-    yoga: [2, 3, 4, 5, 7, 8, 11, 12, 14, 16, 20, 21, 22, 23, 24, 25, 26],
+    vara: ["Ravivara", "Somavara", "Budhavara", "Guruvara", "Shukravara"],
+    nakshatra: [1, 4, 5, 7, 8, 10, 12, 13, 14, 15, 17, 21, 22, 23, 24, 26, 27],
+    yoga: [2, 3, 4, 5, 7, 8, 11, 12, 14, 16, 18, 20, 21, 22, 23, 24, 25, 26],
     karana: ["Bava", "Balava", "Kaulava", "Taitila", "Gara", "Vanija"],
   },
 };
@@ -185,7 +186,15 @@ export const DEFAULT_SETTINGS: AppSettings = {
 export function readAppSettings(): AppSettings {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_SETTINGS;
+    const defaultsMigrated = localStorage.getItem(DEFAULTS_VERSION_KEY);
+
+    if (!raw) {
+      try {
+        localStorage.setItem(DEFAULTS_VERSION_KEY, "v3");
+      } catch {}
+      return DEFAULT_SETTINGS;
+    }
+
     const parsed = JSON.parse(raw) as Partial<AppSettings>;
     const cityKey = CITIES.some((city) => city.key === parsed.defaultCityKey)
       ? parsed.defaultCityKey!
@@ -195,7 +204,29 @@ export function readAppSettings(): AppSettings {
       : DEFAULT_SETTINGS.ayanamsha;
     const planetNaming = parsed.planetNaming === "english" ? "english" : "sanskrit";
     const rashiNaming = parsed.rashiNaming === "english" ? "english" : "sanskrit";
-    const panchanga = parsed.panchanga ?? DEFAULT_SETTINGS.panchanga;
+
+    // If defaults version has not been applied yet, migrate panchanga to the screenshot's auspicious defaults
+    const panchanga = defaultsMigrated === "v3" && parsed.panchanga
+      ? parsed.panchanga
+      : DEFAULT_SETTINGS.panchanga;
+
+    if (defaultsMigrated !== "v3") {
+      try {
+        localStorage.setItem(DEFAULTS_VERSION_KEY, "v3");
+        const updatedSettings: AppSettings = {
+          defaultCityKey: cityKey,
+          ayanamsha,
+          planetNaming,
+          rashiNaming,
+          muhurtha: Object.fromEntries(
+            MUHURTHA_CONDITIONS.map(({ key }) => [key, parsed.muhurtha?.[key] ?? true]),
+          ) as MuhurthaPreferences,
+          panchanga: DEFAULT_SETTINGS.panchanga,
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedSettings));
+      } catch {}
+    }
+
     return {
       defaultCityKey: cityKey,
       ayanamsha,
