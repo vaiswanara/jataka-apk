@@ -4,6 +4,7 @@ import MarriageMatchingPage from "./components/MarriageMatchingPage";
 import MuhurthaView from "./components/MuhurthaView";
 import Sidebar, { type AppPageId } from "./components/Sidebar";
 import BottomStatusBar from "./components/BottomStatusBar";
+import PWAInstallPrompt from "./components/PWAInstallPrompt";
 import "./styles/jataka.css";
 import "./styles/navigation.css";
 
@@ -129,6 +130,9 @@ export default function App() {
         theme={theme}
         onToggleTheme={toggleTheme}
       />
+
+      {/* PWA Install Prompt for Android & iOS */}
+      <PWAInstallPrompt />
     </div>
   );
 }

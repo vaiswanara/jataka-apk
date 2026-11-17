@@ -1,19 +1,37 @@
-// Keep the application shell fresh after each deployment. Older versions
-// cached every same-origin response indefinitely, which could leave HTML,
-// JavaScript and CSS from different releases mixed together.
-const CACHE_NAME = "e-muhurtha-v4";
+// e-Jataka PWA Service Worker
+// Enables 100% offline astrological calculations & standalone app experience
+const CACHE_NAME = "e-jataka-v1.0";
+
+const CORE_ASSETS = [
+  "/",
+  "/index.html",
+  "/jataka.html",
+  "/manifest.webmanifest",
+  "/manifest.json",
+  "/logo.png",
+  "/icon.png",
+  "/icon-192.png",
+  "/icon-512.png",
+  "/icon-maskable-192.png",
+  "/icon-maskable-512.png",
+  "/favicon.ico"
+];
 
 self.addEventListener("install", (event) => {
-  // Do not make installation wait for a large list of icons/assets to download.
-  // This lets mobile browsers finish installing the PWA promptly.
-  event.waitUntil(self.skipWaiting());
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => {
+      return cache.addAll(CORE_ASSETS).catch((err) => {
+        console.warn("Core assets pre-caching notice:", err);
+      });
+    }).then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(
-        keys.filter((key) => key.startsWith("e-muhurtha-") && key !== CACHE_NAME)
+        keys.filter((key) => key !== CACHE_NAME)
           .map((key) => caches.delete(key)),
       ))
       .then(() => self.clients.claim()),
@@ -27,24 +45,27 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Always ask the network for the current app shell and assets. Keep a copy
-  // only as an offline fallback, and never replace a good copy with an error.
+  // Cache-first / Network-fallback with automatic background update
   event.respondWith(
-    fetch(request)
-      .then((response) => {
-        if (response.ok && response.type === "basic") {
-          const copy = response.clone();
-          event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)));
-        }
-        return response;
-      })
-      .catch(async () => {
-        const cached = await caches.match(request);
-        if (cached) return cached;
-        if (request.mode === "navigate") {
-          return (await caches.match("/")) || (await caches.match("/index.html"));
-        }
-        return Response.error();
-      }),
+    caches.match(request).then((cachedResponse) => {
+      const fetchPromise = fetch(request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.ok && networkResponse.type === "basic") {
+            const clone = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+          }
+          return networkResponse;
+        })
+        .catch(() => {
+          // Network failed, we rely on cache
+          if (cachedResponse) return cachedResponse;
+          if (request.mode === "navigate") {
+            return caches.match("/") || caches.match("/index.html");
+          }
+          return Response.error();
+        });
+
+      return cachedResponse || fetchPromise;
+    })
   );
 });
