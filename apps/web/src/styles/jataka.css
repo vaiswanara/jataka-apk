@@ -126,6 +126,39 @@
   gap: 14px;
 }
 
+.jataka-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-print-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--jk-bg-card, #ffffff);
+  color: var(--jk-text-primary, #0f172a);
+  border: 1px solid var(--jk-border, #cbd5e1);
+  padding: 7px 14px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease-in-out;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.btn-print-action:hover {
+  background: var(--jk-bg-hover, #e2e8f0);
+  border-color: var(--jk-accent, #d97706);
+  color: var(--jk-accent, #d97706);
+  transform: translateY(-1px);
+}
+
+.btn-print-action:active {
+  transform: translateY(0);
+}
+
 .brand-logo-wrap {
   width: 44px;
   height: 44px;

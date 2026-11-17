@@ -17,6 +17,7 @@ import VimshottariDashaTable from "./VimshottariDashaTable";
 import ShadbalaTable from "./ShadbalaTable";
 import AshtakavargaChart from "./AshtakavargaChart";
 import MapLocationModal from "./MapLocationModal";
+import JatakaPrintModal from "./JatakaPrintModal";
 
 interface BirthProfile {
   id: string;
@@ -152,6 +153,9 @@ export default function JatakaPage({
 
   // Map Modal
   const [isMapModalOpen, setIsMapModalOpen] = useState(false);
+
+  // A4 Print & PDF Modal
+  const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
 
   // Chart view setting: show/hide degrees
   const [showChartDegrees, setShowChartDegrees] = useState(true);
@@ -336,6 +340,16 @@ export default function JatakaPage({
             <h1 className="brand-title">e-Jataka 1.0</h1>
             <p className="brand-subtitle">Vedic Astrology</p>
           </div>
+        </div>
+        <div className="jataka-top-actions">
+          <button
+            type="button"
+            className="btn-print-action"
+            onClick={() => setIsPrintModalOpen(true)}
+            title="Print or Export A4 PDF Horoscope"
+          >
+            🖨️ Print / PDF
+          </button>
         </div>
       </header>
 
@@ -635,6 +649,27 @@ export default function JatakaPage({
         onSelectCity={handleCitySelectFromMap}
         currentCity={currentCity}
       />
+
+      {/* A4 Print & PDF Report Modal */}
+      {calculationResult && (
+        <JatakaPrintModal
+          isOpen={isPrintModalOpen}
+          onClose={() => setIsPrintModalOpen(false)}
+          personName={personName}
+          gender={gender}
+          dateStr={dateStr}
+          timeStr={timeStr}
+          cityName={showManualCoords ? manualPlaceName : currentCity.name}
+          latitude={showManualCoords ? Number(manualLatitude) : currentCity.latitude}
+          longitude={showManualCoords ? Number(manualLongitude) : currentCity.longitude}
+          timezoneOffset={
+            showManualCoords
+              ? Number(manualTzOffset)
+              : utcOffsetHours(currentCity.timeZone || "Asia/Kolkata", new Date())
+          }
+          result={calculationResult}
+        />
+      )}
 
       {/* Footer */}
       <footer className="jataka-footer">

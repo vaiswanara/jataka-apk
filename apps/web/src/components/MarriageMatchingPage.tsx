@@ -10,8 +10,10 @@ import {
   RASHI_NAMES,
   type AshtakutaCalculation,
 } from "../lib/ashtakuta";
+import { AYANAMSHAS } from "../engine/panchangam";
 import MapLocationModal from "./MapLocationModal";
 import SouthIndianKundali from "./SouthIndianKundali";
+import MatchingPrintModal from "./MatchingPrintModal";
 
 // South Indian Chart SVG Icon for Card Top-Right Corner
 function SouthIndianChartIcon() {
@@ -142,6 +144,7 @@ export default function MarriageMatchingPage({
   const [modalTab, setModalTab] = useState<"manual" | "saved">("manual");
   const [modalMessage, setModalMessage] = useState("");
   const [isMapModalOpen, setIsMapModalOpen] = useState(false);
+  const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
 
   // Draft state inside modal
   const [draftName, setDraftName] = useState("");
@@ -429,6 +432,16 @@ export default function MarriageMatchingPage({
             <h1 className="brand-title">Marriage Matching</h1>
             <p className="brand-subtitle">Ashtakuta Compatibility Analysis</p>
           </div>
+        </div>
+        <div className="jataka-top-actions">
+          <button
+            type="button"
+            className="btn-print-action"
+            onClick={() => setIsPrintModalOpen(true)}
+            title="Print or Export A4 PDF Compatibility Report"
+          >
+            🖨️ Print / PDF
+          </button>
         </div>
       </header>
 
@@ -940,6 +953,49 @@ export default function MarriageMatchingPage({
           </div>
         </div>
       )}
+
+      {/* A4 Print & PDF Report Modal */}
+      <MatchingPrintModal
+        isOpen={isPrintModalOpen}
+        onClose={() => setIsPrintModalOpen(false)}
+        boy={{
+          name: groom.name || "Groom",
+          date: groom.date,
+          time: groom.time,
+          cityName: groom.manualCoords ? groom.placeName : cityByKey(groom.cityKey).name,
+          latitude: groom.latitude,
+          longitude: groom.longitude,
+          timezoneOffset: groom.timezoneOffset,
+          nakshatraName: groomCalc.nakshatraName,
+          pada: groomCalc.pada,
+          rashiIndex: groomCalc.rashiIndex,
+          d1RasiMap: groomCalc.d1RasiMap,
+          ascendantRasiIndex: groomCalc.ascendantRasiIndex,
+          d9NavamshaMap: groomCalc.d9NavamshaMap,
+          ascendantNavamshaRasiIndex: groomCalc.ascendantNavamshaRasiIndex,
+        }}
+        girl={{
+          name: bride.name || "Bride",
+          date: bride.date,
+          time: bride.time,
+          cityName: bride.manualCoords ? bride.placeName : cityByKey(bride.cityKey).name,
+          latitude: bride.latitude,
+          longitude: bride.longitude,
+          timezoneOffset: bride.timezoneOffset,
+          nakshatraName: brideCalc.nakshatraName,
+          pada: brideCalc.pada,
+          rashiIndex: brideCalc.rashiIndex,
+          d1RasiMap: brideCalc.d1RasiMap,
+          ascendantRasiIndex: brideCalc.ascendantRasiIndex,
+          d9NavamshaMap: brideCalc.d9NavamshaMap,
+          ascendantNavamshaRasiIndex: brideCalc.ascendantNavamshaRasiIndex,
+        }}
+        ashtakuta={ashtakuta}
+        ayanamshaLabel={
+          AYANAMSHAS.find((a) => a.value === (readAppSettings().ayanamsha ?? 1))?.label ??
+          "Lahiri (Chitrapaksha)"
+        }
+      />
     </div>
   );
 }

@@ -448,7 +448,23 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
         </section>
       ) : (
         <section className="settings-section muhurtha-settings-section" role="tabpanel">
-          <h2>Muhurtha</h2>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
+            <h2>Muhurtha</h2>
+            <button
+              type="button"
+              className="panchanga-table-action"
+              style={{ fontSize: "12px", padding: "4px 12px" }}
+              onClick={() => {
+                onChange({
+                  ...settings,
+                  muhurtha: DEFAULT_SETTINGS.muhurtha,
+                });
+              }}
+              title="Reset Muhurtha Dosha conditions to default values"
+            >
+              ↺ Reset to Defaults
+            </button>
+          </div>
           <p>Checked conditions appear in the Muhurtha Doshas section when they apply. Changes save automatically.</p>
           <fieldset className="settings-category">
             <legend>Dosha conditions</legend>

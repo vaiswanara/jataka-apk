@@ -144,9 +144,25 @@ export interface AppSettings {
   muhurtha: MuhurthaPreferences;
 }
 
-const DEFAULT_MUHURTHA_PREFERENCES = Object.fromEntries(
-  MUHURTHA_CONDITIONS.map(({ key }) => [key, true]),
-) as MuhurthaPreferences;
+export const DEFAULT_MUHURTHA_PREFERENCES: MuhurthaPreferences = {
+  saptamasthaGraha: true,
+  chandraIn6812: false,
+  sagrahaChandraDosha: false,
+  bhriguShatka: true,
+  asthangatha: true,
+  dagdhaTithi: true,
+  badPanchakam: false,
+  rahuKalam: true,
+  yamagandam: true,
+  varjyam: true,
+  durmuhurtham: true,
+  ashtamasthaKuja: true,
+  sankrantiDosha: true,
+  kruraMuhurtha: false,
+  grahanam: false,
+  grahanaUtpataDosha: false,
+  gandantaMoon: false,
+};
 
 export const PANCHANGA_OPTIONS = {
   masa: ["Chaitra", "Vaishakha", "Jyeshtha", "Ashadha", "Shravana", "Bhadrapada", "Ashwayuja", "Kartika", "Margashira", "Pausha", "Magha", "Phalguna", "Adhika"].map((name) => ({ key: name, label: name })),
@@ -165,7 +181,7 @@ export const PANCHANGA_OPTIONS = {
 } as const;
 
 const STORAGE_KEY = "ejataka-settings";
-const DEFAULTS_VERSION_KEY = "ejataka-panchanga-defaults-v3";
+const DEFAULTS_VERSION_KEY = "ejataka-panchanga-defaults-v4";
 
 export const DEFAULT_SETTINGS: AppSettings = {
   defaultCityKey: "bengaluru",
@@ -190,7 +206,7 @@ export function readAppSettings(): AppSettings {
 
     if (!raw) {
       try {
-        localStorage.setItem(DEFAULTS_VERSION_KEY, "v3");
+        localStorage.setItem(DEFAULTS_VERSION_KEY, "v4");
       } catch {}
       return DEFAULT_SETTINGS;
     }
@@ -205,22 +221,23 @@ export function readAppSettings(): AppSettings {
     const planetNaming = parsed.planetNaming === "english" ? "english" : "sanskrit";
     const rashiNaming = parsed.rashiNaming === "english" ? "english" : "sanskrit";
 
-    // If defaults version has not been applied yet, migrate panchanga to the screenshot's auspicious defaults
-    const panchanga = defaultsMigrated === "v3" && parsed.panchanga
+    // If defaults version has not been applied yet, migrate to the screenshot's defaults
+    const panchanga = defaultsMigrated === "v4" && parsed.panchanga
       ? parsed.panchanga
       : DEFAULT_SETTINGS.panchanga;
+    const muhurtha = defaultsMigrated === "v4" && parsed.muhurtha
+      ? parsed.muhurtha
+      : DEFAULT_SETTINGS.muhurtha;
 
-    if (defaultsMigrated !== "v3") {
+    if (defaultsMigrated !== "v4") {
       try {
-        localStorage.setItem(DEFAULTS_VERSION_KEY, "v3");
+        localStorage.setItem(DEFAULTS_VERSION_KEY, "v4");
         const updatedSettings: AppSettings = {
           defaultCityKey: cityKey,
           ayanamsha,
           planetNaming,
           rashiNaming,
-          muhurtha: Object.fromEntries(
-            MUHURTHA_CONDITIONS.map(({ key }) => [key, parsed.muhurtha?.[key] ?? true]),
-          ) as MuhurthaPreferences,
+          muhurtha: DEFAULT_SETTINGS.muhurtha,
           panchanga: DEFAULT_SETTINGS.panchanga,
         };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedSettings));
@@ -233,7 +250,10 @@ export function readAppSettings(): AppSettings {
       planetNaming,
       rashiNaming,
       muhurtha: Object.fromEntries(
-        MUHURTHA_CONDITIONS.map(({ key }) => [key, parsed.muhurtha?.[key] ?? true]),
+        MUHURTHA_CONDITIONS.map(({ key }) => [
+          key,
+          muhurtha?.[key] ?? DEFAULT_MUHURTHA_PREFERENCES[key],
+        ]),
       ) as MuhurthaPreferences,
       panchanga: {
         masa: panchanga.masa ?? DEFAULT_SETTINGS.panchanga.masa,

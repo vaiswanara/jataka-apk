@@ -63,13 +63,13 @@ export const RASHI_LORDS = [
 
 // Natural planetary friendship (1 = Friend, 0 = Neutral, -1 = Enemy)
 const PLANET_RELATIONS: Record<string, Record<string, number>> = {
-  Sun:     { Sun: 1,  Moon: 1,  Mars: 1,  Mercury: 0, Jupiter: 1,  Venus: -1, Saturn: -1 },
-  Moon:    { Sun: 1,  Moon: 1,  Mars: 1,  Mercury: 1, Jupiter: 0,  Venus: 0,  Saturn: 0  },
-  Mars:    { Sun: 1,  Moon: 1,  Mars: 1,  Mercury: -1,Jupiter: 1,  Venus: 0,  Saturn: 0  },
-  Mercury: { Sun: 1,  Moon: -1, Mars: 0,  Mercury: 1, Jupiter: 0,  Venus: 1,  Saturn: 0  },
-  Jupiter: { Sun: 1,  Moon: 1,  Mars: 1,  Mercury: -1,Jupiter: 1,  Venus: -1, Saturn: 0  },
-  Venus:   { Sun: -1, Moon: -1, Mars: 0,  Mercury: 1, Jupiter: 0,  Venus: 1,  Saturn: 1  },
-  Saturn:  { Sun: -1, Moon: -1, Mars: -1, Mercury: 1, Jupiter: 0,  Venus: 1,  Saturn: 1  },
+  Sun: { Sun: 1, Moon: 1, Mars: 1, Mercury: 0, Jupiter: 1, Venus: -1, Saturn: -1 },
+  Moon: { Sun: 1, Moon: 1, Mars: 1, Mercury: 1, Jupiter: 0, Venus: 0, Saturn: 0 },
+  Mars: { Sun: 1, Moon: 1, Mars: 1, Mercury: -1, Jupiter: 1, Venus: 0, Saturn: 0 },
+  Mercury: { Sun: 1, Moon: -1, Mars: 0, Mercury: 1, Jupiter: 0, Venus: 1, Saturn: 0 },
+  Jupiter: { Sun: 1, Moon: 1, Mars: 1, Mercury: -1, Jupiter: 1, Venus: -1, Saturn: 0 },
+  Venus: { Sun: -1, Moon: -1, Mars: 0, Mercury: 1, Jupiter: 0, Venus: 1, Saturn: 1 },
+  Saturn: { Sun: -1, Moon: -1, Mars: -1, Mercury: 1, Jupiter: 0, Venus: 1, Saturn: 1 },
 };
 
 // 1. Nadi: Adi (Vata), Madhya (Pitta), Antya (Kapha)
@@ -169,34 +169,34 @@ const NAKSHATRA_YONIS: string[] = [
 ];
 
 // Rajju classification for 27 Nakshatras:
-// Shiro (Head), Kantha (Neck), Nabhi (Navel), Kati (Waist), Pada (Feet)
-export const RAJJU_NAMES = ["Shiro", "Kantha", "Nabhi", "Kati", "Pada"] as const;
+// Shiro (Head), Kanta (Neck), Nabhi (Navel), Kati (Waist), Pada (Feet)
+export const RAJJU_NAMES = ["Shiro", "Kanta", "Nabhi", "Kati", "Pada"] as const;
 
-export const NAKSHATRA_RAJJUS: Array<"Shiro" | "Kantha" | "Nabhi" | "Kati" | "Pada"> = [
+export const NAKSHATRA_RAJJUS: Array<"Shiro" | "Kanta" | "Nabhi" | "Kati" | "Pada"> = [
   "Pada",   // 0: Ashwini
   "Kati",   // 1: Bharani
   "Nabhi",  // 2: Krittika
-  "Kantha", // 3: Rohini
+  "Kanta", // 3: Rohini
   "Shiro",  // 4: Mrigashira
-  "Kantha", // 5: Ardra
+  "Kanta", // 5: Ardra
   "Nabhi",  // 6: Punarvasu
   "Kati",   // 7: Pushya
   "Pada",   // 8: Ashlesha
   "Pada",   // 9: Magha
   "Kati",   // 10: Purva Phalguni
   "Nabhi",  // 11: Uttara Phalguni
-  "Kantha", // 12: Hasta
+  "Kanta", // 12: Hasta
   "Shiro",  // 13: Chitra
-  "Kantha", // 14: Swati
+  "Kanta", // 14: Swati
   "Nabhi",  // 15: Vishakha
   "Kati",   // 16: Anuradha
   "Pada",   // 17: Jyeshtha
   "Pada",   // 18: Mula
   "Kati",   // 19: Purva Ashadha
   "Nabhi",  // 20: Uttara Ashadha
-  "Kantha", // 21: Shravana
+  "Kanta", // 21: Shravana
   "Shiro",  // 22: Dhanishta
-  "Kantha", // 23: Shatabhisha
+  "Kanta", // 23: Shatabhisha
   "Nabhi",  // 24: Purva Bhadrapada
   "Kati",   // 25: Uttara Bhadrapada
   "Pada",   // 26: Revati
@@ -568,9 +568,9 @@ export function calculateAshtakuta(
   const exceptions: AshtakutaExceptions | undefined =
     amshaNadiException || amshaMaitriException
       ? {
-          amshaNadi: amshaNadiException,
-          amshaMaitri: amshaMaitriException,
-        }
+        amshaNadi: amshaNadiException,
+        amshaMaitri: amshaMaitriException,
+      }
       : undefined;
 
   // --------------------------------------------------------------------------
