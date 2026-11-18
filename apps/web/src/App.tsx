@@ -2,9 +2,12 @@ import { useState, useEffect } from "react";
 import JatakaPage from "./components/JatakaPage";
 import MarriageMatchingPage from "./components/MarriageMatchingPage";
 import DailyPanchangaPage from "./components/DailyPanchangaPage";
+import AstroClockPage from "./components/AstroClockPage";
 import MuhurthaView from "./components/MuhurthaView";
 import AboutMePage from "./components/AboutMePage";
 import SupportPage from "./components/SupportPage";
+import PrivacyPolicyPage from "./components/PrivacyPolicyPage";
+import ProfilesPage from "./components/ProfilesPage";
 import Sidebar, { type AppPageId } from "./components/Sidebar";
 import BottomStatusBar from "./components/BottomStatusBar";
 import PWAInstallPrompt from "./components/PWAInstallPrompt";
@@ -19,14 +22,21 @@ function getInitialActivePage(): AppPageId {
     const p = params.get("page");
     if (
       p === "matching" ||
+      p === "profiles" ||
+      p === "book" ||
       p === "panchanga" ||
+      p === "astroclock" ||
+      p === "clock" ||
       p === "muhurtha" ||
       p === "finder" ||
       p === "settings" ||
       p === "about" ||
+      p === "privacy" ||
       p === "support" ||
       p === "jataka"
     ) {
+      if (p === "clock") return "astroclock";
+      if (p === "book") return "profiles";
       return p as AppPageId;
     }
     if (
@@ -113,8 +123,25 @@ export default function App() {
           />
         )}
 
+        {activePage === "profiles" && (
+          <ProfilesPage
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            onOpenSidebar={handleOpenSidebar}
+            onNavigatePage={handleSelectPage}
+          />
+        )}
+
         {activePage === "panchanga" && (
           <DailyPanchangaPage
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            onOpenSidebar={handleOpenSidebar}
+          />
+        )}
+
+        {activePage === "astroclock" && (
+          <AstroClockPage
             theme={theme}
             onToggleTheme={toggleTheme}
             onOpenSidebar={handleOpenSidebar}
@@ -159,6 +186,15 @@ export default function App() {
           />
         )}
 
+        {activePage === "privacy" && (
+          <PrivacyPolicyPage
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            onOpenSidebar={handleOpenSidebar}
+            onNavigatePage={handleSelectPage}
+          />
+        )}
+
         {activePage === "support" && (
           <SupportPage
             theme={theme}
@@ -166,6 +202,44 @@ export default function App() {
             onOpenSidebar={handleOpenSidebar}
           />
         )}
+
+        {/* Global Footer placed at bottom of page content */}
+        <footer className="app-global-footer">
+          <div className="app-global-footer-inner">
+            <div className="app-footer-brand">
+              <img src="/logo.png" alt="e-Jataka" className="app-footer-logo" />
+              <span>e-Jataka 1.0</span>
+              <span className="app-footer-dot">•</span>
+              <span>100% Client-Side & Offline</span>
+            </div>
+            <div className="app-footer-links">
+              <button
+                type="button"
+                className="app-footer-link-btn"
+                onClick={() => handleSelectPage("privacy")}
+                title="View Privacy Policy (Zero Data Collection)"
+              >
+                🔒 Privacy Policy
+              </button>
+              <span className="app-footer-dot">•</span>
+              <button
+                type="button"
+                className="app-footer-link-btn"
+                onClick={() => handleSelectPage("about")}
+              >
+                👤 About Me
+              </button>
+              <span className="app-footer-dot">•</span>
+              <button
+                type="button"
+                className="app-footer-link-btn"
+                onClick={() => handleSelectPage("support")}
+              >
+                🤝 Support
+              </button>
+            </div>
+          </div>
+        </footer>
       </div>
 
       {/* Andamaina Status Bar (Bottom bar) */}

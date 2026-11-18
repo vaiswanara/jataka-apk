@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from "react";
 import { BUILD_INFO } from "../lib/buildInfo";
 
-export type AppPageId = "jataka" | "matching" | "panchanga" | "muhurtha" | "finder" | "settings" | "about" | "support";
+export type AppPageId = "jataka" | "matching" | "profiles" | "panchanga" | "astroclock" | "muhurtha" | "finder" | "settings" | "about" | "support" | "privacy";
 
 export interface PageMenuItem {
   id: AppPageId;
@@ -82,6 +82,28 @@ export const ClockIcon = () => (
   >
     <circle cx="12" cy="12" r="10" />
     <polyline points="12 6 12 12 16 14" />
+  </svg>
+);
+
+export const AstroClockIcon = () => (
+  <svg
+    viewBox="0 0 24 24"
+    width="20"
+    height="20"
+    stroke="currentColor"
+    strokeWidth="2.2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    fill="none"
+  >
+    <circle cx="12" cy="12" r="9.5" />
+    <circle cx="12" cy="12" r="2.8" fill="currentColor" fillOpacity="0.25" />
+    <line x1="12" y1="2.5" x2="12" y2="5" />
+    <line x1="12" y1="19" x2="12" y2="21.5" />
+    <line x1="2.5" y1="12" x2="5" y2="12" />
+    <line x1="19" y1="12" x2="21.5" y2="12" />
+    <line x1="12" y1="12" x2="15.8" y2="8.2" stroke="#ea580c" strokeWidth="2.4" />
+    <line x1="12" y1="12" x2="8.2" y2="9.8" stroke="#0284c7" strokeWidth="2.2" />
   </svg>
 );
 
@@ -208,6 +230,40 @@ export const UserIcon = () => (
   </svg>
 );
 
+export const BookIcon = () => (
+  <svg
+    viewBox="0 0 24 24"
+    width="20"
+    height="20"
+    stroke="currentColor"
+    strokeWidth="2.2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    fill="none"
+  >
+    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+    <line x1="9" y1="7" x2="15" y2="7" />
+    <line x1="9" y1="11" x2="15" y2="11" />
+  </svg>
+);
+
+export const ShieldIcon = () => (
+  <svg
+    viewBox="0 0 24 24"
+    width="20"
+    height="20"
+    stroke="currentColor"
+    strokeWidth="2.2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    fill="none"
+  >
+    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+    <path d="m9 12 2 2 4-4" />
+  </svg>
+);
+
 // All Pages in the application (Strictly English)
 export const APP_PAGES: PageMenuItem[] = [
   {
@@ -223,10 +279,23 @@ export const APP_PAGES: PageMenuItem[] = [
     icon: <MarriageIcon />,
   },
   {
+    id: "profiles",
+    title: "Profile Book",
+    description: "Saved Profiles",
+    icon: <BookIcon />,
+  },
+  {
     id: "panchanga",
     title: "Panchanga",
     description: "Tithi, Vaara, Nakshatra...",
     icon: <CalendarIcon />,
+  },
+  {
+    id: "astroclock",
+    title: "Astro Clock",
+    description: "Live Celestial Ephemeris Dial",
+    icon: <AstroClockIcon />,
+    badge: "Live",
   },
   {
     id: "muhurtha",
@@ -246,12 +315,19 @@ export const APP_PAGES: PageMenuItem[] = [
     description: "Srikanth Dharmavaram",
     icon: <UserIcon />,
   },
+
   {
     id: "support",
     title: "Support",
     description: "Voluntary Offering & Appreciation",
     icon: <HeartIcon />,
     badge: "Donate",
+  },
+  {
+    id: "privacy",
+    title: "Privacy Policy",
+    description: "100% Client-Side & Local",
+    icon: <ShieldIcon />,
   },
 ];
 

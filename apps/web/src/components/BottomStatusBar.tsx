@@ -5,11 +5,14 @@ import {
   MarriageIcon,
   CalendarIcon,
   ClockIcon,
+  AstroClockIcon,
   SearchIcon,
   SettingsIcon,
   SupportIcon,
   HeartIcon,
   UserIcon,
+  ShieldIcon,
+  BookIcon,
 } from "./Sidebar";
 
 interface BottomStatusBarProps {
@@ -58,8 +61,12 @@ export default function BottomStatusBar({
     switch (pageId) {
       case "matching":
         return <MarriageIcon />;
+      case "profiles":
+        return <BookIcon />;
       case "panchanga":
         return <CalendarIcon />;
+      case "astroclock":
+        return <AstroClockIcon />;
       case "muhurtha":
         return <ClockIcon />;
       case "finder":
@@ -68,6 +75,8 @@ export default function BottomStatusBar({
         return <SettingsIcon />;
       case "about":
         return <UserIcon />;
+      case "privacy":
+        return <ShieldIcon />;
       case "support":
         return <SupportIcon />;
       default:
@@ -81,8 +90,12 @@ export default function BottomStatusBar({
         return "Jataka";
       case "matching":
         return "Marriage Matching";
+      case "profiles":
+        return "Profile Book";
       case "panchanga":
         return "Daily Panchanga";
+      case "astroclock":
+        return "Astro Clock";
       case "muhurtha":
         return "Muhurtha";
       case "finder":
@@ -91,6 +104,8 @@ export default function BottomStatusBar({
         return "Settings";
       case "about":
         return "About Me";
+      case "privacy":
+        return "Privacy Policy";
       case "support":
         return "Support";
     }

@@ -1,0 +1,395 @@
+/* ==========================================================================
+   Privacy Policy Page Styles (Multilingual: English, Telugu, Kannada)
+   ========================================================================== */
+
+.privacy-page-wrapper {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background-color: var(--jk-bg-main, #f8fafc);
+  color: var(--jk-text-primary, #0f172a);
+}
+
+.privacy-page-main {
+  flex: 1;
+  padding: 24px 16px 80px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Language selector bar above main card */
+.privacy-top-bar {
+  width: 100%;
+  max-width: 900px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.privacy-lang-selector {
+  display: inline-flex;
+  align-items: center;
+  background: var(--jk-bg-card, #ffffff);
+  border: 1px solid var(--jk-border, #e2e8f0);
+  border-radius: 12px;
+  padding: 4px;
+  gap: 4px;
+  box-shadow: var(--jk-shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.05));
+}
+
+.privacy-lang-btn {
+  padding: 6px 16px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--jk-text-secondary, #64748b);
+  cursor: pointer;
+  transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.privacy-lang-btn:hover {
+  color: var(--jk-text-primary, #0f172a);
+  background: var(--jk-bg-subtle, #f1f5f9);
+}
+
+.privacy-lang-btn.active {
+  background: #0284c7;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(2, 132, 199, 0.32);
+}
+
+[data-theme="dark"] .privacy-lang-btn.active {
+  background: #38bdf8;
+  color: #0c4a6e;
+}
+
+/* Main Container Card */
+.privacy-card {
+  width: 100%;
+  max-width: 900px;
+  background: var(--jk-bg-card, #ffffff);
+  border: 1px solid var(--jk-border, #e2e8f0);
+  border-radius: 24px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04);
+  padding: 36px 42px;
+  box-sizing: border-box;
+}
+
+/* Header & Shield Bubble */
+.privacy-header-banner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding-bottom: 26px;
+  border-bottom: 1px solid var(--jk-border, #e2e8f0);
+  margin-bottom: 30px;
+}
+
+.privacy-shield-bubble {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+  box-shadow: 0 8px 24px rgba(2, 132, 199, 0.28);
+}
+
+.privacy-title {
+  font-size: 1.85rem;
+  font-weight: 800;
+  margin: 0 0 8px 0;
+  color: var(--jk-text-primary, #0f172a);
+  letter-spacing: -0.02em;
+}
+
+.privacy-subtitle {
+  font-size: 1.05rem;
+  color: var(--jk-text-secondary, #64748b);
+  margin: 0 0 20px 0;
+  max-width: 680px;
+  line-height: 1.5;
+}
+
+/* 5 Trust Highlights Badges Grid */
+.privacy-highlights-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  width: 100%;
+  margin-top: 10px;
+}
+
+.privacy-badge-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--jk-bg-subtle, #f8fafc);
+  border: 1px solid var(--jk-border, #e2e8f0);
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--jk-text-primary, #0f172a);
+}
+
+.privacy-badge-icon {
+  font-size: 1.15rem;
+  display: flex;
+  align-items: center;
+}
+
+/* Core Highlights Callout Box */
+.privacy-callout-box {
+  background: linear-gradient(135deg, rgba(2, 132, 199, 0.08) 0%, rgba(14, 165, 233, 0.04) 100%);
+  border: 1px solid rgba(2, 132, 199, 0.25);
+  border-radius: 16px;
+  padding: 20px 24px;
+  margin-bottom: 30px;
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.privacy-callout-icon {
+  color: #0284c7;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.privacy-callout-text {
+  font-size: 0.98rem;
+  line-height: 1.65;
+  color: var(--jk-text-primary, #0f172a);
+  margin: 0;
+}
+
+/* Sections */
+.privacy-sections-list {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.privacy-section-card {
+  background: var(--jk-bg-card, #ffffff);
+  border: 1px solid var(--jk-border, #e2e8f0);
+  border-radius: 16px;
+  padding: 24px 28px;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.privacy-section-card:hover {
+  border-color: rgba(2, 132, 199, 0.35);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03);
+}
+
+.privacy-section-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 12px 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--jk-text-primary, #0f172a);
+}
+
+.privacy-section-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.icon-blue {
+  background: rgba(2, 132, 199, 0.12);
+  color: #0284c7;
+}
+
+.icon-green {
+  background: rgba(22, 163, 74, 0.12);
+  color: #16a34a;
+}
+
+.icon-amber {
+  background: rgba(217, 119, 6, 0.12);
+  color: #d97706;
+}
+
+.icon-purple {
+  background: rgba(147, 51, 234, 0.12);
+  color: #9333ea;
+}
+
+.icon-rose {
+  background: rgba(225, 29, 72, 0.12);
+  color: #e11d48;
+}
+
+.icon-emerald {
+  background: rgba(5, 150, 105, 0.12);
+  color: #059669;
+}
+
+.privacy-section-body {
+  font-size: 0.95rem;
+  line-height: 1.7;
+  color: var(--jk-text-secondary, #475569);
+}
+
+.privacy-section-body p {
+  margin: 0 0 10px 0;
+}
+
+.privacy-section-body p:last-child {
+  margin-bottom: 0;
+}
+
+.privacy-bullet-list {
+  margin: 10px 0 0 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.privacy-bullet-list li {
+  line-height: 1.6;
+}
+
+/* Dharmic Signature / Commitment box */
+.privacy-dharmic-box {
+  margin-top: 36px;
+  padding: 24px;
+  background: var(--jk-bg-subtle, #f8fafc);
+  border: 1px dashed var(--jk-border, #cbd5e1);
+  border-radius: 16px;
+  text-align: center;
+}
+
+.privacy-dharmic-sloka {
+  font-style: italic;
+  color: #d97706;
+  font-weight: 600;
+  font-size: 0.95rem;
+  margin-bottom: 8px;
+}
+
+.privacy-dharmic-note {
+  font-size: 0.9rem;
+  color: var(--jk-text-secondary, #64748b);
+  margin: 0;
+  line-height: 1.6;
+}
+
+/* Global Footer Styles for bottom of all pages */
+.app-global-footer {
+  width: 100%;
+  padding: 16px 20px 80px 20px;
+  box-sizing: border-box;
+  display: flex;
+  justify-content: center;
+  background: transparent;
+}
+
+.app-global-footer-inner {
+  max-width: 900px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--jk-border, rgba(226, 232, 240, 0.8));
+  font-size: 0.82rem;
+  color: var(--jk-text-secondary, #64748b);
+}
+
+.app-footer-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+
+.app-footer-logo {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  border-radius: 4px;
+}
+
+.app-footer-dot {
+  color: var(--jk-border, #cbd5e1);
+  font-weight: bold;
+}
+
+.app-footer-links {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.app-footer-link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--jk-text-secondary, #64748b);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 0.15s ease;
+}
+
+.app-footer-link-btn:hover {
+  color: #0284c7;
+}
+
+[data-theme="dark"] .app-footer-link-btn:hover {
+  color: #38bdf8;
+}
+
+/* Responsive adjustments */
+@media (max-width: 640px) {
+  .privacy-card {
+    padding: 24px 18px;
+    border-radius: 18px;
+  }
+  .privacy-title {
+    font-size: 1.5rem;
+  }
+  .privacy-subtitle {
+    font-size: 0.95rem;
+  }
+  .privacy-section-card {
+    padding: 18px 16px;
+  }
+  .privacy-top-bar {
+    justify-content: center;
+  }
+  .app-global-footer-inner {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+}

@@ -383,6 +383,15 @@ export default function MarriageMatchingPage({
   const [draftManualTzOffset, setDraftManualTzOffset] = useState(5.5);
 
   const [savedProfiles, setSavedProfiles] = useState<SavedBirthProfile[]>(readProfiles);
+
+  useEffect(() => {
+    const handleProfilesChange = () => {
+      setSavedProfiles(readProfiles());
+    };
+    window.addEventListener("ejataka-profiles-changed", handleProfilesChange);
+    return () => window.removeEventListener("ejataka-profiles-changed", handleProfilesChange);
+  }, []);
+
   const allCitiesList: City[] = useMemo(() => getAllCities(), []);
 
   // Open modal for editing Bride or Groom

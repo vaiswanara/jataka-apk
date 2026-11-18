@@ -1,0 +1,534 @@
+/* ==========================================================================
+   e-Jataka 1.0 - Astro Clock Styles
+   Celestial Clock Dial, Time Machine & Live Ephemeris
+   ========================================================================== */
+
+.astroclock-page {
+  width: 100%;
+  min-height: 100vh;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+
+.astroclock-main {
+  flex: 1;
+  width: 100%;
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 1rem 1rem 5.5rem;
+  box-sizing: border-box;
+}
+
+.astroclock-layout {
+  display: grid;
+  grid-template-columns: minmax(480px, 1.25fr) minmax(340px, 440px);
+  gap: 1.5rem;
+  align-items: flex-start;
+  width: 100%;
+}
+
+/* Left Canvas Container - NO SQUARE CARD, FULL FOCUS ON CLOCK CIRCLE */
+.astroclock-canvas-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+  position: relative;
+  width: 100%;
+}
+
+.astroclock-canvas-wrap {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+}
+
+.astroclock-canvas {
+  width: 100%;
+  max-width: min(100%, calc(100vh - 160px));
+  height: auto;
+  aspect-ratio: 1 / 1;
+  display: block;
+  margin: 0 auto;
+  border-radius: 50%;
+  cursor: default;
+  transition: border-radius 0.25s ease;
+  user-select: none;
+  box-shadow: 0 4px 28px rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="dark"] .astroclock-canvas {
+  box-shadow: 0 4px 32px rgba(0, 0, 0, 0.5);
+}
+
+.astroclock-canvas.chart-mode {
+  border-radius: 16px;
+}
+
+/* PAV Subject Selector */
+.astroclock-pav-selector {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  align-items: center;
+  margin-top: 14px;
+  flex-wrap: wrap;
+  padding: 6px 12px;
+  background: rgba(0, 0, 0, 0.03);
+  border-radius: 30px;
+}
+
+[data-theme="dark"] .astroclock-pav-selector {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.astroclock-pav-btn {
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: 20px;
+  padding: 5px 12px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.astroclock-pav-btn.active {
+  background: white;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+[data-theme="dark"] .astroclock-pav-btn.active {
+  background: #232a3d;
+}
+
+/* Right Controls Panel */
+.astroclock-controls-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* Reusable Card */
+.astroclock-card {
+  background: var(--jk-bg-card, #ffffff);
+  border: 1px solid var(--jk-border, #e2e8f0);
+  border-radius: 18px;
+  padding: 1.25rem;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.04);
+}
+
+[data-theme="dark"] .astroclock-card {
+  background: #141824;
+  border-color: #2a3349;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+.astroclock-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--jk-border, #e2e8f0);
+}
+
+[data-theme="dark"] .astroclock-card-header {
+  border-bottom-color: #2a3349;
+}
+
+.astroclock-card-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--jk-text-primary, #0f172a);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+/* Switcher Pill Group */
+.astroclock-pill-group {
+  display: flex;
+  gap: 3px;
+  background: var(--jk-bg-input, #f1f5f9);
+  padding: 3px;
+  border-radius: 12px;
+}
+
+[data-theme="dark"] .astroclock-pill-group {
+  background: #1f2537;
+}
+
+.astroclock-pill-btn {
+  background: transparent;
+  color: var(--jk-text-secondary, #64748b);
+  border: none;
+  padding: 4px 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.astroclock-pill-btn.active {
+  background: #e67e22;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(230, 126, 34, 0.3);
+}
+
+.astroclock-pill-btn.active-blue {
+  background: #2563eb;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3);
+}
+
+.astroclock-pill-btn.active-purple {
+  background: #8e44ad;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(142, 68, 173, 0.3);
+}
+
+/* Time Machine Buttons */
+.astroclock-time-status-row {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
+.astroclock-time-state-btn {
+  padding: 6px 16px;
+  border-radius: 12px;
+  font-size: 0.825rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  outline: none;
+}
+
+.astroclock-time-state-btn.live {
+  background: #16a34a;
+  color: white;
+  border: 1px solid #16a34a;
+}
+
+.astroclock-time-state-btn.live-idle {
+  background: transparent;
+  color: #16a34a;
+  border: 1px solid #16a34a;
+}
+
+.astroclock-time-state-btn.custom {
+  background: #2563eb;
+  color: white;
+  border: 1px solid #2563eb;
+}
+
+.astroclock-time-state-btn.custom-idle {
+  background: transparent;
+  color: #2563eb;
+  border: 1px solid #2563eb;
+}
+
+/* Direct Navigation Container under Clock */
+.astroclock-direct-nav-container {
+  width: 100%;
+  max-width: 615px;
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 4px;
+  box-sizing: border-box;
+}
+
+/* Time Navigation Buttons Grid */
+.astroclock-nav-row {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  margin-bottom: 2px;
+  width: 100%;
+}
+
+.astroclock-step-btn {
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 0;
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.12s ease, opacity 0.12s ease;
+  text-align: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+
+.astroclock-step-btn:hover {
+  transform: translateY(-1px);
+  opacity: 0.94;
+}
+
+.astroclock-step-btn:active {
+  transform: translateY(1px);
+}
+
+.astroclock-step-btn.b-min { background: #e67e22; }
+.astroclock-step-btn.b-hour { background: #d35400; }
+.astroclock-step-btn.b-day { background: #e74c3c; }
+.astroclock-step-btn.b-week { background: #c0392b; }
+.astroclock-step-btn.b-month { background: #9b59b6; }
+.astroclock-step-btn.b-year { background: #8e44ad; }
+
+/* Download Image Button */
+.astroclock-download-btn {
+  width: 100%;
+  margin-top: 14px;
+  padding: 11px 16px;
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  color: white;
+  border: none;
+  border-radius: 12px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.28);
+  transition: all 0.15s ease;
+}
+
+.astroclock-download-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(2, 132, 199, 0.38);
+}
+
+/* Panchanga Grid in Card */
+.astroclock-panchanga-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.astroclock-panchanga-item {
+  background: var(--jk-bg-input, #f8fafc);
+  border: 1px solid var(--jk-border, #e2e8f0);
+  border-radius: 12px;
+  padding: 10px 12px;
+  box-sizing: border-box;
+}
+
+[data-theme="dark"] .astroclock-panchanga-item {
+  background: #192032;
+  border-color: #273147;
+}
+
+.astroclock-item-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--jk-text-secondary, #64748b);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 2px;
+}
+
+.astroclock-item-value {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--jk-text-primary, #0f172a);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.astroclock-item-meta {
+  font-size: 0.75rem;
+  color: var(--jk-text-secondary, #64748b);
+  margin-top: 4px;
+}
+
+.astroclock-item-end {
+  color: #ea580c;
+  font-weight: 700;
+}
+
+/* Bottom Location Selector Bar */
+.astroclock-bottom-location-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 1.5rem;
+  padding: 12px 18px;
+  background: var(--jk-bg-card, #ffffff);
+  border: 1px solid var(--jk-border, #e2e8f0);
+  border-radius: 16px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+  width: 100%;
+  box-sizing: border-box;
+}
+
+[data-theme="dark"] .astroclock-bottom-location-bar {
+  background: #141824;
+  border-color: #2a3349;
+}
+
+.astroclock-location-label {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--jk-text-secondary, #64748b);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.astroclock-bottom-city-select {
+  flex: 1;
+  max-width: 340px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  border: 1px solid var(--jk-border, #cbd5e1);
+  background: var(--jk-bg-input, #f8fafc);
+  color: var(--jk-text-primary, #0f172a);
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.astroclock-bottom-city-select:focus {
+  border-color: #2563eb;
+}
+
+/* Fullscreen Mode */
+.astroclock-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: #090d16;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  box-sizing: border-box;
+}
+
+.astroclock-fullscreen .astroclock-canvas {
+  max-width: min(94vw, 94vh);
+  box-shadow: 0 0 60px rgba(0, 0, 0, 0.8);
+}
+
+.astroclock-fullscreen-exit-btn {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  background: rgba(255, 255, 255, 0.15);
+  color: white;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  transition: all 0.15s ease;
+}
+
+.astroclock-fullscreen-exit-btn:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+/* Modal Popup */
+.astroclock-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.astroclock-modal-content {
+  background: var(--jk-bg-card, #ffffff);
+  border: 1px solid var(--jk-border, #e2e8f0);
+  border-radius: 20px;
+  width: 100%;
+  max-width: 460px;
+  padding: 24px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+  box-sizing: border-box;
+}
+
+[data-theme="dark"] .astroclock-modal-content {
+  background: #171d2b;
+  border-color: #2b364d;
+}
+
+/* Responsive Breakpoints - Mobile View Full Size Clock Fit */
+@media (max-width: 960px) {
+  .astroclock-main {
+    padding: 0.5rem 0.5rem 5.5rem;
+  }
+  .astroclock-layout {
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+  .astroclock-canvas-container {
+    padding: 0;
+    width: 100%;
+  }
+  .astroclock-canvas {
+    width: 100% !important;
+    max-width: min(calc(100vw - 16px), calc(100vh - 120px)) !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .astroclock-main {
+    padding: 0.25rem 0.25rem 5.5rem;
+  }
+  .astroclock-canvas-wrap {
+    padding: 0;
+  }
+  .astroclock-canvas {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-shadow: 0 2px 14px rgba(0, 0, 0, 0.08);
+  }
+  .astroclock-card {
+    padding: 1rem;
+  }
+  .astroclock-panchanga-grid {
+    grid-template-columns: 1fr;
+  }
+  .astroclock-step-btn {
+    padding: 7px 0;
+    font-size: 0.75rem;
+  }
+  .astroclock-bottom-location-bar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 10px 14px;
+  }
+  .astroclock-bottom-city-select {
+    max-width: none;
+  }
+}

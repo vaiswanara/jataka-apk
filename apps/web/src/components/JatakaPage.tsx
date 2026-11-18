@@ -306,6 +306,15 @@ export default function JatakaPage({
   const [isBirthModalOpen, setIsBirthModalOpen] = useState(false);
   const [profileTab, setProfileTab] = useState<"manual" | "saved">("manual");
   const [savedProfiles, setSavedProfiles] = useState<BirthProfile[]>(readBirthProfiles);
+
+  useEffect(() => {
+    const handleProfilesChange = () => {
+      setSavedProfiles(readBirthProfiles());
+    };
+    window.addEventListener("ejataka-profiles-changed", handleProfilesChange);
+    return () => window.removeEventListener("ejataka-profiles-changed", handleProfilesChange);
+  }, []);
+
   const [profileMessage, setProfileMessage] = useState("");
   const [editingProfileId, setEditingProfileId] = useState<string | null>(null);
 
@@ -496,6 +505,9 @@ export default function JatakaPage({
     try {
       localStorage.setItem(BIRTH_PROFILES_STORAGE_KEY, JSON.stringify(nextProfiles));
       setSavedProfiles(nextProfiles);
+      try {
+        window.dispatchEvent(new CustomEvent("ejataka-profiles-changed"));
+      } catch { }
       setEditingProfileId(profile.id);
       setProfileMessage(`Saved ${trimmedName}'s birth details.`);
       setProfileTab("saved");
@@ -544,6 +556,9 @@ export default function JatakaPage({
     try {
       localStorage.setItem(BIRTH_PROFILES_STORAGE_KEY, JSON.stringify(nextProfiles));
       setSavedProfiles(nextProfiles);
+      try {
+        window.dispatchEvent(new CustomEvent("ejataka-profiles-changed"));
+      } catch { }
       if (editingProfileId === profile.id) setEditingProfileId(null);
       setProfileMessage(`Deleted ${profile.name}'s profile.`);
     } catch {
@@ -856,6 +871,26 @@ export default function JatakaPage({
                 </div>
               ) : (
                 <div className="saved-birth-profiles" role="tabpanel">
+                  <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "0.5rem" }}>
+                    <a
+                      href="?page=profiles"
+                      style={{
+                        fontSize: "0.8rem",
+                        color: "var(--jk-accent)",
+                        fontWeight: 600,
+                        textDecoration: "none",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "0.3rem",
+                      }}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        window.location.search = "?page=profiles";
+                      }}
+                    >
+                      📖 Manage in Profile Book →
+                    </a>
+                  </div>
                   {savedProfiles.length ? savedProfiles.map((profile) => (
                     <div className="saved-birth-profile" key={profile.id}>
                       <button
