@@ -8,6 +8,7 @@ import AboutMePage from "./components/AboutMePage";
 import SupportPage from "./components/SupportPage";
 import PrivacyPolicyPage from "./components/PrivacyPolicyPage";
 import ProfilesPage from "./components/ProfilesPage";
+import HomePage from "./components/HomePage";
 import Sidebar, { type AppPageId } from "./components/Sidebar";
 import BottomStatusBar from "./components/BottomStatusBar";
 import PWAInstallPrompt from "./components/PWAInstallPrompt";
@@ -21,10 +22,12 @@ function getInitialActivePage(): AppPageId {
     const params = new URLSearchParams(window.location.search);
     const p = params.get("page");
     if (
+      p === "home" ||
       p === "matching" ||
       p === "profiles" ||
       p === "book" ||
       p === "panchanga" ||
+      p === "sankalpa" ||
       p === "astroclock" ||
       p === "clock" ||
       p === "muhurtha" ||
@@ -47,8 +50,11 @@ function getInitialActivePage(): AppPageId {
     ) {
       return "matching";
     }
+    if (params.get("dob") || params.get("name")) {
+      return "jataka";
+    }
   } catch {}
-  return "jataka";
+  return "home";
 }
 
 export default function App() {
@@ -108,6 +114,14 @@ export default function App() {
 
       {/* Main Page Content with clearance for Bottom Status Bar */}
       <div className="app-content-wrapper">
+        {activePage === "home" && (
+          <HomePage
+            theme={theme}
+            onNavigatePage={handleSelectPage}
+            onOpenSidebar={handleOpenSidebar}
+          />
+        )}
+
         {activePage === "jataka" && (
           <JatakaPage
             theme={theme}
@@ -132,11 +146,13 @@ export default function App() {
           />
         )}
 
-        {activePage === "panchanga" && (
+        {(activePage === "panchanga" || activePage === "sankalpa") && (
           <DailyPanchangaPage
+            key={activePage}
             theme={theme}
             onToggleTheme={toggleTheme}
             onOpenSidebar={handleOpenSidebar}
+            initialOpenSankalpa={activePage === "sankalpa"}
           />
         )}
 

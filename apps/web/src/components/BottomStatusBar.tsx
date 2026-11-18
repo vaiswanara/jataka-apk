@@ -1,6 +1,7 @@
 import {
   type AppPageId,
   HamburgerIcon,
+  HomeIcon,
   SunIcon,
   MarriageIcon,
   CalendarIcon,
@@ -33,18 +34,23 @@ export interface BottomNavItem {
 
 export const BOTTOM_NAV_ITEMS: BottomNavItem[] = [
   {
+    id: "home",
+    label: "Home",
+    icon: <HomeIcon />,
+  },
+  {
     id: "panchanga",
-    label: "Daily Panchanga",
+    label: "e-Panchanga",
     icon: <CalendarIcon />,
   },
   {
     id: "jataka",
-    label: "Jataka",
+    label: "e-Jataka",
     icon: <SunIcon />,
   },
   {
     id: "matching",
-    label: "Marriage Matching",
+    label: "e-Match",
     icon: <MarriageIcon />,
   },
 ];
@@ -59,11 +65,14 @@ export default function BottomStatusBar({
 }: BottomStatusBarProps) {
   const renderCurrentPageIcon = (pageId: AppPageId) => {
     switch (pageId) {
+      case "home":
+        return <HomeIcon />;
       case "matching":
         return <MarriageIcon />;
       case "profiles":
         return <BookIcon />;
       case "panchanga":
+      case "sankalpa":
         return <CalendarIcon />;
       case "astroclock":
         return <AstroClockIcon />;
@@ -86,20 +95,23 @@ export default function BottomStatusBar({
 
   const getPageTitle = (pageId: AppPageId) => {
     switch (pageId) {
+      case "home":
+        return "Home";
       case "jataka":
-        return "Jataka";
+        return "e-Jataka";
       case "matching":
-        return "Marriage Matching";
+        return "e-Match";
       case "profiles":
-        return "Profile Book";
+        return "e-Profiles";
       case "panchanga":
-        return "Daily Panchanga";
+        return "e-Panchanga";
+      case "sankalpa":
+        return "e-Sankalpa";
       case "astroclock":
-        return "Astro Clock";
+        return "e-Clock";
       case "muhurtha":
-        return "Muhurtha";
       case "finder":
-        return "Muhurtha Finder";
+        return "Muhurtha";
       case "settings":
         return "Settings";
       case "about":

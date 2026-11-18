@@ -237,13 +237,12 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
     <section className="panel muhurtha-shell settings-shell">
       <div className="page-header settings-header">
         <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-          <img src="/logo.png" alt="e-Muhurtha" style={{ height: "42px", width: "42px", borderRadius: "8px", objectFit: "contain" }} />
+          <img src="/logo.png" alt="e-Jataka" style={{ height: "42px", width: "42px", borderRadius: "8px", objectFit: "contain" }} />
           <div>
             <span className="eyebrow">Astrology Dashboard</span>
             <h1>Settings</h1>
           </div>
         </div>
-        <button className="settings-back" type="button" onClick={onBack}>← e-Muhurtha</button>
       </div>
 
       <div className="settings-tabs" role="tablist" aria-label="Settings sections">
@@ -541,8 +540,8 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <img src="/logo.png" alt="e-Muhurtha" style={{ height: "18px", width: "18px", objectFit: "contain", borderRadius: "4px" }} />
-          <strong style={{ color: "var(--text)" }}>e-Muhurtha Settings</strong>
+          <img src="/logo.png" alt="e-Jataka" style={{ height: "18px", width: "18px", objectFit: "contain", borderRadius: "4px" }} />
+          <strong style={{ color: "var(--text)" }}>e-Jataka Settings</strong>
           <span>• Vedic Astrology Suite</span>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>

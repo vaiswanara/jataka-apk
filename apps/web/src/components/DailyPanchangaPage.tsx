@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { cityByKey } from "../engine/cities";
 import {
   computePanchang,
@@ -28,10 +28,12 @@ interface DailyPanchangaPageProps {
   theme: "light" | "dark";
   onToggleTheme?: () => void;
   onOpenSidebar?: () => void;
+  initialOpenSankalpa?: boolean;
 }
 
 export default function DailyPanchangaPage({
   theme,
+  initialOpenSankalpa = false,
 }: DailyPanchangaPageProps) {
   // Read application settings (default city and ayanamsha from Settings > General)
   const settings = readAppSettings();
@@ -46,7 +48,13 @@ export default function DailyPanchangaPage({
   // Accordion toggle states
   const [panchangaDetailsOpen, setPanchangaDetailsOpen] = useState(true);
   const [inauspiciousTimesOpen, setInauspiciousTimesOpen] = useState(true);
-  const [sankalpaModalOpen, setSankalpaModalOpen] = useState(false);
+  const [sankalpaModalOpen, setSankalpaModalOpen] = useState(Boolean(initialOpenSankalpa));
+
+  useEffect(() => {
+    if (initialOpenSankalpa) {
+      setSankalpaModalOpen(true);
+    }
+  }, [initialOpenSankalpa]);
 
   // Handle "Now / Refresh"
   const handleResetToNow = () => {

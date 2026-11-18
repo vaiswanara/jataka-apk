@@ -1,0 +1,255 @@
+/* ==========================================================================
+   e-Jataka - Home Page Styling
+   Clean Vedic Aesthetic with 3x4 Icon Grid (No Card Borders)
+   ========================================================================== */
+
+.home-page {
+  min-height: 100vh;
+  background: var(--jk-bg-main, #f8fafc);
+  color: var(--jk-text-primary, #0f172a);
+  display: flex;
+  flex-direction: column;
+}
+
+[data-theme="dark"] .home-page {
+  background: var(--jk-bg-main, #0f1117);
+}
+
+/* Main Container */
+.home-main-container {
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 2.25rem 1.25rem 6.5rem 1.25rem;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.75rem;
+}
+
+/* --------------------------------------------------------------------------
+   Hero Section: Circular Emblem Logo & Welcome Typography
+   -------------------------------------------------------------------------- */
+.home-hero-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.4rem;
+}
+
+/* Logo: enlarged by 25% (130px -> 165px), clean without orange outer border */
+.home-logo-wrap {
+  width: 165px;
+  height: 165px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 0.5rem;
+  transition: transform 0.25s ease;
+}
+
+.home-logo-wrap:hover {
+  transform: scale(1.04);
+}
+
+.home-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.08));
+}
+
+.home-greeting-text {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #c2410c; /* Deep warm terracotta */
+  margin: 0;
+  letter-spacing: 0.01em;
+}
+
+[data-theme="dark"] .home-greeting-text {
+  color: #fb923c;
+}
+
+.home-brand-title {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 2.45rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: #1e3a8a; /* Deep classical blue */
+  margin: 0.1rem 0;
+  line-height: 1.15;
+}
+
+[data-theme="dark"] .home-brand-title {
+  color: #93c5fd;
+}
+
+.home-brand-subtitle {
+  font-size: 0.95rem;
+  color: var(--jk-text-muted, #64748b);
+  margin: 0;
+  font-weight: 500;
+}
+
+/* --------------------------------------------------------------------------
+   3 x 4 Icons Grid (No cards, no borders, icon + label underneath)
+   -------------------------------------------------------------------------- */
+.home-icons-grid {
+  width: 100%;
+  max-width: 520px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.75rem 1.25rem;
+  margin-top: 0.75rem;
+  box-sizing: border-box;
+}
+
+.home-icon-item {
+  background: transparent;
+  border: none;
+  padding: 0.5rem 0.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  cursor: pointer;
+  transition: transform 0.18s ease;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+  border-radius: 12px;
+}
+
+.home-icon-item:hover {
+  transform: translateY(-3px);
+}
+
+.home-icon-item:active {
+  transform: scale(0.94);
+}
+
+.home-icon-glyph {
+  width: 64px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.85rem;
+  line-height: 1;
+  transition: transform 0.18s ease;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.09));
+}
+
+.home-icon-item:hover .home-icon-glyph {
+  transform: scale(1.1);
+}
+
+.home-icon-label {
+  font-size: 0.925rem;
+  font-weight: 700;
+  color: var(--jk-text-secondary, #334155);
+  text-align: center;
+  line-height: 1.2;
+  transition: color 0.15s ease;
+  white-space: nowrap;
+}
+
+[data-theme="dark"] .home-icon-label {
+  color: #cbd5e1;
+}
+
+.home-icon-item:hover .home-icon-label {
+  color: var(--jk-accent, #d97706);
+}
+
+/* --------------------------------------------------------------------------
+   Footer Disclaimer & Links
+   -------------------------------------------------------------------------- */
+.home-footer-disclaimer {
+  width: 100%;
+  max-width: 520px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-top: 1.25rem;
+}
+
+.home-disclaimer-text {
+  font-size: 0.775rem;
+  color: var(--jk-text-muted, #94a3b8);
+  margin: 0;
+  line-height: 1.45;
+}
+
+.home-disclaimer-text strong {
+  color: #dc2626;
+}
+
+.home-footer-links-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  font-size: 0.8rem;
+}
+
+.home-footer-link-btn {
+  background: transparent;
+  border: none;
+  color: var(--jk-text-secondary, #475569);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-size: inherit;
+  transition: color 0.15s ease;
+}
+
+.home-footer-link-btn:hover {
+  color: var(--jk-accent, #d97706);
+}
+
+/* --------------------------------------------------------------------------
+   Mobile Adaptations
+   -------------------------------------------------------------------------- */
+@media (max-width: 640px) {
+  .home-main-container {
+    padding: 1.75rem 1rem 5.5rem 1rem;
+    gap: 1.25rem;
+  }
+
+  .home-logo-wrap {
+    width: 140px;
+    height: 140px;
+  }
+
+  .home-brand-title {
+    font-size: 2.15rem;
+  }
+
+  .home-greeting-text {
+    font-size: 1.05rem;
+  }
+
+  .home-brand-subtitle {
+    font-size: 0.875rem;
+  }
+
+  .home-icons-grid {
+    gap: 1.4rem 0.85rem;
+  }
+
+  .home-icon-glyph {
+    width: 54px;
+    height: 54px;
+    font-size: 2.45rem;
+  }
+
+  .home-icon-label {
+    font-size: 0.85rem;
+  }
+}
