@@ -368,7 +368,7 @@ export function evaluatePanchangaShuddhi(
   const weekdayNames = ["Ravivara", "Somavara", "Mangalavara", "Budhavara", "Guruvara", "Shukravara", "Shanivara"];
   const currentVaraName = weekdayNames[weekdayIndex];
 
-  const masaCategory = masaName.startsWith("Adhika ") ? "Adhika" : masaName;
+  const masaCategory = masaName.startsWith("Adhika ") ? "Adhika" : masaName.replace(/^Nija\s+/, "");
   const isMasaGood = settings.panchanga.masa.includes(masaCategory);
 
   const tithiIndex = panchang.tithi.index;

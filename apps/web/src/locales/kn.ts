@@ -5,11 +5,11 @@ export const knLocale: TranslationSchema = {
   langCode: "kn",
 
   toolbar: {
-    matchingTitle: "🖨️ ವಿವಾಹ ಹೊಂದಾಣಿಕೆ ವರದಿ (A4)",
-    jatakaTitle: "🖨️ ಜಾತಕ ಕುಂಡಲಿ ವರದಿ (A4)",
-    bwOptimized: "— ಲೇಸರ್ ಪ್ರಿಂಟ್ ಅನುಕೂಲ",
-    printBtn: "🖨️ ಪ್ರಿಂಟ್ / PDF ಉಳಿಸಿ",
-    closeBtn: "✕ ಮುಚ್ಚಿ",
+    matchingTitle: "🖨️ Print",
+    jatakaTitle: "🖨️ Print",
+    bwOptimized: "",
+    printBtn: "🖨️",
+    closeBtn: "✕",
     language: "ಭಾಷೆ",
   },
 

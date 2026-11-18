@@ -5,10 +5,10 @@ export const enLocale: TranslationSchema = {
   langCode: "en",
 
   toolbar: {
-    matchingTitle: "🖨️",
-    jatakaTitle: "🖨️",
+    matchingTitle: "🖨️ Print",
+    jatakaTitle: "🖨️ Print",
     bwOptimized: "",
-    printBtn: "🖨️/PDF",
+    printBtn: "🖨️",
     closeBtn: "✕",
     language: "Language",
   },

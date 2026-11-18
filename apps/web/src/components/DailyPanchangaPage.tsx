@@ -13,6 +13,7 @@ import { readAppSettings } from "../lib/settings";
 import {
   calculateVarjyamWindows,
   calculateDurmuhurthaWindows,
+  calculateVedicCalendarDetails,
   formatTime12,
   formatEndDateTime,
   formatEndDetails,
@@ -21,6 +22,7 @@ import {
   getNextYogaName,
   VARA_NAMES_SHORT,
 } from "../lib/panchangaMath";
+import SankalpaModal from "./SankalpaModal";
 
 interface DailyPanchangaPageProps {
   theme: "light" | "dark";
@@ -44,12 +46,36 @@ export default function DailyPanchangaPage({
   // Accordion toggle states
   const [panchangaDetailsOpen, setPanchangaDetailsOpen] = useState(true);
   const [inauspiciousTimesOpen, setInauspiciousTimesOpen] = useState(true);
+  const [sankalpaModalOpen, setSankalpaModalOpen] = useState(false);
 
   // Handle "Now / Refresh"
   const handleResetToNow = () => {
     const cur = nowLocal(city.timeZone);
     setDateStr(cur.date);
     setTimeStr(cur.time);
+  };
+
+  // Navigate Date backward / forward by 1 day
+  const handlePrevDay = () => {
+    const [y, m, d] = dateStr.split("-").map(Number);
+    if (!y || !m || !d) return;
+    const dt = new Date(y, m - 1, d);
+    dt.setDate(dt.getDate() - 1);
+    const newY = dt.getFullYear();
+    const newM = String(dt.getMonth() + 1).padStart(2, "0");
+    const newD = String(dt.getDate()).padStart(2, "0");
+    setDateStr(`${newY}-${newM}-${newD}`);
+  };
+
+  const handleNextDay = () => {
+    const [y, m, d] = dateStr.split("-").map(Number);
+    if (!y || !m || !d) return;
+    const dt = new Date(y, m - 1, d);
+    dt.setDate(dt.getDate() + 1);
+    const newY = dt.getFullYear();
+    const newM = String(dt.getMonth() + 1).padStart(2, "0");
+    const newD = String(dt.getDate()).padStart(2, "0");
+    setDateStr(`${newY}-${newM}-${newD}`);
   };
 
   // Perform Panchanga & Ephemeris calculations
@@ -121,8 +147,18 @@ export default function DailyPanchangaPage({
         formattedTithiName = `${tithiPaksha}-${formattedTithiName}`;
       }
 
+      // Vedic calendar details (Samvatsara, Ayana, Rutu, Masa)
+      const vedicCalendar = calculateVedicCalendarDetails(
+        panchang,
+        y,
+        m,
+        d,
+        ayanamsha
+      );
+
       return {
         panchang,
+        vedicCalendar,
         formattedTithiName,
         instantPanchanga,
         weekday,
@@ -143,6 +179,7 @@ export default function DailyPanchangaPage({
 
   const {
     panchang,
+    vedicCalendar,
     formattedTithiName = "",
     instantPanchanga,
     weekday = 0,
@@ -167,6 +204,22 @@ export default function DailyPanchangaPage({
             <p className="brand-subtitle">Vedic Daily Ephemeris</p>
           </div>
         </div>
+
+        {/* Top Right Action: Colorful Sankalpa Button */}
+        {panchang && vedicCalendar && (
+          <div className="nav-header-actions">
+            <button
+              type="button"
+              className="btn-sankalpa-top"
+              onClick={() => setSankalpaModalOpen(true)}
+              title="Open Daily Sandhyavandana & Nitya Pooja Sankalpam"
+              aria-label="Open Sankalpa Modal"
+            >
+              <span className="sankalpa-icon" aria-hidden="true">☀️</span>
+              <span className="sankalpa-label-text">Sankalpa</span>
+            </button>
+          </div>
+        )}
       </header>
 
       {/* Main Content Area */}
@@ -179,13 +232,23 @@ export default function DailyPanchangaPage({
             </div>
           )}
 
-          {/* 1. Date, Time & Refresh Controls Card */}
+          {/* 1. Date & Refresh Controls Card */}
           <section
             className="panchanga-controls-card"
-            aria-label="Date and Time Selection"
+            aria-label="Date Selection"
           >
             <div className="controls-row">
-              <div className="control-input-group">
+              <div className="date-navigator-group">
+                <button
+                  type="button"
+                  className="btn-date-nav prev"
+                  onClick={handlePrevDay}
+                  title="Previous Day (<)"
+                  aria-label="Previous Day"
+                >
+                  &lt;
+                </button>
+
                 <input
                   type="date"
                   value={dateStr}
@@ -193,23 +256,23 @@ export default function DailyPanchangaPage({
                   className="date-input"
                   aria-label="Select Date"
                 />
-              </div>
 
-              <div className="control-input-group">
-                <input
-                  type="time"
-                  value={timeStr}
-                  onChange={(e) => setTimeStr(e.target.value)}
-                  className="time-input"
-                  aria-label="Select Time"
-                />
+                <button
+                  type="button"
+                  className="btn-date-nav next"
+                  onClick={handleNextDay}
+                  title="Next Day (>)"
+                  aria-label="Next Day"
+                >
+                  &gt;
+                </button>
               </div>
 
               <button
                 type="button"
                 className="refresh-now-btn"
                 onClick={handleResetToNow}
-                title="Reset to Current Date and Time"
+                title="Reset to Current Date"
                 aria-label="Reset to Now"
               >
                 🔄
@@ -259,6 +322,21 @@ export default function DailyPanchangaPage({
 
                 {panchangaDetailsOpen && (
                   <div className="card-section-content">
+                    {/* Maasam */}
+                    {vedicCalendar && (
+                      <div className="panchanga-row">
+                        <span className="panchanga-label">Maasam:</span>
+                        <span className="panchanga-value">
+                          <span
+                            className="panchanga-name"
+                            title={`${vedicCalendar.masa.name} (${vedicCalendar.masa.teluguName} మాసం)`}
+                          >
+                            {vedicCalendar.masa.name}
+                          </span>
+                        </span>
+                      </div>
+                    )}
+
                     {/* Tithi */}
                     <div className="panchanga-row">
                       <span className="panchanga-label">Tithi:</span>
@@ -501,6 +579,21 @@ export default function DailyPanchangaPage({
           )}
         </div>
       </main>
+
+      {/* Sandhyavandanam & Nitya Pooja Sankalpam Modal */}
+      {sankalpaModalOpen && panchang && vedicCalendar && (
+        <SankalpaModal
+          isOpen={sankalpaModalOpen}
+          onClose={() => setSankalpaModalOpen(false)}
+          dateStr={dateStr}
+          timeStr={timeStr}
+          cityName={city.name}
+          panchang={panchang}
+          vedicCalendar={vedicCalendar}
+          instantPanchanga={instantPanchanga}
+          weekday={weekday}
+        />
+      )}
     </div>
   );
 }

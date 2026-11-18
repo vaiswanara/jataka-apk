@@ -53,6 +53,73 @@ export const LUNAR_MONTHS_BY_INGRESS = [
   "Ashwayuja", "Kartika", "Margashira", "Pausha", "Magha", "Phalguna",
 ];
 
+export const LUNAR_MONTHS_TELUGU = [
+  "చైత్రం", "వైశాఖం", "జ్యేష్ఠం", "ఆషాఢం", "శ్రావణం", "భాద్రపదం",
+  "ఆశ్వయుజం", "కార్తీకం", "మార్గశిరం", "పుష్యం", "మాఘం", "ఫాల్గుణం",
+];
+
+export const LUNAR_MONTHS_KANNADA = [
+  "ಚೈತ್ರ", "ವೈಶಾಖ", "ಜ್ಯೇಷ್ಠ", "ಆಷಾಢ", "ಶ್ರಾವಣ", "ಭಾದ್ರಪದ",
+  "ಆಶ್ವಯುಜ", "ಕಾರ್ತಿಕ", "ಮಾರ್ಗಶಿರ", "ಪುಷ್ಯ", "ಮಾಘ", "ಫಾಲ್ಗುಣ",
+];
+
+export const SAMVATSARA_NAMES = [
+  "Prabhava", "Vibhava", "Shukla", "Pramodoota", "Prajotpatti",
+  "Angirasa", "Shrimukha", "Bhava", "Yuva", "Dhatri",
+  "Ishvara", "Bahudhanya", "Pramathi", "Vikrama", "Vrushapraja",
+  "Chitrabhanu", "Swabhanu", "Tarana", "Parthiva", "Vyaya",
+  "Sarvajit", "Sarvadhari", "Virodhi", "Vikrita", "Khara",
+  "Nandana", "Vijaya", "Jaya", "Manmatha", "Durmukha",
+  "Hevilambi", "Vilambi", "Vikari", "Sharvari", "Plava",
+  "Shubhakrit", "Shobhakrit", "Krodhi", "Vishwavasu", "Parabhava",
+  "Plavanga", "Kilaka", "Saumya", "Sadharana", "Virodhikrit",
+  "Paridhavi", "Pramadicha", "Ananda", "Rakshasa", "Nala",
+  "Pingala", "Kalayukti", "Siddharthi", "Raudra", "Durmati",
+  "Dundubhi", "Rudhirodgari", "Raktakshi", "Krodhana", "Akshaya",
+];
+
+export const SAMVATSARA_TELUGU_NAMES = [
+  "ప్రభవ", "విభవ", "శుక్ల", "ప్రమోదూత", "ప్రజోత్పత్తి",
+  "ఆంగీరస", "శ్రీముఖ", "భావ", "యువ", "ధాత",
+  "ఈశ్వర", "బహుధాన్య", "ప్రమాథి", "విక్రమ", "వృషప్రజ",
+  "చిత్రభాను", "స్వభాను", "తారణ", "పార్థివ", "వ్యయ",
+  "సర్వజిత్", "సర్వధారి", "విరోధి", "వికృతి", "ఖర",
+  "నందన", "విజయ", "జయ", "మన్మథ", "దుర్ముఖి",
+  "హేవిళంబి", "విళంబి", "వికారి", "శార్వరి", "ప్లవ",
+  "శుభకృత్", "శోభకృత్", "క్రోధి", "విశ్వావసు", "పరాభవ",
+  "ప్లవంగ", "కీలక", "సౌమ్య", "సాధారణ", "విరోధికృత్",
+  "పరిధావి", "ప్రమాదీచ", "ఆనంద", "రాక్షస", "నల",
+  "పింగళ", "కాళయుక్తి", "సిద్ధార్థి", "రౌద్రి", "దుర్మతి",
+  "దుందుభి", "రుధిరోద్గారి", "రక్తాక్షి", "క్రోధన", "అక్షయ",
+];
+
+export const SAMVATSARA_KANNADA_NAMES = [
+  "ಪ್ರಭವ", "ವಿಭವ", "ಶುಕ್ಲ", "ಪ್ರಮೋದೂತ", "ಪ್ರಜೋತ್ಪತ್ತಿ",
+  "ಆಂಗೀರಸ", "ಶ್ರೀಮುಖ", "ಭಾವ", "ಯುವ", "ಧಾತೃ",
+  "ಈಶ್ವರ", "ಬಹುಧಾನ್ಯ", "ಪ್ರಮಾಥಿ", "ವಿಕ್ರಮ", "ವೃಷಪ್ರಜ",
+  "ಚಿತ್ರಭಾನು", "ಸ್ವಭಾನು", "ತಾರಣ", "ಪಾರ್ಥಿವ", "ವ್ಯಯ",
+  "ಸರ್ವಜಿತ್", "ಸರ್ವಧಾರಿ", "ವಿರೋಧಿ", "ವಿಕೃತ", "ಖರ",
+  "ನಂದನ", "ವಿಜಯ", "ಜಯ", "ಮನ್ಮಥ", "ದುರ್ಮುಖ",
+  "ಹೇವಿಳಂಬಿ", "ವಿಳಂಬಿ", "ವಿಕಾರಿ", "ಶಾರ್ವರಿ", "ಪ್ಲವ",
+  "ಶುಭಕೃತ್", "ಶೋಭಕೃತ್", "ಕ್ರೋಧಿ", "ವಿಶ್ವಾವಸು", "ಪರಾಭವ",
+  "ಪ್ಲವಂಗ", "ಕೀಲಕ", "ಸೌಮ್ಯ", "ಸಾಧಾರಣ", "ವಿರೋಧಿಕೃತ್",
+  "ಪರಿಧಾವಿ", "ಪ್ರಮಾದೀಚ", "ಆನಂದ", "ರಾಕ್ಷಸ", "ನಲ",
+  "ಪಿಂಗಳ", "ಕಾಳಯುಕ್ತಿ", "ಸಿದ್ಧಾರ್ಥಿ", "ರೌದ್ರ", "ದುರ್ಮತಿ",
+  "ದುಂದುಭಿ", "ರುಧಿರೋದ್ಗಾರಿ", "ರಕ್ತಾಕ್ಷಿ", "ಕ್ರೋಧನ", "ಅಕ್ಷಯ",
+];
+
+export const RUTU_NAMES = [
+  "Vasantha", "Greeshma", "Varsha", "Sharad", "Hemanta", "Shishira",
+];
+
+export const RUTU_TELUGU_NAMES = [
+  "వసంత ఋతువు", "గ్రీష్మ ఋతువు", "వర్ష ఋతువు", "శరద్ ఋతువు", "హేమంత ఋతువు", "శిశిర ఋతువు",
+];
+
+export const RUTU_KANNADA_NAMES = [
+  "ವಸಂತ ಋತು", "ಗ್ರೀಷ್ಮ ಋತು", "ವರ್ಷ ಋತು", "ಶರದ್ ಋತು", "ಹೇಮಂತ ಋತು", "ಶಿಶಿರ ಋತು",
+];
+
 export function calculateVarjyamWindows(
   jd: number,
   epochMs: number,
@@ -151,7 +218,13 @@ export function findNewMoonJd(
 export function calculateLunarMasa(
   panchang: PanchangSnapshot,
   ayanamsha: AyanamshaMode = 1
-): { name: string; month: string; isAdhika: boolean } {
+): {
+  name: string;
+  month: string;
+  isAdhika: boolean;
+  isNija: boolean;
+  monthIndex: number;
+} {
   const sunriseJd = panchang.sunrise / 86_400_000 + 2440587.5;
   const sun = panchang.planets.find((planet) => planet.name === "Sun");
   const moon = panchang.planets.find((planet) => planet.name === "Moon");
@@ -169,7 +242,145 @@ export function calculateLunarMasa(
   const isAdhika = previousSign === nextSign;
   const monthIndex = isAdhika ? (nextSign + 1) % 12 : nextSign;
   const month = LUNAR_MONTHS_BY_INGRESS[monthIndex];
-  return { name: isAdhika ? `Adhika ${month}` : month, month, isAdhika };
+
+  // Nija Masa check: A month is designated as "Nija" ONLY when it immediately follows
+  // an intercalary "Adhika" month of the same name. For all other regular months, no prefix is added.
+  let isNija = false;
+  if (!isAdhika) {
+    try {
+      // Anchor ~15 days before previousNewMoon with actual phase to find the new moon prior to that
+      const midPrevJd = previousNewMoon - 15;
+      const midPlanets = computePlanets(midPrevJd, ayanamsha);
+      const mLong = midPlanets.find((p) => p.name === "Moon")!.longitude;
+      const sLong = midPlanets.find((p) => p.name === "Sun")!.longitude;
+      const midPhase = ((mLong - sLong) % 360 + 360) % 360;
+      const prePreviousNewMoon = findNewMoonJd(midPrevJd, midPhase, true, ayanamsha);
+      const prePreviousSign = solarSignAt(prePreviousNewMoon);
+      isNija = prePreviousSign === previousSign;
+    } catch {
+      isNija = false;
+    }
+  }
+
+  const name = isAdhika ? `Adhika ${month}` : isNija ? `Nija ${month}` : month;
+  return { name, month, isAdhika, isNija, monthIndex };
+}
+
+export interface VedicCalendarDetails {
+  samvatsara: {
+    index: number;
+    name: string;
+    teluguName: string;
+    kannadaName: string;
+  };
+  ayana: {
+    index: number;
+    name: string;
+    teluguName: string;
+    kannadaName: string;
+  };
+  rutu: {
+    index: number;
+    name: string;
+    teluguName: string;
+    kannadaName: string;
+  };
+  masa: {
+    name: string;
+    teluguName: string;
+    kannadaName: string;
+    month: string;
+    isAdhika: boolean;
+    isNija: boolean;
+    monthIndex: number;
+  };
+}
+
+/**
+ * Computes Vedic Calendar attributes for a day:
+ * - Samvatsaram: 60-year Jovian cycle (Prabhava, Vibhava, ...) based on Chandramana Ugadi
+ * - Ayanam: Uttarayanam / Dakshinayanam based on Sun's nirayana solar rashi at sunrise
+ * - Rutu: 6 Vedic Rutus (Vasantha, Greeshma, Varsha, Sharad, Hemanta, Shishira)
+ * - Maasam: Lunar month (Chaitra, Vaishakha, ...) with Adhika / Nija prefix
+ */
+export function calculateVedicCalendarDetails(
+  panchang: PanchangSnapshot,
+  gregorianYear: number,
+  gregorianMonth: number,
+  gregorianDay: number,
+  ayanamsha: AyanamshaMode = 1
+): VedicCalendarDetails {
+  const masa = calculateLunarMasa(panchang, ayanamsha);
+  const monthIndex = masa.monthIndex;
+
+  // 1. Samvatsaram: 60-year cycle increments on Chaitra Shukla Pratipada (Ugadi)
+  let ugadiYear = gregorianYear;
+  if (monthIndex >= 9 && gregorianMonth <= 4) {
+    ugadiYear = gregorianYear - 1;
+  }
+  const shakaYear = ugadiYear - 78;
+  const samvatsaraIndex = ((shakaYear + 11) % 60 + 60) % 60;
+  const samvatsaraName = SAMVATSARA_NAMES[samvatsaraIndex];
+  const samvatsaraTelugu = SAMVATSARA_TELUGU_NAMES[samvatsaraIndex];
+  const samvatsaraKannada = SAMVATSARA_KANNADA_NAMES[samvatsaraIndex];
+
+  // 2. Ayanam: Makara to Mithuna is Uttarayana; Karka to Dhanus is Dakshinayana
+  const sun = panchang.planets.find((p) => p.name === "Sun");
+  const sunLongitude = sun ? sun.longitude : 0;
+  const sunSign = Math.floor((((sunLongitude % 360) + 360) % 360) / 30);
+  const isUttarayana = sunSign >= 9 || sunSign <= 2;
+  const ayanaName = isUttarayana ? "Uttarayanam" : "Dakshinayanam";
+  const ayanaTelugu = isUttarayana ? "ఉత్తరాయణం" : "దక్షిణాయణం";
+  const ayanaKannada = isUttarayana ? "ಉತ್ತರಾಯಣ" : "ದಕ್ಷಿಣಾಯನ";
+
+  // 3. Rutu: Each pair of lunar months constitutes one Rutu
+  const rutuIndex = Math.floor(monthIndex / 2) % 6;
+  const rutuName = `${RUTU_NAMES[rutuIndex]} Rutu`;
+  const rutuTelugu = RUTU_TELUGU_NAMES[rutuIndex];
+  const rutuKannada = RUTU_KANNADA_NAMES[rutuIndex];
+
+  // 4. Maasam: "Adhika <Month>" if Adhika; "Nija <Month>" if it immediately follows an Adhika month; otherwise "<Month>"
+  const masaDisplayName = masa.name;
+  const masaTeluguName = masa.isAdhika
+    ? `అధిక ${LUNAR_MONTHS_TELUGU[monthIndex]}`
+    : masa.isNija
+      ? `నిజ ${LUNAR_MONTHS_TELUGU[monthIndex]}`
+      : LUNAR_MONTHS_TELUGU[monthIndex];
+  const masaKannadaName = masa.isAdhika
+    ? `ಅಧಿಕ ${LUNAR_MONTHS_KANNADA[monthIndex]}`
+    : masa.isNija
+      ? `ನಿಜ ${LUNAR_MONTHS_KANNADA[monthIndex]}`
+      : LUNAR_MONTHS_KANNADA[monthIndex];
+
+  return {
+    samvatsara: {
+      index: samvatsaraIndex,
+      name: samvatsaraName,
+      teluguName: samvatsaraTelugu,
+      kannadaName: samvatsaraKannada,
+    },
+    ayana: {
+      index: isUttarayana ? 0 : 1,
+      name: ayanaName,
+      teluguName: ayanaTelugu,
+      kannadaName: ayanaKannada,
+    },
+    rutu: {
+      index: rutuIndex,
+      name: rutuName,
+      teluguName: rutuTelugu,
+      kannadaName: rutuKannada,
+    },
+    masa: {
+      name: masaDisplayName,
+      teluguName: masaTeluguName,
+      kannadaName: masaKannadaName,
+      month: masa.month,
+      isAdhika: masa.isAdhika,
+      isNija: masa.isNija,
+      monthIndex,
+    },
+  };
 }
 
 /**

@@ -5,11 +5,11 @@ export const teLocale: TranslationSchema = {
   langCode: "te",
 
   toolbar: {
-    matchingTitle: "🖨️ వివాహ పొంతన నివేదిక (A4)",
-    jatakaTitle: "🖨️ జాతక చక్ర నివేదిక (A4)",
-    bwOptimized: "— లేజర్ ప్రింట్ అనుకూలం",
-    printBtn: "🖨️ ప్రింట్ / PDF సేవ్",
-    closeBtn: "✕ మూసివేయి",
+    matchingTitle: "🖨️ Print",
+    jatakaTitle: "🖨️ Print",
+    bwOptimized: "",
+    printBtn: "🖨️",
+    closeBtn: "✕",
     language: "భాష",
   },
 
