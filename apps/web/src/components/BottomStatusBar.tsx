@@ -7,6 +7,9 @@ import {
   ClockIcon,
   SearchIcon,
   SettingsIcon,
+  SupportIcon,
+  HeartIcon,
+  UserIcon,
 } from "./Sidebar";
 
 interface BottomStatusBarProps {
@@ -27,6 +30,11 @@ export interface BottomNavItem {
 
 export const BOTTOM_NAV_ITEMS: BottomNavItem[] = [
   {
+    id: "panchanga",
+    label: "Daily Panchanga",
+    icon: <CalendarIcon />,
+  },
+  {
     id: "jataka",
     label: "Jataka",
     icon: <SunIcon />,
@@ -36,17 +44,6 @@ export const BOTTOM_NAV_ITEMS: BottomNavItem[] = [
     label: "Marriage Matching",
     icon: <MarriageIcon />,
   },
-  // Additional items can easily be enabled here:
-  // {
-  //   id: "panchanga",
-  //   label: "Panchanga",
-  //   icon: <CalendarIcon />,
-  // },
-  // {
-  //   id: "muhurtha",
-  //   label: "Muhurtha",
-  //   icon: <ClockIcon />,
-  // },
 ];
 
 export default function BottomStatusBar({
@@ -69,6 +66,10 @@ export default function BottomStatusBar({
         return <SearchIcon />;
       case "settings":
         return <SettingsIcon />;
+      case "about":
+        return <UserIcon />;
+      case "support":
+        return <SupportIcon />;
       default:
         return null;
     }
@@ -88,6 +89,10 @@ export default function BottomStatusBar({
         return "Muhurtha Finder";
       case "settings":
         return "Settings";
+      case "about":
+        return "About Me";
+      case "support":
+        return "Support";
     }
   };
 
@@ -96,7 +101,7 @@ export default function BottomStatusBar({
   return (
     <footer className="app-bottom-status-bar" role="navigation" aria-label="Bottom Navigation Bar">
       <div className="bottom-bar-inner">
-        {/* 1. Humberg Sidebar Icon */}
+        {/* 1. Humberg Sidebar Icon placed at Left Corner */}
         <button
           type="button"
           className={`bottom-bar-btn bottom-bar-hamburger ${isSidebarOpen ? "sidebar-open active" : ""}`}
@@ -108,7 +113,7 @@ export default function BottomStatusBar({
           <HamburgerIcon />
         </button>
 
-        {/* 2. Jataka Page (Sun icon) + Extensible Future Pages (Icons only) */}
+        {/* 2. Main Navigation Icons with Equal Distance */}
         {BOTTOM_NAV_ITEMS.map((item) => {
           const isActive = activePage === item.id;
           return (
@@ -126,7 +131,7 @@ export default function BottomStatusBar({
           );
         })}
 
-        {/* 3. When an extra page from the sidebar is active, display its icon cleanly here */}
+        {/* When an extra page from the sidebar is active, display its icon cleanly */}
         {isCustomPageActive && (
           <button
             type="button"
@@ -139,8 +144,13 @@ export default function BottomStatusBar({
           </button>
         )}
 
-        {/* 4. Live Engine Status Indicator Dot */}
-        <div className="bottom-bar-status-chip" title="e-Jataka Engine Ready">
+        {/* 3. Engine Ready Animated Green Dot placed at Right Corner */}
+        <div
+          className="bottom-bar-status-chip"
+          title="e-Jataka Engine Ready (Offline Active)"
+          aria-label="e-Jataka Engine Ready"
+          role="status"
+        >
           <span className="status-indicator-dot" />
         </div>
       </div>

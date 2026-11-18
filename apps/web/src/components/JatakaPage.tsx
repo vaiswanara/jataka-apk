@@ -194,6 +194,22 @@ function displayBirthDate(date: string): string {
   return year && month && day ? `${day}-${month}-${year}` : date;
 }
 
+function calculateAge(date: string): number | null {
+  try {
+    const [year, month, day] = date.split("-").map(Number);
+    if (!year || !month || !day) return null;
+    const today = new Date();
+    let age = today.getFullYear() - year;
+    const m = today.getMonth() + 1 - month;
+    if (m < 0 || (m === 0 && today.getDate() < day)) {
+      age--;
+    }
+    return age >= 0 ? age : null;
+  } catch {
+    return null;
+  }
+}
+
 function currentLocalBirthDate(): string {
   const now = new Date();
   const pad = (value: number) => String(value).padStart(2, "0");
@@ -254,6 +270,7 @@ export default function JatakaPage({
   const [gender, setGender] = useState(() => urlInit?.gender || "Male");
   const [dateStr, setDateStr] = useState<string>(() => urlInit?.dob || currentLocalBirthDate());
   const [timeStr, setTimeStr] = useState<string>(() => urlInit?.tob || currentLocalBirthTime());
+  const birthAge = useMemo(() => calculateAge(dateStr), [dateStr]);
   const [selectedCityKey, setSelectedCityKey] = useState<string>(() => {
     if (urlInit?.city) return urlInit.city;
     try {
@@ -611,8 +628,8 @@ export default function JatakaPage({
             <img src="/logo.png" alt="e-Jataka Logo" className="brand-logo-img" />
           </div>
           <div>
-            <h1 className="brand-title">e-Jataka 1.0</h1>
-            <p className="brand-subtitle">Vedic Astrology</p>
+            <h1 className="brand-title">e-Jataka</h1>
+            <p className="brand-subtitle">Offline Jyotisha App</p>
           </div>
         </div>
         <div className="jataka-top-actions">
@@ -620,17 +637,32 @@ export default function JatakaPage({
             type="button"
             className={`btn-share-action ${copySuccess ? "is-copied" : ""}`}
             onClick={handleCopyShareLink}
-            title="Copy shareable chart URL to clipboard"
+            title={copySuccess ? "Link Copied to Clipboard!" : "Share Link"}
+            aria-label="Share Link"
           >
-            {copySuccess ? "✓ Copied!" : "🔗 Share Link"}
+            {copySuccess ? (
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+            ) : (
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+              </svg>
+            )}
           </button>
           <button
             type="button"
             className="btn-print-action"
             onClick={() => setIsPrintModalOpen(true)}
             title="Print or Export A4 PDF Horoscope"
+            aria-label="Print or Export A4 PDF"
           >
-            🖨️ Print / PDF
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="6 9 6 2 18 2 18 9" />
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+              <rect x="6" y="14" width="12" height="8" />
+            </svg>
           </button>
         </div>
       </header>
@@ -673,10 +705,14 @@ export default function JatakaPage({
         >
           <span className="birth-summary-row birth-summary-name">
             <span aria-hidden="true">👤</span>
-            <strong>{personName.trim() || "Birth Details"}</strong>
-            <span className="birth-summary-gender">{gender}</span>
+            <strong>
+              {personName.trim() || "Birth Details"}
+              {birthAge !== null && birthAge > 0 && (
+                <span className="birth-summary-age"> ({birthAge})</span>
+              )}
+            </strong>
           </span>
-          <span className="birth-summary-row birth-summary-date-time">
+          <span className="birth-summary-row birth-summary-inline-info">
             <span className="birth-summary-detail">
               <span aria-hidden="true">📅</span>
               <strong>{displayBirthDate(dateStr)}</strong>
@@ -685,10 +721,10 @@ export default function JatakaPage({
               <span aria-hidden="true">⏰</span>
               <strong>{timeStr || "--:--"}</strong>
             </span>
-          </span>
-          <span className="birth-summary-row birth-summary-place">
-            <span aria-hidden="true">📍</span>
-            <span>{displayPlace}</span>
+            <span className="birth-summary-detail">
+              <span aria-hidden="true">📍</span>
+              <strong>{displayPlace}</strong>
+            </span>
           </span>
         </button>
 

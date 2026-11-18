@@ -129,20 +129,20 @@
 .jataka-top-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .btn-print-action {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
   background: var(--jk-bg-card, #ffffff);
   color: var(--jk-text-primary, #0f172a);
   border: 1px solid var(--jk-border, #cbd5e1);
-  padding: 7px 14px;
-  border-radius: 9px;
-  font-size: 13px;
-  font-weight: 700;
+  border-radius: 10px;
   cursor: pointer;
   transition: all 0.15s ease-in-out;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
@@ -162,14 +162,14 @@
 .btn-share-action {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
   background: var(--jk-bg-card, #ffffff);
   color: var(--jk-text-primary, #0f172a);
   border: 1px solid var(--jk-border, #cbd5e1);
-  padding: 7px 14px;
-  border-radius: 9px;
-  font-size: 13px;
-  font-weight: 700;
+  border-radius: 10px;
   cursor: pointer;
   transition: all 0.15s ease-in-out;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
@@ -600,6 +600,12 @@
   padding: 16px;
   display: flex;
   flex-direction: column;
+  position: relative;
+}
+
+.chart-card-box:has(.has-dropdown-open),
+.chart-card-box:focus-within {
+  z-index: 60;
 }
 
 /* South Indian Kundali Container & Grid */
@@ -608,6 +614,11 @@
   flex-direction: column;
   gap: 12px;
   width: 100%;
+  position: relative;
+}
+
+.kundali-container.has-dropdown-open {
+  z-index: 60;
 }
 
 .kundali-header {
@@ -642,11 +653,12 @@
   border-radius: 8px;
   background-color: var(--jk-chart-grid-border);
   gap: 1.5px;
-  overflow: hidden;
+  overflow: visible;
   aspect-ratio: 1 / 1;
   max-width: 620px;
   width: 100%;
   margin: 0 auto;
+  position: relative;
 }
 
 .kundali-cell {
@@ -658,6 +670,20 @@
   position: relative;
   overflow: hidden;
   box-sizing: border-box;
+}
+
+/* Rounded outer corners for 4 grid corner cells when grid overflow is visible */
+.kundali-cell.cell-corner-tl {
+  border-top-left-radius: 6px;
+}
+.kundali-cell.cell-corner-tr {
+  border-top-right-radius: 6px;
+}
+.kundali-cell.cell-corner-br {
+  border-bottom-right-radius: 6px;
+}
+.kundali-cell.cell-corner-bl {
+  border-bottom-left-radius: 6px;
 }
 
 .kundali-cell.is-lagna {
@@ -822,6 +848,8 @@
   justify-content: center;
   text-align: center;
   padding: 12px;
+  position: relative;
+  z-index: 25;
 }
 
 .center-inner {
@@ -1999,10 +2027,37 @@
   font-size: 1.08rem;
 }
 
+.birth-summary-age {
+  font-weight: 600;
+  color: var(--jk-text-secondary);
+  margin-left: 2px;
+}
+
 .birth-summary-gender {
   margin-left: auto;
   color: var(--jk-text-muted);
   font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.birth-summary-inline-info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  row-gap: 6px;
+}
+
+.birth-summary-inline-info .birth-summary-detail {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.birth-summary-inline-info .birth-summary-detail strong {
+  font-size: 0.95rem;
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -2789,6 +2844,7 @@
   justify-content: center;
   gap: 8px;
   position: relative;
+  z-index: 30;
 }
 
 .center-gear-btn {
@@ -2831,11 +2887,11 @@
   top: calc(100% + 8px);
   left: 50%;
   transform: translateX(-50%);
-  width: 220px;
+  width: 230px;
   background: var(--jk-bg-card, #ffffff);
   border: 1px solid var(--jk-border, #e2e8f0);
   border-radius: 14px;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.18), 0 4px 12px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22), 0 4px 12px rgba(0, 0, 0, 0.08);
   z-index: 1000;
   padding: 6px;
   animation: simpleDropdownIn 0.16s cubic-bezier(0.16, 1, 0.3, 1);
@@ -2853,8 +2909,10 @@
 }
 
 .simple-dropdown-scroll {
-  max-height: 250px;
+  max-height: min(320px, 60vh);
   overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -2874,6 +2932,20 @@
 }
 .simple-dropdown-scroll::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
+}
+
+[data-theme="dark"] .simple-chart-dropdown {
+  background: var(--jk-bg-card, #181b24);
+  border-color: var(--jk-border, #2e3547);
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="dark"] .simple-dropdown-scroll::-webkit-scrollbar-thumb {
+  background: #334155;
+}
+
+[data-theme="dark"] .simple-dropdown-scroll::-webkit-scrollbar-thumb:hover {
+  background: #475569;
 }
 
 .simple-dropdown-item {

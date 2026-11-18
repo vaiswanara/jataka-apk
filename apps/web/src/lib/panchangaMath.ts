@@ -197,9 +197,20 @@ export function formatTime12(ms: number | undefined, timeZone: string): string {
 export function formatEndDateTime(
   ms: number | undefined,
   targetDateStr: string,
-  timeZone: string
+  timeZone: string,
+  includePrefix: boolean = false
 ): string {
-  if (ms === undefined || !Number.isFinite(ms)) return "—";
+  const details = formatEndDetails(ms, targetDateStr, timeZone);
+  if (!details) return "—";
+  return includePrefix ? `Ends at: ${details.formatted}` : details.formatted;
+}
+
+export function formatEndDetails(
+  ms: number | undefined,
+  targetDateStr: string,
+  timeZone: string
+): { formatted: string; hasDate: boolean } | null {
+  if (ms === undefined || !Number.isFinite(ms)) return null;
   const date = new Date(ms);
   const timePart = formatTime12(ms, timeZone);
   const parts = new Intl.DateTimeFormat("en-IN", {
@@ -216,10 +227,9 @@ export function formatEndDateTime(
   const [tY, tM, tD] = targetDateStr.split("-");
   const targetFormatted = `${tD.padStart(2, "0")}-${tM.padStart(2, "0")}-${tY}`;
 
-  if (dateFormatted === targetFormatted) {
-    return `Ends at: ${timePart}`;
-  }
-  return `Ends at: ${dateFormatted}, ${timePart}`;
+  const hasDate = dateFormatted !== targetFormatted;
+  const formatted = hasDate ? `${dateFormatted}, ${timePart}` : timePart;
+  return { formatted, hasDate };
 }
 
 export function getNextTithiName(currentTithiIndex: number): string {

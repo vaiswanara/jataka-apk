@@ -3,6 +3,8 @@ import JatakaPage from "./components/JatakaPage";
 import MarriageMatchingPage from "./components/MarriageMatchingPage";
 import DailyPanchangaPage from "./components/DailyPanchangaPage";
 import MuhurthaView from "./components/MuhurthaView";
+import AboutMePage from "./components/AboutMePage";
+import SupportPage from "./components/SupportPage";
 import Sidebar, { type AppPageId } from "./components/Sidebar";
 import BottomStatusBar from "./components/BottomStatusBar";
 import PWAInstallPrompt from "./components/PWAInstallPrompt";
@@ -15,7 +17,16 @@ function getInitialActivePage(): AppPageId {
   try {
     const params = new URLSearchParams(window.location.search);
     const p = params.get("page");
-    if (p === "matching" || p === "panchanga" || p === "muhurtha" || p === "finder" || p === "settings" || p === "jataka") {
+    if (
+      p === "matching" ||
+      p === "panchanga" ||
+      p === "muhurtha" ||
+      p === "finder" ||
+      p === "settings" ||
+      p === "about" ||
+      p === "support" ||
+      p === "jataka"
+    ) {
       return p as AppPageId;
     }
     if (
@@ -134,6 +145,22 @@ export default function App() {
           <MuhurthaView
             key="settings"
             initialSubView="settings"
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            onOpenSidebar={handleOpenSidebar}
+          />
+        )}
+
+        {activePage === "about" && (
+          <AboutMePage
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            onOpenSidebar={handleOpenSidebar}
+          />
+        )}
+
+        {activePage === "support" && (
+          <SupportPage
             theme={theme}
             onToggleTheme={toggleTheme}
             onOpenSidebar={handleOpenSidebar}

@@ -1,12 +1,14 @@
 import { useEffect, type ReactNode } from "react";
+import { BUILD_INFO } from "../lib/buildInfo";
 
-export type AppPageId = "jataka" | "matching" | "panchanga" | "muhurtha" | "finder" | "settings";
+export type AppPageId = "jataka" | "matching" | "panchanga" | "muhurtha" | "finder" | "settings" | "about" | "support";
 
 export interface PageMenuItem {
   id: AppPageId;
   title: string;
   description: string;
   icon: ReactNode;
+  badge?: string;
 }
 
 interface SidebarProps {
@@ -44,20 +46,9 @@ export const SunIcon = () => (
 );
 
 export const MarriageIcon = () => (
-  <svg
-    viewBox="0 0 24 24"
-    width="20"
-    height="20"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    fill="none"
-  >
-    <circle cx="9" cy="13" r="5" />
-    <circle cx="15" cy="11" r="5" />
-    <path d="M12 3l1.8 2.5h3.2l-2.4 2.5.8 3.5-3.4-1.8" strokeWidth="1.5" />
-  </svg>
+  <span className="nav-emoji-icon" role="img" aria-label="Marriage Matching">
+    💞
+  </span>
 );
 
 export const CalendarIcon = () => (
@@ -193,6 +184,30 @@ export const RefreshIcon = () => (
   </svg>
 );
 
+export const SupportIcon = () => (
+  <span className="nav-emoji-icon" role="img" aria-label="Support">
+    🤝
+  </span>
+);
+
+export const HeartIcon = SupportIcon;
+
+export const UserIcon = () => (
+  <svg
+    viewBox="0 0 24 24"
+    width="20"
+    height="20"
+    stroke="currentColor"
+    strokeWidth="2.2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    fill="none"
+  >
+    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+    <circle cx="12" cy="7" r="4" />
+  </svg>
+);
+
 // All Pages in the application (Strictly English)
 export const APP_PAGES: PageMenuItem[] = [
   {
@@ -224,6 +239,19 @@ export const APP_PAGES: PageMenuItem[] = [
     title: "Settings",
     description: "Ayanamsha, City defaults & Backup",
     icon: <SettingsIcon />,
+  },
+  {
+    id: "about",
+    title: "About Me",
+    description: "Srikanth Dharmavaram (Vaiswanara)",
+    icon: <UserIcon />,
+  },
+  {
+    id: "support",
+    title: "Support",
+    description: "Voluntary Offering & Appreciation",
+    icon: <HeartIcon />,
+    badge: "Support",
   },
 ];
 
@@ -314,7 +342,7 @@ export default function Sidebar({
               <button
                 key={page.id}
                 type="button"
-                className={`sidebar-page-item ${isActive ? "active" : ""}`}
+                className={`sidebar-page-item ${isActive ? "active" : ""} ${page.id === "support" ? "sidebar-support-item" : ""}`}
                 onClick={() => {
                   onSelectPage(page.id);
                   if (typeof window !== "undefined" && window.innerWidth < 1024) {
@@ -327,6 +355,7 @@ export default function Sidebar({
                 <div className="sidebar-page-text">
                   <div className="sidebar-page-title-row">
                     <span className="sidebar-page-title">{page.title}</span>
+                    {page.badge && <span className="sidebar-badge-pill">{page.badge}</span>}
                   </div>
                   <div className="sidebar-page-desc">{page.description}</div>
                 </div>
@@ -379,7 +408,12 @@ export default function Sidebar({
 
         {/* Sidebar Footer with Theme Toggle */}
         <div className="sidebar-footer">
-          <span className="sidebar-footer-version">e-Jataka 1.0</span>
+          <span
+            className="sidebar-footer-version"
+            title={`Build ${BUILD_INFO.build} • Commit ${BUILD_INFO.commit} • ${BUILD_INFO.date}`}
+          >
+            e-Jataka 1.0 ({BUILD_INFO.commit})
+          </span>
           <button
             type="button"
             className="sidebar-footer-theme-btn"

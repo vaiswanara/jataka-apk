@@ -161,87 +161,76 @@
 .card-section-content {
   display: flex;
   flex-direction: column;
+  padding-top: 0.35rem;
 }
 
-/* Detail Row (Tithi, Vaara, Nakshatra, Yoga, Karana, Sunrise, Sunset) */
-.detail-row {
+/* Clean Single Row Layout for Panchanga & Inauspicious Times (Full space utilized) */
+.panchanga-row {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  padding: 0.95rem 0;
-  border-bottom: 1px solid var(--border-subtle, #f1f5f9);
+  align-items: baseline;
+  padding: 0.6rem 0;
+  border-bottom: 1px dashed var(--border-subtle, #f1f5f9);
+  font-size: 0.96rem;
+  line-height: 1.5;
 }
 
-.detail-row:last-child {
+.panchanga-row:last-of-type {
   border-bottom: none;
-  padding-bottom: 0.25rem;
 }
 
-.detail-label {
-  font-size: 0.95rem;
+/* Red Bold Labels as explicitly requested by user */
+.panchanga-label {
+  font-size: 0.96rem;
   font-weight: 700;
-  color: #64748b;
-  min-width: 90px;
+  color: #dc2626; /* Clean Crimson Red */
+  min-width: 105px;
+  flex-shrink: 0;
 }
 
-.detail-value-wrap {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-  text-align: right;
+[data-theme="dark"] .panchanga-label {
+  color: #f87171; /* High-contrast red in dark mode */
 }
 
-.detail-primary-name {
-  font-size: 1.05rem;
-  font-weight: 800;
+.panchanga-value {
+  color: var(--text-primary, #0f172a);
+  font-size: 0.98rem;
+  flex: 1;
+  word-break: break-word;
+}
+
+.panchanga-name {
+  font-weight: 600;
   color: var(--text-primary, #0f172a);
 }
 
-.end-badge {
-  display: inline-block;
-  padding: 3px 9px;
-  font-size: 0.775rem;
-  font-weight: 600;
-  border-radius: 7px;
-  background: #fff7ed;
-  color: #c2410c;
-  border: 1px solid #fed7aa;
-  letter-spacing: 0.01em;
+[data-theme="dark"] .panchanga-name {
+  color: #f8fafc;
 }
 
-.next-info {
-  font-size: 0.785rem;
-  font-style: italic;
-  color: #94a3b8;
+.panchanga-end-time {
+  font-size: 0.9rem;
   font-weight: 500;
+  color: #475569;
 }
 
-/* Inauspicious Rows (Rahu Kalam, Yamagandam, Gulika, Varjyam, Durmuhurtham) */
-.inauspicious-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0.95rem 0;
-  border-bottom: 1px solid var(--border-subtle, #f1f5f9);
+[data-theme="dark"] .panchanga-end-time {
+  color: #94a3b8;
 }
 
-.inauspicious-row:last-child {
-  border-bottom: none;
-  padding-bottom: 0.25rem;
-}
-
-.inauspicious-label {
-  font-size: 0.95rem;
-  font-weight: 700;
+/* Note at bottom of Panchanga Details card */
+.panchanga-note {
+  margin-top: 0.85rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border-subtle, #f1f5f9);
+  font-size: 0.84rem;
+  font-style: italic;
+  font-weight: 500;
   color: #64748b;
 }
 
-.inauspicious-value {
-  font-size: 1.05rem;
-  font-weight: 800;
-  color: #b45309;
-  letter-spacing: 0.01em;
+[data-theme="dark"] .panchanga-note {
+  color: #94a3b8;
+  border-top-color: rgba(255, 255, 255, 0.08);
 }
 
 /* --------------------------------------------------------------------------
@@ -264,8 +253,7 @@
 }
 
 [data-theme="dark"] .card-section-header,
-[data-theme="dark"] .detail-row,
-[data-theme="dark"] .inauspicious-row {
+[data-theme="dark"] .panchanga-row {
   border-color: rgba(255, 255, 255, 0.08);
 }
 
@@ -277,27 +265,4 @@
 [data-theme="dark"] .inauspicious-title,
 [data-theme="dark"] .inauspicious-chevron {
   color: #f59e0b;
-}
-
-[data-theme="dark"] .detail-label,
-[data-theme="dark"] .inauspicious-label {
-  color: #94a3b8;
-}
-
-[data-theme="dark"] .detail-primary-name {
-  color: #f8fafc;
-}
-
-[data-theme="dark"] .end-badge {
-  background: rgba(234, 88, 12, 0.18);
-  border-color: rgba(234, 88, 12, 0.38);
-  color: #fb923c;
-}
-
-[data-theme="dark"] .inauspicious-value {
-  color: #fb923c;
-}
-
-[data-theme="dark"] .next-info {
-  color: #64748b;
 }

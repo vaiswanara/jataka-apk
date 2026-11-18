@@ -38,6 +38,14 @@ const SOUTH_INDIAN_CELL_COORDS: Record<number, { row: number; col: number }> = {
   10: { row: 2, col: 1 }, // Kumbha
 };
 
+// Outer 4 corner cells for maintaining smooth rounded border when grid overflow is visible
+const CORNER_CELL_CLASSES: Record<number, string> = {
+  11: "cell-corner-tl",
+  2: "cell-corner-tr",
+  5: "cell-corner-br",
+  8: "cell-corner-bl",
+};
+
 // 2-letter Short names for Vedic planets & Lagna as requested: "La"
 const PLANET_SHORT_NAMES: Record<string, string> = {
   Lagna: "La",
@@ -66,6 +74,7 @@ export default function SouthIndianKundali({
 }: SouthIndianKundaliProps) {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const activeItemRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!isDropdownOpen) return;
@@ -87,10 +96,20 @@ export default function SouthIndianKundali({
     };
   }, [isDropdownOpen]);
 
+  // Auto-scroll the active divisional option into view when dropdown is opened
+  useEffect(() => {
+    if (isDropdownOpen && activeItemRef.current) {
+      activeItemRef.current.scrollIntoView({ block: "nearest" });
+    }
+  }, [isDropdownOpen]);
+
   const hasDropdown = Boolean(dropdownOptions && dropdownOptions.length > 0);
 
   return (
-    <div className="kundali-container" aria-label={`${title} - South Indian Chart`}>
+    <div
+      className={`kundali-container ${isDropdownOpen ? "has-dropdown-open" : ""}`}
+      aria-label={`${title} - South Indian Chart`}
+    >
       <div className="kundali-grid">
         {/* Minimal Central Display Box */}
         <div className="kundali-center-box" style={{ gridRow: "2 / 4", gridColumn: "2 / 4" }}>
@@ -136,6 +155,7 @@ export default function SouthIndianKundali({
                           return (
                             <button
                               key={String(opt.key)}
+                              ref={isSelected ? activeItemRef : undefined}
                               type="button"
                               className={`simple-dropdown-item ${isSelected ? "is-active" : ""}`}
                               onClick={() => {
@@ -167,6 +187,7 @@ export default function SouthIndianKundali({
           const isLagnaHouse = rasiIndex === ascendantRasiIndex;
           const occupants = rasiMap[rasiIndex] || [];
           const count = occupants.length;
+          const cornerClass = CORNER_CELL_CLASSES[rasiIndex] || "";
 
           // Responsive class for occupant count
           const countClass = count <= 2 ? "count-few" : count <= 4 ? "count-medium" : "count-many";
@@ -174,7 +195,7 @@ export default function SouthIndianKundali({
           return (
             <div
               key={rasiIndex}
-              className={`kundali-cell ${isLagnaHouse ? "is-lagna" : ""} ${countClass}`}
+              className={`kundali-cell ${isLagnaHouse ? "is-lagna" : ""} ${countClass} ${cornerClass}`}
               style={{ gridRow: coord.row, gridColumn: coord.col }}
               data-count={count}
             >

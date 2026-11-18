@@ -259,121 +259,95 @@ export default function DailyPanchangaPage({
                 {panchangaDetailsOpen && (
                   <div className="card-section-content">
                     {/* Tithi */}
-                    <div className="detail-row">
-                      <span className="detail-label">Tithi:</span>
-                      <div className="detail-value-wrap">
-                        <strong className="detail-primary-name">
-                          {formattedTithiName}
-                        </strong>
+                    <div className="panchanga-row">
+                      <span className="panchanga-label">Tithi:</span>
+                      <span className="panchanga-value">
+                        <span className="panchanga-name">{formattedTithiName}</span>
                         {panchang.tithi.end && (
-                          <span className="end-badge">
-                            {formatEndDateTime(
-                              panchang.tithi.end,
-                              dateStr,
-                              city.timeZone
-                            )}
+                          <span className="panchanga-end-time">
+                            {" "}({formatEndDateTime(panchang.tithi.end, dateStr, city.timeZone)})
                           </span>
                         )}
-                        <span className="next-info">
-                          Next: {getNextTithiName(panchang.tithi.index)}
-                        </span>
-                      </div>
+                      </span>
                     </div>
 
                     {/* Vaara */}
-                    <div className="detail-row">
-                      <span className="detail-label">Vaara:</span>
-                      <div className="detail-value-wrap">
-                        <strong className="detail-primary-name">
-                          {VARA_NAMES_SHORT[weekday]}
-                        </strong>
-                      </div>
+                    <div className="panchanga-row">
+                      <span className="panchanga-label">Vaara:</span>
+                      <span className="panchanga-value">
+                        <span className="panchanga-name">
+                          {VARA_NAMES_SHORT[weekday]}vaara
+                        </span>
+                      </span>
                     </div>
 
                     {/* Nakshatra */}
-                    <div className="detail-row">
-                      <span className="detail-label">Nakshatra:</span>
-                      <div className="detail-value-wrap">
-                        <strong className="detail-primary-name">
+                    <div className="panchanga-row">
+                      <span className="panchanga-label">Nakshatra:</span>
+                      <span className="panchanga-value">
+                        <span className="panchanga-name">
                           {panchang.nakshatra.name}
                           {instantPanchanga
                             ? ` - ${instantPanchanga.nakshatra.pada}`
                             : ""}
-                        </strong>
+                        </span>
                         {panchang.nakshatra.end && (
-                          <span className="end-badge">
-                            {formatEndDateTime(
-                              panchang.nakshatra.end,
-                              dateStr,
-                              city.timeZone
-                            )}
+                          <span className="panchanga-end-time">
+                            {" "}({formatEndDateTime(panchang.nakshatra.end, dateStr, city.timeZone)})
                           </span>
                         )}
-                        <span className="next-info">
-                          Next: {getNextNakshatraName(panchang.nakshatra.index)}
-                        </span>
-                      </div>
+                      </span>
                     </div>
 
                     {/* Yoga */}
-                    <div className="detail-row">
-                      <span className="detail-label">Yoga:</span>
-                      <div className="detail-value-wrap">
-                        <strong className="detail-primary-name">
-                          {panchang.yoga.name}
-                        </strong>
+                    <div className="panchanga-row">
+                      <span className="panchanga-label">Yoga:</span>
+                      <span className="panchanga-value">
+                        <span className="panchanga-name">{panchang.yoga.name}</span>
                         {panchang.yoga.end && (
-                          <span className="end-badge">
-                            {formatEndDateTime(
-                              panchang.yoga.end,
-                              dateStr,
-                              city.timeZone
-                            )}
+                          <span className="panchanga-end-time">
+                            {" "}({formatEndDateTime(panchang.yoga.end, dateStr, city.timeZone)})
                           </span>
                         )}
-                        <span className="next-info">
-                          Next: {getNextYogaName(panchang.yoga.index)}
-                        </span>
-                      </div>
+                      </span>
                     </div>
 
                     {/* Karana */}
-                    <div className="detail-row">
-                      <span className="detail-label">Karana:</span>
-                      <div className="detail-value-wrap">
-                        <strong className="detail-primary-name">
-                          {panchang.karana.name}
-                        </strong>
+                    <div className="panchanga-row">
+                      <span className="panchanga-label">Karana:</span>
+                      <span className="panchanga-value">
+                        <span className="panchanga-name">{panchang.karana.name}</span>
                         {panchang.karana.end && (
-                          <span className="end-badge">
-                            {formatEndDateTime(
-                              panchang.karana.end,
-                              dateStr,
-                              city.timeZone
-                            )}
+                          <span className="panchanga-end-time">
+                            {" "}({formatEndDateTime(panchang.karana.end, dateStr, city.timeZone)})
                           </span>
                         )}
-                      </div>
+                      </span>
                     </div>
 
-                    {/* Sunrise (Directly after Karana as simple text) */}
-                    <div className="detail-row">
-                      <span className="detail-label">Sunrise:</span>
-                      <div className="detail-value-wrap">
-                        <strong className="detail-primary-name">
+                    {/* Sunrise */}
+                    <div className="panchanga-row">
+                      <span className="panchanga-label">Sunrise:</span>
+                      <span className="panchanga-value">
+                        <span className="panchanga-name">
                           {formatTime12(panchang.sunrise, city.timeZone)}
-                        </strong>
-                      </div>
+                        </span>
+                      </span>
                     </div>
 
-                    {/* Sunset (Directly after Karana as simple text) */}
-                    <div className="detail-row">
-                      <span className="detail-label">Sunset:</span>
-                      <div className="detail-value-wrap">
-                        <strong className="detail-primary-name">
+                    {/* Sunset */}
+                    <div className="panchanga-row">
+                      <span className="panchanga-label">Sunset:</span>
+                      <span className="panchanga-value">
+                        <span className="panchanga-name">
                           {formatTime12(panchang.sunset, city.timeZone)}
-                        </strong>
-                      </div>
+                        </span>
+                      </span>
+                    </div>
+
+                    {/* Display Note */}
+                    <div className="panchanga-note">
+                      Note: The displayed times are end Time.
                     </div>
                   </div>
                 )}
@@ -420,77 +394,87 @@ export default function DailyPanchangaPage({
                 {inauspiciousTimesOpen && (
                   <div className="card-section-content">
                     {/* Rahu Kalam */}
-                    <div className="inauspicious-row">
-                      <span className="inauspicious-label">Rahu Kalam:</span>
-                      <span className="inauspicious-value">
-                        {rahuKalam
-                          ? `${formatTime12(
-                            rahuKalam.start,
-                            city.timeZone
-                          )} – ${formatTime12(rahuKalam.end, city.timeZone)}`
-                          : "—"}
+                    <div className="panchanga-row">
+                      <span className="panchanga-label">Rahu Kalam:</span>
+                      <span className="panchanga-value">
+                        <span className="panchanga-name">
+                          {rahuKalam
+                            ? `${formatTime12(
+                              rahuKalam.start,
+                              city.timeZone
+                            )} – ${formatTime12(rahuKalam.end, city.timeZone)}`
+                            : "—"}
+                        </span>
                       </span>
                     </div>
 
                     {/* Yamagandam */}
-                    <div className="inauspicious-row">
-                      <span className="inauspicious-label">Yamagandam:</span>
-                      <span className="inauspicious-value">
-                        {yamagandam
-                          ? `${formatTime12(
-                            yamagandam.start,
-                            city.timeZone
-                          )} – ${formatTime12(yamagandam.end, city.timeZone)}`
-                          : "—"}
+                    <div className="panchanga-row">
+                      <span className="panchanga-label">Yamagandam:</span>
+                      <span className="panchanga-value">
+                        <span className="panchanga-name">
+                          {yamagandam
+                            ? `${formatTime12(
+                              yamagandam.start,
+                              city.timeZone
+                            )} – ${formatTime12(yamagandam.end, city.timeZone)}`
+                            : "—"}
+                        </span>
                       </span>
                     </div>
 
                     {/* Gulika Kalam */}
-                    <div className="inauspicious-row">
-                      <span className="inauspicious-label">Gulika Kalam:</span>
-                      <span className="inauspicious-value">
-                        {gulika
-                          ? `${formatTime12(
-                            gulika.start,
-                            city.timeZone
-                          )} – ${formatTime12(gulika.end, city.timeZone)}`
-                          : "—"}
+                    <div className="panchanga-row">
+                      <span className="panchanga-label">Gulika Kalam:</span>
+                      <span className="panchanga-value">
+                        <span className="panchanga-name">
+                          {gulika
+                            ? `${formatTime12(
+                              gulika.start,
+                              city.timeZone
+                            )} – ${formatTime12(gulika.end, city.timeZone)}`
+                            : "—"}
+                        </span>
                       </span>
                     </div>
 
                     {/* Varjyam */}
-                    <div className="inauspicious-row">
-                      <span className="inauspicious-label">Varjyam:</span>
-                      <span className="inauspicious-value">
-                        {varjyamWindows.length > 0
-                          ? varjyamWindows
-                            .map(
-                              (w) =>
-                                `${formatTime12(
-                                  w.start,
-                                  city.timeZone
-                                )} – ${formatTime12(w.end, city.timeZone)}`
-                            )
-                            .join(", ")
-                          : "—"}
+                    <div className="panchanga-row">
+                      <span className="panchanga-label">Varjyam:</span>
+                      <span className="panchanga-value">
+                        <span className="panchanga-name">
+                          {varjyamWindows.length > 0
+                            ? varjyamWindows
+                              .map(
+                                (w) =>
+                                  `${formatTime12(
+                                    w.start,
+                                    city.timeZone
+                                  )} – ${formatTime12(w.end, city.timeZone)}`
+                              )
+                              .join(", ")
+                            : "—"}
+                        </span>
                       </span>
                     </div>
 
                     {/* Durmuhurtham */}
-                    <div className="inauspicious-row">
-                      <span className="inauspicious-label">Durmuhurtham:</span>
-                      <span className="inauspicious-value">
-                        {durmuhurthaWindows.length > 0
-                          ? durmuhurthaWindows
-                            .map(
-                              (w) =>
-                                `${formatTime12(
-                                  w.start,
-                                  city.timeZone
-                                )} – ${formatTime12(w.end, city.timeZone)}`
-                            )
-                            .join(", ")
-                          : "—"}
+                    <div className="panchanga-row">
+                      <span className="panchanga-label">Durmuhurtham:</span>
+                      <span className="panchanga-value">
+                        <span className="panchanga-name">
+                          {durmuhurthaWindows.length > 0
+                            ? durmuhurthaWindows
+                              .map(
+                                (w) =>
+                                  `${formatTime12(
+                                    w.start,
+                                    city.timeZone
+                                  )} – ${formatTime12(w.end, city.timeZone)}`
+                              )
+                              .join(", ")
+                            : "—"}
+                        </span>
                       </span>
                     </div>
                   </div>

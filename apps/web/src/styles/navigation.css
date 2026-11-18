@@ -70,34 +70,25 @@
 
 .bottom-bar-inner {
   width: 100%;
-  max-width: 480px;
+  max-width: 520px;
   height: 100%;
   margin: 0 auto;
   padding: 0 16px;
   display: flex;
   align-items: center;
-  justify-content: space-evenly;
-  gap: 12px;
+  justify-content: space-between;
   box-sizing: border-box;
 }
 
-.bottom-bar-left,
-.bottom-bar-center,
-.bottom-bar-right {
-  display: flex;
+/* Nav Emoji Icon Styling */
+.nav-emoji-icon {
+  font-size: 20px;
+  line-height: 1;
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-}
-
-.bottom-bar-center {
-  flex: 1;
   justify-content: center;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.bottom-bar-center::-webkit-scrollbar {
-  display: none;
+  vertical-align: middle;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.12));
 }
 
 /* Bottom Bar Buttons: ICON ONLY (No text as requested) */
@@ -115,6 +106,7 @@
   cursor: pointer;
   transition: all 0.16s ease-in-out;
   outline: none;
+  flex-shrink: 0;
 }
 
 .bottom-bar-btn:hover {
@@ -172,23 +164,74 @@
   transform: rotate(20deg) scale(1.1);
 }
 
-/* Status indicator dot chip */
+/* Status indicator dot chip (Engine Ready animated Green Dot at Right Corner) */
 .bottom-bar-status-chip {
   display: inline-grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--jk-bg-subtle, #f1f5f9);
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  padding: 0;
+  border-radius: 12px;
   border: 1px solid var(--jk-border-light, #e2e8f0);
+  background: var(--jk-bg-subtle, #f1f5f9);
+  cursor: default;
+  transition: all 0.16s ease-in-out;
+  position: relative;
+  flex-shrink: 0;
+}
+
+[data-theme="dark"] .bottom-bar-status-chip {
+  background: var(--jk-bg-card, #181b24);
+  border-color: var(--jk-border, #2e3547);
 }
 
 .status-indicator-dot {
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   background: #10b981;
+  position: relative;
   box-shadow: 0 0 6px #10b981;
+  animation: enginePulseGlow 2s ease-in-out infinite;
+}
+
+.status-indicator-dot::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  right: -4px;
+  bottom: -4px;
+  border-radius: 50%;
+  border: 1.5px solid #10b981;
+  animation: engineRadarWave 2s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+}
+
+@keyframes enginePulseGlow {
+  0% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+  }
+  70% {
+    transform: scale(1.08);
+    box-shadow: 0 0 0 8px rgba(16, 185, 129, 0);
+  }
+  100% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+  }
+}
+
+@keyframes engineRadarWave {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
 }
 
 /* Theme toggle button on bottom bar */
@@ -382,7 +425,7 @@
 
 .sidebar-page-title-row {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
 }
 
@@ -390,6 +433,51 @@
   font-size: 14.5px;
   font-weight: 700;
   color: inherit;
+}
+
+.sidebar-badge-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1.5px 7.5px;
+  border-radius: 999px;
+  background: #fce7f3;
+  color: #db2777;
+  border: 1px solid #fbcfe8;
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+  margin-left: auto;
+}
+
+[data-theme="dark"] .sidebar-badge-pill {
+  background: rgba(219, 39, 119, 0.22);
+  color: #f472b6;
+  border-color: rgba(219, 39, 119, 0.4);
+}
+
+.sidebar-page-item.active .sidebar-badge-pill {
+  background: #ffffff;
+  color: #db2777;
+  border-color: transparent;
+}
+
+[data-theme="dark"] .sidebar-page-item.active .sidebar-badge-pill {
+  background: #fce7f3;
+  color: #9d174d;
+  border-color: transparent;
+}
+
+.sidebar-support-item .sidebar-page-icon {
+  color: #e11d48;
+}
+
+.sidebar-support-item.active .sidebar-page-icon {
+  background: #e11d48;
+  color: #ffffff;
+}
+
+[data-theme="dark"] .sidebar-support-item.active .sidebar-page-icon {
+  background: #f43f5e;
+  color: #1a1608;
 }
 
 .sidebar-page-telugu {
@@ -441,6 +529,7 @@
   font-size: 11.5px;
   color: var(--jk-text-muted, #64748b);
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .sidebar-footer-theme-btn {
@@ -531,18 +620,21 @@
     height: 56px;
   }
   .bottom-bar-inner {
-    padding: 0 10px;
-    gap: 8px;
-    justify-content: space-evenly;
+    padding: 0 12px;
+    justify-content: space-between;
   }
   .app-content-wrapper {
     padding-bottom: 68px !important;
   }
-  .bottom-bar-btn {
+  .bottom-bar-btn,
+  .bottom-bar-status-chip {
     width: 40px;
     height: 40px;
     min-width: 40px;
     border-radius: 10px;
+  }
+  .nav-emoji-icon {
+    font-size: 18px;
   }
 }
 
