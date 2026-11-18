@@ -9,7 +9,7 @@
    App Content Wrapper
    -------------------------------------------------------------------------- */
 .app-content-wrapper {
-  padding-bottom: 74px; /* Clearance for mobile bottom bar */
+  padding-bottom: 88px; /* Clearance for mobile bottom bar (72px height + buffer) */
   min-height: 100vh;
   box-sizing: border-box;
 }
@@ -52,7 +52,7 @@
   bottom: 0;
   left: 0;
   right: 0;
-  height: 60px;
+  height: 72px; /* Increased by 20% (60px -> 72px) */
   z-index: 950;
   background: var(--jk-bg-card, #ffffff);
   border-top: 1px solid var(--jk-border, #cbd5e1);
@@ -95,11 +95,11 @@
 .bottom-bar-btn {
   display: inline-grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  min-width: 44px;
+  width: 52px;
+  height: 52px;
+  min-width: 52px;
   padding: 0;
-  border-radius: 8px;
+  border-radius: 10px;
   border: none;
   background: transparent;
   color: var(--jk-text-secondary, #475569);
@@ -110,15 +110,15 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Icon size increased by 20% (22px -> 26.5px) */
+/* Icon size increased by 30% (26.5px -> 34.5px) */
 .bottom-bar-btn svg {
-  width: 26.5px;
-  height: 26.5px;
+  width: 34.5px;
+  height: 34.5px;
   transition: transform 0.16s ease, color 0.16s ease;
 }
 
 .bottom-bar-btn .nav-emoji-icon {
-  font-size: 26.5px;
+  font-size: 34.5px;
   transition: transform 0.16s ease;
 }
 
@@ -200,9 +200,9 @@
 .bottom-bar-status-chip {
   display: inline-grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  min-width: 44px;
+  width: 52px;
+  height: 52px;
+  min-width: 52px;
   padding: 0;
   border: none;
   background: transparent;
@@ -642,35 +642,35 @@
   .app-content-wrapper {
     margin-left: 0 !important;
     width: 100% !important;
-    padding-bottom: 74px !important;
+    padding-bottom: 88px !important;
   }
 }
 
 @media (max-width: 640px) {
   .app-bottom-status-bar {
-    height: 56px;
+    height: 68px;
   }
   .bottom-bar-inner {
     padding: 0 12px;
     justify-content: space-between;
   }
   .app-content-wrapper {
-    padding-bottom: 68px !important;
+    padding-bottom: 84px !important;
   }
   .bottom-bar-btn,
   .bottom-bar-status-chip {
-    width: 40px;
-    height: 40px;
-    min-width: 40px;
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
     border: none;
     background: transparent;
   }
   .bottom-bar-btn svg {
-    width: 26.5px;
-    height: 26.5px;
+    width: 32px;
+    height: 32px;
   }
   .nav-emoji-icon {
-    font-size: 24px;
+    font-size: 32px;
   }
 }
 
