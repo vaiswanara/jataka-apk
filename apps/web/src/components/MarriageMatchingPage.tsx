@@ -123,18 +123,18 @@ function getInitialMatchingParamsFromUrl(): {
     const bLat = params.get("b_lat")
       ? Number(params.get("b_lat"))
       : params.get("bride_lat")
-      ? Number(params.get("bride_lat"))
-      : null;
+        ? Number(params.get("bride_lat"))
+        : null;
     const bLon = params.get("b_lon")
       ? Number(params.get("b_lon"))
       : params.get("bride_lon")
-      ? Number(params.get("bride_lon"))
-      : null;
+        ? Number(params.get("bride_lon"))
+        : null;
     const bTz = params.get("b_tz")
       ? Number(params.get("b_tz"))
       : params.get("bride_tz")
-      ? Number(params.get("bride_tz"))
-      : 5.5;
+        ? Number(params.get("bride_tz"))
+        : 5.5;
 
     // Groom
     const gName = params.get("g_name") || params.get("groom_name") || "Groom";
@@ -150,43 +150,43 @@ function getInitialMatchingParamsFromUrl(): {
     const gLat = params.get("g_lat")
       ? Number(params.get("g_lat"))
       : params.get("groom_lat")
-      ? Number(params.get("groom_lat"))
-      : null;
+        ? Number(params.get("groom_lat"))
+        : null;
     const gLon = params.get("g_lon")
       ? Number(params.get("g_lon"))
       : params.get("groom_lon")
-      ? Number(params.get("groom_lon"))
-      : null;
+        ? Number(params.get("groom_lon"))
+        : null;
     const gTz = params.get("g_tz")
       ? Number(params.get("g_tz"))
       : params.get("groom_tz")
-      ? Number(params.get("groom_tz"))
-      : 5.5;
+        ? Number(params.get("groom_tz"))
+        : 5.5;
 
     return {
       bride: bDob
         ? {
-            name: bName,
-            dob: bDob,
-            tob: bTob,
-            city: bCity,
-            place: bPlace,
-            lat: bLat,
-            lon: bLon,
-            tz: bTz,
-          }
+          name: bName,
+          dob: bDob,
+          tob: bTob,
+          city: bCity,
+          place: bPlace,
+          lat: bLat,
+          lon: bLon,
+          tz: bTz,
+        }
         : null,
       groom: gDob
         ? {
-            name: gName,
-            dob: gDob,
-            tob: gTob,
-            city: gCity,
-            place: gPlace,
-            lat: gLat,
-            lon: gLon,
-            tz: gTz,
-          }
+          name: gName,
+          dob: gDob,
+          tob: gTob,
+          city: gCity,
+          place: gPlace,
+          lat: gLat,
+          lon: gLon,
+          tz: gTz,
+        }
         : null,
     };
   } catch {
@@ -653,7 +653,7 @@ export default function MarriageMatchingPage({
         try {
           await navigator.clipboard.writeText(url);
           copied = true;
-        } catch {}
+        } catch { }
       }
 
       if (!copied) {
@@ -691,8 +691,8 @@ export default function MarriageMatchingPage({
             <img src="/logo.png" alt="e-Jataka Logo" className="brand-logo-img" />
           </div>
           <div>
-            <h1 className="brand-title">Marriage Matching</h1>
-            <p className="brand-subtitle">Ashtakuta Compatibility Analysis</p>
+            <h1 className="brand-title">Ashtakuta</h1>
+            <p className="brand-subtitle">Marriage Matching</p>
           </div>
         </div>
         <div className="jataka-top-actions">

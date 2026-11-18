@@ -5,11 +5,11 @@ export const enLocale: TranslationSchema = {
   langCode: "en",
 
   toolbar: {
-    matchingTitle: "🖨️ A4 Marriage Compatibility Report",
-    jatakaTitle: "🖨️ A4 Print & PDF Export",
-    bwOptimized: "— Black & White Optimized",
-    printBtn: "🖨️ Print / Save as PDF",
-    closeBtn: "✕ Close",
+    matchingTitle: "🖨️",
+    jatakaTitle: "🖨️",
+    bwOptimized: "",
+    printBtn: "🖨️/PDF",
+    closeBtn: "✕",
     language: "Language",
   },
 

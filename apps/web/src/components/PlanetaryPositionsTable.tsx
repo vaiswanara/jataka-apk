@@ -82,16 +82,13 @@ export default function PlanetaryPositionsTable({
 
                 return (
                   <tr key={row.name} className={isLagna ? "row-ascendant" : ""}>
-                    <td className="planet-name-cell">
+                    <td className="planet-name-cell" title={fullName}>
                       <span className={`planet-bullet ${isLagna ? "bullet-asc" : ""}`} />
                       <strong className="planet-short-label">
                         {shortName}
                         {row.isRetrograde && <sup className="status-sup">R</sup>}
                         {row.isCombust && <sub className="status-sub">C</sub>}
                       </strong>
-                      <span style={{ marginLeft: "6px", fontSize: "0.85rem", opacity: 0.85 }}>
-                        {fullName}
-                      </span>
                     </td>
                     <td className="mono-deg">{row.degMin}</td>
                     <td>

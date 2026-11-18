@@ -29,7 +29,20 @@ const SOUTH_INDIAN_CELLS: Array<{ row: number; col: number; rasiIndex: number }>
   { row: 3, col: 3, rasiIndex: 5 },  // Kanya
 ];
 
-const SHORT_RASHI_LABELS = ["Ari", "Tau", "Gem", "Can", "Leo", "Vir", "Lib", "Sco", "Sag", "Cap", "Aqu", "Pis"];
+const RASHI_NAMES = [
+  "Mesha",
+  "Vrishabha",
+  "Mithuna",
+  "Karkataka",
+  "Simha",
+  "Kanya",
+  "Tula",
+  "Vrischika",
+  "Dhanus",
+  "Makara",
+  "Kumbha",
+  "Meena",
+];
 
 export default function AshtakavargaChart({
   ashtakavarga,
@@ -152,13 +165,9 @@ export default function AshtakavargaChart({
                       gridRow: cell.row + 1,
                       gridColumn: cell.col + 1,
                     }}
+                    title={`${RASHI_NAMES[cell.rasiIndex]}: ${count} Bindus${isLagna ? " (Lagna)" : ""}`}
                   >
-                    <div className="av-cell-header">
-                      <span className="av-rashi-name">
-                        {SHORT_RASHI_LABELS[cell.rasiIndex]}
-                      </span>
-                      {isLagna && <span className="av-lagna-badge">La</span>}
-                    </div>
+                    {isLagna && <span className="av-lagna-badge">La</span>}
 
                     <div className="av-cell-body">
                       <span className={`av-bindu-value ${isAuspicious ? "bindu-auspicious" : "bindu-moderate"}`}>

@@ -91,7 +91,7 @@
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.12));
 }
 
-/* Bottom Bar Buttons: ICON ONLY (No text as requested) */
+/* Bottom Bar Buttons: DIRECT ICON ONLY (Square box removed, direct icon display) */
 .bottom-bar-btn {
   display: inline-grid;
   place-items: center;
@@ -99,21 +99,33 @@
   height: 44px;
   min-width: 44px;
   padding: 0;
-  border-radius: 12px;
-  border: 1px solid var(--jk-border-light, #e2e8f0);
-  background: var(--jk-bg-subtle, #f1f5f9);
-  color: var(--jk-text-secondary, #334155);
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--jk-text-secondary, #475569);
   cursor: pointer;
   transition: all 0.16s ease-in-out;
   outline: none;
   flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Icon size increased by 10% (20px -> 22px) */
+.bottom-bar-btn svg {
+  width: 22px;
+  height: 22px;
+  transition: transform 0.16s ease, color 0.16s ease;
+}
+
+.bottom-bar-btn .nav-emoji-icon {
+  font-size: 22px;
+  transition: transform 0.16s ease;
 }
 
 .bottom-bar-btn:hover {
-  background: var(--jk-bg-hover, #e2e8f0);
-  border-color: var(--jk-accent, #d97706);
+  background: transparent;
   color: var(--jk-accent, #d97706);
-  transform: translateY(-1px);
+  transform: translateY(-2px);
 }
 
 .bottom-bar-btn:active {
@@ -121,17 +133,29 @@
 }
 
 .bottom-bar-btn.active {
-  background: var(--jk-accent-bg, #fffbeb);
-  border-color: var(--jk-accent, #d97706);
-  color: var(--jk-accent-text, #92400e);
-  box-shadow: 0 2px 8px rgba(217, 119, 6, 0.22);
+  background: transparent;
+  border: none;
+  color: var(--jk-accent, #d97706);
+  box-shadow: none;
+}
+
+.bottom-bar-btn.active svg {
+  filter: drop-shadow(0 1px 3px rgba(217, 119, 6, 0.35));
+}
+
+[data-theme="dark"] .bottom-bar-btn {
+  color: var(--jk-text-secondary, #94a3b8);
 }
 
 [data-theme="dark"] .bottom-bar-btn.active {
-  background: var(--jk-accent-bg, #2d230e);
-  border-color: var(--jk-accent, #f59e0b);
-  color: var(--jk-accent-text, #fde68a);
-  box-shadow: 0 2px 10px rgba(245, 158, 11, 0.28);
+  background: transparent;
+  border: none;
+  color: var(--jk-accent, #f59e0b);
+  box-shadow: none;
+}
+
+[data-theme="dark"] .bottom-bar-btn.active svg {
+  filter: drop-shadow(0 1px 4px rgba(245, 158, 11, 0.45));
 }
 
 /* Ensure no text label displays inside bottom bar */
@@ -139,17 +163,25 @@
   display: none !important;
 }
 
-/* Hamburger Specific Button */
+/* Hamburger Specific Button - Clean icon without square box */
 .bottom-bar-hamburger {
-  background: var(--jk-bg-card, #ffffff);
-  border-color: var(--jk-border, #cbd5e1);
+  background: transparent;
+  border: none;
   color: var(--jk-text-primary, #0f172a);
 }
 
+[data-theme="dark"] .bottom-bar-hamburger {
+  color: var(--jk-text-primary, #f8fafc);
+}
+
 .bottom-bar-hamburger.sidebar-open {
-  background: var(--jk-accent-bg, #fffbeb);
-  border-color: var(--jk-accent, #d97706);
+  background: transparent;
+  border: none;
   color: var(--jk-accent, #d97706);
+}
+
+[data-theme="dark"] .bottom-bar-hamburger.sidebar-open {
+  color: var(--jk-accent, #f59e0b);
 }
 
 /* Jataka Sun Icon Animation */
@@ -161,10 +193,10 @@
 
 .bottom-bar-jataka-btn:hover .sun-icon,
 .bottom-bar-jataka-btn.active .sun-icon {
-  transform: rotate(20deg) scale(1.1);
+  transform: rotate(20deg) scale(1.08);
 }
 
-/* Status indicator dot chip (Engine Ready animated Green Dot at Right Corner) */
+/* Status indicator dot chip - Clean without square box */
 .bottom-bar-status-chip {
   display: inline-grid;
   place-items: center;
@@ -172,9 +204,8 @@
   height: 44px;
   min-width: 44px;
   padding: 0;
-  border-radius: 12px;
-  border: 1px solid var(--jk-border-light, #e2e8f0);
-  background: var(--jk-bg-subtle, #f1f5f9);
+  border: none;
+  background: transparent;
   cursor: default;
   transition: all 0.16s ease-in-out;
   position: relative;
@@ -182,13 +213,13 @@
 }
 
 [data-theme="dark"] .bottom-bar-status-chip {
-  background: var(--jk-bg-card, #181b24);
-  border-color: var(--jk-border, #2e3547);
+  background: transparent;
+  border: none;
 }
 
 .status-indicator-dot {
-  width: 10px;
-  height: 10px;
+  width: 11px;
+  height: 11px;
   border-radius: 50%;
   background: #10b981;
   position: relative;
@@ -631,10 +662,15 @@
     width: 40px;
     height: 40px;
     min-width: 40px;
-    border-radius: 10px;
+    border: none;
+    background: transparent;
+  }
+  .bottom-bar-btn svg {
+    width: 22px;
+    height: 22px;
   }
   .nav-emoji-icon {
-    font-size: 18px;
+    font-size: 20px;
   }
 }
 

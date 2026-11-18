@@ -15,6 +15,7 @@ import {
   calculateDurmuhurthaWindows,
   formatTime12,
   formatEndDateTime,
+  formatEndDetails,
   getNextTithiName,
   getNextNakshatraName,
   getNextYogaName,
@@ -263,11 +264,15 @@ export default function DailyPanchangaPage({
                       <span className="panchanga-label">Tithi:</span>
                       <span className="panchanga-value">
                         <span className="panchanga-name">{formattedTithiName}</span>
-                        {panchang.tithi.end && (
-                          <span className="panchanga-end-time">
-                            {" "}({formatEndDateTime(panchang.tithi.end, dateStr, city.timeZone)})
-                          </span>
-                        )}
+                        {(() => {
+                          const details = formatEndDetails(panchang.tithi.end, dateStr, city.timeZone);
+                          if (!details) return null;
+                          return (
+                            <span className={`panchanga-end-time ${details.hasDate ? "is-next-day" : "is-same-day"}`}>
+                              {details.hasDate ? `(${details.formatted})` : ` (${details.formatted})`}
+                            </span>
+                          );
+                        })()}
                       </span>
                     </div>
 
@@ -291,11 +296,15 @@ export default function DailyPanchangaPage({
                             ? ` - ${instantPanchanga.nakshatra.pada}`
                             : ""}
                         </span>
-                        {panchang.nakshatra.end && (
-                          <span className="panchanga-end-time">
-                            {" "}({formatEndDateTime(panchang.nakshatra.end, dateStr, city.timeZone)})
-                          </span>
-                        )}
+                        {(() => {
+                          const details = formatEndDetails(panchang.nakshatra.end, dateStr, city.timeZone);
+                          if (!details) return null;
+                          return (
+                            <span className={`panchanga-end-time ${details.hasDate ? "is-next-day" : "is-same-day"}`}>
+                              {details.hasDate ? `(${details.formatted})` : ` (${details.formatted})`}
+                            </span>
+                          );
+                        })()}
                       </span>
                     </div>
 
@@ -304,11 +313,15 @@ export default function DailyPanchangaPage({
                       <span className="panchanga-label">Yoga:</span>
                       <span className="panchanga-value">
                         <span className="panchanga-name">{panchang.yoga.name}</span>
-                        {panchang.yoga.end && (
-                          <span className="panchanga-end-time">
-                            {" "}({formatEndDateTime(panchang.yoga.end, dateStr, city.timeZone)})
-                          </span>
-                        )}
+                        {(() => {
+                          const details = formatEndDetails(panchang.yoga.end, dateStr, city.timeZone);
+                          if (!details) return null;
+                          return (
+                            <span className={`panchanga-end-time ${details.hasDate ? "is-next-day" : "is-same-day"}`}>
+                              {details.hasDate ? `(${details.formatted})` : ` (${details.formatted})`}
+                            </span>
+                          );
+                        })()}
                       </span>
                     </div>
 
@@ -317,11 +330,15 @@ export default function DailyPanchangaPage({
                       <span className="panchanga-label">Karana:</span>
                       <span className="panchanga-value">
                         <span className="panchanga-name">{panchang.karana.name}</span>
-                        {panchang.karana.end && (
-                          <span className="panchanga-end-time">
-                            {" "}({formatEndDateTime(panchang.karana.end, dateStr, city.timeZone)})
-                          </span>
-                        )}
+                        {(() => {
+                          const details = formatEndDetails(panchang.karana.end, dateStr, city.timeZone);
+                          if (!details) return null;
+                          return (
+                            <span className={`panchanga-end-time ${details.hasDate ? "is-next-day" : "is-same-day"}`}>
+                              {details.hasDate ? `(${details.formatted})` : ` (${details.formatted})`}
+                            </span>
+                          );
+                        })()}
                       </span>
                     </div>
 
@@ -344,14 +361,14 @@ export default function DailyPanchangaPage({
                         </span>
                       </span>
                     </div>
-
-                    {/* Display Note */}
-                    <div className="panchanga-note">
-                      Note: The displayed times are end Time.
-                    </div>
                   </div>
                 )}
               </section>
+
+              {/* Full length normal text Note displayed outside card */}
+              <p className="daily-panchanga-note-text">
+                Note: The displayed times are end Time.
+              </p>
 
               {/* 3. Inauspicious Times Card (Collapsible) */}
               <section

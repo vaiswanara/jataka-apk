@@ -199,38 +199,48 @@
 }
 
 .panchanga-name {
-  font-weight: 600;
-  color: var(--text-primary, #0f172a);
+  font-weight: 700;
+  color: #1d4ed8; /* Beautiful Royal Sapphire Blue */
 }
 
 [data-theme="dark"] .panchanga-name {
-  color: #f8fafc;
+  color: #60a5fa; /* Crisp Sky Blue in dark mode */
 }
 
 .panchanga-end-time {
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 500;
-  color: #475569;
+  color: #64748b;
 }
 
 [data-theme="dark"] .panchanga-end-time {
   color: #94a3b8;
 }
 
-/* Note at bottom of Panchanga Details card */
-.panchanga-note {
-  margin-top: 0.85rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--border-subtle, #f1f5f9);
-  font-size: 0.84rem;
-  font-style: italic;
-  font-weight: 500;
+.panchanga-end-time.is-next-day {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.86rem;
   color: #64748b;
 }
 
-[data-theme="dark"] .panchanga-note {
+.panchanga-end-time.is-same-day {
+  display: inline;
+}
+
+/* Full length normal text Note (No card/box, full width) */
+.daily-panchanga-note-text {
+  margin: 0.25rem 0.5rem 0.25rem 0.5rem;
+  font-size: 0.86rem;
+  font-style: italic;
+  font-weight: 500;
+  color: #64748b;
+  line-height: 1.45;
+  text-align: left;
+}
+
+[data-theme="dark"] .daily-panchanga-note-text {
   color: #94a3b8;
-  border-top-color: rgba(255, 255, 255, 0.08);
 }
 
 /* --------------------------------------------------------------------------

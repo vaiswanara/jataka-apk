@@ -1774,11 +1774,12 @@
 }
 
 .av-cell {
+  position: relative;
   padding: 8px 6px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  align-items: stretch;
+  justify-content: center;
+  align-items: center;
 }
 
 .av-cell-lagna {
@@ -1786,35 +1787,35 @@
 }
 
 .av-cell-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
+  display: none;
 }
 
 .av-rashi-name {
-  font-size: 0.72rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-  color: var(--jk-text-muted);
+  display: none;
 }
 
 .av-lagna-badge {
+  position: absolute;
+  top: 4px;
+  left: 4px;
   font-size: 0.68rem;
   font-weight: 700;
   padding: 1px 4px;
   border-radius: 4px;
   background: #f59e0b;
   color: #ffffff;
+  z-index: 2;
+  line-height: 1.2;
 }
 
 .av-cell-body {
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 100%;
+  height: 100%;
   flex: 1;
-  padding: 6px 0;
+  padding: 0;
 }
 
 .av-bindu-value {
@@ -2679,6 +2680,7 @@
 }
 
 .av-cell {
+  position: relative;
   min-width: 0;
   padding: 7px 4px;
   justify-content: center;
@@ -2687,26 +2689,24 @@
 }
 
 .av-cell-header {
-  justify-content: center;
-  gap: 4px;
+  display: none;
 }
 
 .av-rashi-name {
-  color: var(--jk-text-muted);
-  font-size: clamp(0.7rem, 2.8vw, 0.88rem);
-  font-weight: 500;
-  letter-spacing: 0;
-  text-transform: none;
+  display: none;
 }
 
 .av-lagna-badge {
+  position: absolute;
+  top: 3px;
+  left: 3px;
   padding: 0 3px;
   font-size: 0.65rem;
 }
 
 .av-cell-body {
-  flex: none;
-  padding: 2px 0 0;
+  flex: 1;
+  padding: 0;
 }
 
 .av-bindu-value {

@@ -213,37 +213,37 @@ export const APP_PAGES: PageMenuItem[] = [
   {
     id: "jataka",
     title: "Jataka",
-    description: "Horoscope, South Indian Kundali & Dasha",
+    description: "Horoscope",
     icon: <SunIcon />,
   },
   {
     id: "matching",
-    title: "Marriage Matching",
-    description: "Ashtakuta 36 Guna Horoscope Match",
+    title: "Ashtakuta",
+    description: "Marriage Matching",
     icon: <MarriageIcon />,
   },
   {
     id: "panchanga",
-    title: "Daily Panchanga",
-    description: "Daily Tithi, Nakshatra, Timings & Muhurtha",
+    title: "Panchanga",
+    description: "Tithi, Vaara, Nakshatra...",
     icon: <CalendarIcon />,
   },
   {
     id: "muhurtha",
     title: "Muhurtha",
-    description: "Auspicious Timings, Panchaka & Doshas",
+    description: "Auspicious Timings",
     icon: <ClockIcon />,
   },
   {
     id: "settings",
     title: "Settings",
-    description: "Ayanamsha, City defaults & Backup",
+    description: "Ayanamsha, City & Backup",
     icon: <SettingsIcon />,
   },
   {
     id: "about",
     title: "About Me",
-    description: "Srikanth Dharmavaram (Vaiswanara)",
+    description: "Srikanth Dharmavaram",
     icon: <UserIcon />,
   },
   {
@@ -251,7 +251,7 @@ export const APP_PAGES: PageMenuItem[] = [
     title: "Support",
     description: "Voluntary Offering & Appreciation",
     icon: <HeartIcon />,
-    badge: "Support",
+    badge: "Donate",
   },
 ];
 
