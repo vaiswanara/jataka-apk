@@ -110,15 +110,15 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Icon size increased by 10% (20px -> 22px) */
+/* Icon size increased by 20% (22px -> 26.5px) */
 .bottom-bar-btn svg {
-  width: 22px;
-  height: 22px;
+  width: 26.5px;
+  height: 26.5px;
   transition: transform 0.16s ease, color 0.16s ease;
 }
 
 .bottom-bar-btn .nav-emoji-icon {
-  font-size: 22px;
+  font-size: 26.5px;
   transition: transform 0.16s ease;
 }
 
@@ -666,11 +666,11 @@
     background: transparent;
   }
   .bottom-bar-btn svg {
-    width: 22px;
-    height: 22px;
+    width: 26.5px;
+    height: 26.5px;
   }
   .nav-emoji-icon {
-    font-size: 20px;
+    font-size: 24px;
   }
 }
 

@@ -295,7 +295,7 @@ export const APP_PAGES: PageMenuItem[] = [
     title: "Astro Clock",
     description: "Live Celestial Ephemeris Dial",
     icon: <AstroClockIcon />,
-    badge: "Live",
+    //badge: "Live",
   },
   {
     id: "muhurtha",
