@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import {
   readStoredMessages,
   syncBroadcastMessages,
@@ -6,14 +6,11 @@ import {
   markAllMessagesAsRead,
   deleteMessage,
   clearAllMessages,
-  getMessagesFeedUrl,
-  setMessagesFeedUrl,
-  DEFAULT_MESSAGES_FEED_URL,
   MESSAGES_CHANGED_EVENT,
   isMessageExpired,
   type BroadcastMessage,
 } from "../lib/messages";
-import { type AppPageId, HamburgerIcon } from "./Sidebar";
+import { type AppPageId } from "./Sidebar";
 import "../styles/messages.css";
 
 interface MessagesPageProps {
@@ -23,17 +20,10 @@ interface MessagesPageProps {
   onNavigatePage?: (pageId: AppPageId) => void;
 }
 
-export default function MessagesPage({
-  theme = "light",
-  onToggleTheme,
-  onOpenSidebar,
-  onNavigatePage,
-}: MessagesPageProps) {
+export default function MessagesPage(_props: MessagesPageProps = {}) {
   const [messages, setMessages] = useState<BroadcastMessage[]>(readStoredMessages);
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncStatus, setSyncStatus] = useState<string | null>(null);
-  const [showConfig, setShowConfig] = useState(false);
-  const [feedUrlInput, setFeedUrlInput] = useState(getMessagesFeedUrl);
 
   // Reload messages when storage changes
   useEffect(() => {
@@ -63,19 +53,6 @@ export default function MessagesPage({
     }
   };
 
-  const handleSaveFeedUrl = () => {
-    setMessagesFeedUrl(feedUrlInput);
-    setShowConfig(false);
-    void handleManualSync();
-  };
-
-  const handleResetFeedUrl = () => {
-    setFeedUrlInput(DEFAULT_MESSAGES_FEED_URL);
-    setMessagesFeedUrl(DEFAULT_MESSAGES_FEED_URL);
-    setShowConfig(false);
-    void handleManualSync();
-  };
-
   const handleClearAll = () => {
     if (window.confirm("Are you sure you want to clear all messages from your inbox?")) {
       clearAllMessages();
@@ -90,17 +67,6 @@ export default function MessagesPage({
       {/* Top Header Bar */}
       <div className="page-header" style={{ marginBottom: "20px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-          {onOpenSidebar && (
-            <button
-              type="button"
-              className="header-icon-button"
-              onClick={onOpenSidebar}
-              aria-label="Open navigation menu"
-              title="Open menu"
-            >
-              <HamburgerIcon />
-            </button>
-          )}
           <img
             src="./logo.png"
             alt="e-Jataka"
@@ -111,17 +77,6 @@ export default function MessagesPage({
             <h1 style={{ margin: 0, fontSize: "1.35rem", fontWeight: 800 }}>Messages &amp; Notices</h1>
           </div>
         </div>
-        {onToggleTheme && (
-          <button
-            type="button"
-            className="theme-toggle header-icon-button"
-            onClick={onToggleTheme}
-            aria-label="Toggle dark/light theme"
-            title="Toggle theme"
-          >
-            {theme === "light" ? "🌙" : "☀️"}
-          </button>
-        )}
       </div>
 
       {/* Action Header Card */}
@@ -168,15 +123,6 @@ export default function MessagesPage({
               <span>🗑️</span> Clear All
             </button>
           )}
-
-          <button
-            type="button"
-            className="messages-action-btn"
-            onClick={() => setShowConfig((prev) => !prev)}
-            title="Configure broadcast feed URL"
-          >
-            <span>⚙️</span> {showConfig ? "Hide Source" : "Source"}
-          </button>
         </div>
       </div>
 
@@ -194,42 +140,6 @@ export default function MessagesPage({
           }}
         >
           {syncStatus}
-        </div>
-      )}
-
-      {/* Source Feed URL Config Box */}
-      {showConfig && (
-        <div className="messages-config-card">
-          <strong style={{ fontSize: "13.5px", color: "var(--text)" }}>
-            📡 Broadcast Source URL (GitHub Gist or Repo JSON)
-          </strong>
-          <p style={{ margin: "0", fontSize: "12.5px", color: "var(--muted)", lineHeight: 1.4 }}>
-            Enter the public raw URL of your <code>broadcast.json</code> or GitHub Gist. Students receive
-            messages whenever you update that file.
-          </p>
-          <div className="messages-config-row">
-            <input
-              type="url"
-              className="messages-config-input"
-              value={feedUrlInput}
-              onChange={(e) => setFeedUrlInput(e.target.value)}
-              placeholder="https://gist.githubusercontent.com/.../raw/broadcast.json"
-            />
-            <button
-              type="button"
-              className="messages-action-btn primary"
-              onClick={handleSaveFeedUrl}
-            >
-              Save &amp; Sync
-            </button>
-            <button
-              type="button"
-              className="messages-action-btn"
-              onClick={handleResetFeedUrl}
-            >
-              Reset to Default
-            </button>
-          </div>
         </div>
       )}
 

@@ -4,6 +4,14 @@ import { AYANAMSHAS, type AyanamshaMode } from "../engine/panchangam";
 import { MUHURTHA_CONDITIONS, PANCHANGA_OPTIONS, DEFAULT_SETTINGS, LANDING_PAGE_OPTIONS, saveAppSettings, type AppSettings, type MuhurthaConditionKey, type PanchangaPreferences, type LandingPageId } from "../lib/settings";
 import { downloadEclipseCatalog, parseEclipseCatalog, type EclipseEvent } from "../lib/eclipseCatalog";
 import { BUILD_INFO } from "../lib/buildInfo";
+import {
+  getActiveBroadcastFeedUrl,
+  getActiveLessonsFeedUrl,
+  setCustomBroadcastFeedUrl,
+  setCustomLessonsFeedUrl,
+  resetFeedUrlsToDefaults,
+  setUseLocalFiles,
+} from "../lib/config";
 import "../styles/backup.css";
 
 interface SettingsPageProps {
@@ -37,6 +45,31 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
   const settingsInputRef = useRef<HTMLInputElement>(null);
   const epataInputRef = useRef<HTMLInputElement>(null);
   const masterInputRef = useRef<HTMLInputElement>(null);
+
+  // Collapsible Source Feed URLs (in Backup tab)
+  const [isSourceConfigOpen, setIsSourceConfigOpen] = useState(false);
+  const [broadcastFeedInput, setBroadcastFeedInput] = useState(() => getActiveBroadcastFeedUrl());
+  const [lessonsFeedInput, setLessonsFeedInput] = useState(() => getActiveLessonsFeedUrl());
+
+  const handleSaveFeedSources = () => {
+    setCustomBroadcastFeedUrl(broadcastFeedInput);
+    setCustomLessonsFeedUrl(lessonsFeedInput);
+    showStatus("✓ Feed source URLs updated successfully!", "success");
+  };
+
+  const handleUseLocalFeeds = () => {
+    setUseLocalFiles();
+    setBroadcastFeedInput("./broadcast.json");
+    setLessonsFeedInput("./lessons.json");
+    showStatus("✓ Switched to local relative files (./broadcast.json & ./lessons.json).", "success");
+  };
+
+  const handleResetFeedSources = () => {
+    resetFeedUrlsToDefaults();
+    setBroadcastFeedInput(getActiveBroadcastFeedUrl());
+    setLessonsFeedInput(getActiveLessonsFeedUrl());
+    showStatus("✓ Reset feed sources to defaults.", "success");
+  };
 
   const showStatus = (text: string, type: "success" | "error" = "success") => {
     setStatusMessage({ text, type });
@@ -833,6 +866,172 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
                 <span>📤</span> Master Restore
               </button>
             </div>
+          </div>
+
+          {/* Section 3: Collapsible Feed Source URLs (Advanced) */}
+          <div
+            className="backup-master-card"
+            style={{
+              marginTop: "24px",
+              borderTop: "4px solid #6366f1",
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setIsSourceConfigOpen((prev) => !prev)}
+              style={{
+                width: "100%",
+                background: "none",
+                border: "none",
+                padding: 0,
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                textAlign: "left",
+                color: "inherit",
+              }}
+              aria-expanded={isSourceConfigOpen}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                <span style={{ fontSize: "1.3rem" }}>⚙️</span>
+                <div>
+                  <h3
+                    style={{
+                      margin: 0,
+                      fontSize: "1.05rem",
+                      fontWeight: 700,
+                      color: "inherit",
+                    }}
+                  >
+                    Broadcast &amp; Lessons Source URLs (Advanced)
+                  </h3>
+                  <p
+                    style={{
+                      margin: "3px 0 0 0",
+                      fontSize: "12.5px",
+                      color: "var(--muted, #64748b)",
+                    }}
+                  >
+                    Configure remote or local feed URLs for announcements and video lessons.
+                  </p>
+                </div>
+              </div>
+              <span
+                style={{
+                  fontSize: "18px",
+                  transition: "transform 0.2s ease",
+                  transform: isSourceConfigOpen ? "rotate(180deg)" : "rotate(0deg)",
+                  color: "var(--muted, #64748b)",
+                }}
+              >
+                ▼
+              </span>
+            </button>
+
+            {isSourceConfigOpen && (
+              <div
+                style={{
+                  marginTop: "18px",
+                  paddingTop: "16px",
+                  borderTop: "1px dashed rgba(100, 116, 139, 0.25)",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "14px",
+                }}
+              >
+                <div>
+                  <label
+                    style={{
+                      display: "block",
+                      fontSize: "12px",
+                      fontWeight: 700,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.5px",
+                      color: "var(--muted, #64748b)",
+                      marginBottom: "6px",
+                    }}
+                  >
+                    📢 Broadcast / Noticeboard URL (broadcast.json)
+                  </label>
+                  <input
+                    type="url"
+                    value={broadcastFeedInput}
+                    onChange={(e) => setBroadcastFeedInput(e.target.value)}
+                    placeholder="https://vaiswanara.com/jataka/broadcast.json or ./broadcast.json"
+                    style={{
+                      width: "100%",
+                      padding: "10px 12px",
+                      borderRadius: "8px",
+                      border: "1px solid var(--border, #cbd5e1)",
+                      background: "var(--input-bg, #ffffff)",
+                      color: "inherit",
+                      fontSize: "13.5px",
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label
+                    style={{
+                      display: "block",
+                      fontSize: "12px",
+                      fontWeight: 700,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.5px",
+                      color: "var(--muted, #64748b)",
+                      marginBottom: "6px",
+                    }}
+                  >
+                    🎓 e-PATA Video Lessons URL (lessons.json)
+                  </label>
+                  <input
+                    type="url"
+                    value={lessonsFeedInput}
+                    onChange={(e) => setLessonsFeedInput(e.target.value)}
+                    placeholder="https://vaiswanara.com/jataka/lessons.json or ./lessons.json"
+                    style={{
+                      width: "100%",
+                      padding: "10px 12px",
+                      borderRadius: "8px",
+                      border: "1px solid var(--border, #cbd5e1)",
+                      background: "var(--input-bg, #ffffff)",
+                      color: "inherit",
+                      fontSize: "13.5px",
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
+
+                <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginTop: "4px" }}>
+                  <button
+                    type="button"
+                    className="backup-btn backup-btn-green"
+                    onClick={handleSaveFeedSources}
+                    style={{ padding: "8px 16px", fontSize: "13px" }}
+                  >
+                    <span>💾</span> Save Feed Sources
+                  </button>
+                  <button
+                    type="button"
+                    className="backup-btn backup-btn-blue"
+                    onClick={handleUseLocalFeeds}
+                    style={{ padding: "8px 16px", fontSize: "13px" }}
+                  >
+                    <span>📁</span> Use Local Relative Files
+                  </button>
+                  <button
+                    type="button"
+                    className="backup-btn backup-btn-red"
+                    onClick={handleResetFeedSources}
+                    style={{ padding: "8px 16px", fontSize: "13px" }}
+                  >
+                    <span>🔄</span> Reset to Defaults
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Hidden File Inputs for Restoring Modules */}

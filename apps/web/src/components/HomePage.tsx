@@ -160,36 +160,11 @@ export default function HomePage({
           ))}
         </section>
 
-        {/* Footer Disclaimer & Links */}
+        {/* Footer Disclaimer */}
         <footer className="home-footer-disclaimer">
           <p className="home-disclaimer-text">
             <strong>Disclaimer:</strong> This application is purely for Educational Purposes Only — Not for Commercial Use.
           </p>
-          <div className="home-footer-links-row">
-            <button
-              type="button"
-              className="home-footer-link-btn"
-              onClick={() => onNavigatePage("privacy")}
-            >
-              Privacy Policy
-            </button>
-            <span>•</span>
-            <button
-              type="button"
-              className="home-footer-link-btn"
-              onClick={() => onNavigatePage("about")}
-            >
-              About Me
-            </button>
-            <span>•</span>
-            <button
-              type="button"
-              className="home-footer-link-btn"
-              onClick={() => onNavigatePage("support")}
-            >
-              Support
-            </button>
-          </div>
         </footer>
       </main>
     </div>
