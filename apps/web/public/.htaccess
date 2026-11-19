@@ -1,10 +1,26 @@
 # Prevent directory browsing
 Options -Indexes
 
-# Enable CORS for broadcast.json and assets
-Header set Access-Control-Allow-Origin "*"
+# Headers configuration for CORS, dynamic data caching & security
+<IfModule mod_headers.c>
+  # Enable CORS for broadcast.json, lessons.json and assets
+  Header set Access-Control-Allow-Origin "*"
 
-# Enable Compression for fast loading
+  # Ensure dynamic JSON feeds (notices & lessons) are never cached by proxies or browsers
+  <FilesMatch "\.(json)$">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+    Header set Pragma "no-cache"
+    Header set Expires 0
+  </FilesMatch>
+
+  # Protect sandesh.php admin portal from caching and clickjacking
+  <Files "sandesh.php">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+    Header set X-Frame-Options "SAMEORIGIN"
+  </Files>
+</IfModule>
+
+# Enable Gzip Compression for lightning fast loading
 <IfModule mod_deflate.c>
   AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css text/javascript application/javascript application/json image/svg+xml
 </IfModule>
