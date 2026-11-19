@@ -1,7 +1,8 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { type JatakaCalculationResult } from "../lib/jataka";
 import { AYANAMSHAS } from "../engine/panchangam";
+import { printReportDocument } from "../lib/printHelper";
 import {
   type PrintLanguage,
   type TranslationSchema,
@@ -80,6 +81,7 @@ export default function JatakaPrintModal({
   timezoneOffset,
   result,
 }: JatakaPrintModalProps) {
+  const docRef = useRef<HTMLDivElement>(null);
   const [lang, setLang] = useState<PrintLanguage>(() => {
     if (typeof window !== "undefined") {
       const saved = localStorage.getItem("ejataka-print-lang") as PrintLanguage;
@@ -195,7 +197,7 @@ export default function JatakaPrintModal({
           <button
             type="button"
             className="btn-print-primary"
-            onClick={() => window.print()}
+            onClick={() => printReportDocument(docRef.current, `${personName || "Horoscope"} - Kundali Report`)}
             title="Open print dialog to print or save as PDF"
           >
             {loc.toolbar.printBtn}
@@ -207,7 +209,7 @@ export default function JatakaPrintModal({
       </div>
 
       {/* 3-Page Document Container */}
-      <div className="print-doc-container" onClick={(e) => e.stopPropagation()}>
+      <div ref={docRef} className="print-doc-container" onClick={(e) => e.stopPropagation()}>
         {/* ====================================================================
             PAGE 1: RASI, NAVAMSHA & PLANETARY POSITIONS
             ==================================================================== */}

@@ -331,6 +331,7 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
   const resetAppSettingsToDefaults = () => {
     if (window.confirm("Reset all settings to default factory values?")) {
       saveAppSettings(DEFAULT_SETTINGS);
+      localStorage.removeItem("ejataka-sankalpa-lang");
       onChange(DEFAULT_SETTINGS);
       showStatus("✓ App Settings reset to defaults successfully.", "success");
     }

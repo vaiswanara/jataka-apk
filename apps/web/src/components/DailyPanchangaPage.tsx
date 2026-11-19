@@ -223,7 +223,7 @@ export default function DailyPanchangaPage({
               title="Open Daily Sandhyavandana & Nitya Pooja Sankalpam"
               aria-label="Open Sankalpa Modal"
             >
-              <span className="sankalpa-icon" aria-hidden="true">☀️</span>
+              {/*<span className="sankalpa-icon" aria-hidden="true"></span> */}
               <span className="sankalpa-label-text">Sankalpa</span>
             </button>
           </div>

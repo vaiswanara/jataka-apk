@@ -143,7 +143,7 @@ export default function SankalpaModal({
       const saved = localStorage.getItem("ejataka-sankalpa-lang") as SankalpaLanguage;
       if (saved === "en" || saved === "kn" || saved === "te") return saved;
     }
-    return "te"; // Default to Telugu
+    return "en"; // Factory Default: English
   });
 
   const [copied, setCopied] = useState(false);

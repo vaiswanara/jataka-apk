@@ -206,7 +206,7 @@ export const APP_PAGES: PageMenuItem[] = [
   },
   {
     id: "panchanga",
-    title: "Panchanga",
+    title: "Daily Panchanga",
     description: "Tithi, Vaara, Nakshatra...",
     icon: <CalendarIcon />,
   },

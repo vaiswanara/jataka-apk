@@ -25,7 +25,7 @@ export default function HomePage({
           names.forEach((name) => caches.delete(name));
         });
       }
-    } catch {}
+    } catch { }
     setTimeout(() => {
       window.location.reload();
     }, 150);
@@ -59,7 +59,7 @@ export default function HomePage({
     },
     {
       id: "panchanga",
-      title: "Panchanga",
+      title: "Daily Panchanga",
       icon: "🗓️",
       action: () => onNavigatePage("panchanga"),
     },

@@ -1,7 +1,8 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { type DetailedPlanetPosition } from "../lib/jataka";
 import { type AshtakutaCalculation } from "../lib/ashtakuta";
+import { printReportDocument } from "../lib/printHelper";
 import {
   type PrintLanguage,
   type TranslationSchema,
@@ -77,6 +78,7 @@ export default function MatchingPrintModal({
   ashtakuta,
   ayanamshaLabel,
 }: MatchingPrintModalProps) {
+  const docRef = useRef<HTMLDivElement>(null);
   const [lang, setLang] = useState<PrintLanguage>(() => {
     if (typeof window !== "undefined") {
       const saved = localStorage.getItem("ejataka-print-lang") as PrintLanguage;
@@ -182,7 +184,7 @@ export default function MatchingPrintModal({
           <button
             type="button"
             className="btn-print-primary"
-            onClick={() => window.print()}
+            onClick={() => printReportDocument(docRef.current, `${boy.name || "Groom"} & ${girl.name || "Bride"} - Compatibility Report`)}
             title="Open print dialog to print or save as PDF"
           >
             {loc.toolbar.printBtn}
@@ -194,7 +196,7 @@ export default function MatchingPrintModal({
       </div>
 
       {/* 2-Page Document Container */}
-      <div className="print-doc-container" onClick={(e) => e.stopPropagation()}>
+      <div ref={docRef} className="print-doc-container" onClick={(e) => e.stopPropagation()}>
         {/* ====================================================================
             PAGE 1: ASHTAKUTA SCORES & ANALYSIS
             ==================================================================== */}

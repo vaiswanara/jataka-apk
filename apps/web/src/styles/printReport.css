@@ -743,8 +743,76 @@
 }
 
 /* --------------------------------------------------------------------------
+   Mobile & iPhone Screen Optimization for Print Preview Toolbar
+   -------------------------------------------------------------------------- */
+@media screen and (max-width: 680px) {
+  .print-modal-overlay {
+    padding: 8px 6px 30px;
+  }
+
+  .print-modal-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 10px 14px;
+    top: 6px;
+    border-radius: 10px;
+    margin-bottom: 14px;
+  }
+
+  .print-toolbar-title {
+    font-size: 14px;
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  .print-toolbar-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .print-lang-group {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .print-lang-btn {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+
+  .btn-print-primary {
+    padding: 8px 16px;
+    font-size: 13.5px;
+  }
+
+  .btn-print-close {
+    padding: 8px 12px;
+  }
+
+  .print-doc-container {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 20px;
+  }
+
+  .print-page {
+    /* Scale gracefully on small iPhone viewport preview */
+    max-width: 100%;
+    min-height: auto;
+    padding: 8mm 6mm;
+  }
+}
+
+/* --------------------------------------------------------------------------
    NATIVE PRINT MEDIA QUERIES (@media print)
    - Completely hides body siblings and shows only the print modal overlay
+   - Cross-browser compatible with iOS Safari & AirPrint
    -------------------------------------------------------------------------- */
 @media print {
   @page {
@@ -752,8 +820,14 @@
     margin: 8mm 10mm 8mm 10mm;
   }
 
-  /* Hide everything attached to body except the portal container */
+  /* Hide root application and siblings when printing report */
+  #root,
+  .app,
   body > :not(.print-modal-overlay) {
+    display: none !important;
+  }
+
+  body.is-printing-report #root {
     display: none !important;
   }
 
@@ -764,8 +838,10 @@
     padding: 0 !important;
     width: 100% !important;
     height: auto !important;
+    min-height: 100% !important;
     font-size: 11pt !important;
     overflow: visible !important;
+    position: static !important;
   }
 
   .print-modal-overlay {
@@ -777,6 +853,7 @@
     overflow: visible !important;
     display: block !important;
     width: 100% !important;
+    height: auto !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }
