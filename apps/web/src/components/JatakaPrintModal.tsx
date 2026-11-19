@@ -221,35 +221,25 @@ export default function JatakaPrintModal({
             </button>
           </div>
 
-          {/* Action 1: High-DPI PDF Download & Mobile AirPrint / Share Sheet */}
+          {/* Action 1: High-DPI PDF Download */}
           <button
             type="button"
             className="btn-print-primary"
             onClick={handleExportPdf}
             disabled={isExportingPdf}
-            title="Download PDF or Share/AirPrint on iPhone"
+            title="Download PDF"
           >
-            {isExportingPdf ? `⏳ ${pdfProgressText}` : "📥 Download / Share PDF"}
+            {isExportingPdf ? `⏳ ${pdfProgressText}` : "📥 PDF"}
           </button>
 
-          {/* Action 2: Direct Print for Desktop */}
+          {/* Action 2: Direct Print */}
           <button
             type="button"
             className="btn-print-secondary"
             onClick={triggerNativePrint}
             title="Open browser print dialog"
-            style={{
-              background: "#334155",
-              color: "#ffffff",
-              border: "1px solid #475569",
-              padding: "8px 14px",
-              borderRadius: "8px",
-              fontWeight: 600,
-              cursor: "pointer",
-              fontSize: "13.5px",
-            }}
           >
-            🖨️ Direct Print
+            🖨️ Print
           </button>
 
           <button type="button" className="btn-print-close" onClick={onClose}>

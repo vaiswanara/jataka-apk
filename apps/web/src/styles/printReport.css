@@ -495,6 +495,7 @@
   align-items: center;
   font-size: 12px;
   font-weight: 800;
+  white-space: nowrap;
 }
 
 .print-dasha-card-content {
@@ -511,6 +512,7 @@
   align-items: center;
   padding: 1.5px 0;
   border-bottom: 1px dotted #e0e0e0;
+  white-space: nowrap;
 }
 
 .print-dasha-row:last-child {
@@ -830,11 +832,75 @@
   }
 
   .print-page {
-    /* Scale gracefully on small iPhone viewport preview */
-    max-width: 100%;
-    min-height: auto;
-    padding: 8mm 6mm;
+    /* Maintain genuine A4 proportions for preview with horizontal panning */
+    width: 210mm;
+    min-width: 210mm;
+    min-height: 297mm;
+    box-sizing: border-box;
+    margin: 0 auto;
   }
+}
+
+/* --------------------------------------------------------------------------
+   PDF EXPORT SANDBOX
+   Ensures 100% desktop A4 fidelity during client-side PDF generation,
+   completely immune to mobile viewport scaling or viewport media queries.
+   -------------------------------------------------------------------------- */
+#pdf-export-sandbox {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 794px !important;
+  min-width: 794px !important;
+  max-width: 794px !important;
+  background: #ffffff !important;
+  color: #000000 !important;
+  z-index: -99999 !important;
+  overflow: visible !important;
+  pointer-events: none !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+#pdf-export-sandbox,
+#pdf-export-sandbox * {
+  -webkit-print-color-adjust: exact !important;
+  print-color-adjust: exact !important;
+}
+
+#pdf-export-sandbox .print-doc-container {
+  width: 794px !important;
+  max-width: 794px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  gap: 0 !important;
+}
+
+#pdf-export-sandbox .print-page {
+  width: 794px !important;
+  min-width: 794px !important;
+  max-width: 794px !important;
+  height: 1122px !important;
+  min-height: 1122px !important;
+  max-height: 1122px !important;
+  padding: 36px 40px 28px !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  overflow: hidden !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  border: none !important;
+  background: #ffffff !important;
+}
+
+#pdf-export-sandbox .print-dasha-card-header,
+#pdf-export-sandbox .print-dasha-row {
+  white-space: nowrap !important;
 }
 
 /* --------------------------------------------------------------------------

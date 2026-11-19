@@ -53,16 +53,22 @@ export async function ensurePdfLibraries(): Promise<void> {
 }
 
 /**
- * Generates an authentic A4 PDF from the rendered report pages,
- * and triggers native iOS Share Sheet / AirPrint or download.
+ * Generates an authentic A4 PDF from the rendered report pages
+ * using a high-fidelity desktop A4 sandbox (794px x 1122px at 2x Retina scale),
+ * completely immune to mobile screen squishing or viewport media queries,
+ * and directly downloads the PDF file.
  */
 export async function exportReportToPdf(
   container: HTMLElement | null,
   fileName: string = "eJataka_Report.pdf",
-  reportTitle: string = "e-Jataka Report",
+  _reportTitle: string = "e-Jataka Report",
   onProgress?: (status: string) => void
 ): Promise<void> {
   if (!container || typeof window === "undefined") return;
+
+  let sandbox: HTMLElement | null = null;
+  const originalScrollX = window.scrollX;
+  const originalScrollY = window.scrollY;
 
   try {
     onProgress?.("Loading PDF engine…");
@@ -77,6 +83,24 @@ export async function exportReportToPdf(
       throw new Error("No report pages found to export.");
     }
 
+    // Scroll to top to ensure clean canvas sampling
+    window.scrollTo(0, 0);
+
+    // Create an isolated fixed-A4 sandbox (794px width = standard A4 at 96 DPI)
+    sandbox = document.createElement("div");
+    sandbox.id = "pdf-export-sandbox";
+
+    // Clone the entire container into the sandbox
+    const clonedContainer = container.cloneNode(true) as HTMLElement;
+    sandbox.appendChild(clonedContainer);
+    document.body.appendChild(sandbox);
+
+    // Enforce exact A4 dimensions and flex layout on each page inside sandbox
+    const sandboxPages = Array.from(sandbox.querySelectorAll(".print-page")) as HTMLElement[];
+
+    // Allow browser layout engine 250ms to reflow fonts and charts at 794px
+    await new Promise((resolve) => setTimeout(resolve, 250));
+
     const pdf = new window.jspdf.jsPDF({
       orientation: "portrait",
       unit: "mm",
@@ -84,55 +108,40 @@ export async function exportReportToPdf(
       compress: true,
     });
 
-    for (let i = 0; i < pages.length; i++) {
-      onProgress?.(`Rendering Page ${i + 1} of ${pages.length}…`);
+    for (let i = 0; i < sandboxPages.length; i++) {
+      onProgress?.(`Rendering Page ${i + 1} of ${sandboxPages.length}…`);
 
-      const canvas = await window.html2canvas(pages[i], {
-        scale: 2, // 2x Retina scale for razor-sharp text, Kundali lines, and charts
+      const canvas = await window.html2canvas(sandboxPages[i], {
+        scale: 2, // 2x Retina scale (1588 x 2244 px)
         useCORS: true,
         logging: false,
         backgroundColor: "#ffffff",
+        windowWidth: 794,
+        width: 794,
+        height: 1122,
+        scrollX: 0,
+        scrollY: 0,
       });
 
       if (i > 0) {
         pdf.addPage("a4", "portrait");
       }
 
-      const imgData = canvas.toDataURL("image/jpeg", 0.96);
+      const imgData = canvas.toDataURL("image/jpeg", 0.98);
       pdf.addImage(imgData, "JPEG", 0, 0, 210, 297);
     }
 
-    onProgress?.("Preparing PDF document…");
+    onProgress?.("Downloading PDF…");
     const cleanFileName = fileName.endsWith(".pdf") ? fileName : `${fileName}.pdf`;
-
-    // If mobile / iPhone and Web Share API supports file sharing:
-    const pdfBlob = pdf.output("blob") as Blob;
-    const file = new File([pdfBlob], cleanFileName, { type: "application/pdf" });
-
-    if (
-      typeof navigator !== "undefined" &&
-      navigator.canShare &&
-      navigator.canShare({ files: [file] })
-    ) {
-      try {
-        await navigator.share({
-          title: reportTitle,
-          text: `${reportTitle} generated via e-Jataka.`,
-          files: [file],
-        });
-        return;
-      } catch (err: unknown) {
-        if ((err as { name?: string })?.name === "AbortError") {
-          return;
-        }
-      }
-    }
-
-    // Direct browser download
     pdf.save(cleanFileName);
   } catch (error) {
     console.error("PDF Export Error:", error);
     throw error;
+  } finally {
+    if (sandbox && sandbox.parentNode) {
+      sandbox.parentNode.removeChild(sandbox);
+    }
+    window.scrollTo(originalScrollX, originalScrollY);
   }
 }
 
