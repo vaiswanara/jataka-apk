@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import JatakaPage from "./components/JatakaPage";
 import MarriageMatchingPage from "./components/MarriageMatchingPage";
 import DailyPanchangaPage from "./components/DailyPanchangaPage";
@@ -10,6 +10,7 @@ import PrivacyPolicyPage from "./components/PrivacyPolicyPage";
 import ProfilesPage from "./components/ProfilesPage";
 import HomePage from "./components/HomePage";
 import MessagesPage from "./components/MessagesPage";
+import EpataPage from "./components/EpataPage";
 import AnnouncementModal from "./components/AnnouncementModal";
 import Sidebar, { type AppPageId } from "./components/Sidebar";
 import BottomStatusBar from "./components/BottomStatusBar";
@@ -41,6 +42,7 @@ function getInitialActivePage(): AppPageId {
       p === "privacy" ||
       p === "support" ||
       p === "messages" ||
+      p === "epata" ||
       p === "jataka"
     ) {
       if (p === "clock") return "astroclock";
@@ -174,6 +176,14 @@ export default function App() {
 
         {activePage === "jataka" && (
           <JatakaPage
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            onOpenSidebar={handleOpenSidebar}
+          />
+        )}
+
+        {activePage === "epata" && (
+          <EpataPage
             theme={theme}
             onToggleTheme={toggleTheme}
             onOpenSidebar={handleOpenSidebar}

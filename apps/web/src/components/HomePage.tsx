@@ -1,4 +1,4 @@
-﻿import { type AppPageId } from "./Sidebar";
+import { type AppPageId } from "./Sidebar";
 import "../styles/homePage.css";
 
 interface HomePageProps {
@@ -35,39 +35,33 @@ export default function HomePage({
   const items: HomeIconItemConfig[] = [
     {
       id: "jataka",
-      title: "e-Jataka",
+      title: "Jataka",
       icon: "📜",
       action: () => onNavigatePage("jataka"),
     },
     {
       id: "matching",
-      title: "e-Match",
+      title: "Match",
       icon: "💞",
       action: () => onNavigatePage("matching"),
     },
     {
       id: "profiles",
-      title: "e-Profiles",
+      title: "Profiles",
       icon: "👥",
       action: () => onNavigatePage("profiles"),
     },
     {
-      id: "panchanga",
-      title: "e-Panchanga",
-      icon: "🗓️",
-      action: () => onNavigatePage("panchanga"),
-    },
-    {
       id: "sankalpa",
-      title: "e-Sankalpa",
+      title: "Sankalpa",
       icon: "☀️",
       action: () => onNavigatePage("sankalpa"),
     },
     {
-      id: "astroclock",
-      title: "e-Clock",
-      icon: "🕒",
-      action: () => onNavigatePage("astroclock"),
+      id: "panchanga",
+      title: "Panchanga",
+      icon: "🗓️",
+      action: () => onNavigatePage("panchanga"),
     },
     {
       id: "finder",
@@ -80,6 +74,18 @@ export default function HomePage({
       title: "Messages",
       icon: "✉️",
       action: () => onNavigatePage("messages"),
+    },
+    {
+      id: "epata",
+      title: "e-PATA",
+      icon: "🎓",
+      action: () => onNavigatePage("epata"),
+    },
+    {
+      id: "astroclock",
+      title: "Clock",
+      icon: "🕒",
+      action: () => onNavigatePage("astroclock"),
     },
     {
       id: "settings",

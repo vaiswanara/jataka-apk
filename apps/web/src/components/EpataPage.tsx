@@ -1,0 +1,765 @@
+import { useState, useEffect, useRef, useMemo } from "react";
+import {
+  loadLessons,
+  readWatchProgress,
+  readBookmarks,
+  toggleLessonBookmark,
+  updateSingleLessonProgress,
+  readLastPlaylist,
+  saveLastPlaylist,
+  readLastLessonId,
+  saveLastLessonId,
+  saveWatchProgress,
+  saveBookmarks,
+  type Lesson,
+  type WatchProgressMap,
+  type BookmarksMap,
+} from "../lib/epata";
+import "../styles/epata.css";
+
+interface EpataPageProps {
+  theme?: "light" | "dark";
+  onToggleTheme?: () => void;
+  onOpenSidebar?: () => void;
+}
+
+type FilterTab = "all" | "favorites" | "pdf" | "unwatched" | "completed";
+
+// Declare YT for window
+declare global {
+  interface Window {
+    YT: any;
+    onYouTubeIframeAPIReady: () => void;
+  }
+}
+
+export default function EpataPage({
+  theme = "light",
+  onToggleTheme,
+  onOpenSidebar,
+}: EpataPageProps) {
+  const [lessons, setLessons] = useState<Lesson[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [selectedPlaylist, setSelectedPlaylist] = useState<string>("");
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [activeTab, setActiveTab] = useState<FilterTab>("all");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
+
+  // User learning state
+  const [progress, setProgress] = useState<WatchProgressMap>(readWatchProgress);
+  const [bookmarks, setBookmarks] = useState<BookmarksMap>(readBookmarks);
+  const [lastLessonId, setLastLessonId] = useState<string>(readLastLessonId);
+
+  // Active Video Modal State
+  const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
+
+  const playerRef = useRef<any>(null);
+  const progressTimerRef = useRef<any>(null);
+
+  // Load Lessons & Initialize
+  useEffect(() => {
+    let isMounted = true;
+    const fetchCatalog = async () => {
+      try {
+        const list = await loadLessons();
+        if (!isMounted) return;
+        setLessons(list);
+
+        // Derive unique playlists
+        const uniquePlaylists = Array.from(new Set(list.map((l) => l.playlist))).filter(Boolean);
+        const savedPl = readLastPlaylist();
+        const initialPl =
+          savedPl && uniquePlaylists.includes(savedPl)
+            ? savedPl
+            : uniquePlaylists[0] || "";
+
+        setSelectedPlaylist(initialPl);
+      } catch (err) {
+        console.error("Failed to load lessons:", err);
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    };
+
+    void fetchCatalog();
+
+    // Load YouTube IFrame API if not already present
+    if (!window.YT) {
+      const tag = document.createElement("script");
+      tag.src = "https://www.youtube.com/iframe_api";
+      const firstScriptTag = document.getElementsByTagName("script")[0];
+      firstScriptTag?.parentNode?.insertBefore(tag, firstScriptTag);
+    }
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // Save selected playlist
+  const handleSelectPlaylist = (pl: string) => {
+    setSelectedPlaylist(pl);
+    saveLastPlaylist(pl);
+  };
+
+  // Playlists List
+  const playlists = useMemo(() => {
+    return Array.from(new Set(lessons.map((l) => l.playlist))).filter(Boolean);
+  }, [lessons]);
+
+  // Lessons belonging to the selected playlist (or all if favorites cross-course)
+  const currentCourseLessons = useMemo(() => {
+    return lessons.filter((l) => l.status === "ON" && l.playlist === selectedPlaylist);
+  }, [lessons, selectedPlaylist]);
+
+  // Filtered & Sorted Lessons
+  const displayLessons = useMemo(() => {
+    const list =
+      activeTab === "favorites"
+        ? lessons.filter((l) => l.status === "ON" && (l.videoId ? bookmarks[l.videoId] : false))
+        : currentCourseLessons;
+
+    const filtered = list.filter((l) => {
+      // Search query
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase().trim();
+        const matchTitle = l.title.toLowerCase().includes(q);
+        const matchId = l.id.toLowerCase().includes(q);
+        if (!matchTitle && !matchId) return false;
+      }
+
+      // Tab filters
+      if (activeTab === "pdf" && !l.pdfLink) return false;
+      if (activeTab === "completed" && (!l.videoId || !progress[l.videoId]?.watched)) return false;
+      if (activeTab === "unwatched" && l.videoId && progress[l.videoId]?.watched) return false;
+
+      return true;
+    });
+
+    return sortOrder === "desc" ? [...filtered].reverse() : filtered;
+  }, [lessons, currentCourseLessons, activeTab, bookmarks, searchQuery, progress, sortOrder]);
+
+  // Stats for the active course
+  const totalLessonsInCourse = currentCourseLessons.length;
+  const watchedLessonsInCourse = useMemo(() => {
+    return currentCourseLessons.filter((l) => l.videoId && progress[l.videoId]?.watched).length;
+  }, [currentCourseLessons, progress]);
+
+  const courseCompletionPercent =
+    totalLessonsInCourse > 0
+      ? Math.round((watchedLessonsInCourse / totalLessonsInCourse) * 100)
+      : 0;
+
+  // Find resume lesson
+  const resumeCandidate = useMemo(() => {
+    if (lastLessonId) {
+      const match = lessons.find((l) => l.id === lastLessonId || l.videoId === lastLessonId);
+      if (match) return match;
+    }
+    // Otherwise first unwatched in course
+    const firstUnwatched = currentCourseLessons.find((l) => l.videoId && !progress[l.videoId]?.watched);
+    return firstUnwatched || currentCourseLessons[0] || null;
+  }, [lastLessonId, lessons, currentCourseLessons, progress]);
+
+  // Toggle Bookmark
+  const handleToggleBookmark = (e: React.MouseEvent, videoId?: string) => {
+    e.stopPropagation();
+    if (!videoId) return;
+    const updated = toggleLessonBookmark(videoId);
+    setBookmarks(updated);
+  };
+
+  // Open Video Player Modal
+  const handleOpenVideo = (lesson: Lesson) => {
+    setActiveLesson(lesson);
+    if (lesson.videoId) {
+      saveLastLessonId(lesson.id || lesson.videoId);
+      setLastLessonId(lesson.id || lesson.videoId);
+    }
+  };
+
+  // Close Video Player Modal
+  const handleCloseVideo = () => {
+    if (playerRef.current?.getCurrentTime && activeLesson?.videoId) {
+      const currentTime = playerRef.current.getCurrentTime();
+      const duration = playerRef.current.getDuration();
+      const updated = updateSingleLessonProgress(activeLesson.videoId, currentTime, duration);
+      setProgress(updated);
+    }
+    if (progressTimerRef.current) {
+      clearInterval(progressTimerRef.current);
+    }
+    if (playerRef.current) {
+      try {
+        playerRef.current.destroy();
+      } catch {}
+      playerRef.current = null;
+    }
+    setActiveLesson(null);
+  };
+
+  // Toggle manual watched status
+  const handleToggleWatchedManual = (videoId?: string) => {
+    if (!videoId) return;
+    const isCurrentlyWatched = !!progress[videoId]?.watched;
+    const updated = updateSingleLessonProgress(
+      videoId,
+      progress[videoId]?.lastPosition || 0,
+      progress[videoId]?.duration || 100,
+      !isCurrentlyWatched
+    );
+    setProgress(updated);
+  };
+
+  // Next / Previous Navigation in Player Modal
+  const currentIndex = useMemo(() => {
+    if (!activeLesson) return -1;
+    return displayLessons.findIndex((l) => l.id === activeLesson.id);
+  }, [activeLesson, displayLessons]);
+
+  const hasPrev = currentIndex > 0;
+  const hasNext = currentIndex !== -1 && currentIndex < displayLessons.length - 1;
+
+  const handlePlayPrev = () => {
+    if (hasPrev) {
+      handleOpenVideo(displayLessons[currentIndex - 1]);
+    }
+  };
+
+  const handlePlayNext = () => {
+    if (hasNext) {
+      handleOpenVideo(displayLessons[currentIndex + 1]);
+    }
+  };
+
+  // Initialize YouTube IFrame Player when activeLesson opens
+  useEffect(() => {
+    if (!activeLesson?.videoId) return;
+
+    const vid = activeLesson.videoId;
+    const savedPos = progress[vid]?.lastPosition || 0;
+
+    const initPlayer = () => {
+      if (playerRef.current) {
+        try {
+          playerRef.current.destroy();
+        } catch {}
+        playerRef.current = null;
+      }
+
+      const container = document.getElementById("epata-yt-iframe-slot");
+      if (container) {
+        container.innerHTML = '<div id="epata-yt-player-target"></div>';
+      }
+
+      if (!window.YT?.Player) return;
+
+      playerRef.current = new window.YT.Player("epata-yt-player-target", {
+        height: "100%",
+        width: "100%",
+        host: "https://www.youtube.com",
+        videoId: vid,
+        playerVars: {
+          autoplay: 1,
+          playsinline: 1,
+          start: Math.floor(savedPos),
+          rel: 0,
+          modestbranding: 1,
+          origin: window.location.origin,
+          enablejsapi: 1,
+        },
+        events: {
+          onReady: (event: any) => {
+            try {
+              event.target.playVideo();
+            } catch {}
+          },
+          onStateChange: (event: any) => {
+            const PLAYING = 1;
+            const ENDED = 0;
+
+            if (event.data === PLAYING) {
+              if (progressTimerRef.current) clearInterval(progressTimerRef.current);
+              progressTimerRef.current = setInterval(() => {
+                if (playerRef.current?.getCurrentTime) {
+                  const cur = playerRef.current.getCurrentTime();
+                  const dur = playerRef.current.getDuration();
+                  const updated = updateSingleLessonProgress(vid, cur, dur);
+                  setProgress(updated);
+                }
+              }, 5000);
+            } else {
+              if (progressTimerRef.current) clearInterval(progressTimerRef.current);
+              if (playerRef.current?.getCurrentTime) {
+                const cur = playerRef.current.getCurrentTime();
+                const dur = playerRef.current.getDuration();
+                const isFinished = event.data === ENDED;
+                const updated = updateSingleLessonProgress(
+                  vid,
+                  cur,
+                  dur,
+                  isFinished ? true : undefined
+                );
+                setProgress(updated);
+              }
+            }
+          },
+        },
+      });
+    };
+
+    if (window.YT && window.YT.Player) {
+      initPlayer();
+    } else {
+      window.onYouTubeIframeAPIReady = initPlayer;
+    }
+
+    return () => {
+      if (progressTimerRef.current) clearInterval(progressTimerRef.current);
+      if (playerRef.current) {
+        try {
+          playerRef.current.destroy();
+        } catch {}
+        playerRef.current = null;
+      }
+    };
+  }, [activeLesson?.videoId]);
+
+  return (
+    <div className={`epata-page ${theme}`}>
+      {/* Top Application Header without Hamburger and Dark/Light toggle */}
+      <header className="jataka-top-nav">
+        <div className="nav-brand">
+          <div className="brand-logo-wrap">
+            <img src="./logo.png" alt="e-Jataka Logo" className="brand-logo-img" />
+          </div>
+
+          <div>
+            <h1 className="brand-title">e-PATA</h1>
+            <p className="brand-subtitle">Vedic Astrology Learning & Recorded Classes</p>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Container */}
+      <main className="epata-main-container">
+        {/* Course Banner & Progress Overview */}
+        <section className="epata-course-banner" aria-label="Course overview and progress">
+          <div className="epata-banner-top">
+            <div className="epata-banner-heading">
+              <span className="epata-banner-icon" aria-hidden="true">
+                🎓
+              </span>
+              <div>
+                <h2 className="epata-banner-title">Vedic Classroom</h2>
+                <p className="epata-banner-subtitle">
+                  Comprehensive video lectures and study notes for students.
+                </p>
+              </div>
+            </div>
+
+            {/* Course Selector Dropdown */}
+            <div className="epata-course-picker">
+              <label htmlFor="epata-course-select" style={{ fontSize: "0.85rem", fontWeight: 600 }}>
+                Course:
+              </label>
+              <select
+                id="epata-course-select"
+                className="epata-course-select"
+                value={selectedPlaylist}
+                onChange={(e) => handleSelectPlaylist(e.target.value)}
+                aria-label="Select Course Playlist"
+              >
+                {playlists.map((pl) => (
+                  <option key={pl} value={pl}>
+                    {pl}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Progress Bar & Resume Button */}
+          {activeTab !== "favorites" && (
+            <div className="epata-progress-panel">
+              <div className="epata-progress-meta">
+                <span>
+                  <strong>Course Progress:</strong> {watchedLessonsInCourse} of{" "}
+                  {totalLessonsInCourse} Lessons Completed
+                </span>
+                <span className="epata-progress-percent">{courseCompletionPercent}%</span>
+              </div>
+
+              <div
+                className="epata-course-progressbar"
+                role="progressbar"
+                aria-valuenow={courseCompletionPercent}
+                aria-valuemin={0}
+                aria-valuemax={100}
+              >
+                <div
+                  className="epata-course-progressbar-fill"
+                  style={{ width: `${courseCompletionPercent}%` }}
+                />
+              </div>
+
+              {resumeCandidate && (
+                <button
+                  type="button"
+                  className="epata-resume-btn"
+                  onClick={() => handleOpenVideo(resumeCandidate)}
+                  title={`Continue: ${resumeCandidate.title}`}
+                >
+                  ▶ Resume Learning ({resumeCandidate.title.slice(0, 32)}...)
+                </button>
+              )}
+            </div>
+          )}
+        </section>
+
+        {/* Toolbar: Search, Filters, and Tools */}
+        <section className="epata-toolbar" aria-label="Lessons search and filters">
+          <div className="epata-search-box">
+            <span className="epata-search-icon" aria-hidden="true">
+              🔍
+            </span>
+            <input
+              type="text"
+              className="epata-search-input"
+              placeholder="Search lessons by title, topic, or code..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              aria-label="Search lessons"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                className="epata-search-clear"
+                onClick={() => setSearchQuery("")}
+                aria-label="Clear search query"
+              >
+                &times;
+              </button>
+            )}
+          </div>
+
+          {/* Filter Chips */}
+          <div className="epata-filter-chips">
+            <button
+              type="button"
+              className={`epata-chip ${activeTab === "all" ? "active" : ""}`}
+              onClick={() => setActiveTab("all")}
+              title="All Lessons"
+              aria-label="All Lessons"
+            >
+              <span className="epata-btn-icon">📚</span>
+              <span className="epata-btn-text">All Lessons</span>
+            </button>
+            <button
+              type="button"
+              className={`epata-chip ${activeTab === "favorites" ? "active" : ""}`}
+              onClick={() => setActiveTab("favorites")}
+              title="Bookmarks"
+              aria-label="Bookmarks"
+            >
+              <span className="epata-btn-icon">⭐</span>
+              <span className="epata-btn-text">Bookmarks</span>
+            </button>
+            <button
+              type="button"
+              className={`epata-chip ${activeTab === "pdf" ? "active" : ""}`}
+              onClick={() => setActiveTab("pdf")}
+              title="With Notes"
+              aria-label="With Notes"
+            >
+              <span className="epata-btn-icon">📄</span>
+              <span className="epata-btn-text">With Notes</span>
+            </button>
+            <button
+              type="button"
+              className={`epata-chip ${activeTab === "unwatched" ? "active" : ""}`}
+              onClick={() => setActiveTab("unwatched")}
+              title="Unwatched"
+              aria-label="Unwatched"
+            >
+              <span className="epata-btn-icon">⏳</span>
+              <span className="epata-btn-text">Unwatched</span>
+            </button>
+            <button
+              type="button"
+              className={`epata-chip ${activeTab === "completed" ? "active" : ""}`}
+              onClick={() => setActiveTab("completed")}
+              title="Completed"
+              aria-label="Completed"
+            >
+              <span className="epata-btn-icon">✅</span>
+              <span className="epata-btn-text">Completed</span>
+            </button>
+
+            {/* Sort Order Toggle */}
+            <button
+              type="button"
+              className="epata-chip epata-sort-chip"
+              onClick={() => setSortOrder(sortOrder === "asc" ? "desc" : "asc")}
+              title={sortOrder === "asc" ? "Sort: Oldest to Newest" : "Sort: Newest to Oldest"}
+              aria-label={sortOrder === "asc" ? "Sort Ascending" : "Sort Descending"}
+            >
+              <span className="epata-btn-icon">{sortOrder === "asc" ? "⬆️" : "⬇️"}</span>
+              <span className="epata-btn-text">{sortOrder === "asc" ? "Asc" : "Desc"}</span>
+            </button>
+          </div>
+        </section>
+
+        {/* Count Bar */}
+        <div className="epata-lessons-count-bar">
+          <span>
+            Showing <strong>{displayLessons.length}</strong>{" "}
+            {displayLessons.length === 1 ? "lesson" : "lessons"}
+          </span>
+          {activeTab === "favorites" && <span>Filtered by Bookmarked Lessons across courses</span>}
+        </div>
+
+        {/* Lessons Cards Grid */}
+        {loading ? (
+          <div className="epata-empty-state">
+            <div className="epata-empty-icon">⏳</div>
+            <h3 className="epata-empty-title">Loading Vedic Lessons...</h3>
+            <p className="epata-empty-desc">Please wait while the course catalog is being prepared.</p>
+          </div>
+        ) : displayLessons.length === 0 ? (
+          <div className="epata-empty-state">
+            <div className="epata-empty-icon">📖</div>
+            <h3 className="epata-empty-title">No Lessons Found</h3>
+            <p className="epata-empty-desc">
+              {searchQuery
+                ? `No lessons matched "${searchQuery}". Try a different keyword.`
+                : activeTab === "favorites"
+                ? "You haven't bookmarked any lessons yet. Click the star icon on any card to save it here!"
+                : "No lessons available under this filter."}
+            </p>
+          </div>
+        ) : (
+          <section className="epata-lessons-grid" aria-label="Course lessons list">
+            {displayLessons.map((lesson) => {
+              const vid = lesson.videoId || "";
+              const isWatched = vid ? !!progress[vid]?.watched : false;
+              const isBookmarked = vid ? !!bookmarks[vid] : false;
+              const duration = vid ? progress[vid]?.duration || 0 : 0;
+              const lastPos = vid ? progress[vid]?.lastPosition || 0 : 0;
+              const watchPercent =
+                duration > 0 ? Math.min(100, Math.round((lastPos / duration) * 100)) : 0;
+
+              return (
+                <article key={lesson.id} className="epata-card">
+                  {/* Thumbnail & Overlays */}
+                  <div
+                    className="epata-card-thumb-wrap"
+                    onClick={() => handleOpenVideo(lesson)}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Play lesson: ${lesson.title}`}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        handleOpenVideo(lesson);
+                      }
+                    }}
+                  >
+                    <img
+                      src={lesson.thumbnail || `https://img.youtube.com/vi/${vid}/mqdefault.jpg`}
+                      alt={lesson.title}
+                      className="epata-card-thumb"
+                      loading="lazy"
+                    />
+
+                    {/* Bookmark Star Button */}
+                    <button
+                      type="button"
+                      className={`epata-card-star-btn ${isBookmarked ? "active" : ""}`}
+                      onClick={(e) => handleToggleBookmark(e, vid)}
+                      title={isBookmarked ? "Remove Bookmark" : "Add to Bookmarks"}
+                      aria-label="Bookmark lesson"
+                    >
+                      ★
+                    </button>
+
+                    {/* Watched Status Badge */}
+                    {isWatched && (
+                      <span className="epata-card-status-badge">
+                        <span>✓</span> Completed
+                      </span>
+                    )}
+
+                    {/* Play Overlay */}
+                    <div className="epata-play-overlay">
+                      <svg width="18" height="18" viewBox="0 0 24 24">
+                        <polygon points="5 3 19 12 5 21 5 3" />
+                      </svg>
+                    </div>
+
+                    {/* Mini Progress Fill */}
+                    {watchPercent > 0 && !isWatched && (
+                      <div className="epata-card-progress">
+                        <div
+                          className="epata-card-progress-fill"
+                          style={{ width: `${watchPercent}%` }}
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Body Content */}
+                  <div className="epata-card-body">
+                    <h3 className="epata-card-title" title={lesson.title}>
+                      {lesson.title}
+                    </h3>
+
+                    <div className="epata-card-footer">
+                      {lesson.pdfLink ? (
+                        <a
+                          href={lesson.pdfLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="epata-notes-btn"
+                          title="Open Lesson Notes (PDF)"
+                        >
+                          📄 Study Notes
+                        </a>
+                      ) : (
+                        <span style={{ fontSize: "0.75rem", color: "var(--jk-text-muted)" }}>
+                          No PDF Notes
+                        </span>
+                      )}
+
+                      <button
+                        type="button"
+                        className="epata-play-text-btn"
+                        onClick={() => handleOpenVideo(lesson)}
+                      >
+                        ▶ Watch Class
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </section>
+        )}
+      </main>
+
+      {/* Theater / Modal Video Player */}
+      {activeLesson && (
+        <div
+          className="epata-player-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="epata-modal-title"
+        >
+          <div className="epata-player-container">
+            {/* Modal Header */}
+            <div className="epata-player-header">
+              <div className="epata-player-title-box">
+                <span className="epata-player-badge">{activeLesson.playlist}</span>
+                <h2 id="epata-modal-title" className="epata-player-title" title={activeLesson.title}>
+                  {activeLesson.title}
+                </h2>
+              </div>
+
+              <button
+                type="button"
+                className="epata-player-close-btn"
+                onClick={handleCloseVideo}
+                title="Close Video"
+                aria-label="Close Video"
+              >
+                &times;
+              </button>
+            </div>
+
+            {/* Video IFrame Container */}
+            <div className="epata-player-frame-wrap" id="epata-yt-iframe-slot">
+              <div id="epata-yt-player-target">
+                <iframe
+                  title={activeLesson.title}
+                  src={`https://www.youtube.com/embed/${activeLesson.videoId}?autoplay=1&enablejsapi=1&rel=0&origin=${encodeURIComponent(
+                    typeof window !== "undefined" ? window.location.origin : ""
+                  )}`}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                />
+              </div>
+            </div>
+
+            {/* Modal Controls Bar */}
+            <div className="epata-player-controls">
+              {/* Prev / Next Buttons */}
+              <div className="epata-player-nav-group">
+                <button
+                  type="button"
+                  className="epata-player-btn"
+                  onClick={handlePlayPrev}
+                  disabled={!hasPrev}
+                  title="Previous Lesson"
+                >
+                  ⏮ Previous Class
+                </button>
+
+                <button
+                  type="button"
+                  className="epata-player-btn"
+                  onClick={handlePlayNext}
+                  disabled={!hasNext}
+                  title="Next Lesson"
+                >
+                  Next Class ⏭
+                </button>
+              </div>
+
+              {/* Study Notes, YouTube Link, and Watched Toggle */}
+              <div className="epata-player-nav-group">
+                {activeLesson.pdfLink && (
+                  <a
+                    href={activeLesson.pdfLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="epata-player-btn"
+                    title="Open or Download PDF Notes"
+                  >
+                    📄 Open Study Notes
+                  </a>
+                )}
+
+                {activeLesson.videoUrl && (
+                  <a
+                    href={activeLesson.videoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="epata-player-btn"
+                    title="Open on YouTube website"
+                  >
+                    📺 Open on YouTube
+                  </a>
+                )}
+
+                <button
+                  type="button"
+                  className={`epata-player-btn ${
+                    activeLesson.videoId && progress[activeLesson.videoId]?.watched
+                      ? "active-watched"
+                      : ""
+                  }`}
+                  onClick={() => handleToggleWatchedManual(activeLesson.videoId)}
+                  title="Toggle completed status"
+                >
+                  {activeLesson.videoId && progress[activeLesson.videoId]?.watched
+                    ? "✓ Marked as Completed"
+                    : "Mark as Completed"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

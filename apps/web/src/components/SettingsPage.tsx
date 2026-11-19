@@ -1,4 +1,4 @@
-﻿import { useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { getAllCities } from "../engine/cities";
 import { AYANAMSHAS, type AyanamshaMode } from "../engine/panchangam";
 import { MUHURTHA_CONDITIONS, PANCHANGA_OPTIONS, DEFAULT_SETTINGS, LANDING_PAGE_OPTIONS, saveAppSettings, type AppSettings, type MuhurthaConditionKey, type PanchangaPreferences, type LandingPageId } from "../lib/settings";
@@ -35,6 +35,7 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
   const tablesInputRef = useRef<HTMLInputElement>(null);
   const notesInputRef = useRef<HTMLInputElement>(null);
   const settingsInputRef = useRef<HTMLInputElement>(null);
+  const epataInputRef = useRef<HTMLInputElement>(null);
   const masterInputRef = useRef<HTMLInputElement>(null);
 
   const showStatus = (text: string, type: "success" | "error" = "success") => {
@@ -302,7 +303,77 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
     }
   };
 
-  // 5. Master Backup & Restore
+  // 5. e-PATA Learning Data Backup, Restore & Clear
+  const exportEpataBackup = () => {
+    try {
+      const progressRaw = localStorage.getItem("epata_progress");
+      const bookmarksRaw = localStorage.getItem("epata_bookmarks");
+      const lastPlaylist = localStorage.getItem("epata_last_playlist") || "";
+      const lastLessonId = localStorage.getItem("epata_last_lesson_id") || "";
+
+      const backup = {
+        appName: "e-Jataka",
+        version: "1.0",
+        type: "epata-learning-data",
+        exportedAt: new Date().toISOString(),
+        data: {
+          progress: progressRaw ? JSON.parse(progressRaw) : {},
+          bookmarks: bookmarksRaw ? JSON.parse(bookmarksRaw) : {},
+          lastPlaylist,
+          lastLessonId,
+        },
+      };
+      downloadJsonFile(`ejataka-epata-learning-${getTodayDateStr()}.json`, backup);
+      showStatus("✓ e-PATA learning data exported successfully!", "success");
+    } catch {
+      showStatus("Failed to export e-PATA data.", "error");
+    }
+  };
+
+  const importEpataBackup = async (file?: File) => {
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const incoming = parsed?.data || parsed;
+      const progress = incoming.progress || incoming.epata_progress;
+      const bookmarks = incoming.bookmarks || incoming.epata_bookmarks;
+      const lastPlaylist = incoming.lastPlaylist || incoming.epata_last_playlist;
+      const lastLessonId = incoming.lastLessonId || incoming.epata_last_lesson_id;
+
+      if (!progress && !bookmarks && !lastPlaylist) {
+        throw new Error("Invalid e-PATA backup file: No watch progress or bookmarks found.");
+      }
+
+      if (progress) {
+        localStorage.setItem("epata_progress", typeof progress === "string" ? progress : JSON.stringify(progress));
+      }
+      if (bookmarks) {
+        localStorage.setItem("epata_bookmarks", typeof bookmarks === "string" ? bookmarks : JSON.stringify(bookmarks));
+      }
+      if (lastPlaylist) {
+        localStorage.setItem("epata_last_playlist", typeof lastPlaylist === "string" ? lastPlaylist : String(lastPlaylist));
+      }
+      if (lastLessonId) {
+        localStorage.setItem("epata_last_lesson_id", typeof lastLessonId === "string" ? lastLessonId : String(lastLessonId));
+      }
+
+      showStatus("✓ e-PATA learning data restored successfully!", "success");
+    } catch (err) {
+      showStatus(err instanceof Error ? `e-PATA restore failed: ${err.message}` : "Failed to restore e-PATA data.", "error");
+    }
+  };
+
+  const clearEpataProgress = () => {
+    if (window.confirm("Are you sure you want to clear your e-PATA watch progress and bookmarks?")) {
+      localStorage.removeItem("epata_progress");
+      localStorage.removeItem("epata_bookmarks");
+      localStorage.removeItem("epata_last_lesson_id");
+      showStatus("✓ e-PATA learning progress cleared.", "success");
+    }
+  };
+
+  // 6. Master Backup & Restore
   const exportMasterBackup = () => {
     try {
       const backup = {
@@ -319,6 +390,10 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
           chartOptions: localStorage.getItem("ejataka-chart-options"),
           theme: localStorage.getItem("ejataka-theme"),
           collapsedSections: localStorage.getItem("ejataka-collapsed-sections"),
+          epataProgress: localStorage.getItem("epata_progress"),
+          epataBookmarks: localStorage.getItem("epata_bookmarks"),
+          epataLastPlaylist: localStorage.getItem("epata_last_playlist"),
+          epataLastLessonId: localStorage.getItem("epata_last_lesson_id"),
         },
       };
       downloadJsonFile(`ejataka-master-backup-${getTodayDateStr()}.json`, backup);
@@ -360,6 +435,10 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
       if (typeof data.chartOptions === "string") localStorage.setItem("ejataka-chart-options", data.chartOptions);
       if (typeof data.theme === "string") localStorage.setItem("ejataka-theme", data.theme);
       if (typeof data.collapsedSections === "string") localStorage.setItem("ejataka-collapsed-sections", data.collapsedSections);
+      if (typeof data.epataProgress === "string") localStorage.setItem("epata_progress", data.epataProgress);
+      if (typeof data.epataBookmarks === "string") localStorage.setItem("epata_bookmarks", data.epataBookmarks);
+      if (typeof data.epataLastPlaylist === "string") localStorage.setItem("epata_last_playlist", data.epataLastPlaylist);
+      if (typeof data.epataLastLessonId === "string") localStorage.setItem("epata_last_lesson_id", data.epataLastLessonId);
 
       showStatus("✓ Master backup restored successfully! Reloading in 1s to apply changes...", "success");
       setTimeout(() => {
@@ -688,6 +767,43 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
                   </button>
                 </div>
               </div>
+
+              {/* Card 5: e-PATA Learning Data (with gold/amber left accent) */}
+              <div className="backup-subcard accent-purple">
+                <div className="subcard-info">
+                  <h3 className="subcard-title-row">
+                    <span>🎓</span> e-PATA Learning Data
+                  </h3>
+                  <p className="subcard-desc">
+                    Watch progress, bookmarks &amp; course history.
+                  </p>
+                </div>
+                <div className="subcard-actions">
+                  <div className="subcard-btn-row">
+                    <button
+                      type="button"
+                      className="backup-btn backup-btn-blue"
+                      onClick={exportEpataBackup}
+                    >
+                      <span>📥</span> Backup
+                    </button>
+                    <button
+                      type="button"
+                      className="backup-btn backup-btn-orange"
+                      onClick={() => epataInputRef.current?.click()}
+                    >
+                      <span>📤</span> Restore
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    className="backup-btn backup-btn-red"
+                    onClick={clearEpataProgress}
+                  >
+                    <span>🗑️</span> Clear Learning Data
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -698,7 +814,7 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
                 <span>🔮</span> Master Backup &amp; Restore
               </h2>
               <p className="backup-master-subtitle">
-                Backup or restore everything at once: Settings, Profiles, Tables, and Notes.
+                Backup or restore everything at once: Settings, Profiles, Tables, Notes, and e-PATA data.
               </p>
             </div>
             <div className="backup-master-actions">
@@ -757,6 +873,16 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
             style={{ display: "none" }}
             onChange={(e) => {
               void importAppSettingsBackup(e.target.files?.[0]);
+              e.currentTarget.value = "";
+            }}
+          />
+          <input
+            ref={epataInputRef}
+            type="file"
+            accept=".json,application/json"
+            style={{ display: "none" }}
+            onChange={(e) => {
+              void importEpataBackup(e.target.files?.[0]);
               e.currentTarget.value = "";
             }}
           />

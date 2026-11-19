@@ -28,7 +28,7 @@ export default function AnnouncementModal({
           <div className="announcement-header-info">
             <div className="announcement-badge-row">
               <span className={`announcement-badge ${isUrgent ? "urgent" : ""}`}>
-                {isUrgent ? "Urgent Notice" : "Teacher Announcement"}
+                {isUrgent ? "Urgent Notice" : "Announcement"}
               </span>
               <span className="announcement-date">{message.date}</span>
             </div>

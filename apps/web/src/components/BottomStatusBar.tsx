@@ -15,6 +15,7 @@ import {
   ShieldIcon,
   BookIcon,
   MessageIcon,
+  EpataIcon,
 } from "./Sidebar";
 
 interface BottomStatusBarProps {
@@ -41,17 +42,17 @@ export const BOTTOM_NAV_ITEMS: BottomNavItem[] = [
   },
   {
     id: "panchanga",
-    label: "e-Panchanga",
+    label: "Panchanga",
     icon: <CalendarIcon />,
   },
   {
     id: "jataka",
-    label: "e-Jataka",
+    label: "Jataka",
     icon: <SunIcon />,
   },
   {
     id: "matching",
-    label: "e-Match",
+    label: "Match",
     icon: <MarriageIcon />,
   },
 ];
@@ -68,6 +69,10 @@ export default function BottomStatusBar({
     switch (pageId) {
       case "home":
         return <HomeIcon />;
+      case "jataka":
+        return <SunIcon />;
+      case "epata":
+        return <EpataIcon />;
       case "matching":
         return <MarriageIcon />;
       case "profiles":
@@ -101,30 +106,32 @@ export default function BottomStatusBar({
       case "home":
         return "Home";
       case "jataka":
-        return "e-Jataka";
+        return "Jataka";
       case "matching":
-        return "e-Match";
+        return "Match";
       case "profiles":
-        return "e-Profiles";
-      case "panchanga":
-        return "e-Panchanga";
+        return "Profiles";
       case "sankalpa":
-        return "e-Sankalpa";
-      case "astroclock":
-        return "e-Clock";
+        return "Sankalpa";
+      case "panchanga":
+        return "Panchanga";
       case "muhurtha":
       case "finder":
         return "Muhurtha";
-      case "settings":
-        return "Settings";
       case "messages":
         return "Messages";
+      case "epata":
+        return "e-PATA";
+      case "astroclock":
+        return "Clock";
+      case "settings":
+        return "Settings";
       case "about":
         return "About Me";
-      case "privacy":
-        return "Privacy Policy";
       case "support":
         return "Support";
+      case "privacy":
+        return "Privacy";
     }
   };
 

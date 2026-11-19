@@ -28,6 +28,35 @@ export const MESSAGES_CHANGED_EVENT = "ejataka-messages-changed";
 export const MASTER_BROADCAST_FEED_URL = "https://vaiswanara.com/jataka/broadcast.json";
 export const DEFAULT_MESSAGES_FEED_URL = MASTER_BROADCAST_FEED_URL;
 
+/**
+ * Normalizes broadcast feed URLs:
+ * Converts GitHub Gist web URLs (https://gist.github.com/user/id) to raw CORS-enabled URLs
+ * (https://gist.githubusercontent.com/user/id/raw).
+ */
+export function normalizeBroadcastFeedUrl(url: string): string {
+  if (!url) return DEFAULT_MESSAGES_FEED_URL;
+  const trimmed = url.trim();
+  if (!trimmed) return DEFAULT_MESSAGES_FEED_URL;
+
+  // Convert gist.github.com/user/id -> gist.githubusercontent.com/user/id/raw
+  const gistMatch = trimmed.match(
+    /^https?:\/\/gist\.github\.com\/([^/]+)\/([a-f0-9]+)(?:\/raw)?(?:\/.*)?$/i
+  );
+  if (gistMatch) {
+    return `https://gist.githubusercontent.com/${gistMatch[1]}/${gistMatch[2]}/raw`;
+  }
+
+  // Convert github.com/user/repo/blob/... -> raw.githubusercontent.com/user/repo/...
+  const ghBlobMatch = trimmed.match(
+    /^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/([^/]+)\/(.+)$/i
+  );
+  if (ghBlobMatch) {
+    return `https://raw.githubusercontent.com/${ghBlobMatch[1]}/${ghBlobMatch[2]}/${ghBlobMatch[3]}/${ghBlobMatch[4]}`;
+  }
+
+  return trimmed;
+}
+
 export function isMessageExpired(msg: BroadcastMessage): boolean {
   if (!msg.endDate) return false;
   try {
@@ -41,14 +70,17 @@ export function isMessageExpired(msg: BroadcastMessage): boolean {
 export function getMessagesFeedUrl(): string {
   try {
     const custom = localStorage.getItem(FEED_URL_STORAGE_KEY);
-    if (custom && custom.trim().length > 0) return custom.trim();
+    if (custom && custom.trim().length > 0) {
+      return normalizeBroadcastFeedUrl(custom);
+    }
   } catch {}
   return DEFAULT_MESSAGES_FEED_URL;
 }
 
 export function setMessagesFeedUrl(url: string): void {
   try {
-    localStorage.setItem(FEED_URL_STORAGE_KEY, url.trim());
+    const normalized = normalizeBroadcastFeedUrl(url);
+    localStorage.setItem(FEED_URL_STORAGE_KEY, normalized);
   } catch {}
 }
 

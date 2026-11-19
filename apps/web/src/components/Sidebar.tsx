@@ -1,8 +1,8 @@
-﻿import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { BUILD_INFO } from "../lib/buildInfo";
 import { getUnreadMessagesCount, MESSAGES_CHANGED_EVENT } from "../lib/messages";
 
-export type AppPageId = "home" | "jataka" | "matching" | "profiles" | "panchanga" | "sankalpa" | "astroclock" | "muhurtha" | "finder" | "settings" | "about" | "support" | "privacy" | "messages";
+export type AppPageId = "home" | "jataka" | "epata" | "matching" | "profiles" | "panchanga" | "sankalpa" | "astroclock" | "muhurtha" | "finder" | "settings" | "about" | "support" | "privacy" | "messages";
 
 export interface PageMenuItem {
   id: AppPageId;
@@ -35,6 +35,12 @@ export const SunIcon = () => (
 );
 
 export const JatakaIcon = SunIcon;
+
+export const EpataIcon = () => (
+  <span className="nav-emoji-icon" role="img" aria-label="e-PATA">
+    🎓
+  </span>
+);
 
 export const MarriageIcon = () => (
   <span className="nav-emoji-icon" role="img" aria-label="e-Match">
@@ -176,33 +182,33 @@ export const APP_PAGES: PageMenuItem[] = [
   },
   {
     id: "jataka",
-    title: "e-Jataka",
+    title: "Jataka",
     description: "Horoscope & Divisional Charts",
     icon: <SunIcon />,
   },
   {
     id: "matching",
-    title: "e-Match",
+    title: "Match",
     description: "Ashtakuta Marriage Matching",
     icon: <MarriageIcon />,
   },
   {
     id: "profiles",
-    title: "e-Profiles",
+    title: "Profiles",
     description: "Saved Horoscopes & Profiles",
     icon: <BookIcon />,
   },
   {
-    id: "panchanga",
-    title: "e-Panchanga",
-    description: "Tithi, Vaara, Nakshatra...",
-    icon: <CalendarIcon />,
+    id: "sankalpa",
+    title: "Sankalpa",
+    description: "Daily Puja & Ritual Sankalpa",
+    icon: <SankalpaIcon />,
   },
   {
-    id: "astroclock",
-    title: "e-Clock",
-    description: "Live Celestial Ephemeris Dial",
-    icon: <AstroClockIcon />,
+    id: "panchanga",
+    title: "Panchanga",
+    description: "Tithi, Vaara, Nakshatra...",
+    icon: <CalendarIcon />,
   },
   {
     id: "muhurtha",
@@ -215,6 +221,18 @@ export const APP_PAGES: PageMenuItem[] = [
     title: "Messages",
     description: "Class Notices & Announcements",
     icon: <MessageIcon />,
+  },
+  {
+    id: "epata",
+    title: "e-PATA",
+    description: "Recorded Classes & Study Notes",
+    icon: <EpataIcon />,
+  },
+  {
+    id: "astroclock",
+    title: "Clock",
+    description: "Live Celestial Ephemeris Dial",
+    icon: <AstroClockIcon />,
   },
   {
     id: "settings",
@@ -237,7 +255,7 @@ export const APP_PAGES: PageMenuItem[] = [
   },
   {
     id: "privacy",
-    title: "Privacy Policy",
+    title: "Privacy",
     description: "100% Client-Side & Local",
     icon: <ShieldIcon />,
   },

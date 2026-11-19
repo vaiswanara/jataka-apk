@@ -1,0 +1,741 @@
+/* ==========================================================================
+   e-Jataka 1.0 - e-PATA (Vedic Learning Portal) Stylesheet
+   Clean Vedic Aesthetic with Amber Accents, Cards, and Modern Video Player
+   100% English UI Controls & Light / Dark Mode Support
+   ========================================================================== */
+
+.epata-page {
+  min-height: 100vh;
+  background: var(--jk-bg-main, #f8fafc);
+  color: var(--jk-text-primary, #0f172a);
+  display: flex;
+  flex-direction: column;
+}
+
+[data-theme="dark"] .epata-page {
+  background: var(--jk-bg-main, #0f1117);
+}
+
+.epata-main-container {
+  width: 100%;
+  max-width: 1300px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 6.5rem 1rem;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+/* --------------------------------------------------------------------------
+   Course Banner & Overview
+   -------------------------------------------------------------------------- */
+.epata-course-banner {
+  background: var(--jk-bg-card, #ffffff);
+  border: 1px solid var(--jk-border, #cbd5e1);
+  border-radius: 14px;
+  padding: 1.25rem 1.5rem;
+  box-shadow: var(--jk-shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.05));
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.epata-banner-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.epata-banner-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.epata-banner-icon {
+  font-size: 1.85rem;
+  line-height: 1;
+}
+
+.epata-banner-title {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--jk-text-primary, #0f172a);
+}
+
+.epata-banner-subtitle {
+  margin: 0.15rem 0 0 0;
+  font-size: 0.85rem;
+  color: var(--jk-text-muted, #64748b);
+}
+
+/* Playlist / Course Selector Dropdown & Pills */
+.epata-course-picker {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.epata-course-select {
+  padding: 0.6rem 2.25rem 0.6rem 1rem;
+  border-radius: 10px;
+  border: 1px solid var(--jk-border, #cbd5e1);
+  background-color: var(--jk-bg-main, #f8fafc);
+  color: var(--jk-text-primary, #0f172a);
+  font-size: 0.95rem;
+  font-weight: 600;
+  outline: none;
+  cursor: pointer;
+  appearance: none;
+  background-image: url('data:image/svg+xml;utf8,<svg fill="%23d97706" height="20" viewBox="0 0 24 24" width="20" xmlns="http://www.w3.org/2000/svg"><path d="M7 10l5 5 5-5z"/></svg>');
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  transition: all 0.2s ease;
+  min-width: 240px;
+  max-width: 100%;
+}
+
+.epata-course-select:focus {
+  border-color: var(--jk-accent, #d97706);
+  box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.15);
+}
+
+/* Progress Section in Banner */
+.epata-progress-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  background: var(--jk-bg-subtle, #f1f5f9);
+  padding: 0.85rem 1.15rem;
+  border-radius: 10px;
+}
+
+.epata-progress-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--jk-text-secondary, #334155);
+}
+
+.epata-progress-percent {
+  color: var(--jk-accent, #d97706);
+  font-weight: 700;
+}
+
+.epata-course-progressbar {
+  width: 100%;
+  height: 8px;
+  background: var(--jk-border, #cbd5e1);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.epata-course-progressbar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #d97706, #10b981);
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+
+.epata-resume-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--jk-accent, #d97706);
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 0.5rem 1rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.1s ease;
+  align-self: flex-start;
+}
+
+.epata-resume-btn:hover {
+  background: var(--jk-accent-hover, #b45309);
+  transform: translateY(-1px);
+}
+
+/* --------------------------------------------------------------------------
+   Search & Filter Toolbar
+   -------------------------------------------------------------------------- */
+.epata-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.epata-search-box {
+  flex: 1;
+  min-width: 250px;
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.epata-search-icon {
+  position: absolute;
+  left: 0.9rem;
+  color: var(--jk-text-muted, #64748b);
+  font-size: 1rem;
+  pointer-events: none;
+}
+
+.epata-search-input {
+  width: 100%;
+  padding: 0.65rem 2.25rem 0.65rem 2.4rem;
+  border-radius: 10px;
+  border: 1px solid var(--jk-border, #cbd5e1);
+  background: var(--jk-bg-card, #ffffff);
+  color: var(--jk-text-primary, #0f172a);
+  font-size: 0.95rem;
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.epata-search-input:focus {
+  border-color: var(--jk-accent, #d97706);
+  box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.12);
+}
+
+.epata-search-clear {
+  position: absolute;
+  right: 0.75rem;
+  background: none;
+  border: none;
+  color: var(--jk-text-muted, #64748b);
+  cursor: pointer;
+  font-size: 1.1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  line-height: 1;
+}
+
+.epata-filter-chips {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.epata-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.85rem;
+  border-radius: 8px;
+  border: 1px solid var(--jk-border, #cbd5e1);
+  background: var(--jk-bg-card, #ffffff);
+  color: var(--jk-text-secondary, #334155);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.epata-btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.epata-btn-text {
+  display: inline;
+  white-space: nowrap;
+}
+
+.epata-chip:hover {
+  background: var(--jk-bg-hover, #e2e8f0);
+}
+
+.epata-chip.active {
+  background: var(--jk-accent, #d97706);
+  color: #ffffff;
+  border-color: var(--jk-accent, #d97706);
+  box-shadow: 0 2px 4px rgba(217, 119, 6, 0.25);
+}
+
+.epata-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.epata-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.85rem;
+  border-radius: 8px;
+  border: 1px solid var(--jk-border, #cbd5e1);
+  background: var(--jk-bg-card, #ffffff);
+  color: var(--jk-text-secondary, #334155);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.epata-action-btn:hover {
+  background: var(--jk-bg-hover, #e2e8f0);
+}
+
+/* --------------------------------------------------------------------------
+   Lessons Grid & Cards
+   -------------------------------------------------------------------------- */
+.epata-lessons-count-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  color: var(--jk-text-muted, #64748b);
+  padding: 0 0.25rem;
+}
+
+.epata-lessons-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 1.25rem;
+}
+
+.epata-card {
+  background: var(--jk-bg-card, #ffffff);
+  border: 1px solid var(--jk-border, #cbd5e1);
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--jk-shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.05));
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.epata-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--jk-shadow-md, 0 4px 6px -1px rgba(0, 0, 0, 0.08));
+  border-color: var(--jk-accent, #d97706);
+}
+
+.epata-card-thumb-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16/9;
+  background: #111827;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.epata-card-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease, opacity 0.3s ease;
+  opacity: 0.9;
+}
+
+.epata-card:hover .epata-card-thumb {
+  transform: scale(1.04);
+  opacity: 1;
+}
+
+/* Play Overlay Badge */
+.epata-play-overlay {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 46px;
+  height: 46px;
+  background: rgba(220, 38, 38, 0.92);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.epata-play-overlay svg {
+  margin-left: 3px;
+  fill: #ffffff;
+}
+
+.epata-card:hover .epata-play-overlay {
+  transform: translate(-50%, -50%) scale(1.12);
+  background: #dc2626;
+}
+
+/* Bookmark Button on Card */
+.epata-card-star-btn {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.75);
+  border: none;
+  color: #cbd5e1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  cursor: pointer;
+  z-index: 2;
+  transition: all 0.2s ease;
+  backdrop-filter: blur(4px);
+}
+
+.epata-card-star-btn:hover {
+  transform: scale(1.1);
+  background: rgba(15, 23, 42, 0.95);
+  color: #fbbf24;
+}
+
+.epata-card-star-btn.active {
+  background: #f59e0b;
+  color: #ffffff;
+}
+
+/* Watched Badge */
+.epata-card-status-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: #10b981;
+  color: #ffffff;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
+  z-index: 2;
+}
+
+/* Mini Progress Bar on Thumbnail */
+.epata-card-progress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 2;
+}
+
+.epata-card-progress-fill {
+  height: 100%;
+  background: #dc2626;
+}
+
+/* Card Body */
+.epata-card-body {
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 0.75rem;
+}
+
+.epata-card-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--jk-text-primary, #0f172a);
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.7rem;
+}
+
+.epata-card-footer {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.epata-notes-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.85rem;
+  border-radius: 6px;
+  background: var(--jk-accent-bg, #fffbeb);
+  color: var(--jk-accent-text, #92400e);
+  border: 1px solid var(--jk-border-focus, #f59e0b);
+  text-decoration: none;
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.epata-notes-btn:hover {
+  background: var(--jk-accent, #d97706);
+  color: #ffffff;
+}
+
+.epata-play-text-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.85rem;
+  border-radius: 6px;
+  background: var(--jk-bg-subtle, #f1f5f9);
+  color: var(--jk-text-primary, #0f172a);
+  border: 1px solid var(--jk-border, #cbd5e1);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.epata-play-text-btn:hover {
+  background: var(--jk-accent, #d97706);
+  color: #ffffff;
+  border-color: var(--jk-accent, #d97706);
+}
+
+/* Empty State */
+.epata-empty-state {
+  text-align: center;
+  padding: 3rem 1.5rem;
+  background: var(--jk-bg-card, #ffffff);
+  border: 1px dashed var(--jk-border, #cbd5e1);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.epata-empty-icon {
+  font-size: 2.5rem;
+}
+
+.epata-empty-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.epata-empty-desc {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--jk-text-muted, #64748b);
+  max-width: 400px;
+}
+
+/* --------------------------------------------------------------------------
+   Theater / Modal Video Player
+   -------------------------------------------------------------------------- */
+.epata-player-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.92);
+  backdrop-filter: blur(8px);
+  z-index: 99999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  box-sizing: border-box;
+}
+
+.epata-player-container {
+  width: 100%;
+  max-width: 960px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.epata-player-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #ffffff;
+  padding: 0 0.25rem;
+}
+
+.epata-player-title-box {
+  flex: 1;
+  min-width: 0;
+}
+
+.epata-player-badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #fbbf24;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.epata-player-title {
+  margin: 0.2rem 0 0 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.epata-player-close-btn {
+  background: rgba(255, 255, 255, 0.15);
+  border: none;
+  color: #ffffff;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+  margin-left: 1rem;
+}
+
+.epata-player-close-btn:hover {
+  background: #dc2626;
+}
+
+.epata-player-frame-wrap {
+  width: 100%;
+  aspect-ratio: 16/9;
+  background: #000000;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6);
+  position: relative;
+}
+
+.epata-player-frame-wrap iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+}
+
+/* Modal Bottom Action Controls */
+.epata-player-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding-top: 0.25rem;
+}
+
+.epata-player-nav-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.epata-player-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-decoration: none;
+}
+
+.epata-player-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.epata-player-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.epata-player-btn.active-watched {
+  background: #10b981;
+  border-color: #10b981;
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 680px) {
+  /* On mobile view, show ONLY icons for filter chips and action buttons */
+  .epata-btn-text {
+    display: none !important;
+  }
+
+  .epata-chip,
+  .epata-action-btn {
+    padding: 0.5rem 0.65rem;
+    min-width: 38px;
+    min-height: 38px;
+    justify-content: center;
+  }
+
+  .epata-btn-icon {
+    font-size: 1.1rem;
+  }
+
+  .epata-filter-chips {
+    gap: 0.35rem;
+  }
+
+  .epata-toolbar-actions {
+    gap: 0.35rem;
+  }
+
+  .epata-main-container {
+    padding: 1rem 0.75rem 6.5rem 0.75rem;
+  }
+
+  .epata-course-banner {
+    padding: 1rem;
+  }
+
+  .epata-banner-title {
+    font-size: 1.15rem;
+  }
+
+  .epata-course-select {
+    width: 100%;
+  }
+
+  .epata-lessons-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .epata-player-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .epata-player-nav-group {
+    justify-content: space-between;
+  }
+}
