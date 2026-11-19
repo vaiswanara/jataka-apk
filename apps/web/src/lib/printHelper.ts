@@ -133,7 +133,53 @@ export async function exportReportToPdf(
 
     onProgress?.("Downloading PDF…");
     const cleanFileName = fileName.endsWith(".pdf") ? fileName : `${fileName}.pdf`;
-    pdf.save(cleanFileName);
+    const pdfBlob = pdf.output("blob") as Blob;
+
+    // Detect iOS (iPhone / iPad / iPod)
+    const isIOS =
+      typeof navigator !== "undefined" &&
+      (/iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
+
+    const file = new File([pdfBlob], cleanFileName, { type: "application/pdf" });
+
+    // On iOS, use Web Share API with the File object (NO URL property!).
+    // This attaches the actual .pdf file directly in iOS Share Sheet:
+    // User can tap "Save to Files" (downloads the actual PDF directly) or send via WhatsApp/Mail.
+    // Absolutely NO blob URLs!
+    if (
+      isIOS &&
+      typeof navigator !== "undefined" &&
+      navigator.canShare &&
+      navigator.canShare({ files: [file] })
+    ) {
+      try {
+        await navigator.share({
+          files: [file],
+          title: cleanFileName,
+        });
+        return;
+      } catch (err: unknown) {
+        if ((err as { name?: string })?.name === "AbortError") {
+          return;
+        }
+      }
+    }
+
+    // Direct anchor download for Desktop and Android (never uses window.open)
+    const blobUrl = URL.createObjectURL(pdfBlob);
+    const link = document.createElement("a");
+    link.href = blobUrl;
+    link.download = cleanFileName;
+    link.style.display = "none";
+    document.body.appendChild(link);
+    link.click();
+    setTimeout(() => {
+      if (link.parentNode) {
+        link.parentNode.removeChild(link);
+      }
+      URL.revokeObjectURL(blobUrl);
+    }, 2500);
   } catch (error) {
     console.error("PDF Export Error:", error);
     throw error;
