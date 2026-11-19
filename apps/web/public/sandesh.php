@@ -168,20 +168,46 @@ function readLessons(): array {
     }
     $raw = (string)@file_get_contents(LESSONS_FILE);
     $decoded = json_decode($raw, true);
+    $list = [];
     if (is_array($decoded)) {
         if (isset($decoded['lessons']) && is_array($decoded['lessons'])) {
-            return $decoded['lessons'];
-        }
-        if (array_is_list($decoded)) {
-            return $decoded;
+            $list = $decoded['lessons'];
+        } elseif (array_is_list($decoded)) {
+            $list = $decoded;
         }
     }
-    return [];
+    foreach ($list as &$item) {
+        if (!is_array($item)) continue;
+        if (empty($item['videoUrl']) && !empty($item['videoId'])) {
+            $item['videoUrl'] = "https://www.youtube.com/watch?v={$item['videoId']}";
+        }
+        if (empty($item['videoId']) && !empty($item['videoUrl'])) {
+            $item['videoId'] = extractYoutubeId($item['videoUrl']);
+        }
+    }
+    unset($item);
+    return $list;
 }
 
 function saveLessons(array $lessons): bool {
+    $clean = [];
+    foreach ($lessons as $l) {
+        if (!is_array($l)) continue;
+        $vid = extractYoutubeId($l['videoUrl'] ?? $l['videoId'] ?? '');
+        $videoUrl = !empty($l['videoUrl']) ? $l['videoUrl'] : ($vid ? "https://www.youtube.com/watch?v={$vid}" : '');
+        $thumbnail = !empty($l['thumbnail']) ? $l['thumbnail'] : ($vid ? "https://img.youtube.com/vi/{$vid}/mqdefault.jpg" : '');
+        $clean[] = [
+            'id' => !empty($l['id']) ? $l['id'] : (($l['playlist'] ?? 'general') . '_' . $vid),
+            'playlist' => $l['playlist'] ?? 'Vedic Astrology Lessons',
+            'title' => $l['title'] ?? 'Untitled Lesson',
+            'videoUrl' => $videoUrl,
+            'pdfLink' => $l['pdfLink'] ?? '',
+            'thumbnail' => $thumbnail,
+            'status' => (isset($l['status']) && strtoupper($l['status']) === 'OFF') ? 'OFF' : 'ON',
+        ];
+    }
     $payload = [
-        'lessons' => array_values($lessons),
+        'lessons' => array_values($clean),
     ];
     $json = json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     return @file_put_contents(LESSONS_FILE, $json, LOCK_EX) !== false;
@@ -255,7 +281,6 @@ function parseLessonsFromFile(string $filePath, string $originalName = ''): arra
                     'id' => $id,
                     'playlist' => $playlist,
                     'title' => $title,
-                    'videoId' => $videoId,
                     'videoUrl' => "https://www.youtube.com/watch?v={$videoId}",
                     'pdfLink' => $pdfLink,
                     'thumbnail' => "https://img.youtube.com/vi/{$videoId}/mqdefault.jpg",
@@ -320,7 +345,6 @@ function parseLessonsFromFile(string $filePath, string $originalName = ''): arra
                         'id' => "{$playlistName}_{$videoId}",
                         'playlist' => $playlistName,
                         'title' => $title,
-                        'videoId' => $videoId,
                         'videoUrl' => "https://www.youtube.com/watch?v={$videoId}",
                         'pdfLink' => $pdfLink,
                         'thumbnail' => "https://img.youtube.com/vi/{$videoId}/mqdefault.jpg",
@@ -408,7 +432,6 @@ function parseLessonsFromFile(string $filePath, string $originalName = ''): arra
                         'id' => "{$playlistName}_{$videoId}",
                         'playlist' => $playlistName,
                         'title' => $title,
-                        'videoId' => $videoId,
                         'videoUrl' => "https://www.youtube.com/watch?v={$videoId}",
                         'pdfLink' => $pdfLink,
                         'thumbnail' => "https://img.youtube.com/vi/{$videoId}/mqdefault.jpg",
@@ -734,7 +757,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['save_lesson']))) {
                 'id' => $lessonId,
                 'playlist' => $playlist,
                 'title' => $title,
-                'videoId' => $videoId,
                 'videoUrl' => $videoUrl,
                 'pdfLink' => $pdfLink,
                 'thumbnail' => $thumbnail,
@@ -946,7 +968,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['import_lessons_submit
                         $currentLessons[$targetIdx]['title'] = $newLesson['title'];
                         $currentLessons[$targetIdx]['playlist'] = $newLesson['playlist'];
                         $currentLessons[$targetIdx]['videoUrl'] = $newLesson['videoUrl'];
-                        $currentLessons[$targetIdx]['videoId'] = $newLesson['videoId'];
                         if (!empty($newLesson['pdfLink'])) {
                             $currentLessons[$targetIdx]['pdfLink'] = $newLesson['pdfLink'];
                         }
