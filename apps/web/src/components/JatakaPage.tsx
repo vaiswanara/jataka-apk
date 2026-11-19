@@ -1,4 +1,4 @@
-﻿import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect } from "react";
 import {
   cityByKey,
   getAllCities,
@@ -346,8 +346,14 @@ export default function JatakaPage({
   // Map Modal
   const [isMapModalOpen, setIsMapModalOpen] = useState(false);
 
-  // A4 Print & PDF Modal
-  const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
+  // A4 Print & PDF Modal (opens automatically if ?print=1 in URL)
+  const [isPrintModalOpen, setIsPrintModalOpen] = useState(() => {
+    if (typeof window !== "undefined") {
+      const p = new URLSearchParams(window.location.search);
+      return p.get("print") === "1" || p.get("print") === "true";
+    }
+    return false;
+  });
 
   // Chart view setting: show/hide degrees
   const [showChartDegrees, setShowChartDegrees] = useState(true);
@@ -1099,6 +1105,20 @@ export default function JatakaPage({
               : utcOffsetHours(currentCity.timeZone || "Asia/Kolkata", new Date())
           }
           result={calculationResult}
+          shareUrl={buildShareUrl({
+            name: personName,
+            gender,
+            dob: dateStr,
+            tob: timeStr,
+            cityKey: selectedCityKey,
+            manualCoords: showManualCoords,
+            placeName: displayPlace,
+            lat: showManualCoords ? Number(manualLatitude) : currentCity.latitude,
+            lon: showManualCoords ? Number(manualLongitude) : currentCity.longitude,
+            tz: showManualCoords
+              ? Number(manualTzOffset)
+              : utcOffsetHours(currentCity.timeZone || "Asia/Kolkata", new Date()),
+          })}
         />
       )}
 

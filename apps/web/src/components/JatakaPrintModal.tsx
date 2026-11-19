@@ -2,7 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { type JatakaCalculationResult } from "../lib/jataka";
 import { AYANAMSHAS } from "../engine/panchangam";
-import { printReportDocument } from "../lib/printHelper";
+import {
+  exportReportToPdf,
+  triggerNativePrint,
+} from "../lib/printHelper";
 import {
   type PrintLanguage,
   type TranslationSchema,
@@ -28,6 +31,7 @@ interface JatakaPrintModalProps {
   longitude: number;
   timezoneOffset: number;
   result: JatakaCalculationResult;
+  shareUrl?: string;
 }
 
 const SOUTH_INDIAN_CELLS: Array<{ row: number; col: number; rasiIndex: number }> = [
@@ -82,6 +86,8 @@ export default function JatakaPrintModal({
   result,
 }: JatakaPrintModalProps) {
   const docRef = useRef<HTMLDivElement>(null);
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const [pdfProgressText, setPdfProgressText] = useState("");
   const [lang, setLang] = useState<PrintLanguage>(() => {
     if (typeof window !== "undefined") {
       const saved = localStorage.getItem("ejataka-print-lang") as PrintLanguage;
@@ -98,6 +104,26 @@ export default function JatakaPrintModal({
   };
 
   const loc = getLocale(lang);
+
+  const handleExportPdf = async () => {
+    if (!docRef.current || isExportingPdf) return;
+    setIsExportingPdf(true);
+    setPdfProgressText("Preparing…");
+    try {
+      const cleanName = (personName || "Horoscope").replace(/[^a-zA-Z0-9_-]/g, "_");
+      await exportReportToPdf(
+        docRef.current,
+        `${cleanName}_Kundali_Report.pdf`,
+        `${personName || "Horoscope"} Kundali Report`,
+        (msg) => setPdfProgressText(msg)
+      );
+    } catch (e) {
+      alert("Could not generate PDF. Please try the Direct Print option.");
+    } finally {
+      setIsExportingPdf(false);
+      setPdfProgressText("");
+    }
+  };
 
   useEffect(() => {
     if (!isOpen) return;
@@ -194,14 +220,38 @@ export default function JatakaPrintModal({
               ಕನ್ನಡ
             </button>
           </div>
+
+          {/* Action 1: High-DPI PDF Download & Mobile AirPrint / Share Sheet */}
           <button
             type="button"
             className="btn-print-primary"
-            onClick={() => printReportDocument(docRef.current, `${personName || "Horoscope"} - Kundali Report`)}
-            title="Open print dialog to print or save as PDF"
+            onClick={handleExportPdf}
+            disabled={isExportingPdf}
+            title="Download PDF or Share/AirPrint on iPhone"
           >
-            {loc.toolbar.printBtn}
+            {isExportingPdf ? `⏳ ${pdfProgressText}` : "📥 Download / Share PDF"}
           </button>
+
+          {/* Action 2: Direct Print for Desktop */}
+          <button
+            type="button"
+            className="btn-print-secondary"
+            onClick={triggerNativePrint}
+            title="Open browser print dialog"
+            style={{
+              background: "#334155",
+              color: "#ffffff",
+              border: "1px solid #475569",
+              padding: "8px 14px",
+              borderRadius: "8px",
+              fontWeight: 600,
+              cursor: "pointer",
+              fontSize: "13.5px",
+            }}
+          >
+            🖨️ Direct Print
+          </button>
+
           <button type="button" className="btn-print-close" onClick={onClose}>
             {loc.toolbar.closeBtn}
           </button>

@@ -1,12 +1,14 @@
 // e-Jataka PWA Service Worker
 // Enables 100% offline astrological calculations & instant app installation
-const CACHE_NAME = "e-jataka-v1.5";
+const CACHE_NAME = "e-jataka-v1.6";
 
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
   "./jataka.html",
   "./lessons.json",
+  "./html2canvas.min.js",
+  "./jspdf.umd.min.js",
   "./manifest.webmanifest",
   "./manifest.json",
   "./logo.png",

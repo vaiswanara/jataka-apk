@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { type DetailedPlanetPosition } from "../lib/jataka";
 import { type AshtakutaCalculation } from "../lib/ashtakuta";
-import { printReportDocument } from "../lib/printHelper";
+import { exportReportToPdf, triggerNativePrint } from "../lib/printHelper";
 import {
   type PrintLanguage,
   type TranslationSchema,
@@ -79,6 +79,8 @@ export default function MatchingPrintModal({
   ayanamshaLabel,
 }: MatchingPrintModalProps) {
   const docRef = useRef<HTMLDivElement>(null);
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const [pdfProgressText, setPdfProgressText] = useState("");
   const [lang, setLang] = useState<PrintLanguage>(() => {
     if (typeof window !== "undefined") {
       const saved = localStorage.getItem("ejataka-print-lang") as PrintLanguage;
@@ -95,6 +97,27 @@ export default function MatchingPrintModal({
   };
 
   const loc = getLocale(lang);
+
+  const handleExportPdf = async () => {
+    if (!docRef.current || isExportingPdf) return;
+    setIsExportingPdf(true);
+    setPdfProgressText("Preparing…");
+    try {
+      const cleanB = (boy.name || "Groom").replace(/[^a-zA-Z0-9_-]/g, "_");
+      const cleanG = (girl.name || "Bride").replace(/[^a-zA-Z0-9_-]/g, "_");
+      await exportReportToPdf(
+        docRef.current,
+        `${cleanB}_${cleanG}_Matching_Report.pdf`,
+        `${boy.name || "Groom"} & ${girl.name || "Bride"} Compatibility Report`,
+        (msg) => setPdfProgressText(msg)
+      );
+    } catch (e) {
+      alert("Could not generate PDF. Please try the Direct Print option.");
+    } finally {
+      setIsExportingPdf(false);
+      setPdfProgressText("");
+    }
+  };
 
   useEffect(() => {
     if (!isOpen) return;
@@ -181,14 +204,27 @@ export default function MatchingPrintModal({
               ಕನ್ನಡ
             </button>
           </div>
+          {/* Action 1: High-DPI PDF Download & Mobile AirPrint / Share Sheet */}
           <button
             type="button"
             className="btn-print-primary"
-            onClick={() => printReportDocument(docRef.current, `${boy.name || "Groom"} & ${girl.name || "Bride"} - Compatibility Report`)}
-            title="Open print dialog to print or save as PDF"
+            onClick={handleExportPdf}
+            disabled={isExportingPdf}
+            title="Download PDF or Share/AirPrint on iPhone"
           >
-            {loc.toolbar.printBtn}
+            {isExportingPdf ? `⏳ ${pdfProgressText}` : "📥 Download / Share PDF"}
           </button>
+
+          {/* Action 2: Direct Print for Desktop */}
+          <button
+            type="button"
+            className="btn-print-secondary"
+            onClick={triggerNativePrint}
+            title="Open browser print dialog"
+          >
+            🖨️ Direct Print
+          </button>
+
           <button type="button" className="btn-print-close" onClick={onClose}>
             {loc.toolbar.closeBtn}
           </button>
