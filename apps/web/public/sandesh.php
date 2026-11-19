@@ -46,6 +46,7 @@ define('ADMIN_PASSWORD_HASH', 'b8ffa75cdfcd1e2a919e55e190e4ae56968c0154e45e547a8
 // Target JSON files in the same directory
 define('BROADCAST_FILE', __DIR__ . '/broadcast.json');
 define('LESSONS_FILE', __DIR__ . '/lessons.json');
+define('CONFIG_FILE', __DIR__ . '/config.json');
 
 // Session idle timeout: 30 minutes
 define('SESSION_TIMEOUT', 1800);
@@ -184,6 +185,31 @@ function saveLessons(array $lessons): bool {
     ];
     $json = json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     return @file_put_contents(LESSONS_FILE, $json, LOCK_EX) !== false;
+}
+
+function readServerConfig(): array {
+    $defaults = [
+        'broadcastFeedUrl' => 'https://vaiswanara.com/jataka/broadcast.json',
+        'lessonsFeedUrl' => 'https://vaiswanara.com/jataka/lessons.json',
+    ];
+    if (file_exists(CONFIG_FILE)) {
+        $raw = (string)@file_get_contents(CONFIG_FILE);
+        $decoded = json_decode($raw, true);
+        if (is_array($decoded)) {
+            return array_merge($defaults, $decoded);
+        }
+    }
+    return $defaults;
+}
+
+function saveServerConfig(string $broadcastUrl, string $lessonsUrl): bool {
+    $data = [
+        'broadcastFeedUrl' => trim($broadcastUrl) ?: 'https://vaiswanara.com/jataka/broadcast.json',
+        'lessonsFeedUrl' => trim($lessonsUrl) ?: 'https://vaiswanara.com/jataka/lessons.json',
+        '_comment' => 'Runtime feed URLs for e-Jataka student application. Modify here or in sandesh.php.',
+    ];
+    $json = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    return @file_put_contents(CONFIG_FILE, $json, LOCK_EX) !== false;
 }
 
 /**
@@ -984,6 +1010,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['import_notices_submit
     }
 }
 
+// 12. Save Server config.json Runtime Feed Settings
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_server_config'])) {
+    $activeTab = 'backup';
+    if (empty($_SESSION['logged_in'])) die('Unauthorized');
+
+    if (!verifyCsrfToken($_POST['csrf_token'] ?? null)) {
+        $alert = "Security token validation failed (CSRF).";
+        $alertType = 'danger';
+    } else {
+        $bUrl = trim($_POST['broadcast_feed_url'] ?? '');
+        $lUrl = trim($_POST['lessons_feed_url'] ?? '');
+        if (saveServerConfig($bUrl, $lUrl)) {
+            $alert = "✓ Server config.json updated successfully! Student applications will pull from these URLs.";
+            $alertType = 'success';
+        } else {
+            $alert = "Failed to write to config.json. Please check folder write permissions.";
+            $alertType = 'danger';
+        }
+    }
+}
+
 // Load data for display
 $currentNotices = [];
 if (!empty($_SESSION['logged_in']) && file_exists(BROADCAST_FILE)) {
@@ -991,6 +1038,8 @@ if (!empty($_SESSION['logged_in']) && file_exists(BROADCAST_FILE)) {
     $decoded = json_decode($raw, true);
     if (is_array($decoded)) $currentNotices = $decoded;
 }
+
+$serverConfig = readServerConfig();
 
 $allLessons = [];
 $uniquePlaylists = [];
@@ -1850,6 +1899,47 @@ if (isset($_GET['msg'])) {
             </form>
           </div>
         </div>
+      </div>
+
+      <!-- Card 3: Server config.json Runtime Feed Settings -->
+      <div class="card" style="border: 1px solid rgba(59, 130, 246, 0.4); background: linear-gradient(180deg, #1e293b 0%, #111a29 100%);">
+        <h2 class="card-title">
+          <span>🌐 Server Live Feed Endpoints (config.json)</span>
+          <span style="font-size: 12px; color: #60a5fa; font-weight: normal;">Public Feed URLs for Students</span>
+        </h2>
+        <p style="font-size: 13px; color: var(--text-muted); line-height: 1.5; margin-bottom: 16px;">
+          These URLs determine where the student applications worldwide fetch <strong>broadcast notices</strong> and <strong>e-PATA recorded classes</strong>.
+          You can point them to your central live domain (<code>https://vaiswanara.com/...</code>) or local relative files (<code>./lessons.json</code>, <code>./broadcast.json</code>).
+        </p>
+
+        <form method="POST" action="">
+          <input type="hidden" name="csrf_token" value="<?= getCsrfToken() ?>">
+          <input type="hidden" name="active_tab" value="backup">
+
+          <div class="row">
+            <div class="form-group">
+              <label for="lessons_feed_url">e-PATA Video Lessons Feed URL</label>
+              <input type="text" id="lessons_feed_url" name="lessons_feed_url" value="<?= sanitize($serverConfig['lessonsFeedUrl'] ?? '') ?>" placeholder="https://vaiswanara.com/jataka/lessons.json">
+            </div>
+
+            <div class="form-group">
+              <label for="broadcast_feed_url">Broadcast Notices Feed URL</label>
+              <input type="text" id="broadcast_feed_url" name="broadcast_feed_url" value="<?= sanitize($serverConfig['broadcastFeedUrl'] ?? '') ?>" placeholder="https://vaiswanara.com/jataka/broadcast.json">
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; align-items: center;">
+            <button type="submit" name="save_server_config" class="btn btn-primary" style="padding: 9px 18px;">
+              💾 Save config.json
+            </button>
+            <button type="button" class="btn btn-outline" onclick="document.getElementById('lessons_feed_url').value = 'https://vaiswanara.com/jataka/lessons.json'; document.getElementById('broadcast_feed_url').value = 'https://vaiswanara.com/jataka/broadcast.json';">
+              🌐 Set to vaiswanara.com
+            </button>
+            <button type="button" class="btn btn-outline" onclick="document.getElementById('lessons_feed_url').value = './lessons.json'; document.getElementById('broadcast_feed_url').value = './broadcast.json';">
+              💻 Set to Local Files (./...)
+            </button>
+          </div>
+        </form>
       </div>
 
     <?php endif; ?>

@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------------------
 
 import defaultLessonsData from "../data/lessons.json";
+import { loadServerConfig, getActiveLessonsFeedUrl } from "./config";
 
 export interface Lesson {
   id: string;
@@ -83,8 +84,16 @@ export async function loadLessons(): Promise<Lesson[]> {
     normalizeLesson(l as Partial<Lesson>)
   );
 
+  // Load server config (config.json) if not loaded yet
   try {
-    const res = await fetch("./lessons.json", { cache: "no-cache" });
+    await loadServerConfig();
+  } catch {}
+
+  const targetUrl = getActiveLessonsFeedUrl();
+
+  // Tier 1: Fetch from active lessons feed URL (e.g. from config.json or custom setting)
+  try {
+    const res = await fetch(targetUrl, { cache: "no-cache" });
     if (res.ok) {
       const data = await res.json();
       const list = Array.isArray(data) ? data : data?.lessons;
@@ -97,7 +106,23 @@ export async function loadLessons(): Promise<Lesson[]> {
       }
     }
   } catch {
-    // Network or static fetch failure, proceed to cache
+    // If targetUrl failed, attempt fallback to local ./lessons.json
+    if (targetUrl !== "./lessons.json" && !targetUrl.endsWith("/lessons.json")) {
+      try {
+        const fallbackRes = await fetch("./lessons.json", { cache: "no-cache" });
+        if (fallbackRes.ok) {
+          const fallbackData = await fallbackRes.json();
+          const fallbackList = Array.isArray(fallbackData) ? fallbackData : fallbackData?.lessons;
+          if (Array.isArray(fallbackList) && fallbackList.length > 0) {
+            const normalized = fallbackList.map((l) => normalizeLesson(l as Partial<Lesson>));
+            try {
+              localStorage.setItem(EPATA_LESSONS_CACHE_KEY, JSON.stringify(normalized));
+            } catch {}
+            return normalized;
+          }
+        }
+      } catch {}
+    }
   }
 
   try {

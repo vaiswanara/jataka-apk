@@ -3,6 +3,14 @@
 // 100% Client-Side with LocalStorage persistence & offline-safe fallback
 // ---------------------------------------------------------------------------
 
+import {
+  loadServerConfig,
+  getActiveBroadcastFeedUrl,
+  setCustomBroadcastFeedUrl,
+  DEFAULT_CONFIG,
+  normalizeFeedUrl,
+} from "./config";
+
 export interface BroadcastMessage {
   id: string;
   date: string; // YYYY-MM-DD
@@ -68,20 +76,11 @@ export function isMessageExpired(msg: BroadcastMessage): boolean {
 }
 
 export function getMessagesFeedUrl(): string {
-  try {
-    const custom = localStorage.getItem(FEED_URL_STORAGE_KEY);
-    if (custom && custom.trim().length > 0) {
-      return normalizeBroadcastFeedUrl(custom);
-    }
-  } catch {}
-  return DEFAULT_MESSAGES_FEED_URL;
+  return getActiveBroadcastFeedUrl();
 }
 
 export function setMessagesFeedUrl(url: string): void {
-  try {
-    const normalized = normalizeBroadcastFeedUrl(url);
-    localStorage.setItem(FEED_URL_STORAGE_KEY, normalized);
-  } catch {}
+  setCustomBroadcastFeedUrl(url);
 }
 
 export function readStoredMessages(): BroadcastMessage[] {
@@ -103,7 +102,7 @@ export function saveStoredMessages(messages: BroadcastMessage[]): void {
   try {
     localStorage.setItem(MESSAGES_STORAGE_KEY, JSON.stringify(messages));
     notifyMessagesChanged();
-  } catch {}
+  } catch { }
 }
 
 export function getUnreadMessagesCount(): number {
@@ -151,7 +150,7 @@ export function markPopupDismissed(id: string): void {
       current.push(id);
       localStorage.setItem(DISMISSED_POPUPS_KEY, JSON.stringify(current));
     }
-  } catch {}
+  } catch { }
 }
 
 export function notifyMessagesChanged(): void {
@@ -174,6 +173,11 @@ export async function syncBroadcastMessages(): Promise<{
     return { newCount: 0, popupMessage: null };
   }
 
+  // Ensure config.json is loaded from server if available
+  try {
+    await loadServerConfig();
+  } catch { }
+
   const primaryUrl = getMessagesFeedUrl();
   let incoming: unknown = null;
 
@@ -189,7 +193,7 @@ export async function syncBroadcastMessages(): Promise<{
       if (fallbackRes.ok) {
         incoming = await fallbackRes.json();
       }
-    } catch {}
+    } catch { }
   }
 
   if (!Array.isArray(incoming)) {

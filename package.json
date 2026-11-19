@@ -16,6 +16,7 @@
     "web:dev": "npm --workspace @e-jataka/web run dev",
     "web:build": "npm --workspace @e-jataka/web run build",
     "web:preview": "npm --workspace @e-jataka/web run preview",
-    "web:typecheck": "npm --workspace @e-jataka/web run typecheck"
+    "web:typecheck": "npm --workspace @e-jataka/web run typecheck",
+    "admin": "php -S localhost:8000 -t apps/web/public"
   }
 }
