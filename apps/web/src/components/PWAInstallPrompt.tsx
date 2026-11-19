@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+﻿import { useState, useEffect, useCallback } from "react";
 
 // Check if running as an installed PWA (Standalone mode)
 export function isRunningStandalone(): boolean {
@@ -131,7 +131,7 @@ export default function PWAInstallPrompt() {
 
         {/* Header with App Logo */}
         <div className="pwa-header">
-          <img src="/logo.png" alt="e-Jataka App Logo" className="pwa-logo" />
+          <img src="./logo.png" alt="e-Jataka App Logo" className="pwa-logo" />
           <div className="pwa-title-wrap">
             <h3 className="pwa-title">Install e-Jataka</h3>
             <p className="pwa-subtitle">e-jataka.pages.dev</p>

@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+﻿import { useState, useMemo, useEffect } from "react";
 import { cityByKey } from "../engine/cities";
 import {
   computePanchang,
@@ -205,7 +205,7 @@ export default function DailyPanchangaPage({
       <header className="jataka-top-nav">
         <div className="nav-brand">
           <div className="brand-logo-wrap">
-            <img src="/logo.png" alt="e-Jataka Logo" className="brand-logo-img" />
+            <img src="./logo.png" alt="e-Jataka Logo" className="brand-logo-img" />
           </div>
           <div>
             <h1 className="brand-title">Daily Panchanga</h1>

@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+﻿import { useState, useMemo, useEffect } from "react";
 import {
   cityByKey,
   getAllCities,
@@ -22,6 +22,7 @@ import ShadbalaTable from "./ShadbalaTable";
 import AshtakavargaChart from "./AshtakavargaChart";
 import MapLocationModal from "./MapLocationModal";
 import JatakaPrintModal from "./JatakaPrintModal";
+import TransitView from "./TransitView";
 
 function getInitialParamsFromUrl() {
   try {
@@ -354,6 +355,11 @@ export default function JatakaPage({
   // Divisional Chart state for right chart (defaults to D9 Navamsha or from URL)
   const [selectedVarga, setSelectedVarga] = useState<number>(() => urlInit?.varga ?? 9);
 
+  // Active view tab: "natal" (default) or "transit" (Gochara)
+  const [activeTab, setActiveTab] = useState<"natal" | "transit">(() => {
+    return urlInit?.mode === "transit" ? "transit" : "natal";
+  });
+
   // Natal vs Transit state for left chart (defaults to "natal" D1 or from URL)
   const [d1ChartMode, setD1ChartMode] = useState<"natal" | "transit">(() => urlInit?.mode || "natal");
   const [transitDate, setTransitDate] = useState<Date>(() => new Date());
@@ -640,7 +646,7 @@ export default function JatakaPage({
       <header className="jataka-top-nav">
         <div className="nav-brand">
           <div className="brand-logo-wrap">
-            <img src="/logo.png" alt="e-Jataka Logo" className="brand-logo-img" />
+            <img src="./logo.png" alt="e-Jataka Logo" className="brand-logo-img" />
           </div>
           <div>
             <h1 className="brand-title">e-Jataka</h1>
@@ -648,6 +654,21 @@ export default function JatakaPage({
           </div>
         </div>
         <div className="jataka-top-actions">
+          {/* Natal / Transit View Toggle Icon Button (Saves space) */}
+          <button
+            type="button"
+            className="btn-share-action btn-mode-toggle"
+            onClick={() => setActiveTab((prev) => (prev === "natal" ? "transit" : "natal"))}
+            title={activeTab === "natal" ? "Switch to Gochara (Transit)" : "Switch to Natal Horoscope"}
+            aria-label={activeTab === "natal" ? "Switch to Gochara (Transit)" : "Switch to Natal Horoscope"}
+          >
+            <span className="top-action-icon" style={{ fontSize: "1.1rem", lineHeight: 1 }} role="img" aria-hidden="true">
+              {activeTab === "natal" ? "🪐" : "📜"}
+            </span>
+            <span className="top-action-label">
+              {activeTab === "natal" ? "Transit" : "Natal"}
+            </span>
+          </button>
           <button
             type="button"
             className={`btn-share-action ${copySuccess ? "is-copied" : ""}`}
@@ -655,16 +676,21 @@ export default function JatakaPage({
             title={copySuccess ? "Link Copied to Clipboard!" : "Share Link"}
             aria-label="Share Link"
           >
-            {copySuccess ? (
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
-            ) : (
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-              </svg>
-            )}
+            <span className="top-action-icon">
+              {copySuccess ? (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              ) : (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                </svg>
+              )}
+            </span>
+            <span className="top-action-label">
+              {copySuccess ? "Copied" : "Share"}
+            </span>
           </button>
           <button
             type="button"
@@ -673,11 +699,14 @@ export default function JatakaPage({
             title="Print or Export A4 PDF Horoscope"
             aria-label="Print or Export A4 PDF"
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="6 9 6 2 18 2 18 9" />
-              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-              <rect x="6" y="14" width="12" height="8" />
-            </svg>
+            <span className="top-action-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="6 9 6 2 18 2 18 9" />
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                <rect x="6" y="14" width="12" height="8" />
+              </svg>
+            </span>
+            <span className="top-action-label">Print</span>
           </button>
         </div>
       </header>
@@ -948,87 +977,98 @@ export default function JatakaPage({
         {/* Calculation Output View */}
         {calculationResult && (
           <section className="results-wrapper">
-            {/* Kundali Charts Section (Clean Flat Cards directly on page, without nested outer background) */}
-            <div className="charts-bar-header">
-              <h2 className="section-title">
-                <span className="section-icon">☸️</span> Birth Charts
-              </h2>
-              <label className="checkbox-toggle">
-                <input
-                  type="checkbox"
-                  checked={showChartDegrees}
-                  onChange={(e) => setShowChartDegrees(e.target.checked)}
-                />
-                <span>Show Degrees</span>
-              </label>
-            </div>
-
-            <div className="charts-flat-grid">
-              {/* D1 Rasi / T1 Transit Chart Card */}
-              <div className="jataka-card chart-card-box">
-                <SouthIndianKundali
-                  title={d1ChartMode === "transit" ? "Transit Chart (T1)" : "Birth Chart (D1)"}
-                  divisionLabel={d1ChartMode === "transit" ? "T1" : "D1"}
-                  centerTitle={d1ChartMode === "transit" ? "Transit Chart" : "Birth Chart"}
-                  rasiMap={d1ChartMode === "transit" && transitData ? transitData.t1RasiMap : calculationResult.d1RasiMap}
-                  ascendantRasiIndex={d1ChartMode === "transit" && transitData ? transitData.ascendant.rasiIndex : calculationResult.ascendant.rasiIndex}
-                  showDegrees={showChartDegrees}
-                  dropdownOptions={D1_DROPDOWN_OPTIONS}
-                  selectedDropdownKey={d1ChartMode}
-                  onSelectDropdownOption={(key) => setD1ChartMode(key as "natal" | "transit")}
-                  gearTitle="Switch Natal / Transit"
-                />
-              </div>
-
-              {/* Divisional Chart Card (D9 Navamsha by default, switchable to any varga) */}
-              <div className="jataka-card chart-card-box">
-                <SouthIndianKundali
-                  title={`${activeDivisionalInfo.name} Chart (${activeDivisionalInfo.label})`}
-                  divisionLabel={activeDivisionalInfo.label}
-                  centerTitle={activeDivisionalInfo.name}
-                  rasiMap={divisionalChartData?.rasiMap || calculationResult.d9NavamshaMap}
-                  ascendantRasiIndex={
-                    divisionalChartData?.ascendantRasiIndex ??
-                    calculationResult.ascendant.navamshaRasiIndex
-                  }
-                  showDegrees={false} /* Divisional charts lo Degrees display cheyadam vadhu */
-                  dropdownOptions={DIVISIONAL_DROPDOWN_OPTIONS}
-                  selectedDropdownKey={selectedVarga}
-                  onSelectDropdownOption={(key) => setSelectedVarga(Number(key))}
-                  gearTitle="Select Divisional Chart"
-                />
-              </div>
-            </div>
-
-            {/* Panchanga Details (New Card Row right before Planetary Longitudes) */}
-            <BirthPanchangaCard panchanga={calculationResult.birthPanchanga} />
-
-            {/* Planetary Longitudes Table Card */}
-            <div className="jataka-card">
-              <PlanetaryPositionsTable
-                ascendant={calculationResult.ascendant}
-                planets={calculationResult.planets}
+            {activeTab === "transit" ? (
+              <TransitView
+                natalResult={calculationResult}
+                latitude={showManualCoords ? Number(manualLatitude) : currentCity.latitude}
+                longitude={showManualCoords ? Number(manualLongitude) : currentCity.longitude}
+                placeName={displayPlace}
               />
-            </div>
+            ) : (
+              <>
+                {/* Kundali Charts Section (Clean Flat Cards directly on page, without nested outer background) */}
+                <div className="charts-bar-header">
+                  <h2 className="section-title">
+                    <span className="section-icon">☸️</span> Birth Charts
+                  </h2>
+                  <label className="checkbox-toggle">
+                    <input
+                      type="checkbox"
+                      checked={showChartDegrees}
+                      onChange={(e) => setShowChartDegrees(e.target.checked)}
+                    />
+                    <span>Show Degrees</span>
+                  </label>
+                </div>
 
-            {/* Vimshottari Dasha Tree Card */}
-            <div className="jataka-card">
-              <VimshottariDashaTable
-                moon={calculationResult.moonPosition}
-                dashaBalance={calculationResult.dashaBalance}
-                mahadashas={calculationResult.mahadashas}
-                currentDasha={calculationResult.currentDasha}
-              />
-            </div>
+                <div className="charts-flat-grid">
+                  {/* D1 Rasi / T1 Transit Chart Card */}
+                  <div className="jataka-card chart-card-box">
+                    <SouthIndianKundali
+                      title={d1ChartMode === "transit" ? "Transit Chart (T1)" : "Birth Chart (D1)"}
+                      divisionLabel={d1ChartMode === "transit" ? "T1" : "D1"}
+                      centerTitle={d1ChartMode === "transit" ? "Transit Chart" : "Birth Chart"}
+                      rasiMap={d1ChartMode === "transit" && transitData ? transitData.t1RasiMap : calculationResult.d1RasiMap}
+                      ascendantRasiIndex={d1ChartMode === "transit" && transitData ? transitData.ascendant.rasiIndex : calculationResult.ascendant.rasiIndex}
+                      showDegrees={showChartDegrees}
+                      dropdownOptions={D1_DROPDOWN_OPTIONS}
+                      selectedDropdownKey={d1ChartMode}
+                      onSelectDropdownOption={(key) => setD1ChartMode(key as "natal" | "transit")}
+                      gearTitle="Switch Natal / Transit"
+                    />
+                  </div>
 
-            {/* Shadbala Table Card */}
-            <ShadbalaTable shadbala={calculationResult.shadbala} />
+                  {/* Divisional Chart Card (D9 Navamsha by default, switchable to any varga) */}
+                  <div className="jataka-card chart-card-box">
+                    <SouthIndianKundali
+                      title={`${activeDivisionalInfo.name} Chart (${activeDivisionalInfo.label})`}
+                      divisionLabel={activeDivisionalInfo.label}
+                      centerTitle={activeDivisionalInfo.name}
+                      rasiMap={divisionalChartData?.rasiMap || calculationResult.d9NavamshaMap}
+                      ascendantRasiIndex={
+                        divisionalChartData?.ascendantRasiIndex ??
+                        calculationResult.ascendant.navamshaRasiIndex
+                      }
+                      showDegrees={false} /* Divisional charts lo Degrees display cheyadam vadhu */
+                      dropdownOptions={DIVISIONAL_DROPDOWN_OPTIONS}
+                      selectedDropdownKey={selectedVarga}
+                      onSelectDropdownOption={(key) => setSelectedVarga(Number(key))}
+                      gearTitle="Select Divisional Chart"
+                    />
+                  </div>
+                </div>
 
-            {/* Ashtakavarga Chart Card */}
-            <AshtakavargaChart
-              ashtakavarga={calculationResult.ashtakavarga}
-              ascendantRasiIndex={calculationResult.ascendant.rasiIndex}
-            />
+                {/* Panchanga Details (New Card Row right before Planetary Longitudes) */}
+                <BirthPanchangaCard panchanga={calculationResult.birthPanchanga} />
+
+                {/* Planetary Longitudes Table Card */}
+                <div className="jataka-card">
+                  <PlanetaryPositionsTable
+                    ascendant={calculationResult.ascendant}
+                    planets={calculationResult.planets}
+                  />
+                </div>
+
+                {/* Vimshottari Dasha Tree Card */}
+                <div className="jataka-card">
+                  <VimshottariDashaTable
+                    moon={calculationResult.moonPosition}
+                    dashaBalance={calculationResult.dashaBalance}
+                    mahadashas={calculationResult.mahadashas}
+                    currentDasha={calculationResult.currentDasha}
+                  />
+                </div>
+
+                {/* Shadbala Table Card */}
+                <ShadbalaTable shadbala={calculationResult.shadbala} />
+
+                {/* Ashtakavarga Chart Card */}
+                <AshtakavargaChart
+                  ashtakavarga={calculationResult.ashtakavarga}
+                  ascendantRasiIndex={calculationResult.ascendant.rasiIndex}
+                />
+              </>
+            )}
           </section>
         )}
       </main>

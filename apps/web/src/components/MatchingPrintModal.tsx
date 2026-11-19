@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { type DetailedPlanetPosition } from "../lib/jataka";
 import { type AshtakutaCalculation } from "../lib/ashtakuta";
@@ -203,7 +203,7 @@ export default function MatchingPrintModal({
             {/* Header */}
             <header className="print-header">
               <div className="print-logo-wrap">
-                <img src="/logo.png" alt="e-Jataka" className="print-logo-img" />
+                <img src="./logo.png" alt="e-Jataka" className="print-logo-img" />
               </div>
               <h1 className="print-main-title">{loc.header.matchingMainTitle}</h1>
               <div className="print-sub-title">{loc.header.matchingSubTitle}</div>

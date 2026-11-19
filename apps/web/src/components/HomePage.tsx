@@ -1,4 +1,4 @@
-import { type AppPageId } from "./Sidebar";
+﻿import { type AppPageId } from "./Sidebar";
 import "../styles/homePage.css";
 
 interface HomePageProps {
@@ -76,6 +76,12 @@ export default function HomePage({
       action: () => onNavigatePage("finder"),
     },
     {
+      id: "messages",
+      title: "Messages",
+      icon: "✉️",
+      action: () => onNavigatePage("messages"),
+    },
+    {
       id: "settings",
       title: "Settings",
       icon: "⚙️",
@@ -114,7 +120,7 @@ export default function HomePage({
         <section className="home-hero-section" aria-label="Welcome banner">
           <div className="home-logo-wrap">
             <img
-              src="/logo.png"
+              src="./logo.png"
               alt="e-Jataka Emblem"
               className="home-logo-img"
             />

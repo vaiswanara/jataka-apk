@@ -20,6 +20,7 @@ try {
 } catch {}
 
 export default defineConfig({
+  base: "./",
   plugins: [react()],
   define: {
     __BUILD_INFO__: JSON.stringify({

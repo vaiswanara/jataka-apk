@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef } from "react";
+﻿import { useState, useMemo, useEffect, useRef } from "react";
 import {
   readBirthProfiles,
   saveBirthProfile,
@@ -356,7 +356,7 @@ export default function ProfilesPage({
       <header className="profiles-top-nav">
         <div className="nav-brand">
           <div className="brand-logo-wrap">
-            <img src="/logo.png" alt="e-Jataka Logo" className="brand-logo-img" />
+            <img src="./logo.png" alt="e-Jataka Logo" className="brand-logo-img" />
           </div>
           <div>
             <h1>Profile Book</h1>

@@ -1,4 +1,4 @@
-import { Fragment, useState, type FormEvent } from "react";
+﻿import { Fragment, useState, type FormEvent } from "react";
 import { CITIES, cityByKey, getAllCities, type City } from "../engine/cities";
 import { computePanchang, type PanchangSnapshot } from "../engine/panchangam";
 import { formatClock } from "../lib/format";
@@ -200,7 +200,7 @@ export default function PanchangaPage({ onBack, calculateMasa, balaPeople }: { o
         <div className="muhurtha-title-actions">
           <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
             <img
-              src="/logo.png"
+              src="./logo.png"
               alt="e-Muhurtha"
               style={{
                 height: "42px",
@@ -325,7 +325,7 @@ export default function PanchangaPage({ onBack, calculateMasa, balaPeople }: { o
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-        <img src="/logo.png" alt="e-Muhurtha" style={{ height: "18px", width: "18px", objectFit: "contain", borderRadius: "4px" }} />
+        <img src="./logo.png" alt="e-Muhurtha" style={{ height: "18px", width: "18px", objectFit: "contain", borderRadius: "4px" }} />
         <strong style={{ color: "var(--text)" }}>e-Panchanga</strong>
         <span>• Vedic Astrology Suite</span>
       </div>

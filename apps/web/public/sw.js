@@ -1,19 +1,19 @@
 // e-Jataka PWA Service Worker
 // Enables 100% offline astrological calculations & instant app installation
-const CACHE_NAME = "e-jataka-v1.3";
+const CACHE_NAME = "e-jataka-v1.4";
 
 const PRECACHE_ASSETS = [
-  "/",
-  "/index.html",
-  "/jataka.html",
-  "/manifest.webmanifest",
-  "/manifest.json",
-  "/logo.png",
-  "/icon-192.png",
-  "/icon-512.png",
-  "/icon-maskable-192.png",
-  "/icon-maskable-512.png",
-  "/favicon.ico"
+  "./",
+  "./index.html",
+  "./jataka.html",
+  "./manifest.webmanifest",
+  "./manifest.json",
+  "./logo.png",
+  "./icon-192.png",
+  "./icon-512.png",
+  "./icon-maskable-192.png",
+  "./icon-maskable-512.png",
+  "./favicon.ico"
 ];
 
 // CRITICAL FOR ANDROID WEBAPK:
@@ -64,7 +64,7 @@ self.addEventListener("fetch", (event) => {
         .catch(() => {
           if (cachedResponse) return cachedResponse;
           if (request.mode === "navigate") {
-            return caches.match("/") || caches.match("/index.html");
+            return caches.match(request) || caches.match("./") || caches.match("./index.html");
           }
           return Response.error();
         });

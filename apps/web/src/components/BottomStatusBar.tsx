@@ -14,6 +14,7 @@ import {
   UserIcon,
   ShieldIcon,
   BookIcon,
+  MessageIcon,
 } from "./Sidebar";
 
 interface BottomStatusBarProps {
@@ -82,6 +83,8 @@ export default function BottomStatusBar({
         return <SearchIcon />;
       case "settings":
         return <SettingsIcon />;
+      case "messages":
+        return <MessageIcon />;
       case "about":
         return <UserIcon />;
       case "privacy":
@@ -114,6 +117,8 @@ export default function BottomStatusBar({
         return "Muhurtha";
       case "settings":
         return "Settings";
+      case "messages":
+        return "Messages";
       case "about":
         return "About Me";
       case "privacy":

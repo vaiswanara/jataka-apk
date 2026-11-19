@@ -35,6 +35,31 @@ export type MuhurthaPreferences = Record<MuhurthaConditionKey, boolean>;
 
 export type NamingLanguageMode = "english" | "sanskrit";
 
+export type LandingPageId =
+  | "home"
+  | "jataka"
+  | "matching"
+  | "profiles"
+  | "panchanga"
+  | "sankalpa"
+  | "astroclock"
+  | "muhurtha"
+  | "finder"
+  | "settings";
+
+export const LANDING_PAGE_OPTIONS: { value: LandingPageId; label: string }[] = [
+  { value: "home", label: "Home" },
+  { value: "jataka", label: "e-Jataka (Horoscope)" },
+  { value: "matching", label: "e-Match (Marriage Matching)" },
+  { value: "profiles", label: "e-Profiles (Saved Profiles)" },
+  { value: "panchanga", label: "e-Panchanga (Daily Panchanga)" },
+  { value: "sankalpa", label: "e-Sankalpa (Sankalpa Popup)" },
+  { value: "astroclock", label: "e-Clock (Astro Clock)" },
+  { value: "muhurtha", label: "Muhurtha" },
+  { value: "finder", label: "Muhurtha Finder" },
+  { value: "settings", label: "Settings" },
+];
+
 // Full Sanskrit Planet Names (as requested by user)
 export const SANSKRIT_PLANET_NAMES: Record<string, string> = {
   Sun: "Surya",
@@ -137,6 +162,7 @@ export function formatRashiName(index: number, mode?: NamingLanguageMode): strin
 
 export interface AppSettings {
   defaultCityKey: string;
+  defaultLandingPage?: LandingPageId;
   ayanamsha: AyanamshaMode;
   planetNaming: NamingLanguageMode;
   rashiNaming: NamingLanguageMode;
@@ -185,6 +211,7 @@ const DEFAULTS_VERSION_KEY = "ejataka-panchanga-defaults-v4";
 
 export const DEFAULT_SETTINGS: AppSettings = {
   defaultCityKey: "bengaluru",
+  defaultLandingPage: "home",
   ayanamsha: 1,
   planetNaming: "sanskrit",
   rashiNaming: "sanskrit",
@@ -220,6 +247,10 @@ export function readAppSettings(): AppSettings {
       : DEFAULT_SETTINGS.ayanamsha;
     const planetNaming = parsed.planetNaming === "english" ? "english" : "sanskrit";
     const rashiNaming = parsed.rashiNaming === "english" ? "english" : "sanskrit";
+    const defaultLandingPage: LandingPageId =
+      parsed.defaultLandingPage && LANDING_PAGE_OPTIONS.some((o) => o.value === parsed.defaultLandingPage)
+        ? parsed.defaultLandingPage
+        : DEFAULT_SETTINGS.defaultLandingPage ?? "home";
 
     // If defaults version has not been applied yet, migrate to the screenshot's defaults
     const panchanga = defaultsMigrated === "v4" && parsed.panchanga
@@ -234,6 +265,7 @@ export function readAppSettings(): AppSettings {
         localStorage.setItem(DEFAULTS_VERSION_KEY, "v4");
         const updatedSettings: AppSettings = {
           defaultCityKey: cityKey,
+          defaultLandingPage,
           ayanamsha,
           planetNaming,
           rashiNaming,
@@ -246,6 +278,7 @@ export function readAppSettings(): AppSettings {
 
     return {
       defaultCityKey: cityKey,
+      defaultLandingPage,
       ayanamsha,
       planetNaming,
       rashiNaming,

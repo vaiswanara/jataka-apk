@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import JatakaPage from "./components/JatakaPage";
 import MarriageMatchingPage from "./components/MarriageMatchingPage";
 import DailyPanchangaPage from "./components/DailyPanchangaPage";
@@ -9,10 +9,14 @@ import SupportPage from "./components/SupportPage";
 import PrivacyPolicyPage from "./components/PrivacyPolicyPage";
 import ProfilesPage from "./components/ProfilesPage";
 import HomePage from "./components/HomePage";
+import MessagesPage from "./components/MessagesPage";
+import AnnouncementModal from "./components/AnnouncementModal";
 import Sidebar, { type AppPageId } from "./components/Sidebar";
 import BottomStatusBar from "./components/BottomStatusBar";
 import PWAInstallPrompt from "./components/PWAInstallPrompt";
 import SplashScreen from "./components/SplashScreen";
+import { readAppSettings } from "./lib/settings";
+import { syncBroadcastMessages, markPopupDismissed, type BroadcastMessage } from "./lib/messages";
 import "./styles/jataka.css";
 import "./styles/navigation.css";
 import "./styles/dailyPanchanga.css";
@@ -36,6 +40,7 @@ function getInitialActivePage(): AppPageId {
       p === "about" ||
       p === "privacy" ||
       p === "support" ||
+      p === "messages" ||
       p === "jataka"
     ) {
       if (p === "clock") return "astroclock";
@@ -54,12 +59,57 @@ function getInitialActivePage(): AppPageId {
       return "jataka";
     }
   } catch {}
+
+  try {
+    const settings = readAppSettings();
+    if (settings.defaultLandingPage) {
+      return settings.defaultLandingPage;
+    }
+  } catch {}
+
   return "home";
 }
 
 export default function App() {
   const [activePage, setActivePage] = useState<AppPageId>(getInitialActivePage);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [activeAnnouncement, setActiveAnnouncement] = useState<BroadcastMessage | null>(null);
+
+  // Sync broadcast messages and check for new announcements on mount & when coming online
+  useEffect(() => {
+    const checkAnnouncements = async () => {
+      try {
+        const res = await syncBroadcastMessages();
+        if (res.popupMessage) {
+          setActiveAnnouncement(res.popupMessage);
+        }
+      } catch {}
+    };
+
+    void checkAnnouncements();
+
+    const handleOnline = () => {
+      void checkAnnouncements();
+    };
+
+    window.addEventListener("online", handleOnline);
+    return () => window.removeEventListener("online", handleOnline);
+  }, []);
+
+  const handleDismissAnnouncement = () => {
+    if (activeAnnouncement) {
+      markPopupDismissed(activeAnnouncement.id);
+    }
+    setActiveAnnouncement(null);
+  };
+
+  const handleOpenMessagesFromPopup = () => {
+    if (activeAnnouncement) {
+      markPopupDismissed(activeAnnouncement.id);
+    }
+    setActiveAnnouncement(null);
+    handleSelectPage("messages");
+  };
 
   // App-wide theme state synced with localStorage
   const [theme, setTheme] = useState<"light" | "dark">(() => {
@@ -194,6 +244,15 @@ export default function App() {
           />
         )}
 
+        {activePage === "messages" && (
+          <MessagesPage
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            onOpenSidebar={handleOpenSidebar}
+            onNavigatePage={handleSelectPage}
+          />
+        )}
+
         {activePage === "about" && (
           <AboutMePage
             theme={theme}
@@ -223,7 +282,7 @@ export default function App() {
         <footer className="app-global-footer">
           <div className="app-global-footer-inner">
             <div className="app-footer-brand">
-              <img src="/logo.png" alt="e-Jataka" className="app-footer-logo" />
+              <img src="./logo.png" alt="e-Jataka" className="app-footer-logo" />
               <span>e-Jataka 1.0</span>
               <span className="app-footer-dot">•</span>
               <span>100% Client-Side & Offline</span>
@@ -273,6 +332,13 @@ export default function App() {
 
       {/* 3-Second App Splash Screen */}
       <SplashScreen duration={3000} />
+
+      {/* Broadcast Announcement Popup Modal */}
+      <AnnouncementModal
+        message={activeAnnouncement}
+        onClose={handleDismissAnnouncement}
+        onNavigateToMessages={handleOpenMessagesFromPopup}
+      />
     </div>
   );
 }

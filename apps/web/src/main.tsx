@@ -1,4 +1,4 @@
-import { Component, StrictMode, Suspense, type ErrorInfo, type ReactNode } from "react";
+﻿import { Component, StrictMode, Suspense, type ErrorInfo, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./styles.css";
@@ -105,7 +105,7 @@ createRoot(container).render(
             }}
           >
             <img
-              src="/logo.png"
+              src="./logo.png"
               alt="e-Jataka"
               style={{
                 width: "125px",

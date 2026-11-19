@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import "../styles/splash.css";
 
 interface SplashScreenProps {
@@ -43,7 +43,7 @@ export default function SplashScreen({
       <div className="splash-content">
         <div className="splash-logo-container">
           <img
-            src="/logo.png"
+            src="./logo.png"
             alt="e-Jataka Logo"
             className="splash-logo-img"
           />

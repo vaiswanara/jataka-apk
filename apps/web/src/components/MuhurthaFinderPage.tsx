@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+﻿import { useMemo, useState } from "react";
 import { CITIES, cityByKey, getAllCities, type City } from "../engine/cities";
 import { computeHouses, computePanchang, computePlanets, type PanchangSnapshot } from "../engine/panchangam";
 import { localToUtc, rashiIndex, RASHIS } from "../lib/format";
@@ -439,7 +439,7 @@ export default function MuhurthaFinderPage({
       <div className="page-header muhurtha-page-header">
         <div className="muhurtha-title-actions">
           <div className="muhurtha-title" style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-            <img src="/logo.png" alt="e-Muhurtha" style={{ height: "42px", width: "42px", borderRadius: "8px", objectFit: "contain" }} />
+            <img src="./logo.png" alt="e-Muhurtha" style={{ height: "42px", width: "42px", borderRadius: "8px", objectFit: "contain" }} />
             <div>
               <span className="eyebrow">Interactive Master-Detail Scan</span>
               <h1>🔍 Muhurtha Finder</h1>
@@ -1005,7 +1005,7 @@ export default function MuhurthaFinderPage({
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <img src="/logo.png" alt="e-Muhurtha" style={{ height: "18px", width: "18px", objectFit: "contain", borderRadius: "4px" }} />
+          <img src="./logo.png" alt="e-Muhurtha" style={{ height: "18px", width: "18px", objectFit: "contain", borderRadius: "4px" }} />
           <strong style={{ color: "var(--text)" }}>e-Muhurtha Finder</strong>
           <span>• Vedic Astrology Suite</span>
         </div>

@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+﻿import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   computeHouses,
   computePanchang,
@@ -555,40 +555,6 @@ export default function MuhurthaView({
     setNoteMessage(`${noteCategory} note saved for ${dateLabel(noteDate)}.`);
   };
 
-  const exportGlobalNotes = () => {
-    const blob = new Blob([JSON.stringify({ version: 1, notes: globalNotes }, null, 2)], { type: "application/json;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url; anchor.download = "e-muhurtha-global-notes.json"; anchor.click();
-    URL.revokeObjectURL(url);
-    setNoteMessage("Global notes exported as JSON.");
-  };
-
-  const importGlobalNotes = async (file?: File) => {
-    if (!file) return;
-    try {
-      const parsed: unknown = JSON.parse(await file.text());
-      const importedValue = Array.isArray(parsed) ? parsed : (parsed as { notes?: unknown } | null)?.notes;
-      if (!Array.isArray(importedValue)) throw new Error("JSON file must contain a notes array.");
-      const imported: GlobalNote[] = importedValue.map((item) => {
-        if (!item || typeof item !== "object") throw new Error("JSON contains an invalid note.");
-        const record = item as Record<string, unknown>;
-        if (typeof record.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(record.date) || !NOTE_CATEGORIES.includes(record.category as typeof NOTE_CATEGORIES[number]) || record.category === "All" || typeof record.note !== "string") {
-          throw new Error("Each note needs a valid date, category, and note text.");
-        }
-        return { date: record.date, category: record.category as GlobalNote["category"], note: record.note, updatedAt: typeof record.updatedAt === "string" ? record.updatedAt : new Date().toISOString() };
-      });
-      const merged = new Map(globalNotes.map((item) => [`${item.date}|${item.category}`, item]));
-      imported.forEach((item) => merged.set(`${item.date}|${item.category}`, item));
-      const nextNotes = [...merged.values()].sort((a, b) => a.date.localeCompare(b.date) || a.category.localeCompare(b.category));
-      setGlobalNotes(nextNotes);
-      localStorage.setItem(GLOBAL_NOTES_STORAGE_KEY, JSON.stringify(nextNotes));
-      setNoteMessage(`Imported ${imported.length} note${imported.length === 1 ? "" : "s"}.`);
-    } catch (cause) {
-      setNoteMessage(cause instanceof Error ? cause.message : "Could not import this JSON file.");
-    }
-  };
-
   const outcome = useMemo<
     | {
         panchang: PanchangSnapshot;
@@ -764,7 +730,7 @@ export default function MuhurthaView({
       <div className="page-header muhurtha-page-header">
         <div className="muhurtha-title-actions">
           <div className="muhurtha-title" style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-            <img src="/logo.png" alt="e-Muhurtha" style={{ height: "42px", width: "42px", borderRadius: "8px", objectFit: "contain" }} />
+            <img src="./logo.png" alt="e-Muhurtha" style={{ height: "42px", width: "42px", borderRadius: "8px", objectFit: "contain" }} />
             <div>
               <span className="eyebrow">Astrology Dashboard</span>
               <h1>e-Muhurtha</h1>
@@ -957,7 +923,7 @@ export default function MuhurthaView({
                 showLongitudes={chartOptions.showLongitudes}
               />}
               <label className="muhurtha-date-note"><span>Notes for {dateLabel(noteDate)}{noteCategory === "All" ? " — All categories" : ` — ${noteCategory}`}</span><textarea value={noteDraft} readOnly={noteCategory === "All"} placeholder={noteCategory === "All" ? "No notes saved for this date." : "Write a note for the selected date…"} onChange={(event) => setNoteDraft(event.target.value)} /></label>
-              <div className="muhurtha-global-note-actions"><label><span>Category</span><select value={noteCategory} onChange={(event) => { setNoteCategory(event.target.value as typeof NOTE_CATEGORIES[number]); setNoteMessage(""); }}>{NOTE_CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}</select></label><button type="button" disabled={noteCategory === "All"} onClick={saveGlobalNote}>Save</button><button type="button" onClick={exportGlobalNotes}>Export JSON</button><button type="button" onClick={() => document.getElementById("global-notes-json-import")?.click()}>Import JSON</button><input id="global-notes-json-import" type="file" accept=".json,application/json" hidden onChange={(event) => { void importGlobalNotes(event.target.files?.[0]); event.currentTarget.value = ""; }} /></div>
+              <div className="muhurtha-global-note-actions"><label><span>Category</span><select value={noteCategory} onChange={(event) => { setNoteCategory(event.target.value as typeof NOTE_CATEGORIES[number]); setNoteMessage(""); }}>{NOTE_CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}</select></label><button type="button" disabled={noteCategory === "All"} onClick={saveGlobalNote}>Save</button></div>
               {noteMessage && <p className="muhurtha-global-note-message" role="status">{noteMessage}</p>}
             </div>
           </div>
@@ -1002,7 +968,7 @@ export default function MuhurthaView({
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <img src="/logo.png" alt="e-Muhurtha" style={{ height: "18px", width: "18px", objectFit: "contain", borderRadius: "4px" }} />
+          <img src="./logo.png" alt="e-Muhurtha" style={{ height: "18px", width: "18px", objectFit: "contain", borderRadius: "4px" }} />
           <strong style={{ color: "var(--text)" }}>e-Muhurtha</strong>
           <span>• Vedic Astrology &amp; Panchangam Suite</span>
         </div>

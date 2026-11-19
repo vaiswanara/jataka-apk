@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+﻿import { useState, type ReactNode } from "react";
 import { type AppPageId } from "./Sidebar";
 import "../styles/privacyPolicy.css";
 
@@ -441,7 +441,7 @@ export default function PrivacyPolicyPage({
       <header className="jataka-top-nav">
         <div className="nav-brand">
           <div className="brand-logo-wrap">
-            <img src="/logo.png" alt="e-Jataka Logo" className="brand-logo-img" />
+            <img src="./logo.png" alt="e-Jataka Logo" className="brand-logo-img" />
           </div>
           <div>
             <h1 className="brand-title">e-Jataka</h1>

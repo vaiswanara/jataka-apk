@@ -1,0 +1,10 @@
+# Prevent directory browsing
+Options -Indexes
+
+# Enable CORS for broadcast.json and assets
+Header set Access-Control-Allow-Origin "*"
+
+# Enable Compression for fast loading
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css text/javascript application/javascript application/json image/svg+xml
+</IfModule>

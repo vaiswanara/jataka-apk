@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { type JatakaCalculationResult } from "../lib/jataka";
 import { AYANAMSHAS } from "../engine/panchangam";
@@ -216,7 +216,7 @@ export default function JatakaPrintModal({
             {/* Header */}
             <header className="print-header">
               <div className="print-logo-wrap">
-                <img src="/logo.png" alt="e-Jataka" className="print-logo-img" />
+                <img src="./logo.png" alt="e-Jataka" className="print-logo-img" />
               </div>
               <h1 className="print-main-title">
                 {personName.trim() ? personName.toUpperCase() : loc.header.jatakaDefaultName}

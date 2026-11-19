@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+﻿import { useState, useEffect, useRef, useCallback } from "react";
 import {
   computeClockData,
   RASI_NAMES,
@@ -1335,7 +1335,7 @@ export default function AstroClockPage({
         <div className="nav-brand">
           <div className="brand-logo-wrap">
             <img
-              src="/logo.png"
+              src="./logo.png"
               alt="e-Jataka Logo"
               className="brand-logo-img"
             />

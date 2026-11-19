@@ -1,7 +1,8 @@
-import { useEffect, type ReactNode } from "react";
+﻿import { useEffect, useState, type ReactNode } from "react";
 import { BUILD_INFO } from "../lib/buildInfo";
+import { getUnreadMessagesCount, MESSAGES_CHANGED_EVENT } from "../lib/messages";
 
-export type AppPageId = "home" | "jataka" | "matching" | "profiles" | "panchanga" | "sankalpa" | "astroclock" | "muhurtha" | "finder" | "settings" | "about" | "support" | "privacy";
+export type AppPageId = "home" | "jataka" | "matching" | "profiles" | "panchanga" | "sankalpa" | "astroclock" | "muhurtha" | "finder" | "settings" | "about" | "support" | "privacy" | "messages";
 
 export interface PageMenuItem {
   id: AppPageId;
@@ -80,6 +81,12 @@ export const SearchIcon = () => (
 export const SettingsIcon = () => (
   <span className="nav-emoji-icon" role="img" aria-label="Settings">
     ⚙️
+  </span>
+);
+
+export const MessageIcon = () => (
+  <span className="nav-emoji-icon" role="img" aria-label="Messages">
+    ✉️
   </span>
 );
 
@@ -204,6 +211,12 @@ export const APP_PAGES: PageMenuItem[] = [
     icon: <ClockIcon />,
   },
   {
+    id: "messages",
+    title: "Messages",
+    description: "Class Notices & Announcements",
+    icon: <MessageIcon />,
+  },
+  {
     id: "settings",
     title: "Settings",
     description: "Ayanamsha, City & Preferences",
@@ -238,6 +251,14 @@ export default function Sidebar({
   theme,
   onToggleTheme,
 }: SidebarProps) {
+  const [unreadCount, setUnreadCount] = useState(getUnreadMessagesCount);
+
+  useEffect(() => {
+    const handler = () => setUnreadCount(getUnreadMessagesCount());
+    window.addEventListener(MESSAGES_CHANGED_EVENT, handler);
+    return () => window.removeEventListener(MESSAGES_CHANGED_EVENT, handler);
+  }, []);
+
   const handleClose = () => {
     if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
       document.activeElement.blur();
@@ -292,7 +313,7 @@ export default function Sidebar({
         {/* Top Header: Small logo and "e-JATAKA" text. No subtitle/caption. */}
         <div className="sidebar-header">
           <div className="sidebar-brand">
-            <img src="/logo.png" alt="e-JATAKA" className="sidebar-logo-img" />
+            <img src="./logo.png" alt="e-JATAKA" className="sidebar-logo-img" />
             <h2 className="sidebar-brand-title">e-JATAKA</h2>
           </div>
           <button
@@ -313,6 +334,8 @@ export default function Sidebar({
         <nav className="sidebar-content">
           {APP_PAGES.map((page) => {
             const isActive = activePage === page.id;
+            const badge =
+              page.id === "messages" && unreadCount > 0 ? `${unreadCount}` : page.badge;
             return (
               <button
                 key={page.id}
@@ -330,7 +353,7 @@ export default function Sidebar({
                 <div className="sidebar-page-text">
                   <div className="sidebar-page-title-row">
                     <span className="sidebar-page-title">{page.title}</span>
-                    {page.badge && <span className="sidebar-badge-pill">{page.badge}</span>}
+                    {badge && <span className="sidebar-badge-pill">{badge}</span>}
                   </div>
                   <div className="sidebar-page-desc">{page.description}</div>
                 </div>

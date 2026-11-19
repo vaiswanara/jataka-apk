@@ -1,9 +1,10 @@
-import { useRef, useState } from "react";
+﻿import { useRef, useState } from "react";
 import { getAllCities } from "../engine/cities";
 import { AYANAMSHAS, type AyanamshaMode } from "../engine/panchangam";
-import { MUHURTHA_CONDITIONS, PANCHANGA_OPTIONS, DEFAULT_SETTINGS, type AppSettings, type MuhurthaConditionKey, type PanchangaPreferences } from "../lib/settings";
+import { MUHURTHA_CONDITIONS, PANCHANGA_OPTIONS, DEFAULT_SETTINGS, LANDING_PAGE_OPTIONS, saveAppSettings, type AppSettings, type MuhurthaConditionKey, type PanchangaPreferences, type LandingPageId } from "../lib/settings";
 import { downloadEclipseCatalog, parseEclipseCatalog, type EclipseEvent } from "../lib/eclipseCatalog";
 import { BUILD_INFO } from "../lib/buildInfo";
+import "../styles/backup.css";
 
 interface SettingsPageProps {
   settings: AppSettings;
@@ -27,27 +28,287 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
   const [editingId, setEditingId] = useState<string | null>(null);
   const [eclipseForm, setEclipseForm] = useState({ dateTimeIst: "", type: "solar" as "solar" | "lunar", nakshatra: "", visibleCityKeys: [] as string[], enabled: true });
   const [catalogError, setCatalogError] = useState("");
-  const [backupMessage, setBackupMessage] = useState("");
-  const [profileBackupMessage, setProfileBackupMessage] = useState("");
-  const eclipseFileRef = useRef<HTMLInputElement>(null);
-  const backupFileRef = useRef<HTMLInputElement>(null);
-  const profileFileRef = useRef<HTMLInputElement>(null);
+  const [statusMessage, setStatusMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
 
-  const getSavedProfilesCount = () => {
+  const eclipseFileRef = useRef<HTMLInputElement>(null);
+  const profileInputRef = useRef<HTMLInputElement>(null);
+  const tablesInputRef = useRef<HTMLInputElement>(null);
+  const notesInputRef = useRef<HTMLInputElement>(null);
+  const settingsInputRef = useRef<HTMLInputElement>(null);
+  const masterInputRef = useRef<HTMLInputElement>(null);
+
+  const showStatus = (text: string, type: "success" | "error" = "success") => {
+    setStatusMessage({ text, type });
+  };
+
+  const getTodayDateStr = () => new Date().toISOString().slice(0, 10);
+
+  const downloadJsonFile = (filename: string, content: unknown) => {
+    const jsonStr = JSON.stringify(content, null, 2);
+    const blob = new Blob([jsonStr], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  // 1. Saved Profiles Backup & Restore
+  const exportProfiles = () => {
     try {
-      const raw = localStorage.getItem("ejataka-birth-profiles");
-      const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed.length : 0;
+      const raw = localStorage.getItem("ejataka-birth-profiles") || "[]";
+      const parsed = JSON.parse(raw);
+      const list = Array.isArray(parsed) ? parsed : [];
+      const backup = {
+        app: "e-Jataka",
+        version: "1.0",
+        type: "ejataka-birth-profiles",
+        exportedAt: new Date().toISOString(),
+        profilesCount: list.length,
+        profiles: list,
+      };
+      downloadJsonFile(`ejataka-saved-profiles-${getTodayDateStr()}.json`, backup);
+      showStatus(`✓ Saved Profiles exported successfully (${list.length} profile${list.length === 1 ? "" : "s"}).`, "success");
     } catch {
-      return 0;
+      showStatus("Failed to export Saved Profiles.", "error");
     }
   };
 
-  const exportFullBackup = () => {
+  const importProfiles = async (file?: File) => {
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const incoming = Array.isArray(parsed)
+        ? parsed
+        : Array.isArray(parsed?.profiles)
+          ? parsed.profiles
+          : Array.isArray(parsed?.data?.birthProfiles)
+            ? (typeof parsed.data.birthProfiles === "string" ? JSON.parse(parsed.data.birthProfiles) : parsed.data.birthProfiles)
+            : null;
+
+      if (!incoming || !Array.isArray(incoming)) {
+        throw new Error("Invalid file format: No profiles list found.");
+      }
+
+      const existingRaw = localStorage.getItem("ejataka-birth-profiles") || "[]";
+      let existing: Array<{ id?: string; name?: string }> = [];
+      try {
+        existing = JSON.parse(existingRaw);
+        if (!Array.isArray(existing)) existing = [];
+      } catch {
+        existing = [];
+      }
+
+      const map = new Map<string, unknown>();
+      existing.forEach((p) => {
+        const k = p?.id || p?.name;
+        if (k) map.set(k, p);
+      });
+      incoming.forEach((p: { id?: string; name?: string }) => {
+        const k = p?.id || p?.name;
+        if (k) map.set(k, p);
+      });
+
+      const merged = Array.from(map.values());
+      localStorage.setItem("ejataka-birth-profiles", JSON.stringify(merged));
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("ejataka-profiles-changed"));
+      }
+      showStatus(`✓ Saved Profiles restored successfully! Total profiles: ${merged.length}.`, "success");
+    } catch (err) {
+      showStatus(err instanceof Error ? `Profiles restore failed: ${err.message}` : "Failed to restore profiles.", "error");
+    }
+  };
+
+  // 2. Muhurtha Tables Backup & Restore
+  const exportMuhurthaTables = () => {
+    try {
+      const raw = localStorage.getItem("ejataka-panchanga-tables") || "[]";
+      const parsed = JSON.parse(raw);
+      const list = Array.isArray(parsed) ? parsed : [];
+      const backup = {
+        app: "e-Jataka",
+        version: "1.0",
+        type: "ejataka-muhurtha-tables",
+        exportedAt: new Date().toISOString(),
+        tablesCount: list.length,
+        tables: list,
+      };
+      downloadJsonFile(`ejataka-muhurtha-tables-${getTodayDateStr()}.json`, backup);
+      showStatus(`✓ Muhurtha Tables exported successfully (${list.length} table${list.length === 1 ? "" : "s"}).`, "success");
+    } catch {
+      showStatus("Failed to export Muhurtha Tables.", "error");
+    }
+  };
+
+  const importMuhurthaTables = async (file?: File) => {
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const incoming = Array.isArray(parsed)
+        ? parsed
+        : Array.isArray(parsed?.tables)
+          ? parsed.tables
+          : Array.isArray(parsed?.data?.panchangaTables)
+            ? (typeof parsed.data.panchangaTables === "string" ? JSON.parse(parsed.data.panchangaTables) : parsed.data.panchangaTables)
+            : null;
+
+      if (!incoming || !Array.isArray(incoming)) {
+        throw new Error("Invalid file format: No Muhurtha tables found.");
+      }
+
+      const existingRaw = localStorage.getItem("ejataka-panchanga-tables") || "[]";
+      let existing: Array<{ name?: string }> = [];
+      try {
+        existing = JSON.parse(existingRaw);
+        if (!Array.isArray(existing)) existing = [];
+      } catch {
+        existing = [];
+      }
+
+      const map = new Map<string, unknown>();
+      existing.forEach((t) => {
+        if (t?.name) map.set(t.name, t);
+      });
+      incoming.forEach((t: { name?: string }) => {
+        if (t?.name) map.set(t.name, t);
+      });
+
+      const merged = Array.from(map.values());
+      localStorage.setItem("ejataka-panchanga-tables", JSON.stringify(merged));
+      showStatus(`✓ Muhurtha Tables restored successfully! Total tables: ${merged.length}.`, "success");
+    } catch (err) {
+      showStatus(err instanceof Error ? `Muhurtha Tables restore failed: ${err.message}` : "Failed to restore tables.", "error");
+    }
+  };
+
+  // 3. Global Notes Backup, Restore & Clear
+  const exportGlobalNotes = () => {
+    try {
+      const raw = localStorage.getItem("ejataka-global-notes") || "[]";
+      const parsed = JSON.parse(raw);
+      const list = Array.isArray(parsed) ? parsed : [];
+      const backup = {
+        app: "e-Jataka",
+        version: "1.0",
+        type: "ejataka-global-notes",
+        exportedAt: new Date().toISOString(),
+        notesCount: list.length,
+        notes: list,
+      };
+      downloadJsonFile(`ejataka-global-notes-${getTodayDateStr()}.json`, backup);
+      showStatus(`✓ Global Notes exported successfully (${list.length} note${list.length === 1 ? "" : "s"}).`, "success");
+    } catch {
+      showStatus("Failed to export Global Notes.", "error");
+    }
+  };
+
+  const importGlobalNotes = async (file?: File) => {
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const incoming = Array.isArray(parsed)
+        ? parsed
+        : Array.isArray(parsed?.notes)
+          ? parsed.notes
+          : Array.isArray(parsed?.data?.globalNotes)
+            ? (typeof parsed.data.globalNotes === "string" ? JSON.parse(parsed.data.globalNotes) : parsed.data.globalNotes)
+            : null;
+
+      if (!incoming || !Array.isArray(incoming)) {
+        throw new Error("Invalid file format: No global notes found.");
+      }
+
+      const existingRaw = localStorage.getItem("ejataka-global-notes") || "[]";
+      let existing: Array<{ date?: string; category?: string; note?: string }> = [];
+      try {
+        existing = JSON.parse(existingRaw);
+        if (!Array.isArray(existing)) existing = [];
+      } catch {
+        existing = [];
+      }
+
+      const map = new Map<string, unknown>();
+      existing.forEach((n) => {
+        const k = `${n.date}_${n.category || "All"}_${n.note}`;
+        map.set(k, n);
+      });
+      incoming.forEach((n: { date?: string; category?: string; note?: string }) => {
+        const k = `${n.date}_${n.category || "All"}_${n.note}`;
+        map.set(k, n);
+      });
+
+      const merged = Array.from(map.values());
+      localStorage.setItem("ejataka-global-notes", JSON.stringify(merged));
+      showStatus(`✓ Global Notes restored successfully! Total notes: ${merged.length}.`, "success");
+    } catch (err) {
+      showStatus(err instanceof Error ? `Global Notes restore failed: ${err.message}` : "Failed to restore notes.", "error");
+    }
+  };
+
+  const clearGlobalNotes = () => {
+    if (window.confirm("Are you sure you want to clear all Global Notes? This cannot be undone.")) {
+      localStorage.setItem("ejataka-global-notes", "[]");
+      showStatus("✓ All Global Notes have been cleared.", "success");
+    }
+  };
+
+  // 4. App Settings Backup, Restore & Reset
+  const exportAppSettingsBackup = () => {
+    try {
+      const backup = {
+        app: "e-Jataka",
+        version: "1.0",
+        type: "ejataka-app-settings",
+        exportedAt: new Date().toISOString(),
+        settings,
+      };
+      downloadJsonFile(`ejataka-app-settings-${getTodayDateStr()}.json`, backup);
+      showStatus("✓ App Settings exported successfully!", "success");
+    } catch {
+      showStatus("Failed to export App Settings.", "error");
+    }
+  };
+
+  const importAppSettingsBackup = async (file?: File) => {
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const incoming = parsed?.settings || parsed?.data?.settings || parsed;
+      const parsedSettings = typeof incoming === "string" ? JSON.parse(incoming) : incoming;
+
+      if (!parsedSettings || typeof parsedSettings !== "object" || !parsedSettings.defaultCityKey) {
+        throw new Error("Invalid settings file: Missing preferences or city data.");
+      }
+
+      saveAppSettings(parsedSettings as AppSettings);
+      onChange(parsedSettings as AppSettings);
+      showStatus("✓ App Settings restored successfully!", "success");
+    } catch (err) {
+      showStatus(err instanceof Error ? `Settings restore failed: ${err.message}` : "Failed to restore settings.", "error");
+    }
+  };
+
+  const resetAppSettingsToDefaults = () => {
+    if (window.confirm("Reset all settings to default factory values?")) {
+      saveAppSettings(DEFAULT_SETTINGS);
+      onChange(DEFAULT_SETTINGS);
+      showStatus("✓ App Settings reset to defaults successfully.", "success");
+    }
+  };
+
+  // 5. Master Backup & Restore
+  const exportMasterBackup = () => {
     try {
       const backup = {
         appName: "e-Jataka",
         version: "1.0",
+        type: "master-backup",
         exportedAt: new Date().toISOString(),
         data: {
           settings: localStorage.getItem("ejataka-settings"),
@@ -60,112 +321,52 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
           collapsedSections: localStorage.getItem("ejataka-collapsed-sections"),
         },
       };
-      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = `e-jataka-full-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      anchor.click();
-      URL.revokeObjectURL(url);
-      setBackupMessage("✓ Full backup exported successfully!");
+      downloadJsonFile(`ejataka-master-backup-${getTodayDateStr()}.json`, backup);
+      showStatus("✓ Master backup exported successfully! All data saved.", "success");
     } catch {
-      setBackupMessage("Failed to export backup.");
+      showStatus("Failed to export master backup.", "error");
     }
   };
 
-  const importFullBackup = async (file?: File) => {
+  const importMasterBackup = async (file?: File) => {
     if (!file) return;
     try {
       const text = await file.text();
       const parsed = JSON.parse(text);
       if (!parsed || typeof parsed !== "object" || !parsed.data) {
-        throw new Error("Invalid backup format: missing data container.");
+        throw new Error("Invalid master backup format: Missing data container.");
       }
       const data = parsed.data;
-      if (typeof data.settings === "string") localStorage.setItem("ejataka-settings", data.settings);
-      if (typeof data.birthProfiles === "string") localStorage.setItem("ejataka-birth-profiles", data.birthProfiles);
+      if (typeof data.settings === "string") {
+        localStorage.setItem("ejataka-settings", data.settings);
+        try {
+          onChange(JSON.parse(data.settings));
+        } catch {}
+      }
+      if (typeof data.birthProfiles === "string") {
+        localStorage.setItem("ejataka-birth-profiles", data.birthProfiles);
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new Event("ejataka-profiles-changed"));
+        }
+      }
       if (typeof data.panchangaTables === "string") localStorage.setItem("ejataka-panchanga-tables", data.panchangaTables);
       if (typeof data.globalNotes === "string") localStorage.setItem("ejataka-global-notes", data.globalNotes);
-      if (typeof data.eclipseEvents === "string") localStorage.setItem("ejataka-eclipse-events", data.eclipseEvents);
+      if (typeof data.eclipseEvents === "string") {
+        localStorage.setItem("ejataka-eclipse-events", data.eclipseEvents);
+        try {
+          onEclipseEventsChange(JSON.parse(data.eclipseEvents));
+        } catch {}
+      }
       if (typeof data.chartOptions === "string") localStorage.setItem("ejataka-chart-options", data.chartOptions);
       if (typeof data.theme === "string") localStorage.setItem("ejataka-theme", data.theme);
       if (typeof data.collapsedSections === "string") localStorage.setItem("ejataka-collapsed-sections", data.collapsedSections);
 
-      setBackupMessage("✓ Backup restored successfully! Reloading in 1s to apply changes...");
+      showStatus("✓ Master backup restored successfully! Reloading in 1s to apply changes...", "success");
       setTimeout(() => {
         window.location.reload();
-      }, 1000);
-    } catch (error) {
-      setBackupMessage(error instanceof Error ? `Restore failed: ${error.message}` : "Restore failed.");
-    }
-  };
-
-  const exportBirthProfilesBackup = () => {
-    try {
-      const raw = localStorage.getItem("ejataka-birth-profiles") || "[]";
-      const parsed = JSON.parse(raw);
-      const count = Array.isArray(parsed) ? parsed.length : 0;
-      const backup = {
-        type: "ejataka-birth-profiles",
-        version: "1.0",
-        exportedAt: new Date().toISOString(),
-        profiles: parsed,
-      };
-      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = `ejataka-birth-profiles-${new Date().toISOString().slice(0, 10)}.json`;
-      anchor.click();
-      URL.revokeObjectURL(url);
-      setProfileBackupMessage(`✓ Exported ${count} birth profile(s) successfully!`);
-    } catch {
-      setProfileBackupMessage("Failed to export birth profiles.");
-    }
-  };
-
-  const importBirthProfilesBackup = async (file?: File) => {
-    if (!file) return;
-    try {
-      const text = await file.text();
-      const parsed = JSON.parse(text);
-      const profilesArray = Array.isArray(parsed)
-        ? parsed
-        : Array.isArray(parsed?.profiles)
-          ? parsed.profiles
-          : Array.isArray(parsed?.data?.birthProfiles)
-            ? (typeof parsed.data.birthProfiles === "string" ? JSON.parse(parsed.data.birthProfiles) : parsed.data.birthProfiles)
-            : null;
-
-      if (!profilesArray || !Array.isArray(profilesArray)) {
-        throw new Error("Invalid file: could not find valid birth profiles list.");
-      }
-
-      // Read existing
-      const existingRaw = localStorage.getItem("ejataka-birth-profiles") || "[]";
-      let existing: Array<{ id?: string; name?: string }> = [];
-      try {
-        existing = JSON.parse(existingRaw);
-        if (!Array.isArray(existing)) existing = [];
-      } catch {
-        existing = [];
-      }
-
-      const mergedMap = new Map<string, unknown>();
-      existing.forEach((p) => {
-        const key = p.id || p.name;
-        if (key) mergedMap.set(key, p);
-      });
-      profilesArray.forEach((p: { id?: string; name?: string }) => {
-        const key = p.id || p.name;
-        if (key) mergedMap.set(key, p);
-      });
-
-      const nextProfiles = Array.from(mergedMap.values());
-      localStorage.setItem("ejataka-birth-profiles", JSON.stringify(nextProfiles));
-      setProfileBackupMessage(`✓ Restored successfully! Total saved profiles: ${nextProfiles.length}.`);
+      }, 1200);
     } catch (err) {
-      setProfileBackupMessage(err instanceof Error ? `Import failed: ${err.message}` : "Import failed.");
+      showStatus(err instanceof Error ? `Master restore failed: ${err.message}` : "Failed to restore master backup.", "error");
     }
   };
 
@@ -237,7 +438,7 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
     <section className="panel muhurtha-shell settings-shell">
       <div className="page-header settings-header">
         <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-          <img src="/logo.png" alt="e-Jataka" style={{ height: "42px", width: "42px", borderRadius: "8px", objectFit: "contain" }} />
+          <img src="./logo.png" alt="e-Jataka" style={{ height: "42px", width: "42px", borderRadius: "8px", objectFit: "contain" }} />
           <div>
             <span className="eyebrow">Astrology Dashboard</span>
             <h1>Settings</h1>
@@ -255,8 +456,27 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
       {activeTab === "general" ? (
         <section className="settings-section" role="tabpanel">
           <h2>General</h2>
-          <p>Choose the default city and ayanamsha used for calculations across the application.</p>
+          <p>Choose the default landing page, default city, and ayanamsha used for calculations across the application.</p>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "16px", marginTop: "16px" }}>
+            <label className="settings-city-field">
+              <span>Default Landing Page</span>
+              <select
+                value={settings.defaultLandingPage ?? "home"}
+                onChange={(event) =>
+                  onChange({
+                    ...settings,
+                    defaultLandingPage: event.target.value as LandingPageId,
+                  })
+                }
+              >
+                {LANDING_PAGE_OPTIONS.map((page) => (
+                  <option key={page.value} value={page.value}>
+                    {page.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
             <label className="settings-city-field">
               <span>Default city</span>
               <select
@@ -309,97 +529,247 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
           </div>
         </section>
       ) : activeTab === "backup" ? (
-        <section className="settings-section" role="tabpanel">
-          <h2>Backup &amp; Restore</h2>
-          <p style={{ margin: "4px 0 20px", color: "var(--muted)", fontSize: "13px" }}>
-            Manage and backup your e-Jataka birth profiles and complete application data securely.
-          </p>
-
-          {/* Section 1: Birth Profiles Backup & Restore */}
-          <div style={{ padding: "18px", border: "1px solid var(--border)", borderRadius: "10px", background: "var(--bg-2)", marginBottom: "20px" }}>
-            <h3 style={{ margin: "0 0 6px", fontSize: "16px", color: "var(--gold)" }}>
-              👤 Birth Profiles Backup &amp; Restore
-            </h3>
-            <p style={{ margin: "0 0 14px", color: "var(--muted)", fontSize: "13px" }}>
-              Currently saved profiles: <strong>{getSavedProfilesCount()}</strong> profile(s) in browser storage. Export them to keep a safe personal copy or restore them anytime.
-            </p>
-            <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", alignItems: "center" }}>
+        <section className="backup-page-wrapper" role="tabpanel">
+          {statusMessage && (
+            <div className={`backup-status-toast ${statusMessage.type}`}>
+              <span>{statusMessage.text}</span>
               <button
                 type="button"
-                className="panchanga-table-action"
-                style={{ padding: "8px 16px", background: "var(--gold-soft)", borderColor: "var(--gold)", color: "var(--gold)" }}
-                onClick={exportBirthProfilesBackup}
+                onClick={() => setStatusMessage(null)}
+                aria-label="Close notification"
               >
-                📥 Export Birth Profiles (JSON)
+                ✕
               </button>
-              <button
-                type="button"
-                className="panchanga-table-action"
-                style={{ padding: "8px 16px" }}
-                onClick={() => profileFileRef.current?.click()}
-              >
-                📤 Restore Birth Profiles (JSON)
-              </button>
-              <input
-                ref={profileFileRef}
-                type="file"
-                accept=".json,application/json"
-                style={{ display: "none" }}
-                onChange={(e) => {
-                  void importBirthProfilesBackup(e.target.files?.[0]);
-                  e.currentTarget.value = "";
-                }}
-              />
             </div>
-            {profileBackupMessage && (
-              <p style={{ marginTop: "12px", color: profileBackupMessage.startsWith("✓") ? "var(--green)" : "var(--red)", fontSize: "13px", fontWeight: 600 }}>
-                {profileBackupMessage}
+          )}
+
+          {/* Section 1: Individual Module Backups (Screenshot 1) */}
+          <div className="backup-individual-card">
+            <div className="backup-individual-header">
+              <h2 className="backup-individual-title">
+                <span>🧩</span> Individual Module Backups
+              </h2>
+              <p className="backup-individual-subtitle">
+                Backup or restore specific modules independently.
               </p>
-            )}
+            </div>
+
+            <div className="backup-modules-grid">
+              {/* Card 1: Saved Profiles */}
+              <div className="backup-subcard">
+                <div className="subcard-info">
+                  <h3 className="subcard-title-row">
+                    <span>👥</span> Saved Profiles
+                  </h3>
+                  <p className="subcard-desc">
+                    Saved birth charts and matching profiles.
+                  </p>
+                </div>
+                <div className="subcard-actions">
+                  <div className="subcard-btn-row">
+                    <button
+                      type="button"
+                      className="backup-btn backup-btn-blue"
+                      onClick={exportProfiles}
+                    >
+                      <span>📥</span> Backup
+                    </button>
+                    <button
+                      type="button"
+                      className="backup-btn backup-btn-orange"
+                      onClick={() => profileInputRef.current?.click()}
+                    >
+                      <span>📤</span> Restore
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Card 2: Muhurtha Tables */}
+              <div className="backup-subcard">
+                <div className="subcard-info">
+                  <h3 className="subcard-title-row">
+                    <span>🗓️</span> Muhurtha Tables
+                  </h3>
+                  <p className="subcard-desc">
+                    Saved Panchanga &amp; Muhurtha tables.
+                  </p>
+                </div>
+                <div className="subcard-actions">
+                  <div className="subcard-btn-row">
+                    <button
+                      type="button"
+                      className="backup-btn backup-btn-blue"
+                      onClick={exportMuhurthaTables}
+                    >
+                      <span>📥</span> Backup
+                    </button>
+                    <button
+                      type="button"
+                      className="backup-btn backup-btn-orange"
+                      onClick={() => tablesInputRef.current?.click()}
+                    >
+                      <span>📤</span> Restore
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Card 3: Global Notes (with red left accent) */}
+              <div className="backup-subcard accent-red">
+                <div className="subcard-info">
+                  <h3 className="subcard-title-row">
+                    <span>📝</span> Global Notes
+                  </h3>
+                  <p className="subcard-desc">
+                    Custom notes and date reminders.
+                  </p>
+                </div>
+                <div className="subcard-actions">
+                  <div className="subcard-btn-row">
+                    <button
+                      type="button"
+                      className="backup-btn backup-btn-blue"
+                      onClick={exportGlobalNotes}
+                    >
+                      <span>📥</span> Backup
+                    </button>
+                    <button
+                      type="button"
+                      className="backup-btn backup-btn-orange"
+                      onClick={() => notesInputRef.current?.click()}
+                    >
+                      <span>📤</span> Restore
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    className="backup-btn backup-btn-red"
+                    onClick={clearGlobalNotes}
+                  >
+                    <span>🗑️</span> Clear Global Notes
+                  </button>
+                </div>
+              </div>
+
+              {/* Card 4: App Settings (with purple left accent) */}
+              <div className="backup-subcard accent-purple">
+                <div className="subcard-info">
+                  <h3 className="subcard-title-row">
+                    <span>⚙️</span> App Settings
+                  </h3>
+                  <p className="subcard-desc">
+                    App preferences &amp; location defaults.
+                  </p>
+                </div>
+                <div className="subcard-actions">
+                  <div className="subcard-btn-row">
+                    <button
+                      type="button"
+                      className="backup-btn backup-btn-blue"
+                      onClick={exportAppSettingsBackup}
+                    >
+                      <span>📥</span> Backup
+                    </button>
+                    <button
+                      type="button"
+                      className="backup-btn backup-btn-orange"
+                      onClick={() => settingsInputRef.current?.click()}
+                    >
+                      <span>📤</span> Restore
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    className="backup-btn backup-btn-red"
+                    onClick={resetAppSettingsToDefaults}
+                  >
+                    <span>🔄</span> Reset to Defaults
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
 
-          {/* Section 2: Full Application Data Backup & Restore */}
-          <div style={{ padding: "18px", border: "1px solid var(--border)", borderRadius: "10px", background: "var(--bg-2)" }}>
-            <h3 style={{ margin: "0 0 6px", fontSize: "16px", color: "var(--gold)" }}>
-              🗄️ Full Application Data Backup &amp; Restore
-            </h3>
-            <p style={{ margin: "0 0 14px", color: "var(--muted)", fontSize: "13px" }}>
-              Save all your settings, birth profiles, panchanga tables, personal notes, and eclipse events to a single JSON backup file, or restore them anytime.
-            </p>
-            <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", alignItems: "center" }}>
-              <button
-                type="button"
-                className="panchanga-table-action"
-                style={{ padding: "8px 16px", background: "var(--gold-soft)", borderColor: "var(--gold)", color: "var(--gold)" }}
-                onClick={exportFullBackup}
-              >
-                📥 Export Full Backup (JSON)
-              </button>
-              <button
-                type="button"
-                className="panchanga-table-action"
-                style={{ padding: "8px 16px" }}
-                onClick={() => backupFileRef.current?.click()}
-              >
-                📤 Restore Full Backup (JSON)
-              </button>
-              <input
-                ref={backupFileRef}
-                type="file"
-                accept=".json,application/json"
-                style={{ display: "none" }}
-                onChange={(e) => {
-                  void importFullBackup(e.target.files?.[0]);
-                  e.currentTarget.value = "";
-                }}
-              />
-            </div>
-            {backupMessage && (
-              <p style={{ marginTop: "12px", color: backupMessage.startsWith("✓") ? "var(--green)" : "var(--red)", fontSize: "13px", fontWeight: 600 }}>
-                {backupMessage}
+          {/* Section 2: Master Backup & Restore (Screenshot 2) */}
+          <div className="backup-master-card">
+            <div className="backup-master-header">
+              <h2 className="backup-master-title">
+                <span>🔮</span> Master Backup &amp; Restore
+              </h2>
+              <p className="backup-master-subtitle">
+                Backup or restore everything at once: Settings, Profiles, Tables, and Notes.
               </p>
-            )}
+            </div>
+            <div className="backup-master-actions">
+              <button
+                type="button"
+                className="backup-btn backup-btn-purple"
+                onClick={exportMasterBackup}
+              >
+                <span>📥</span> Master Backup
+              </button>
+              <button
+                type="button"
+                className="backup-btn backup-btn-dark-orange"
+                onClick={() => masterInputRef.current?.click()}
+              >
+                <span>📤</span> Master Restore
+              </button>
+            </div>
           </div>
+
+          {/* Hidden File Inputs for Restoring Modules */}
+          <input
+            ref={profileInputRef}
+            type="file"
+            accept=".json,application/json"
+            style={{ display: "none" }}
+            onChange={(e) => {
+              void importProfiles(e.target.files?.[0]);
+              e.currentTarget.value = "";
+            }}
+          />
+          <input
+            ref={tablesInputRef}
+            type="file"
+            accept=".json,application/json"
+            style={{ display: "none" }}
+            onChange={(e) => {
+              void importMuhurthaTables(e.target.files?.[0]);
+              e.currentTarget.value = "";
+            }}
+          />
+          <input
+            ref={notesInputRef}
+            type="file"
+            accept=".json,application/json"
+            style={{ display: "none" }}
+            onChange={(e) => {
+              void importGlobalNotes(e.target.files?.[0]);
+              e.currentTarget.value = "";
+            }}
+          />
+          <input
+            ref={settingsInputRef}
+            type="file"
+            accept=".json,application/json"
+            style={{ display: "none" }}
+            onChange={(e) => {
+              void importAppSettingsBackup(e.target.files?.[0]);
+              e.currentTarget.value = "";
+            }}
+          />
+          <input
+            ref={masterInputRef}
+            type="file"
+            accept=".json,application/json"
+            style={{ display: "none" }}
+            onChange={(e) => {
+              void importMasterBackup(e.target.files?.[0]);
+              e.currentTarget.value = "";
+            }}
+          />
         </section>
       ) : activeTab === "panchanga" ? (
         <section className="settings-section" role="tabpanel">
@@ -540,7 +910,7 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <img src="/logo.png" alt="e-Jataka" style={{ height: "18px", width: "18px", objectFit: "contain", borderRadius: "4px" }} />
+          <img src="./logo.png" alt="e-Jataka" style={{ height: "18px", width: "18px", objectFit: "contain", borderRadius: "4px" }} />
           <strong style={{ color: "var(--text)" }}>e-Jataka Settings</strong>
           <span>• Vedic Astrology Suite</span>
         </div>

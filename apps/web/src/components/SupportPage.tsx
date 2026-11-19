@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+﻿import { useState, type ReactNode } from "react";
 import "../styles/support.css";
 
 interface SupportPageProps {
@@ -144,7 +144,7 @@ export default function SupportPage({
       <header className="jataka-top-nav">
         <div className="nav-brand">
           <div className="brand-logo-wrap">
-            <img src="/logo.png" alt="e-Jataka Logo" className="brand-logo-img" />
+            <img src="./logo.png" alt="e-Jataka Logo" className="brand-logo-img" />
           </div>
           <div>
             <h1 className="brand-title">e-Jataka</h1>
@@ -252,7 +252,7 @@ export default function SupportPage({
           <div className="support-donation-box">
             <div className="support-donate-img-wrap">
               <img
-                src="/donate.webp"
+                src="./donate.webp"
                 alt="Voluntary Support - Bank Details and UPI 9482094290"
                 className="support-donate-img"
               />
