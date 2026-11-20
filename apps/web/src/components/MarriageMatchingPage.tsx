@@ -25,8 +25,8 @@ function SouthIndianChartIcon() {
   return (
     <svg
       viewBox="0 0 24 24"
-      width="18"
-      height="18"
+      width="22"
+      height="22"
       fill="none"
       stroke="currentColor"
       strokeWidth="1.8"
@@ -820,6 +820,7 @@ export default function MarriageMatchingPage({
               aria-label="View Bride Chart (D1 / D9)"
             >
               <SouthIndianChartIcon />
+              <span className="card-chart-btn-label">CHART</span>
             </button>
 
             <span className="birth-summary-row birth-summary-name">
@@ -863,6 +864,7 @@ export default function MarriageMatchingPage({
               aria-label="View Groom Chart (D1 / D9)"
             >
               <SouthIndianChartIcon />
+              <span className="card-chart-btn-label">CHART</span>
             </button>
 
             <span className="birth-summary-row birth-summary-name">

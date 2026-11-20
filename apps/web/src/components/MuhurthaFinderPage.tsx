@@ -32,7 +32,7 @@ interface EventRule {
 const EVENT_RULES: Record<EventType, EventRule> = {
   marriage: {
     id: "marriage",
-    title: "Marriage (Vivaha)",
+    title: "Vivaaha",
     teluguTitle: "Vivaha Muhurtha",
     description: "Jupiter/Venus combustion, Solar Sankranti, Panchanga Ashuddhi, and Eclipse doshas prohibited. Bride & Groom Tarabala and Chandrabala essential.",
     disallowCombustion: true,
@@ -40,7 +40,7 @@ const EVENT_RULES: Record<EventType, EventRule> = {
   },
   gruhapravesha: {
     id: "gruhapravesha",
-    title: "House Warming (Grihapravesha)",
+    title: "Grihapravesha",
     teluguTitle: "Grihapravesha Muhurtha",
     description: "Sun transit in fixed or dual signs auspicious. Jupiter/Venus combustion prohibited. Karta Tarabala essential.",
     disallowCombustion: true,
@@ -49,7 +49,7 @@ const EVENT_RULES: Record<EventType, EventRule> = {
   },
   upanayana: {
     id: "upanayana",
-    title: "Sacred Thread (Upanayana)",
+    title: "Upanayana",
     teluguTitle: "Upanayana Muhurtha",
     description: "Uttaranyana period (Makara to Mithuna) preferred. Vatu Tarabala and non-combust benefic days essential.",
     disallowCombustion: true,
@@ -58,7 +58,7 @@ const EVENT_RULES: Record<EventType, EventRule> = {
   },
   vahana: {
     id: "vahana",
-    title: "Vehicle Purchase (Vahana)",
+    title: "Vaahana",
     teluguTitle: "Vehicle Purchase Muhurtha",
     description: "Movable and auspicious constellations, Panchanga Shuddhi, Karta Tarabala, and avoidance of Rahu Kalam / Durmuhurtha.",
     disallowCombustion: false,
@@ -66,7 +66,7 @@ const EVENT_RULES: Record<EventType, EventRule> = {
   },
   business: {
     id: "business",
-    title: "Business Opening (Vyapara)",
+    title: "Vyapara",
     teluguTitle: "Business Opening Muhurtha",
     description: "Fixed or auspicious constellations, Wednesday/Thursday/Friday, Panchanga Shuddhi, and Karta Tarabala.",
     disallowCombustion: false,
@@ -74,7 +74,7 @@ const EVENT_RULES: Record<EventType, EventRule> = {
   },
   general: {
     id: "general",
-    title: "General Auspicious (Sarva Shubha)",
+    title: "General",
     teluguTitle: "General Auspicious Muhurtha",
     description: "Evaluated according to Panchanga Shuddhi (Tithi, Vara, Nakshatra, Yoga, Karana) and active 17 Muhurtha Doshas configured in Settings.",
     disallowCombustion: false,
@@ -500,9 +500,9 @@ export default function MuhurthaFinderPage({
                 }}
                 onChange={(e) => setTimeWindow(e.target.value as TimeWindowOption)}
               >
-                <option value="morning">☀️ Morning Window (Sunrise – 13:00 / Best for Samskaras)</option>
-                <option value="daytime">🌤️ Daytime Window (Sunrise – Sunset)</option>
-                <option value="fullday">🌙 Full Day (24 Hours)</option>
+                <option value="morning">Sunrise – 13:00</option>
+                <option value="daytime">Sunrise – Sunset</option>
+                <option value="fullday">Full Day</option>
               </select>
             </label>
 
@@ -587,7 +587,7 @@ export default function MuhurthaFinderPage({
                 disabled={isScanning}
                 onClick={runScanner}
               >
-                {isScanning ? "Scanning..." : "✨ Scan Auspicious Lagnas"}
+                {isScanning ? "Scanning..." : "✨ Find"}
               </button>
 
               <button

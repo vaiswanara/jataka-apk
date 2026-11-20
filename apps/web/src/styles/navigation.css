@@ -698,32 +698,65 @@
 /* Card South Indian Chart Icon Button in Top-Right Corner */
 .card-chart-btn {
   position: absolute;
-  top: 9px;
-  right: 9px;
-  width: 30px;
-  height: 30px;
+  top: 8px;
+  right: 12px;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
-  border: 1px solid var(--jk-border, #cbd5e1);
-  background: var(--jk-bg-subtle, #f8fafc);
+  gap: 2px;
+  border: none;
+  background: transparent;
   color: var(--jk-accent, #d97706);
   cursor: pointer;
-  padding: 0;
+  padding: 2px 4px;
+  border-radius: 4px;
   transition: all 0.18s ease;
   z-index: 2;
 }
 
+.card-chart-btn svg {
+  width: 22px;
+  height: 22px;
+  transition: transform 0.18s ease;
+}
+
+.card-chart-btn-label {
+  font-size: 0.62rem;
+  font-weight: 750;
+  letter-spacing: 0.05em;
+  line-height: 1;
+  color: var(--jk-accent, #d97706);
+  text-transform: uppercase;
+}
+
 .card-chart-btn:hover {
-  border-color: var(--jk-accent, #d97706);
-  background: var(--jk-accent-bg, #fffbeb);
   transform: scale(1.08);
-  box-shadow: 0 2px 6px rgba(217, 119, 6, 0.2);
+  color: #b45309;
+}
+
+.card-chart-btn:hover .card-chart-btn-label {
+  color: #b45309;
 }
 
 .card-chart-btn:active {
   transform: scale(0.95);
+}
+
+[data-theme="dark"] .card-chart-btn {
+  color: var(--jk-accent, #f59e0b);
+}
+
+[data-theme="dark"] .card-chart-btn:hover {
+  color: #fbbf24;
+}
+
+[data-theme="dark"] .card-chart-btn-label {
+  color: var(--jk-accent, #f59e0b);
+}
+
+[data-theme="dark"] .card-chart-btn:hover .card-chart-btn-label {
+  color: #fbbf24;
 }
 
 .matching-person-card .birth-summary-row {
@@ -987,19 +1020,22 @@
     margin-bottom: 14px;
   }
   .matching-person-card {
-    padding: 8px 30px 8px 10px !important;
+    padding: 8px 36px 8px 10px !important;
     border-radius: 12px;
   }
   .card-chart-btn {
-    top: 6px;
+    top: 5px;
     right: 6px;
-    width: 24px;
-    height: 24px;
-    border-radius: 6px;
+    width: auto;
+    height: auto;
+    border-radius: 4px;
   }
   .card-chart-btn svg {
-    width: 15px;
-    height: 15px;
+    width: 18px;
+    height: 18px;
+  }
+  .card-chart-btn-label {
+    font-size: 0.52rem;
   }
   .matching-person-card .birth-summary-row {
     gap: 4px;
