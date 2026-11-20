@@ -323,6 +323,289 @@
   box-shadow: 0 4px 12px rgba(217, 119, 6, 0.3);
 }
 
+/* ---------------------------------------------------------------------------
+   📋 Section 4: User Activity & Diagnostic Logs
+   --------------------------------------------------------------------------- */
+.backup-logs-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-top: 4px solid #0d9488;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  margin-top: 24px;
+}
+
+:root:not([data-theme="light"]) .backup-logs-card {
+  background: #14141f;
+  border-color: #2c2c3d;
+  border-top-color: #14b8a6;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+}
+
+.backup-logs-header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 16px;
+}
+
+.backup-logs-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #0f172a;
+}
+
+:root:not([data-theme="light"]) .backup-logs-title {
+  color: #f1f5f9;
+}
+
+.backup-logs-subtitle {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #64748b;
+  line-height: 1.45;
+}
+
+:root:not([data-theme="light"]) .backup-logs-subtitle {
+  color: #94a3b8;
+}
+
+/* Stat Chips */
+.backup-logs-stats-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.backup-log-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #e2e8f0;
+}
+
+:root:not([data-theme="light"]) .backup-log-chip {
+  background: #1e1e2d;
+  color: #94a3b8;
+  border-color: #33334d;
+}
+
+.backup-log-chip.chip-activity {
+  background: rgba(14, 165, 233, 0.12);
+  color: #0284c7;
+  border-color: rgba(14, 165, 233, 0.3);
+}
+
+.backup-log-chip.chip-warn {
+  background: rgba(245, 158, 11, 0.12);
+  color: #d97706;
+  border-color: rgba(245, 158, 11, 0.3);
+}
+
+.backup-log-chip.chip-error {
+  background: rgba(239, 68, 68, 0.12);
+  color: #dc2626;
+  border-color: rgba(239, 68, 68, 0.3);
+}
+
+/* Controls Bar */
+.backup-logs-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.backup-logs-filter-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: #f1f5f9;
+  padding: 3px;
+  border-radius: 8px;
+}
+
+:root:not([data-theme="light"]) .backup-logs-filter-group {
+  background: #1e1e2d;
+}
+
+.backup-log-filter-btn {
+  background: none;
+  border: none;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.backup-log-filter-btn:hover {
+  color: #0f172a;
+}
+
+:root:not([data-theme="light"]) .backup-log-filter-btn:hover {
+  color: #ffffff;
+}
+
+.backup-log-filter-btn.active {
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+:root:not([data-theme="light"]) .backup-log-filter-btn.active {
+  background: #2b2b3d;
+  color: #38bdf8;
+}
+
+.backup-logs-actions-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.backup-btn-teal {
+  background: #0d9488;
+  color: #ffffff;
+}
+
+.backup-btn-teal:hover {
+  background: #0f766e;
+}
+
+/* Terminal / Log Viewer Window */
+.backup-logs-viewer {
+  position: relative;
+  max-height: 280px;
+  overflow-y: auto;
+  border-radius: 10px;
+  background: #0f172a;
+  border: 1px solid #1e293b;
+  padding: 12px 14px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #e2e8f0;
+  scrollbar-width: thin;
+  scrollbar-color: #334155 transparent;
+}
+
+.backup-logs-viewer::-webkit-scrollbar {
+  width: 6px;
+}
+
+.backup-logs-viewer::-webkit-scrollbar-thumb {
+  background-color: #334155;
+  border-radius: 4px;
+}
+
+.backup-log-row {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.backup-log-row:last-child {
+  border-bottom: none;
+}
+
+.backup-log-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.backup-log-time {
+  color: #64748b;
+  font-size: 11px;
+}
+
+.backup-log-tag {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.backup-log-tag.tag-activity {
+  background: rgba(14, 165, 233, 0.2);
+  color: #38bdf8;
+}
+
+.backup-log-tag.tag-info {
+  background: rgba(168, 85, 247, 0.2);
+  color: #c084fc;
+}
+
+.backup-log-tag.tag-warn {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fbbf24;
+}
+
+.backup-log-tag.tag-error {
+  background: rgba(239, 68, 68, 0.25);
+  color: #f87171;
+}
+
+.backup-log-category {
+  color: #94a3b8;
+  font-weight: 600;
+}
+
+.backup-log-message {
+  color: #f8fafc;
+  word-break: break-word;
+  margin-top: 2px;
+}
+
+.backup-log-details {
+  color: #94a3b8;
+  background: rgba(0, 0, 0, 0.25);
+  padding: 4px 8px;
+  border-radius: 4px;
+  margin-top: 4px;
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-size: 11px;
+}
+
+.backup-logs-empty {
+  text-align: center;
+  padding: 30px 10px;
+  color: #64748b;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.backup-logs-empty-icon {
+  font-size: 1.8rem;
+  opacity: 0.7;
+}
+
 @keyframes fadeIn {
   from {
     opacity: 0;

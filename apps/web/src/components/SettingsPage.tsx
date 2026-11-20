@@ -1,9 +1,10 @@
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect, useMemo } from "react";
 import { getAllCities } from "../engine/cities";
 import { AYANAMSHAS, type AyanamshaMode } from "../engine/panchangam";
 import { MUHURTHA_CONDITIONS, PANCHANGA_OPTIONS, DEFAULT_SETTINGS, LANDING_PAGE_OPTIONS, saveAppSettings, type AppSettings, type MuhurthaConditionKey, type PanchangaPreferences, type LandingPageId } from "../lib/settings";
 import { downloadEclipseCatalog, parseEclipseCatalog, type EclipseEvent } from "../lib/eclipseCatalog";
 import { BUILD_INFO } from "../lib/buildInfo";
+import { logger, type UserLogEntry } from "../lib/logger";
 import {
   getActiveBroadcastFeedUrl,
   getActiveLessonsFeedUrl,
@@ -32,7 +33,7 @@ const categories: { key: keyof PanchangaPreferences; title: string }[] = [
 ];
 
 export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsChange, onChange, onBack }: SettingsPageProps) {
-  const [activeTab, setActiveTab] = useState<"general" | "panchanga" | "muhurtha" | "backup">("general");
+  const [activeTab, setActiveTab] = useState<"general" | "panchanga" | "muhurtha" | "backup" | "logs">("general");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [eclipseForm, setEclipseForm] = useState({ dateTimeIst: "", type: "solar" as "solar" | "lunar", nakshatra: "", visibleCityKeys: [] as string[], enabled: true });
   const [catalogError, setCatalogError] = useState("");
@@ -69,6 +70,81 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
     setBroadcastFeedInput(getActiveBroadcastFeedUrl());
     setLessonsFeedInput(getActiveLessonsFeedUrl());
     showStatus("✓ Reset feed sources to defaults.", "success");
+  };
+
+  // User Diagnostic & Activity Logs (Logs tab)
+  const [userLogs, setUserLogs] = useState<UserLogEntry[]>(() => logger.getLogs());
+  const [logFilter, setLogFilter] = useState<"all" | "activity" | "warn" | "error">("all");
+  const [isLogsCopied, setIsLogsCopied] = useState(false);
+  const [clearLogsConfirm, setClearLogsConfirm] = useState(false);
+
+  useEffect(() => {
+    if (activeTab !== "logs") return;
+    setUserLogs(logger.getLogs());
+    const unsubscribe = logger.subscribe(() => {
+      setUserLogs(logger.getLogs());
+    });
+    return unsubscribe;
+  }, [activeTab]);
+
+  const logStats = useMemo(() => {
+    let activities = 0;
+    let warnings = 0;
+    let errors = 0;
+    userLogs.forEach((l) => {
+      if (l.level === "activity" || l.level === "info") activities++;
+      else if (l.level === "warn") warnings++;
+      else if (l.level === "error") errors++;
+    });
+    return { total: userLogs.length, activities, warnings, errors };
+  }, [userLogs]);
+
+  const filteredLogs = useMemo(() => {
+    if (logFilter === "all") return userLogs;
+    if (logFilter === "activity") return userLogs.filter((l) => l.level === "activity" || l.level === "info");
+    return userLogs.filter((l) => l.level === logFilter);
+  }, [userLogs, logFilter]);
+
+  const handleDownloadLogs = () => {
+    try {
+      logger.downloadLogsFile();
+      showStatus("✓ Log file (.txt) downloaded successfully!", "success");
+      logger.activity("Logs", "Downloaded user logs text file");
+    } catch {
+      showStatus("Failed to download log file.", "error");
+    }
+  };
+
+  const handleCopyLogs = async () => {
+    try {
+      const ok = await logger.copyLogsToClipboard();
+      if (ok) {
+        setIsLogsCopied(true);
+        showStatus("✓ Logs copied to clipboard!", "success");
+        setTimeout(() => setIsLogsCopied(false), 2500);
+      } else {
+        showStatus("Failed to copy logs to clipboard.", "error");
+      }
+    } catch {
+      showStatus("Failed to copy logs to clipboard.", "error");
+    }
+  };
+
+  const handleClearLogs = () => {
+    if (!clearLogsConfirm) {
+      setClearLogsConfirm(true);
+      setTimeout(() => setClearLogsConfirm(false), 3500);
+      return;
+    }
+    logger.clearLogs();
+    setUserLogs([]);
+    setClearLogsConfirm(false);
+    showStatus("✓ All logs cleared from local device storage.", "success");
+  };
+
+  const handleRefreshLogs = () => {
+    setUserLogs(logger.getLogs());
+    showStatus("✓ Refreshed logs view.", "success");
   };
 
   const showStatus = (text: string, type: "success" | "error" = "success") => {
@@ -450,7 +526,7 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
         localStorage.setItem("ejataka-settings", data.settings);
         try {
           onChange(JSON.parse(data.settings));
-        } catch {}
+        } catch { }
       }
       if (typeof data.birthProfiles === "string") {
         localStorage.setItem("ejataka-birth-profiles", data.birthProfiles);
@@ -464,7 +540,7 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
         localStorage.setItem("ejataka-eclipse-events", data.eclipseEvents);
         try {
           onEclipseEventsChange(JSON.parse(data.eclipseEvents));
-        } catch {}
+        } catch { }
       }
       if (typeof data.chartOptions === "string") localStorage.setItem("ejataka-chart-options", data.chartOptions);
       if (typeof data.theme === "string") localStorage.setItem("ejataka-theme", data.theme);
@@ -564,6 +640,7 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
         <button type="button" role="tab" aria-selected={activeTab === "panchanga"} className={activeTab === "panchanga" ? "active" : ""} onClick={() => setActiveTab("panchanga")}>Panchanga</button>
         <button type="button" role="tab" aria-selected={activeTab === "muhurtha"} className={activeTab === "muhurtha" ? "active" : ""} onClick={() => setActiveTab("muhurtha")}>Muhurtha</button>
         <button type="button" role="tab" aria-selected={activeTab === "backup"} className={activeTab === "backup" ? "active" : ""} onClick={() => setActiveTab("backup")}>Backup</button>
+        <button type="button" role="tab" aria-selected={activeTab === "logs"} className={activeTab === "logs" ? "active" : ""} onClick={() => setActiveTab("logs")}>Logs</button>
       </div>
 
       {activeTab === "general" ? (
@@ -1096,6 +1173,137 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
               e.currentTarget.value = "";
             }}
           />
+        </section>
+      ) : activeTab === "logs" ? (
+        <section className="backup-page-wrapper" role="tabpanel">
+          {statusMessage && (
+            <div className={`backup-status-toast ${statusMessage.type}`}>
+              <span>{statusMessage.text}</span>
+              <button type="button" onClick={() => setStatusMessage(null)}>×</button>
+            </div>
+          )}
+
+          <div className="backup-logs-card" style={{ marginTop: 0 }}>
+            <div className="backup-logs-header">
+              <h2 className="backup-logs-title">
+                <span>📋</span> User Activity &amp; Diagnostic Logs
+              </h2>
+              <p className="backup-logs-subtitle">
+                User activities, warnings, and error diagnostics are recorded securely in this device's local storage only. Logs older than 7 days are automatically purged (maximum 500 entries).
+              </p>
+            </div>
+
+            {/* Stats Chips */}
+            <div className="backup-logs-stats-bar">
+              <span className="backup-log-chip">
+                <span>Total:</span> <strong>{logStats.total}</strong>
+              </span>
+              <span className="backup-log-chip chip-activity">
+                <span>Activities:</span> <strong>{logStats.activities}</strong>
+              </span>
+              <span className="backup-log-chip chip-warn">
+                <span>Warnings:</span> <strong>{logStats.warnings}</strong>
+              </span>
+              <span className="backup-log-chip chip-error">
+                <span>Errors:</span> <strong>{logStats.errors}</strong>
+              </span>
+            </div>
+
+            {/* Toolbar: Filter Buttons & Actions */}
+            <div className="backup-logs-toolbar">
+              <div className="backup-logs-filter-group" role="tablist" aria-label="Filter logs by level">
+                <button
+                  type="button"
+                  className={`backup-log-filter-btn ${logFilter === "all" ? "active" : ""}`}
+                  onClick={() => setLogFilter("all")}
+                >
+                  All ({logStats.total})
+                </button>
+                <button
+                  type="button"
+                  className={`backup-log-filter-btn ${logFilter === "activity" ? "active" : ""}`}
+                  onClick={() => setLogFilter("activity")}
+                >
+                  Activities ({logStats.activities})
+                </button>
+                <button
+                  type="button"
+                  className={`backup-log-filter-btn ${logFilter === "warn" ? "active" : ""}`}
+                  onClick={() => setLogFilter("warn")}
+                >
+                  Warnings ({logStats.warnings})
+                </button>
+                <button
+                  type="button"
+                  className={`backup-log-filter-btn ${logFilter === "error" ? "active" : ""}`}
+                  onClick={() => setLogFilter("error")}
+                >
+                  Errors ({logStats.errors})
+                </button>
+              </div>
+
+              <div className="backup-logs-actions-group">
+                <button
+                  type="button"
+                  className="backup-btn backup-btn-teal"
+                  onClick={handleDownloadLogs}
+                  title="Download all logs as a formatted .txt text file"
+                >
+                  <span>📥</span> Download (.txt)
+                </button>
+                <button
+                  type="button"
+                  className="backup-btn backup-btn-blue"
+                  onClick={handleCopyLogs}
+                  title="Copy logs content to clipboard"
+                >
+                  <span>{isLogsCopied ? "✓" : "📋"}</span> {isLogsCopied ? "Copied!" : "Copy Logs"}
+                </button>
+                <button
+                  type="button"
+                  className="backup-btn backup-btn-red"
+                  onClick={handleClearLogs}
+                  title="Clear all stored logs from device"
+                >
+                  <span>🗑️</span> {clearLogsConfirm ? "Confirm Clear?" : "Clear Logs"}
+                </button>
+                <button
+                  type="button"
+                  className="backup-btn backup-btn-orange"
+                  onClick={handleRefreshLogs}
+                  title="Refresh logs from local storage"
+                >
+                  <span>🔄</span> Refresh
+                </button>
+              </div>
+            </div>
+
+            {/* Live Monospace Terminal / Viewer */}
+            <div className="backup-logs-viewer" tabIndex={0} aria-label="Logs console output">
+              {filteredLogs.length === 0 ? (
+                <div className="backup-logs-empty">
+                  <span className="backup-logs-empty-icon">📝</span>
+                  <span>No log entries recorded for this filter.</span>
+                </div>
+              ) : (
+                filteredLogs.slice().reverse().map((entry) => (
+                  <div key={entry.id} className="backup-log-row">
+                    <div className="backup-log-meta">
+                      <span className="backup-log-time">{entry.timestamp}</span>
+                      <span className={`backup-log-tag tag-${entry.level}`}>
+                        {entry.level}
+                      </span>
+                      <span className="backup-log-category">[{entry.category}]</span>
+                    </div>
+                    <div className="backup-log-message">{entry.message}</div>
+                    {entry.details && (
+                      <div className="backup-log-details">{entry.details}</div>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
         </section>
       ) : activeTab === "panchanga" ? (
         <section className="settings-section" role="tabpanel">

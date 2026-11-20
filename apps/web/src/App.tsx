@@ -18,6 +18,7 @@ import PWAInstallPrompt from "./components/PWAInstallPrompt";
 import SplashScreen from "./components/SplashScreen";
 import { readAppSettings } from "./lib/settings";
 import { syncBroadcastMessages, markPopupDismissed, type BroadcastMessage } from "./lib/messages";
+import { logger } from "./lib/logger";
 import "./styles/jataka.css";
 import "./styles/navigation.css";
 import "./styles/dailyPanchanga.css";
@@ -138,6 +139,7 @@ export default function App() {
   const handleSelectPage = (pageId: AppPageId) => {
     setActivePage(pageId);
     window.scrollTo({ top: 0, behavior: "smooth" });
+    logger.activity("Navigation", `Navigated to ${pageId}`);
   };
 
   const handleToggleSidebar = () => {

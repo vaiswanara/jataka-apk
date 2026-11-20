@@ -1,4 +1,7 @@
+import { useState, useEffect } from "react";
 import { type AppPageId } from "./Sidebar";
+import { subscribeToAppUpdate, applyAppUpdate, checkForAppUpdate } from "../lib/appUpdate";
+import { logger } from "../lib/logger";
 import "../styles/homePage.css";
 
 interface HomePageProps {
@@ -18,7 +21,24 @@ export default function HomePage({
   theme = "light",
   onNavigatePage,
 }: HomePageProps) {
+  const [hasUpdate, setHasUpdate] = useState(false);
+  const [isUpdating, setIsUpdating] = useState(false);
+
+  useEffect(() => {
+    const unsubscribe = subscribeToAppUpdate((available) => {
+      setHasUpdate(available);
+    });
+    void checkForAppUpdate();
+    return unsubscribe;
+  }, []);
+
+  const handleApplyUpdate = async () => {
+    setIsUpdating(true);
+    await applyAppUpdate();
+  };
+
   const handleHardRefresh = () => {
+    logger.activity("System", "User triggered hard refresh from Home screen");
     try {
       if ("caches" in window) {
         caches.keys().then((names) => {
@@ -121,6 +141,39 @@ export default function HomePage({
 
   return (
     <div className={`home-page ${theme}`}>
+      {/* Top Right Animated Update Indicator (displayed when new build is pushed) */}
+      {hasUpdate && (
+        <button
+          type="button"
+          className={`home-update-btn ${isUpdating ? "updating" : ""}`}
+          onClick={handleApplyUpdate}
+          title="New build available! Click to update app now"
+          aria-label="New build available! Click to update app now"
+        >
+          <div className="home-update-halo" aria-hidden="true" />
+          <div className="home-update-icon-wrap" aria-hidden="true">
+            <svg
+              className="home-update-svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+              <path d="M3 3v5h5" />
+              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+              <path d="M16 16h5v5" />
+            </svg>
+            <span className="home-update-badge-ping" />
+          </div>
+          <span className="home-update-label">
+            {isUpdating ? "updating..." : "update"}
+          </span>
+        </button>
+      )}
+
       <main className="home-main-container">
         {/* Hero Section: Clean Emblem + Welcome to e-Jataka */}
         <section className="home-hero-section" aria-label="Welcome banner">

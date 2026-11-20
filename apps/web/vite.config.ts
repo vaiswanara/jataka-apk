@@ -21,7 +21,50 @@ try {
 
 export default defineConfig({
   base: "./",
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      name: "generate-version-json",
+      configureServer(server) {
+        server.middlewares.use((req, res, next) => {
+          if (req.url && (req.url === "/version.json" || req.url.startsWith("/version.json?"))) {
+            res.setHeader("Content-Type", "application/json");
+            res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+            res.end(
+              JSON.stringify(
+                {
+                  commit: gitCommit,
+                  build: gitBuild,
+                  date: gitDate,
+                  builtAt: Date.now(),
+                },
+                null,
+                2,
+              ),
+            );
+            return;
+          }
+          next();
+        });
+      },
+      generateBundle() {
+        this.emitFile({
+          type: "asset",
+          fileName: "version.json",
+          source: JSON.stringify(
+            {
+              commit: gitCommit,
+              build: gitBuild,
+              date: gitDate,
+              builtAt: Date.now(),
+            },
+            null,
+            2,
+          ),
+        });
+      },
+    },
+  ],
   define: {
     __BUILD_INFO__: JSON.stringify({
       commit: gitCommit,

@@ -78,6 +78,42 @@
   gap: 10px;
 }
 
+.transit-date-navigator {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.transit-step-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 36px;
+  border-radius: 8px;
+  background-color: var(--jk-bg-subtle);
+  color: var(--jk-text-primary);
+  border: 1px solid var(--jk-border);
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  user-select: none;
+}
+
+.transit-step-btn:hover {
+  background-color: var(--jk-accent);
+  color: var(--jk-text-on-accent);
+  border-color: var(--jk-accent);
+  transform: translateY(-1px);
+  box-shadow: var(--jk-shadow-sm);
+}
+
+.transit-step-btn:active {
+  transform: translateY(0);
+}
+
 .transit-input-pill {
   display: flex;
   align-items: center;
@@ -86,6 +122,8 @@
   border: 1px solid var(--jk-border);
   border-radius: 8px;
   padding: 5px 8px;
+  height: 36px;
+  box-sizing: border-box;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -94,8 +132,7 @@
   box-shadow: 0 0 0 2px var(--jk-accent-bg);
 }
 
-.transit-date-input,
-.transit-time-input {
+.transit-date-input {
   border: none;
   background: transparent;
   color: var(--jk-text-primary);

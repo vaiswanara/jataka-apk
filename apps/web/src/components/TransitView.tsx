@@ -12,6 +12,7 @@ import {
   calculateDashaSupport,
   type TransitRowData,
 } from "../lib/gochara";
+import { logger } from "../lib/logger";
 import "../styles/transitView.css";
 
 interface TransitViewProps {
@@ -31,20 +32,14 @@ function formatLocalISODate(d: Date): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-function formatLocalISOTime(d: Date): string {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
 export default function TransitView({
   natalResult,
   latitude,
   longitude,
   placeName,
 }: TransitViewProps) {
-  // Current transit date and time state (defaults to now)
+  // Current transit date state (defaults to today)
   const [transitDateStr, setTransitDateStr] = useState<string>(() => formatLocalISODate(new Date()));
-  const [transitTimeStr, setTransitTimeStr] = useState<string>(() => formatLocalISOTime(new Date()));
 
   // Active chart view mode: "transit" (T1) by default or "natal" (D1)
   const [chartViewMode, setChartViewMode] = useState<"transit" | "natal">("transit");
@@ -58,19 +53,18 @@ export default function TransitView({
   const [isDoubleTransitCollapsed, setIsDoubleTransitCollapsed] = useState(false);
   const [isDashaSupportCollapsed, setIsDashaSupportCollapsed] = useState(false);
 
-  // Parse date and time into a Date object
+  // Parse date into a Date object (defaults to noon 12:00 for stable planetary gochara)
   const transitDateObj = useMemo(() => {
     try {
       const [year, month, day] = transitDateStr.split("-").map(Number);
-      const [hour, minute] = (transitTimeStr || "12:00").split(":").map(Number);
       if (year && month && day) {
-        return new Date(year, month - 1, day, hour || 0, minute || 0, 0);
+        return new Date(year, month - 1, day, 12, 0, 0);
       }
     } catch {
       // Fallback
     }
     return new Date();
-  }, [transitDateStr, transitTimeStr]);
+  }, [transitDateStr]);
 
   // Compute transit chart locally using the Swiss Ephemeris engine
   const transitData = useMemo(() => {
@@ -111,10 +105,26 @@ export default function TransitView({
     return transitRows.find((r) => r.planetId === activePlanetId) || transitRows[0];
   }, [transitRows, activePlanetId]);
 
+  const handleStepDate = (days: number) => {
+    try {
+      const [year, month, day] = transitDateStr.split("-").map(Number);
+      if (year && month && day) {
+        const d = new Date(year, month - 1, day, 12, 0, 0);
+        d.setDate(d.getDate() + days);
+        const nextDate = formatLocalISODate(d);
+        setTransitDateStr(nextDate);
+        logger.activity("Transit", `Navigated transit date ${days > 0 ? "+" : ""}${days} day(s) to ${nextDate}`);
+      }
+    } catch {
+      // Fallback
+    }
+  };
+
   const handleResetToNow = () => {
     const now = new Date();
-    setTransitDateStr(formatLocalISODate(now));
-    setTransitTimeStr(formatLocalISOTime(now));
+    const todayStr = formatLocalISODate(now);
+    setTransitDateStr(todayStr);
+    logger.activity("Transit", `Reset transit date to today (${todayStr})`);
   };
 
   return (
@@ -131,40 +141,50 @@ export default function TransitView({
         </div>
       </div>
 
-      {/* Sticky Controller: ONLY Date, Time, and Now button remain sticky on scroll */}
+      {/* Sticky Controller: Date with < and > buttons, and Today button */}
       <div className="transit-sticky-controls-bar">
         <div className="transit-inputs-group">
-          <div className="transit-input-pill">
-            <input
-              id="transit-date-input"
-              type="date"
-              className="transit-date-input"
-              value={transitDateStr}
-              onChange={(e) => setTransitDateStr(e.target.value)}
-              title="Select Transit Date"
-              aria-label="Transit Date"
-            />
-          </div>
+          <div className="transit-date-navigator">
+            <button
+              type="button"
+              className="transit-step-btn"
+              onClick={() => handleStepDate(-1)}
+              title="Previous Day (&lt;)"
+              aria-label="Previous Day"
+            >
+              &lt;
+            </button>
 
-          <div className="transit-input-pill">
-            <input
-              id="transit-time-input"
-              type="time"
-              className="transit-time-input"
-              value={transitTimeStr}
-              onChange={(e) => setTransitTimeStr(e.target.value)}
-              title="Select Transit Time"
-              aria-label="Transit Time"
-            />
+            <div className="transit-input-pill">
+              <input
+                id="transit-date-input"
+                type="date"
+                className="transit-date-input"
+                value={transitDateStr}
+                onChange={(e) => setTransitDateStr(e.target.value)}
+                title="Select Transit Date"
+                aria-label="Transit Date"
+              />
+            </div>
+
+            <button
+              type="button"
+              className="transit-step-btn"
+              onClick={() => handleStepDate(1)}
+              title="Next Day (&gt;)"
+              aria-label="Next Day"
+            >
+              &gt;
+            </button>
           </div>
 
           <button
             type="button"
             className="transit-now-btn"
             onClick={handleResetToNow}
-            title="Reset to current local date & time"
+            title="Reset to today"
           >
-            Now
+            Today
           </button>
         </div>
       </div>
@@ -403,7 +423,7 @@ export default function TransitView({
 
                 {/* Classical Prediction in English */}
                 <div className="transit-phala-box">
-                  <h5>Classical Transit Result (Phalam)</h5>
+                  <h5>Transit Result</h5>
                   <p>{selectedPlanetRow.phala}</p>
                 </div>
               </>

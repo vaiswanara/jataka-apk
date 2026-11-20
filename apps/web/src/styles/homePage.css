@@ -4,11 +4,157 @@
    ========================================================================== */
 
 .home-page {
+  position: relative;
   min-height: 100vh;
   background: var(--jk-bg-main, #f8fafc);
   color: var(--jk-text-primary, #0f172a);
   display: flex;
   flex-direction: column;
+}
+
+/* --------------------------------------------------------------------------
+   Top-Right Animated Update Symbol (No Square Border)
+   -------------------------------------------------------------------------- */
+.home-update-btn {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 14px);
+  right: calc(env(safe-area-inset-right, 0px) + 18px);
+  z-index: 100;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  background: transparent;
+  border: none;
+  outline: none;
+  padding: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.home-update-btn:hover {
+  transform: scale(1.08);
+}
+
+.home-update-btn:active {
+  transform: scale(0.96);
+}
+
+.home-update-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: lowercase;
+  color: #ea580c;
+  line-height: 1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  user-select: none;
+  transition: color 0.2s ease;
+}
+
+[data-theme="dark"] .home-update-label {
+  color: #fb923c;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+.home-update-btn:hover .home-update-label {
+  color: #c2410c;
+}
+
+[data-theme="dark"] .home-update-btn:hover .home-update-label {
+  color: #fed7aa;
+}
+
+/* Pulsating ambient aura */
+.home-update-halo {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(245, 158, 11, 0.45) 0%, rgba(234, 88, 12, 0.05) 70%, transparent 100%);
+  animation: updateHaloPulse 2.4s infinite ease-in-out;
+  pointer-events: none;
+}
+
+@keyframes updateHaloPulse {
+  0%, 100% {
+    transform: scale(0.92);
+    opacity: 0.4;
+  }
+  50% {
+    transform: scale(1.22);
+    opacity: 0.9;
+  }
+}
+
+/* Circular icon badge - strictly circular with NO square border */
+.home-update-icon-wrap {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #fbbf24 0%, #ea580c 100%);
+  box-shadow: 0 4px 14px rgba(234, 88, 12, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  overflow: visible;
+}
+
+.home-update-svg {
+  width: 22px;
+  height: 22px;
+  animation: updateGentleSpin 6s linear infinite;
+  transition: transform 0.3s ease;
+}
+
+.home-update-btn:hover .home-update-svg {
+  animation: updateFastSpin 1.2s linear infinite;
+}
+
+.home-update-btn.updating .home-update-svg {
+  animation: updateFastSpin 0.7s linear infinite;
+}
+
+@keyframes updateGentleSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes updateFastSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Live Ping notification dot */
+.home-update-badge-ping {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: #ef4444;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.8);
+  animation: updateDotPulse 1.8s infinite;
+}
+
+[data-theme="dark"] .home-update-badge-ping {
+  border-color: #0f1117;
+}
+
+@keyframes updateDotPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.3);
+    opacity: 0.85;
+  }
 }
 
 [data-theme="dark"] .home-page {

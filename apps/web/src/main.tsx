@@ -1,5 +1,6 @@
-﻿import { Component, StrictMode, Suspense, type ErrorInfo, type ReactNode } from "react";
+import { Component, StrictMode, Suspense, type ErrorInfo, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
+import { logger } from "./lib/logger";
 import App from "./App";
 import "./styles.css";
 
@@ -21,6 +22,7 @@ class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error("ErrorBoundary caught:", error, errorInfo);
+    logger.error("Crash", error.message, errorInfo.componentStack || undefined);
   }
 
   handleReset = () => {
