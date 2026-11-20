@@ -16,7 +16,9 @@ const PRECACHE_ASSETS = [
   "./icon-512.png",
   "./icon-maskable-192.png",
   "./icon-maskable-512.png",
-  "./favicon.ico"
+  "./favicon.ico",
+  "./icons/chakra.webp",
+  "./chakra.webp"
 ];
 
 // CRITICAL FOR ANDROID WEBAPK:

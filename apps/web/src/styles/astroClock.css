@@ -53,7 +53,7 @@
 
 .astroclock-canvas {
   width: 100%;
-  max-width: min(100%, calc(100vh - 160px));
+  max-width: min(100%, calc(100vh - 120px));
   height: auto;
   aspect-ratio: 1 / 1;
   display: block;
@@ -240,15 +240,15 @@
   border: 1px solid #2563eb;
 }
 
-/* Direct Navigation Container under Clock */
+/* Direct Navigation Container placed on Right Column above Time Machine */
 .astroclock-direct-nav-container {
   width: 100%;
-  max-width: 615px;
-  margin-top: 10px;
+  margin-top: 0;
+  margin-bottom: 2px;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 0 4px;
+  padding: 0;
   box-sizing: border-box;
 }
 

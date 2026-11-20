@@ -1,4 +1,4 @@
-﻿import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { cityByKey, getAllCities, saveCustomCity, type City } from "../engine/cities";
 import { calculateJataka, type DetailedPlanetPosition } from "../lib/jataka";
 import { readAppSettings, formatRashiName } from "../lib/settings";
@@ -14,6 +14,11 @@ import { AYANAMSHAS } from "../engine/panchangam";
 import MapLocationModal from "./MapLocationModal";
 import SouthIndianKundali from "./SouthIndianKundali";
 import MatchingPrintModal from "./MatchingPrintModal";
+import {
+  calculateBeejaSphutaData,
+  calculateKshetraSphutaData,
+  formatSphutaDMS,
+} from "../lib/santana";
 
 // South Indian Chart SVG Icon for Card Top-Right Corner
 function SouthIndianChartIcon() {
@@ -562,6 +567,7 @@ export default function MarriageMatchingPage({
         moonNavamshaRasiName: res.moonPosition.navamshaRasiName,
         pada,
         nakshatraPada,
+        planets: res.planets,
       };
     } catch {
       return {
@@ -577,6 +583,7 @@ export default function MarriageMatchingPage({
         moonNavamshaRasiName: "Cancer",
         pada: 3,
         nakshatraPada: "Rohini-3",
+        planets: [] as DetailedPlanetPosition[],
       };
     }
   }, [bride]);
@@ -617,6 +624,7 @@ export default function MarriageMatchingPage({
         moonNavamshaRasiName: res.moonPosition.navamshaRasiName,
         pada,
         nakshatraPada,
+        planets: res.planets,
       };
     } catch {
       return {
@@ -632,9 +640,19 @@ export default function MarriageMatchingPage({
         moonNavamshaRasiName: "Scorpio",
         pada: 2,
         nakshatraPada: "Ardra-2",
+        planets: [] as DetailedPlanetPosition[],
       };
     }
   }, [groom]);
+
+  // Compute Santana Sphuta Data (Kshetra for Bride, Beeja for Groom)
+  const kshetraData = useMemo(() => {
+    return calculateKshetraSphutaData(brideCalc.planets);
+  }, [brideCalc.planets]);
+
+  const beejaData = useMemo(() => {
+    return calculateBeejaSphutaData(groomCalc.planets);
+  }, [groomCalc.planets]);
 
   // Calculate Ashtakuta
   const ashtakuta: AshtakutaCalculation = useMemo(() => {
@@ -961,6 +979,394 @@ export default function MarriageMatchingPage({
             </table>
           </div>
         )}
+
+        {/* 🌱 Santāna — Beeja & Kṣetra Sphuṭa Section */}
+        <section className="santana-container" aria-label="Santāna Beeja and Kṣetra Sphuṭa">
+          <details className="santana-wrapper-card" open>
+            <summary className="santana-header-row">
+              <h2 className="santana-title">
+                <span>🌱</span>
+                <span>Santāna — Beeja &amp; Kṣetra Sphuṭa</span>
+              </h2>
+              <span className="santana-toggle-icon" aria-hidden="true">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </span>
+            </summary>
+
+            <div className="santana-grid">
+              {/* CARD 1 (LEFT): Bride — Kṣetra Sphuṭa */}
+              <div className="santana-card bride">
+                <div className="santana-person-header bride-header">
+                  <span style={{ fontSize: "20px" }}>👩</span>
+                  <div>
+                    <h3 className="santana-person-name">
+                      {bride.name?.trim() || "Bride"} — Kṣetra Sphuṭa
+                    </h3>
+                    <span className="santana-person-subtitle">
+                      Female Horoscope · Candra + Kuja + Guru
+                    </span>
+                  </div>
+                </div>
+
+                {kshetraData ? (
+                  <>
+                    {/* Planetary Table */}
+                    <div className="santana-table-wrap">
+                      <table className="santana-planets-table">
+                        <thead>
+                          <tr>
+                            <th>Planet</th>
+                            <th>Rāśi Position</th>
+                            <th style={{ textAlign: "right" }}>Absolute Longitude</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {kshetraData.planets.map((p) => (
+                            <tr key={p.name}>
+                              <td style={{ fontWeight: 600 }}>{p.name} ({p.sanskrit})</td>
+                              <td style={{ color: "#e11d48", fontWeight: 500 }}>
+                                {p.info.rashiPositionStr}
+                              </td>
+                              <td style={{ textAlign: "right", fontFamily: "monospace" }}>
+                                {p.info.absLonStr}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    {/* Total and 360 Adjustment */}
+                    <div className="santana-calc-summary-box">
+                      <div className="santana-calc-summary-row">
+                        <span>Total (Candra + Kuja + Guru):</span>
+                        <strong style={{ fontFamily: "monospace" }}>{kshetraData.totalDms}</strong>
+                      </div>
+                      <div className="santana-calc-summary-row" style={{ color: "var(--jk-text-secondary)" }}>
+                        <span>360° Adjustment:</span>
+                        <span style={{ fontFamily: "monospace" }}>{kshetraData.adjustmentStr}</span>
+                      </div>
+                    </div>
+
+                    {/* Result Box */}
+                    <div className="santana-result-box bride-result">
+                      <div className="santana-result-row primary-row">
+                        <span style={{ fontWeight: 700, color: "#e11d48" }}>
+                          Kṣetra Sphuṭa:
+                        </span>
+                        <span style={{ fontSize: "1.05rem", fontWeight: 800, fontFamily: "monospace" }}>
+                          {kshetraData.sphutaDms}
+                        </span>
+                      </div>
+                      <div className="santana-result-row">
+                        <span style={{ color: "var(--jk-text-secondary)" }}>Rāśi:</span>
+                        <strong>{kshetraData.sphutaInfo.rashiPositionStr}</strong>
+                      </div>
+                      <div className="santana-result-row">
+                        <span style={{ color: "var(--jk-text-secondary)" }}>Rāśi Type:</span>
+                        <span className={`santana-type-badge ${kshetraData.sphutaInfo.isOja ? "oja" : "yugma"}`}>
+                          {kshetraData.sphutaInfo.rashiType}
+                        </span>
+                      </div>
+                      <div className="santana-result-row">
+                        <span style={{ color: "var(--jk-text-secondary)" }}>Navāṁśa:</span>
+                        <strong>
+                          {kshetraData.navamsaInfo.navamsa} ({kshetraData.navamsaInfo.navamsaNumber}th Navāṁśa)
+                        </strong>
+                      </div>
+                      <div className="santana-result-row">
+                        <span style={{ color: "var(--jk-text-secondary)" }}>Navāṁśa Type:</span>
+                        <span className={`santana-type-badge ${kshetraData.navamsaInfo.isNavamsaOja ? "oja" : "yugma"}`}>
+                          {kshetraData.navamsaInfo.navamsaType}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Expandable Calculation Steps */}
+                    <details className="santana-details-wrap">
+                      <summary className="santana-details-summary">
+                        🔍 How is this calculated?
+                      </summary>
+                      <div className="santana-details-content">
+                        <div style={{ color: "var(--jk-text-secondary)", marginBottom: "4px" }}>
+                          Formula: Candra + Kuja + Guru
+                        </div>
+                        <div>
+                          {kshetraData.planets[0].info.absLonStr} (Candra) + {kshetraData.planets[1].info.absLonStr} (Kuja) + {kshetraData.planets[2].info.absLonStr} (Guru)
+                        </div>
+                        <div style={{ color: "#e11d48", fontWeight: "bold" }}>↓</div>
+                        <div>Total Longitude = {kshetraData.totalDms}</div>
+                        {kshetraData.turns > 0 && (
+                          <>
+                            <div style={{ color: "#e11d48", fontWeight: "bold" }}>↓</div>
+                            <div>{kshetraData.totalDms} − {kshetraData.turns * 360}° (360° Normalization)</div>
+                          </>
+                        )}
+                        <div style={{ color: "#e11d48", fontWeight: "bold" }}>↓</div>
+                        <div>Final Kṣetra Sphuṭa = {kshetraData.sphutaDms}</div>
+                        <div style={{ color: "#e11d48", fontWeight: "bold" }}>↓</div>
+                        <div>
+                          Rāśi Position = {kshetraData.sphutaInfo.rashiPositionStr} ({kshetraData.sphutaInfo.rashiType})
+                        </div>
+                        <div style={{ color: "#e11d48", fontWeight: "bold" }}>↓</div>
+                        <div>
+                          Position in Rāśi = {formatSphutaDMS(kshetraData.sphutaInfo.degInRashi)}
+                        </div>
+                        <div style={{ color: "#e11d48", fontWeight: "bold" }}>↓</div>
+                        <div>
+                          3°20′ Division = {formatSphutaDMS(kshetraData.sphutaInfo.degInRashi)} ÷ 3°20′ → {kshetraData.navamsaInfo.navamsaNumber}th Navāṁśa
+                        </div>
+                        <div style={{ color: "#e11d48", fontWeight: "bold" }}>↓</div>
+                        <div>
+                          {kshetraData.navamsaInfo.signModality} sign ({kshetraData.sphutaInfo.rashiName}) → Starts from {kshetraData.navamsaInfo.startSignName}
+                        </div>
+                        <div style={{ color: "#e11d48", fontWeight: "bold" }}>↓</div>
+                        <div style={{ fontWeight: "bold", color: "#e11d48" }}>
+                          Navāṁśa Rāśi = {kshetraData.navamsaInfo.navamsa} (Navāṁśa Type: {kshetraData.navamsaInfo.navamsaType})
+                        </div>
+                      </div>
+                    </details>
+                  </>
+                ) : (
+                  <p style={{ color: "var(--jk-text-secondary)", fontSize: "0.85rem" }}>
+                    Planetary longitudes unavailable for Bride.
+                  </p>
+                )}
+              </div>
+
+              {/* CARD 2 (RIGHT): Groom — Beeja Sphuṭa */}
+              <div className="santana-card groom">
+                <div className="santana-person-header groom-header">
+                  <span style={{ fontSize: "20px" }}>👨</span>
+                  <div>
+                    <h3 className="santana-person-name">
+                      {groom.name?.trim() || "Groom"} — Beeja Sphuṭa
+                    </h3>
+                    <span className="santana-person-subtitle">
+                      Male Horoscope · Sūrya + Śukra + Guru
+                    </span>
+                  </div>
+                </div>
+
+                {beejaData ? (
+                  <>
+                    {/* Planetary Table */}
+                    <div className="santana-table-wrap">
+                      <table className="santana-planets-table">
+                        <thead>
+                          <tr>
+                            <th>Planet</th>
+                            <th>Rāśi Position</th>
+                            <th style={{ textAlign: "right" }}>Absolute Longitude</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {beejaData.planets.map((p) => (
+                            <tr key={p.name}>
+                              <td style={{ fontWeight: 600 }}>{p.name} ({p.sanskrit})</td>
+                              <td style={{ color: "#0284c7", fontWeight: 500 }}>
+                                {p.info.rashiPositionStr}
+                              </td>
+                              <td style={{ textAlign: "right", fontFamily: "monospace" }}>
+                                {p.info.absLonStr}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    {/* Total and 360 Adjustment */}
+                    <div className="santana-calc-summary-box">
+                      <div className="santana-calc-summary-row">
+                        <span>Total (Sūrya + Śukra + Guru):</span>
+                        <strong style={{ fontFamily: "monospace" }}>{beejaData.totalDms}</strong>
+                      </div>
+                      <div className="santana-calc-summary-row" style={{ color: "var(--jk-text-secondary)" }}>
+                        <span>360° Adjustment:</span>
+                        <span style={{ fontFamily: "monospace" }}>{beejaData.adjustmentStr}</span>
+                      </div>
+                    </div>
+
+                    {/* Result Box */}
+                    <div className="santana-result-box groom-result">
+                      <div className="santana-result-row primary-row">
+                        <span style={{ fontWeight: 700, color: "#0284c7" }}>
+                          Beeja Sphuṭa:
+                        </span>
+                        <span style={{ fontSize: "1.05rem", fontWeight: 800, fontFamily: "monospace" }}>
+                          {beejaData.sphutaDms}
+                        </span>
+                      </div>
+                      <div className="santana-result-row">
+                        <span style={{ color: "var(--jk-text-secondary)" }}>Rāśi:</span>
+                        <strong>{beejaData.sphutaInfo.rashiPositionStr}</strong>
+                      </div>
+                      <div className="santana-result-row">
+                        <span style={{ color: "var(--jk-text-secondary)" }}>Rāśi Type:</span>
+                        <span className={`santana-type-badge ${beejaData.sphutaInfo.isOja ? "oja" : "yugma"}`}>
+                          {beejaData.sphutaInfo.rashiType}
+                        </span>
+                      </div>
+                      <div className="santana-result-row">
+                        <span style={{ color: "var(--jk-text-secondary)" }}>Navāṁśa:</span>
+                        <strong>
+                          {beejaData.navamsaInfo.navamsa} ({beejaData.navamsaInfo.navamsaNumber}th Navāṁśa)
+                        </strong>
+                      </div>
+                      <div className="santana-result-row">
+                        <span style={{ color: "var(--jk-text-secondary)" }}>Navāṁśa Type:</span>
+                        <span className={`santana-type-badge ${beejaData.navamsaInfo.isNavamsaOja ? "oja" : "yugma"}`}>
+                          {beejaData.navamsaInfo.navamsaType}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Expandable Calculation Steps */}
+                    <details className="santana-details-wrap">
+                      <summary className="santana-details-summary">
+                        🔍 How is this calculated?
+                      </summary>
+                      <div className="santana-details-content">
+                        <div style={{ color: "var(--jk-text-secondary)", marginBottom: "4px" }}>
+                          Formula: Sūrya + Śukra + Guru
+                        </div>
+                        <div>
+                          {beejaData.planets[0].info.absLonStr} (Sūrya) + {beejaData.planets[1].info.absLonStr} (Śukra) + {beejaData.planets[2].info.absLonStr} (Guru)
+                        </div>
+                        <div style={{ color: "#0284c7", fontWeight: "bold" }}>↓</div>
+                        <div>Total Longitude = {beejaData.totalDms}</div>
+                        {beejaData.turns > 0 && (
+                          <>
+                            <div style={{ color: "#0284c7", fontWeight: "bold" }}>↓</div>
+                            <div>{beejaData.totalDms} − {beejaData.turns * 360}° (360° Normalization)</div>
+                          </>
+                        )}
+                        <div style={{ color: "#0284c7", fontWeight: "bold" }}>↓</div>
+                        <div>Final Beeja Sphuṭa = {beejaData.sphutaDms}</div>
+                        <div style={{ color: "#0284c7", fontWeight: "bold" }}>↓</div>
+                        <div>
+                          Rāśi Position = {beejaData.sphutaInfo.rashiPositionStr} ({beejaData.sphutaInfo.rashiType})
+                        </div>
+                        <div style={{ color: "#0284c7", fontWeight: "bold" }}>↓</div>
+                        <div>
+                          Position in Rāśi = {formatSphutaDMS(beejaData.sphutaInfo.degInRashi)}
+                        </div>
+                        <div style={{ color: "#0284c7", fontWeight: "bold" }}>↓</div>
+                        <div>
+                          3°20′ Division = {formatSphutaDMS(beejaData.sphutaInfo.degInRashi)} ÷ 3°20′ → {beejaData.navamsaInfo.navamsaNumber}th Navāṁśa
+                        </div>
+                        <div style={{ color: "#0284c7", fontWeight: "bold" }}>↓</div>
+                        <div>
+                          {beejaData.navamsaInfo.signModality} sign ({beejaData.sphutaInfo.rashiName}) → Starts from {beejaData.navamsaInfo.startSignName}
+                        </div>
+                        <div style={{ color: "#0284c7", fontWeight: "bold" }}>↓</div>
+                        <div style={{ fontWeight: "bold", color: "#0284c7" }}>
+                          Navāṁśa Rāśi = {beejaData.navamsaInfo.navamsa} (Navāṁśa Type: {beejaData.navamsaInfo.navamsaType})
+                        </div>
+                      </div>
+                    </details>
+                  </>
+                ) : (
+                  <p style={{ color: "var(--jk-text-secondary)", fontSize: "0.85rem" }}>
+                    Planetary longitudes unavailable for Groom.
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Educational Reference Section — How to Study Beeja & Kṣetra Sphuṭa */}
+            <details className="santana-edu-card">
+              <summary className="santana-edu-summary">
+                <span>📖</span>
+                <span>How to Study Beeja &amp; Kṣetra Sphuṭa</span>
+              </summary>
+
+              <div className="santana-edu-body">
+                {/* 1. Beeja Sphuṭa — Male Horoscope */}
+                <div className="santana-edu-section">
+                  <h4 className="santana-edu-subtitle" style={{ color: "#0284c7" }}>
+                    1. Beeja Sphuṭa — Male Horoscope
+                  </h4>
+                  <p style={{ margin: "0 0 6px 0", color: "var(--jk-text-secondary)" }}>Traditionally, students may examine:</p>
+                  <ul className="santana-edu-list">
+                    <li>The Rāśi occupied by Beeja Sphuṭa.</li>
+                    <li>Whether the Rāśi is Oja (Odd) or Yugma (Even). (Oja is favorable for male potency).</li>
+                    <li>The Navāṁśa occupied by Beeja Sphuṭa.</li>
+                    <li>Whether the Navāṁśa is Oja (Odd) or Yugma (Even).</li>
+                    <li>Benefic, malefic and neutral planetary influences on the Sphuṭa.</li>
+                    <li>The 5th house from Beeja Sphuṭa.</li>
+                    <li>The condition of the relevant Rāśi and Navāṁśa lords.</li>
+                  </ul>
+                </div>
+
+                <hr style={{ border: "none", borderTop: "1px dashed var(--jk-border, #e2e8f0)", margin: "16px 0" }} />
+
+                {/* 2. Kṣetra Sphuṭa — Female Horoscope */}
+                <div className="santana-edu-section">
+                  <h4 className="santana-edu-subtitle" style={{ color: "#e11d48" }}>
+                    2. Kṣetra Sphuṭa — Female Horoscope
+                  </h4>
+                  <p style={{ margin: "0 0 6px 0", color: "var(--jk-text-secondary)" }}>Traditionally, students may examine:</p>
+                  <ul className="santana-edu-list">
+                    <li>The Rāśi occupied by Kṣetra Sphuṭa.</li>
+                    <li>Whether the Rāśi is Oja (Odd) or Yugma (Even). (Yugma is favorable for female fertility).</li>
+                    <li>The Navāṁśa occupied by Kṣetra Sphuṭa.</li>
+                    <li>Whether the Navāṁśa is Oja (Odd) or Yugma (Even).</li>
+                    <li>Benefic, malefic and neutral planetary influences on the Sphuṭa.</li>
+                    <li>The 9th house from Kṣetra Sphuṭa.</li>
+                    <li>The condition of the relevant Rāśi and Navāṁśa lords.</li>
+                  </ul>
+                </div>
+
+                <hr style={{ border: "none", borderTop: "1px dashed var(--jk-border, #e2e8f0)", margin: "16px 0" }} />
+
+                {/* 3. Broader Santāna Assessment */}
+                <div className="santana-edu-section">
+                  <h4 className="santana-edu-subtitle" style={{ color: "var(--jk-text-primary)" }}>
+                    3. Broader Santāna Assessment
+                  </h4>
+                  <p style={{ margin: "0 0 6px 0", color: "var(--jk-text-secondary)" }}>
+                    Beeja and Kṣetra Sphuṭa should not be studied in isolation. A broader Jyotiṣa assessment may consider:
+                  </p>
+                  <ul className="santana-edu-list">
+                    <li>5th Bhāva and 5th Lord</li>
+                    <li>Guru (Jupiter) as the natural Putrakāraka</li>
+                    <li>Relevant planetary influences &amp; aspects</li>
+                    <li>Other supporting Santāna factors (Saptāṁśa / D7 chart)</li>
+                    <li>Daśā and Gochara timing factors, when appropriate</li>
+                  </ul>
+                </div>
+
+                <hr style={{ border: "none", borderTop: "1px dashed var(--jk-border, #e2e8f0)", margin: "16px 0" }} />
+
+                {/* 4. Important Educational Note */}
+                <div style={{ margin: 0 }}>
+                  <h4 className="santana-edu-subtitle" style={{ color: "var(--jk-text-primary)" }}>
+                    4. Important Educational Note
+                  </h4>
+                  <p style={{ margin: "0 0 6px 0", color: "var(--jk-text-secondary)" }}>
+                    Beeja and Kṣetra Sphuṭa are classical Jyotiṣa indicators used as part of traditional Santāna-related analysis.
+                  </p>
+                  <p style={{ margin: "0", color: "var(--jk-text-secondary)" }}>
+                    They should not be treated as a standalone medical conclusion. Students should study these factors together with the complete horoscope and classical principles.
+                  </p>
+                </div>
+              </div>
+            </details>
+          </details>
+        </section>
       </main>
 
       {/* Birth Details Input Dialog (Identical to Jataka Page) */}
@@ -1221,8 +1627,8 @@ export default function MarriageMatchingPage({
               <div style={{ minWidth: 0, overflow: "hidden" }}>
                 <h2 id="chart-popup-title" className="d1-chart-person-title">
                   {chartModalTarget === "bride"
-                    ? (bride.name.trim() || "Bride")
-                    : (groom.name.trim() || "Groom")}
+                    ? `${bride.name.trim() || "Bride"} (🌸 Kṣetra Sphuṭa)`
+                    : `${groom.name.trim() || "Groom"} (🌱 Beeja Sphuṭa)`}
                 </h2>
               </div>
 
@@ -1267,6 +1673,7 @@ export default function MarriageMatchingPage({
                     : `Groom ${chartDivision}`
                 }
                 divisionLabel={chartDivision}
+                centerTitle={chartDivision === "D1" ? "Rasi Chakra" : "Navamsha"}
                 rasiMap={
                   chartDivision === "D1"
                     ? (chartModalTarget === "bride" ? brideCalc.d1RasiMap : groomCalc.d1RasiMap)
@@ -1278,6 +1685,35 @@ export default function MarriageMatchingPage({
                     : (chartModalTarget === "bride" ? brideCalc.ascendantNavamshaRasiIndex : groomCalc.ascendantNavamshaRasiIndex)
                 }
                 showDegrees={true}
+                highlightBadge={
+                  chartModalTarget === "bride"
+                    ? (kshetraData
+                      ? {
+                        rasiIndex:
+                          chartDivision === "D1"
+                            ? kshetraData.sphutaInfo.rashiNum - 1
+                            : kshetraData.navamsaInfo.navamsaRashiNum - 1,
+                        symbol: "🌸",
+                        title: `Kṣetra Sphuṭa ${chartDivision} (${chartDivision === "D1"
+                            ? kshetraData.sphutaInfo.rashiName
+                            : kshetraData.navamsaInfo.navamsa
+                          })`,
+                      }
+                      : null)
+                    : (beejaData
+                      ? {
+                        rasiIndex:
+                          chartDivision === "D1"
+                            ? beejaData.sphutaInfo.rashiNum - 1
+                            : beejaData.navamsaInfo.navamsaRashiNum - 1,
+                        symbol: "🌱",
+                        title: `Beeja Sphuṭa ${chartDivision} (${chartDivision === "D1"
+                            ? beejaData.sphutaInfo.rashiName
+                            : beejaData.navamsaInfo.navamsa
+                          })`,
+                      }
+                      : null)
+                }
               />
             </div>
           </div>

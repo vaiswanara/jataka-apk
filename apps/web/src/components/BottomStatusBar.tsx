@@ -16,6 +16,7 @@ import {
   BookIcon,
   MessageIcon,
   EpataIcon,
+  PrashnaIcon,
 } from "./Sidebar";
 
 interface BottomStatusBarProps {
@@ -96,6 +97,8 @@ export default function BottomStatusBar({
         return <ShieldIcon />;
       case "support":
         return <SupportIcon />;
+      case "prashna":
+        return <PrashnaIcon />;
       default:
         return null;
     }
@@ -132,6 +135,8 @@ export default function BottomStatusBar({
         return "Support";
       case "privacy":
         return "Privacy";
+      case "prashna":
+        return "Prashna";
     }
   };
 

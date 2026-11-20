@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { BUILD_INFO } from "../lib/buildInfo";
 import { getUnreadMessagesCount, MESSAGES_CHANGED_EVENT } from "../lib/messages";
 
-export type AppPageId = "home" | "jataka" | "epata" | "matching" | "profiles" | "panchanga" | "sankalpa" | "astroclock" | "muhurtha" | "finder" | "settings" | "about" | "support" | "privacy" | "messages";
+export type AppPageId = "home" | "jataka" | "epata" | "matching" | "profiles" | "panchanga" | "sankalpa" | "astroclock" | "muhurtha" | "finder" | "settings" | "about" | "support" | "privacy" | "messages" | "prashna";
 
 export interface PageMenuItem {
   id: AppPageId;
@@ -93,6 +93,12 @@ export const SettingsIcon = () => (
 export const MessageIcon = () => (
   <span className="nav-emoji-icon" role="img" aria-label="Messages">
     ✉️
+  </span>
+);
+
+export const PrashnaIcon = () => (
+  <span className="nav-emoji-icon" role="img" aria-label="e-Prashna">
+    ☸️
   </span>
 );
 
@@ -215,6 +221,12 @@ export const APP_PAGES: PageMenuItem[] = [
     title: "Muhurtha",
     description: "Auspicious Timings & Conditions",
     icon: <ClockIcon />,
+  },
+  {
+    id: "prashna",
+    title: "Prashna",
+    description: "Sri Prashna Chakra Oracle",
+    icon: <PrashnaIcon />,
   },
   {
     id: "messages",

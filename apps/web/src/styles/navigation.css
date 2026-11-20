@@ -1862,3 +1862,344 @@
   background: rgba(255, 255, 255, 0.08) !important;
   border-color: var(--jk-accent, #f59e0b) !important;
 }
+
+/* ==========================================================================
+   Santāna — Beeja & Kṣetra Sphuṭa Styles
+   ========================================================================== */
+.santana-container {
+  margin-top: 24px;
+  width: 100%;
+}
+
+.santana-wrapper-card {
+  background-color: var(--jk-bg-card, #ffffff);
+  border: 1px solid var(--jk-border, #e2e8f0);
+  border-radius: 16px;
+  padding: 22px;
+  box-shadow: var(--jk-shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.05));
+  box-sizing: border-box;
+  width: 100%;
+}
+
+details.santana-wrapper-card summary.santana-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  margin-bottom: 0;
+  border-bottom: none;
+  padding-bottom: 0;
+  transition: opacity 0.2s ease;
+}
+
+details.santana-wrapper-card summary.santana-header-row::-webkit-details-marker {
+  display: none;
+}
+
+details.santana-wrapper-card summary.santana-header-row:hover {
+  opacity: 0.9;
+}
+
+details.santana-wrapper-card[open] summary.santana-header-row {
+  border-bottom: 1.5px solid var(--jk-border-light, #f1f5f9);
+  padding-bottom: 14px;
+  margin-bottom: 18px;
+}
+
+.santana-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--jk-text-primary, #0f172a);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.santana-toggle-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--jk-bg-subtle, #f8fafc);
+  border: 1px solid var(--jk-border, #e2e8f0);
+  color: var(--jk-text-secondary, #64748b);
+  transition: transform 0.25s ease, background 0.2s ease, color 0.2s ease;
+  flex-shrink: 0;
+}
+
+details.santana-wrapper-card[open] .santana-toggle-icon {
+  transform: rotate(180deg);
+}
+
+details.santana-wrapper-card summary.santana-header-row:hover .santana-toggle-icon {
+  background: var(--jk-bg-hover, #f1f5f9);
+  color: var(--jk-text-primary, #0f172a);
+}
+
+[data-theme="dark"] .santana-toggle-icon {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: var(--jk-border, #334155);
+  color: var(--jk-text-secondary, #94a3b8);
+}
+
+[data-theme="dark"] details.santana-wrapper-card summary.santana-header-row:hover .santana-toggle-icon {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--jk-text-primary, #f1f5f9);
+}
+
+.santana-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+  width: 100%;
+  margin-top: 10px;
+}
+
+@media (max-width: 860px) {
+  .santana-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.santana-card {
+  background: var(--jk-bg-card, #ffffff);
+  border: 1px solid var(--jk-border, #e2e8f0);
+  border-radius: 14px;
+  box-shadow: var(--jk-shadow-sm, 0 2px 8px rgba(0, 0, 0, 0.04));
+  padding: 18px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  text-align: left;
+}
+
+.santana-card.bride {
+  border-top: 4px solid #e11d48;
+}
+
+.santana-card.groom {
+  border-top: 4px solid #0284c7;
+}
+
+.santana-person-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1.5px solid var(--jk-border-light, #f1f5f9);
+  padding-bottom: 10px;
+}
+
+.santana-person-header.bride-header .santana-person-name {
+  color: #e11d48;
+}
+
+.santana-person-header.groom-header .santana-person-name {
+  color: #0284c7;
+}
+
+.santana-person-name {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.santana-person-subtitle {
+  font-size: 0.78rem;
+  color: var(--jk-text-secondary, #64748b);
+}
+
+.santana-table-wrap {
+  border: 1px solid var(--jk-border, #e2e8f0);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.santana-planets-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+  margin: 0;
+}
+
+.santana-planets-table th {
+  background: var(--jk-bg-subtle, #f8fafc);
+  color: var(--jk-text-secondary, #64748b);
+  padding: 8px 10px;
+  font-weight: 700;
+  border-bottom: 1px solid var(--jk-border, #e2e8f0);
+  text-align: left;
+}
+
+.santana-planets-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--jk-border-light, #f1f5f9);
+  color: var(--jk-text-primary, #0f172a);
+}
+
+.santana-planets-table tr:last-child td {
+  border-bottom: none;
+}
+
+.santana-calc-summary-box {
+  background: var(--jk-bg-subtle, #f8fafc);
+  border: 1px solid var(--jk-border, #e2e8f0);
+  border-radius: 8px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.84rem;
+}
+
+.santana-calc-summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.santana-result-box {
+  border-radius: 10px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.92rem;
+}
+
+.santana-result-box.bride-result {
+  background: rgba(225, 29, 72, 0.06);
+  border: 1.5px solid rgba(225, 29, 72, 0.25);
+}
+
+.santana-result-box.groom-result {
+  background: rgba(2, 132, 199, 0.06);
+  border: 1.5px solid rgba(2, 132, 199, 0.25);
+}
+
+.santana-result-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px dashed rgba(0, 0, 0, 0.08);
+  padding-top: 6px;
+}
+
+[data-theme="dark"] .santana-result-row {
+  border-top: 1px dashed rgba(255, 255, 255, 0.1);
+}
+
+.santana-result-row.primary-row {
+  border-top: none;
+  padding-top: 0;
+}
+
+.santana-type-badge {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 12px;
+}
+
+.santana-type-badge.oja {
+  background: #e6fffa;
+  color: #234e52;
+  border: 1px solid #81e6d9;
+}
+
+.santana-type-badge.yugma {
+  background: #faf5ff;
+  color: #44337a;
+  border: 1px solid #d6bcfa;
+}
+
+[data-theme="dark"] .santana-type-badge.oja {
+  background: rgba(16, 185, 129, 0.2);
+  color: #34d399;
+  border-color: rgba(52, 211, 153, 0.4);
+}
+
+[data-theme="dark"] .santana-type-badge.yugma {
+  background: rgba(168, 85, 247, 0.2);
+  color: #c084fc;
+  border-color: rgba(192, 132, 252, 0.4);
+}
+
+.santana-details-wrap {
+  background: var(--jk-bg-card, #ffffff);
+  border: 1px solid var(--jk-border, #e2e8f0);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 0.84rem;
+}
+
+.santana-details-summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--jk-accent, #d97706);
+  outline: none;
+}
+
+.santana-details-content {
+  margin-top: 10px;
+  padding: 10px;
+  background: var(--jk-bg-subtle, #f8fafc);
+  border-radius: 6px;
+  font-family: monospace;
+  font-size: 0.8rem;
+  line-height: 1.7;
+  color: var(--jk-text-primary, #1e293b);
+}
+
+.santana-edu-card {
+  margin-top: 20px;
+  background: var(--jk-bg-subtle, #f8fafc);
+  border: 1px solid var(--jk-border, #e2e8f0);
+  border-left: 4px solid #8e44ad;
+  border-radius: 10px;
+  padding: 12px 18px;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--jk-text-primary, #334155);
+}
+
+.santana-edu-summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--jk-text-primary, #0f172a);
+  font-size: 0.95rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  outline: none;
+  user-select: none;
+}
+
+.santana-edu-body {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--jk-border, #e2e8f0);
+}
+
+.santana-edu-section {
+  margin-bottom: 16px;
+}
+
+.santana-edu-subtitle {
+  margin: 0 0 6px 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.santana-edu-list {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}

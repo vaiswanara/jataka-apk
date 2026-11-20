@@ -90,6 +90,12 @@ export default function HomePage({
       action: () => onNavigatePage("finder"),
     },
     {
+      id: "prashna",
+      title: "Prashna",
+      icon: "☸️",
+      action: () => onNavigatePage("prashna"),
+    },
+    {
       id: "messages",
       title: "Messages",
       icon: "✉️",

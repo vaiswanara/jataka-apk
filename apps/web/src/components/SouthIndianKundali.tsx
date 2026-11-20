@@ -8,6 +8,12 @@ export interface ChartDropdownOption {
   code: string;
 }
 
+export interface ChartHighlightBadge {
+  rasiIndex: number;
+  symbol: string;
+  title?: string;
+}
+
 interface SouthIndianKundaliProps {
   title: string;
   divisionLabel: string;
@@ -19,6 +25,7 @@ interface SouthIndianKundaliProps {
   selectedDropdownKey?: string | number;
   onSelectDropdownOption?: (key: string | number) => void;
   gearTitle?: string;
+  highlightBadge?: ChartHighlightBadge | null;
 }
 
 // Fixed South Indian chart layout positions
@@ -71,6 +78,7 @@ export default function SouthIndianKundali({
   selectedDropdownKey,
   onSelectDropdownOption,
   gearTitle,
+  highlightBadge,
 }: SouthIndianKundaliProps) {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -185,6 +193,7 @@ export default function SouthIndianKundali({
         {Object.entries(SOUTH_INDIAN_CELL_COORDS).map(([rasiStr, coord]) => {
           const rasiIndex = Number(rasiStr);
           const isLagnaHouse = rasiIndex === ascendantRasiIndex;
+          const isBadgeHouse = Boolean(highlightBadge && highlightBadge.rasiIndex === rasiIndex);
           const occupants = rasiMap[rasiIndex] || [];
           const count = occupants.length;
           const cornerClass = CORNER_CELL_CLASSES[rasiIndex] || "";
@@ -195,10 +204,19 @@ export default function SouthIndianKundali({
           return (
             <div
               key={rasiIndex}
-              className={`kundali-cell ${isLagnaHouse ? "is-lagna" : ""} ${countClass} ${cornerClass}`}
+              className={`kundali-cell ${isLagnaHouse ? "is-lagna" : ""} ${isBadgeHouse ? "has-highlight-badge" : ""} ${countClass} ${cornerClass}`}
               style={{ gridRow: coord.row, gridColumn: coord.col }}
               data-count={count}
             >
+              {isBadgeHouse && highlightBadge && (
+                <span
+                  className="kundali-highlight-badge"
+                  title={highlightBadge.title || "Sphuṭa Marker"}
+                  aria-label={highlightBadge.title || "Sphuṭa Marker"}
+                >
+                  {highlightBadge.symbol}
+                </span>
+              )}
               <div className="cell-occupants">
                 {occupants.map((occ, idx) => {
                   const isLagna = occ.name === "Lagna";

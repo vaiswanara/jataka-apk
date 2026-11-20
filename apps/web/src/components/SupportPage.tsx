@@ -1,4 +1,4 @@
-﻿import { useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import "../styles/support.css";
 
 interface SupportPageProps {
@@ -207,42 +207,7 @@ export default function SupportPage({
           {/* Signature & Author Section */}
           <div className="support-signature">
             <div className="support-namaste-icon" aria-hidden="true">
-              <svg
-                width="34"
-                height="34"
-                viewBox="0 0 24 24"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  d="M12 2.5C11.4 2.5 11 2.9 11 3.5V13.5C11 14.1 11.4 14.5 12 14.5C12.6 14.5 13 14.1 13 13.5V3.5C13 2.9 12.6 2.5 12 2.5Z"
-                  fill="#f59e0b"
-                />
-                <path
-                  d="M9 4.5C8.4 4.5 8 4.9 8 5.5V13C8 13.6 8.4 14 9 14C9.6 14 10 13.6 10 13V5.5C10 4.9 9.6 4.5 9 4.5Z"
-                  fill="#f97316"
-                />
-                <path
-                  d="M15 4.5C14.4 4.5 14 4.9 14 5.5V13C14 13.6 14.4 14 15 14C15.6 14 16 13.6 16 13V5.5C16 4.9 15.6 4.5 15 4.5Z"
-                  fill="#f97316"
-                />
-                <path
-                  d="M6 7C5.4 7 5 7.4 5 8V13.5C5 14.1 5.4 14.5 6 14.5C6.6 14.5 7 14.1 7 13.5V8C7 7.4 6.6 7 6 7Z"
-                  fill="#ea580c"
-                />
-                <path
-                  d="M18 7C17.4 7 17 7.4 17 8V13.5C17 14.1 17.4 14.5 18 14.5C18.6 14.5 19 14.1 19 13.5V8C19 7.4 18.6 7 18 7Z"
-                  fill="#ea580c"
-                />
-                <path
-                  d="M5 14.5C5 17.5 8 20 12 20C16 20 19 17.5 19 14.5H5Z"
-                  fill="#6366f1"
-                />
-                <path
-                  d="M8 20H16V22H8V20Z"
-                  fill="#4f46e5"
-                />
-              </svg>
+              🙏
             </div>
             <div className="support-author-name">{content.author}</div>
             <div className="support-author-tagline">{content.tagline}</div>

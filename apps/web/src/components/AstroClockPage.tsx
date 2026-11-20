@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import {
   computeClockData,
   RASI_NAMES,
@@ -1409,8 +1409,11 @@ export default function AstroClockPage({
                 })}
               </div>
             )}
+          </div>
 
-            {/* Navigation Step Buttons DIRECTLY under the Clock */}
+          {/* Controls Panel (Right Side on Desktop / Stacks Below Clock on Mobile) */}
+          <div className="astroclock-controls-panel">
+            {/* Navigation Step Buttons Above Time Machine Card */}
             <div className="astroclock-direct-nav-container">
               <div className="astroclock-nav-row">
                 <button
@@ -1502,10 +1505,7 @@ export default function AstroClockPage({
                 </button>
               </div>
             </div>
-          </div>
 
-          {/* Controls Below / Side Panel */}
-          <div className="astroclock-controls-panel">
             {/* 1. Time Machine & Display Options Card */}
             <div className="astroclock-card">
               <div className="astroclock-card-header">

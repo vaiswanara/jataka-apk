@@ -11,6 +11,7 @@ import ProfilesPage from "./components/ProfilesPage";
 import HomePage from "./components/HomePage";
 import MessagesPage from "./components/MessagesPage";
 import EpataPage from "./components/EpataPage";
+import PrashnaPage from "./components/PrashnaPage";
 import AnnouncementModal from "./components/AnnouncementModal";
 import Sidebar, { type AppPageId } from "./components/Sidebar";
 import BottomStatusBar from "./components/BottomStatusBar";
@@ -44,6 +45,7 @@ function getInitialActivePage(): AppPageId {
       p === "support" ||
       p === "messages" ||
       p === "epata" ||
+      p === "prashna" ||
       p === "jataka"
     ) {
       if (p === "clock") return "astroclock";
@@ -287,6 +289,12 @@ export default function App() {
             theme={theme}
             onToggleTheme={toggleTheme}
             onOpenSidebar={handleOpenSidebar}
+          />
+        )}
+
+        {activePage === "prashna" && (
+          <PrashnaPage
+            theme={theme}
           />
         )}
 
