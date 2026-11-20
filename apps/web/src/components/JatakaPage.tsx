@@ -656,7 +656,7 @@ export default function JatakaPage({
           </div>
           <div>
             <h1 className="brand-title">e-Jataka</h1>
-            <p className="brand-subtitle">Offline Jyotisha App</p>
+            <p className="brand-subtitle">Offline App</p>
           </div>
         </div>
         <div className="jataka-top-actions">
