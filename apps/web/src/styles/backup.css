@@ -75,7 +75,8 @@
   margin: 0 0 6px 0;
   font-size: 1.25rem;
   font-weight: 700;
-  color: #0d9488; /* Emerald / Teal */
+  color: #0d9488;
+  /* Emerald / Teal */
   letter-spacing: -0.01em;
 }
 
@@ -272,7 +273,8 @@
   margin: 0 0 6px 0;
   font-size: 1.25rem;
   font-weight: 800;
-  color: #7c3aed; /* Purple */
+  color: #7c3aed;
+  /* Purple */
   letter-spacing: -0.01em;
 }
 
@@ -611,6 +613,7 @@
     opacity: 0;
     transform: translateY(-4px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);

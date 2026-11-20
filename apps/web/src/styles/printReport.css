@@ -281,7 +281,7 @@
   gap: 6px;
 }
 
-.print-info-row + .print-info-row {
+.print-info-row+.print-info-row {
   margin-top: 3px;
   padding-top: 3px;
   border-top: 1px dashed #cccccc;
@@ -917,7 +917,7 @@
   /* Hide root application and siblings when printing report */
   #root,
   .app,
-  body > :not(.print-modal-overlay) {
+  body> :not(.print-modal-overlay) {
     display: none !important;
   }
 
@@ -925,7 +925,8 @@
     display: none !important;
   }
 
-  html, body {
+  html,
+  body {
     background: #ffffff !important;
     color: #000000 !important;
     margin: 0 !important;

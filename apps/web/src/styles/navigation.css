@@ -9,7 +9,8 @@
    App Content Wrapper
    -------------------------------------------------------------------------- */
 .app-content-wrapper {
-  padding-bottom: 88px; /* Clearance for mobile bottom bar (72px height + buffer) */
+  padding-bottom: 88px;
+  /* Clearance for mobile bottom bar (72px height + buffer) */
   min-height: 100vh;
   box-sizing: border-box;
 }
@@ -52,7 +53,8 @@
   bottom: 0;
   left: 0;
   right: 0;
-  height: 72px; /* Increased by 20% (60px -> 72px) */
+  height: 72px;
+  /* Increased by 20% (60px -> 72px) */
   z-index: 950;
   background: var(--jk-bg-card, #ffffff);
   border-top: 1px solid var(--jk-border, #cbd5e1);
@@ -244,10 +246,12 @@
     transform: scale(0.95);
     box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
   }
+
   70% {
     transform: scale(1.08);
     box-shadow: 0 0 0 8px rgba(16, 185, 129, 0);
   }
+
   100% {
     transform: scale(0.95);
     box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
@@ -259,6 +263,7 @@
     transform: scale(0.7);
     opacity: 0.95;
   }
+
   100% {
     transform: scale(2.2);
     opacity: 0;
@@ -590,6 +595,7 @@
    - Page is displayed BESIDE the sidebar.
    ========================================================================== */
 @media (min-width: 1024px) {
+
   /* Hide Bottom Status Bar completely on Desktop */
   .app-bottom-status-bar {
     display: none !important;
@@ -626,7 +632,8 @@
     margin-left: 275px !important;
     width: calc(100% - 275px) !important;
     min-height: 100vh !important;
-    padding-bottom: 24px !important; /* No bottom clearance needed on desktop */
+    padding-bottom: 24px !important;
+    /* No bottom clearance needed on desktop */
   }
 
   /* Hide hamburger menu button on top nav since sidebar is already open */
@@ -650,13 +657,16 @@
   .app-bottom-status-bar {
     height: 68px;
   }
+
   .bottom-bar-inner {
     padding: 0 12px;
     justify-content: space-between;
   }
+
   .app-content-wrapper {
     padding-bottom: 84px !important;
   }
+
   .bottom-bar-btn,
   .bottom-bar-status-chip {
     width: 48px;
@@ -665,10 +675,12 @@
     border: none;
     background: transparent;
   }
+
   .bottom-bar-btn svg {
     width: 32px;
     height: 32px;
   }
+
   .nav-emoji-icon {
     font-size: 32px;
   }
@@ -1019,10 +1031,12 @@
     gap: 8px;
     margin-bottom: 14px;
   }
+
   .matching-person-card {
     padding: 8px 36px 8px 10px !important;
     border-radius: 12px;
   }
+
   .card-chart-btn {
     top: 5px;
     right: 6px;
@@ -1030,97 +1044,122 @@
     height: auto;
     border-radius: 4px;
   }
+
   .card-chart-btn svg {
     width: 18px;
     height: 18px;
   }
+
   .card-chart-btn-label {
     font-size: 0.52rem;
   }
+
   .matching-person-card .birth-summary-row {
     gap: 4px;
     font-size: 0.78rem;
   }
+
   .matching-person-card .birth-summary-name strong {
     font-size: 0.84rem;
   }
+
   .matching-person-card .birth-summary-datetime,
   .matching-person-card .birth-summary-place,
   .matching-person-card .birth-summary-nakshatra {
     font-size: 0.76rem;
   }
+
   .ashtakuta-table {
     font-size: 0.8rem;
   }
+
   .ashtakuta-table th {
     padding: 8px 3px;
     font-size: 0.76rem;
   }
+
   .ashtakuta-table th.col-kuta,
   .ashtakuta-table td.cell-kuta {
     padding-left: 8px;
     width: 21%;
   }
+
   .ashtakuta-table th.col-bride,
   .ashtakuta-table td.cell-bride {
     width: 27%;
   }
+
   .ashtakuta-table th.col-groom,
   .ashtakuta-table td.cell-groom {
     width: 27%;
   }
+
   .ashtakuta-table th.col-max,
   .ashtakuta-table td.cell-max {
     width: 11%;
     white-space: nowrap;
   }
+
   .ashtakuta-table th.col-score,
   .ashtakuta-table td.cell-score {
     width: 14%;
     white-space: nowrap;
   }
+
   .additional-kutas-card .ashtakuta-table th.col-kuta,
   .additional-kutas-card .ashtakuta-table td.cell-kuta {
     width: 24%;
   }
+
   .additional-kutas-card .ashtakuta-table th.col-bride,
   .additional-kutas-card .ashtakuta-table td.cell-bride {
     width: 25%;
   }
+
   .additional-kutas-card .ashtakuta-table th.col-groom,
   .additional-kutas-card .ashtakuta-table td.cell-groom {
     width: 25%;
   }
+
   .additional-kutas-card .ashtakuta-table th.col-status,
   .additional-kutas-card .ashtakuta-table td.cell-status,
   .additional-kutas-card .ashtakuta-table td.cell-score {
     width: 26%;
   }
+
   .ashtakuta-table td {
     padding: 8px 3px;
   }
+
   .ashtakuta-table tr.total-row td {
     padding: 10px 8px;
   }
+
   .ashtakuta-table tr.total-row td.cell-total-label {
     padding-left: 8px;
     font-size: 0.92rem;
   }
+
   .ashtakuta-table tr.total-row td.cell-total-value {
     padding-right: 8px;
   }
+
   .total-result-wrap {
     gap: 8px;
   }
+
   .total-points {
     font-size: 0.96rem;
   }
+
   .total-points strong {
     font-size: 1.12rem;
   }
+
   .total-max-sep {
     font-size: 0.86rem;
   }
+
   .total-pct-badge {
     padding: 2px 8px;
     font-size: 0.8rem;
@@ -1607,7 +1646,8 @@
 }
 
 .d1-chart-popup-body {
-  padding: 4px; /* Ultra-thin ~1mm margin on left, right, bottom */
+  padding: 4px;
+  /* Ultra-thin ~1mm margin on left, right, bottom */
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1658,8 +1698,13 @@
 }
 
 @keyframes pwaFadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes pwaSlideUp {
@@ -1667,6 +1712,7 @@
     opacity: 0;
     transform: translateY(24px) scale(0.96);
   }
+
   to {
     opacity: 1;
     transform: translateY(0) scale(1);

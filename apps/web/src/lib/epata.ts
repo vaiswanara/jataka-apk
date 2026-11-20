@@ -13,6 +13,8 @@ export interface Lesson {
   videoUrl?: string;
   videoId?: string;
   pdfLink?: string;
+  docxUrl?: string;
+  url?: string;
   thumbnail?: string;
   status: "ON" | "OFF";
 }
@@ -61,6 +63,17 @@ export function normalizeLesson(raw: Partial<Lesson>): Lesson {
   const thumbnail =
     raw.thumbnail || (vid ? `https://img.youtube.com/vi/${vid}/mqdefault.jpg` : "");
 
+  // Support docxUrl from raw entry, with test URL fallback for KA01
+  let docxUrl = raw.docxUrl || "";
+  if (!docxUrl && ((raw.title && raw.title.includes("KA01")) || (raw.id && raw.id.includes("QSoXOqu8Z8E")))) {
+    docxUrl = "https://epata-notes.pages.dev/kannada/astrology/2025/KA01.docx";
+  }
+
+  let url = raw.url || (raw as any).linkUrl || "";
+  if (!url && ((raw.title && raw.title.includes("KA01")) || (raw.id && raw.id.includes("QSoXOqu8Z8E")))) {
+    url = "https://epata-notes.pages.dev";
+  }
+
   return {
     id: raw.id || `${raw.playlist || "general"}_${vid}`,
     playlist: raw.playlist || "Vedic Astrology",
@@ -68,6 +81,8 @@ export function normalizeLesson(raw: Partial<Lesson>): Lesson {
     videoId: vid,
     videoUrl,
     pdfLink: raw.pdfLink || "",
+    docxUrl,
+    url,
     thumbnail,
     status: raw.status === "OFF" ? "OFF" : "ON",
   };

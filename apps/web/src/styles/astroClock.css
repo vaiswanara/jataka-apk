@@ -283,12 +283,29 @@
   transform: translateY(1px);
 }
 
-.astroclock-step-btn.b-min { background: #e67e22; }
-.astroclock-step-btn.b-hour { background: #d35400; }
-.astroclock-step-btn.b-day { background: #e74c3c; }
-.astroclock-step-btn.b-week { background: #c0392b; }
-.astroclock-step-btn.b-month { background: #9b59b6; }
-.astroclock-step-btn.b-year { background: #8e44ad; }
+.astroclock-step-btn.b-min {
+  background: #e67e22;
+}
+
+.astroclock-step-btn.b-hour {
+  background: #d35400;
+}
+
+.astroclock-step-btn.b-day {
+  background: #e74c3c;
+}
+
+.astroclock-step-btn.b-week {
+  background: #c0392b;
+}
+
+.astroclock-step-btn.b-month {
+  background: #9b59b6;
+}
+
+.astroclock-step-btn.b-year {
+  background: #8e44ad;
+}
 
 /* Download Image Button */
 .astroclock-download-btn {
@@ -487,14 +504,17 @@
   .astroclock-main {
     padding: 0.5rem 0.5rem 5.5rem;
   }
+
   .astroclock-layout {
     grid-template-columns: 1fr;
     gap: 1.25rem;
   }
+
   .astroclock-canvas-container {
     padding: 0;
     width: 100%;
   }
+
   .astroclock-canvas {
     width: 100% !important;
     max-width: min(calc(100vw - 16px), calc(100vh - 120px)) !important;
@@ -505,29 +525,36 @@
   .astroclock-main {
     padding: 0.25rem 0.25rem 5.5rem;
   }
+
   .astroclock-canvas-wrap {
     padding: 0;
   }
+
   .astroclock-canvas {
     width: 100% !important;
     max-width: 100% !important;
     box-shadow: 0 2px 14px rgba(0, 0, 0, 0.08);
   }
+
   .astroclock-card {
     padding: 1rem;
   }
+
   .astroclock-panchanga-grid {
     grid-template-columns: 1fr;
   }
+
   .astroclock-step-btn {
     padding: 7px 0;
     font-size: 0.75rem;
   }
+
   .astroclock-bottom-location-bar {
     flex-direction: column;
     align-items: stretch;
     padding: 10px 14px;
   }
+
   .astroclock-bottom-city-select {
     max-width: none;
   }

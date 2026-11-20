@@ -202,6 +202,8 @@ function saveLessons(array $lessons): bool {
             'title' => $l['title'] ?? 'Untitled Lesson',
             'videoUrl' => $videoUrl,
             'pdfLink' => $l['pdfLink'] ?? '',
+            'docxUrl' => $l['docxUrl'] ?? '',
+            'url' => $l['url'] ?? '',
             'thumbnail' => $thumbnail,
             'status' => (isset($l['status']) && strtoupper($l['status']) === 'OFF') ? 'OFF' : 'ON',
         ];
@@ -274,6 +276,8 @@ function parseLessonsFromFile(string $filePath, string $originalName = ''): arra
 
                 $playlist = trim((string)($item['playlist'] ?? 'Vedic Astrology Lessons'));
                 $pdfLink = trim((string)($item['pdfLink'] ?? ''));
+                $docxUrl = trim((string)($item['docxUrl'] ?? $item['docx'] ?? ''));
+                $url = trim((string)($item['url'] ?? $item['linkUrl'] ?? ''));
                 $status = (strtoupper(trim((string)($item['status'] ?? 'ON'))) === 'OFF') ? 'OFF' : 'ON';
                 $id = trim((string)($item['id'] ?? "{$playlist}_{$videoId}"));
 
@@ -283,6 +287,8 @@ function parseLessonsFromFile(string $filePath, string $originalName = ''): arra
                     'title' => $title,
                     'videoUrl' => "https://www.youtube.com/watch?v={$videoId}",
                     'pdfLink' => $pdfLink,
+                    'docxUrl' => $docxUrl,
+                    'url' => $url,
                     'thumbnail' => "https://img.youtube.com/vi/{$videoId}/mqdefault.jpg",
                     'status' => $status,
                 ];
@@ -733,6 +739,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['save_lesson']))) {
         $title = trim($_POST['lesson_title'] ?? '');
         $videoInput = trim($_POST['video_input'] ?? '');
         $pdfLink = trim($_POST['pdf_link'] ?? '');
+        $docxUrl = trim($_POST['docx_url'] ?? '');
+        $url = trim($_POST['url'] ?? '');
         $status = ($_POST['status'] ?? 'ON') === 'OFF' ? 'OFF' : 'ON';
         $position = $_POST['position'] ?? 'end'; // 'start' or 'end'
 
@@ -759,6 +767,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['save_lesson']))) {
                 'title' => $title,
                 'videoUrl' => $videoUrl,
                 'pdfLink' => $pdfLink,
+                'docxUrl' => $docxUrl,
+                'url' => $url,
                 'thumbnail' => $thumbnail,
                 'status' => $status,
             ];
@@ -970,6 +980,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['import_lessons_submit
                         $currentLessons[$targetIdx]['videoUrl'] = $newLesson['videoUrl'];
                         if (!empty($newLesson['pdfLink'])) {
                             $currentLessons[$targetIdx]['pdfLink'] = $newLesson['pdfLink'];
+                        }
+                        if (!empty($newLesson['docxUrl'])) {
+                            $currentLessons[$targetIdx]['docxUrl'] = $newLesson['docxUrl'];
+                        }
+                        if (!empty($newLesson['url'])) {
+                            $currentLessons[$targetIdx]['url'] = $newLesson['url'];
                         }
                         $currentLessons[$targetIdx]['status'] = $newLesson['status'];
                         $currentLessons[$targetIdx]['thumbnail'] = $newLesson['thumbnail'];
@@ -1599,6 +1615,24 @@ if (isset($_GET['msg'])) {
 
           <div class="row">
             <div class="form-group">
+              <label for="docx_url">DOCX Notes URL (e-PATA Book Reader)</label>
+              <input type="url" id="docx_url" name="docx_url" value="<?= sanitize($editingLesson['docxUrl'] ?? '') ?>" placeholder="https://epata-notes.pages.dev/.../KA01.docx">
+              <small style="font-size: 11px; color: var(--text-muted);">
+                Direct link to .docx file for interactive reading in full-screen book reader.
+              </small>
+            </div>
+
+            <div class="form-group">
+              <label for="url">Specific Web Tool / Resource Link (URL)</label>
+              <input type="url" id="url" name="url" value="<?= sanitize($editingLesson['url'] ?? '') ?>" placeholder="https://example.com/tool or astrology calculator link">
+              <small style="font-size: 11px; color: var(--text-muted);">
+                Displays a dedicated web link/globe icon on the lesson card.
+              </small>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="form-group">
               <label for="status">Lesson Visibility Status</label>
               <select id="status" name="status">
                 <option value="ON" <?= (!$editingLesson || ($editingLesson['status'] ?? '') === 'ON') ? 'selected' : '' ?>>
@@ -1717,6 +1751,18 @@ if (isset($_GET['msg'])) {
                   <?php if (!empty($lesson['pdfLink'])): ?>
                     <a href="<?= sanitize($lesson['pdfLink']) ?>" target="_blank" rel="noopener noreferrer" style="color: var(--gold); text-decoration: none;">
                       📄 PDF Notes ↗
+                    </a>
+                  <?php endif; ?>
+
+                  <?php if (!empty($lesson['docxUrl'])): ?>
+                    <a href="<?= sanitize($lesson['docxUrl']) ?>" target="_blank" rel="noopener noreferrer" style="color: #38bdf8; text-decoration: none;">
+                      📘 DOCX ↗
+                    </a>
+                  <?php endif; ?>
+
+                  <?php if (!empty($lesson['url'])): ?>
+                    <a href="<?= sanitize($lesson['url']) ?>" target="_blank" rel="noopener noreferrer" style="color: #34d399; text-decoration: none;">
+                      🌐 Web Tool ↗
                     </a>
                   <?php endif; ?>
                 </div>

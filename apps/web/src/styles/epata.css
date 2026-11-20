@@ -474,6 +474,99 @@
   gap: 0.5rem;
 }
 
+.epata-card-doc-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.epata-card-icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  text-decoration: none;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+.epata-card-icon-btn.docx-btn {
+  background: rgba(26, 115, 232, 0.1);
+  color: #1a73e8;
+  border-color: rgba(26, 115, 232, 0.25);
+}
+
+.epata-card-icon-btn.docx-btn:hover {
+  background: #1a73e8;
+  color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(26, 115, 232, 0.35);
+}
+
+.epata-card-icon-btn.pdf-btn {
+  background: rgba(220, 38, 38, 0.09);
+  color: #dc2626;
+  border-color: rgba(220, 38, 38, 0.25);
+}
+
+.epata-card-icon-btn.pdf-btn:hover {
+  background: #dc2626;
+  color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.35);
+}
+
+.epata-card-icon-btn.url-btn {
+  background: rgba(16, 185, 129, 0.1);
+  color: #059669;
+  border-color: rgba(16, 185, 129, 0.25);
+}
+
+.epata-card-icon-btn.url-btn:hover {
+  background: #059669;
+  color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
+}
+
+.epata-page.dark .epata-card-icon-btn.docx-btn {
+  background: rgba(56, 189, 248, 0.12);
+  color: #38bdf8;
+  border-color: rgba(56, 189, 248, 0.25);
+}
+
+.epata-page.dark .epata-card-icon-btn.docx-btn:hover {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+.epata-page.dark .epata-card-icon-btn.pdf-btn {
+  background: rgba(248, 113, 113, 0.12);
+  color: #f87171;
+  border-color: rgba(248, 113, 113, 0.25);
+}
+
+.epata-page.dark .epata-card-icon-btn.pdf-btn:hover {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.epata-page.dark .epata-card-icon-btn.url-btn {
+  background: rgba(52, 211, 153, 0.12);
+  color: #34d399;
+  border-color: rgba(52, 211, 153, 0.25);
+}
+
+.epata-page.dark .epata-card-icon-btn.url-btn:hover {
+  background: #10b981;
+  color: #ffffff;
+}
+
 .epata-notes-btn {
   display: inline-flex;
   align-items: center;
@@ -685,6 +778,7 @@
 
 /* Responsive Breakpoints */
 @media (max-width: 680px) {
+
   /* On mobile view, show ONLY icons for filter chips and action buttons */
   .epata-btn-text {
     display: none !important;

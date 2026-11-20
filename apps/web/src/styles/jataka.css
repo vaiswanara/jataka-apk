@@ -11,32 +11,32 @@
   --jk-bg-header: #ffffff;
   --jk-bg-subtle: #f1f5f9;
   --jk-bg-hover: #e2e8f0;
-  
+
   --jk-text-primary: #0f172a;
   --jk-text-secondary: #334155;
   --jk-text-muted: #64748b;
   --jk-text-on-accent: #ffffff;
-  
+
   --jk-border: #cbd5e1;
   --jk-border-light: #e2e8f0;
   --jk-border-focus: #f59e0b;
-  
+
   --jk-accent: #d97706;
   --jk-accent-hover: #b45309;
   --jk-accent-bg: #fffbeb;
   --jk-accent-text: #92400e;
-  
+
   --jk-lagna-bg: #fef3c7;
   --jk-lagna-border: #f59e0b;
   --jk-lagna-text: #78350f;
-  
+
   --jk-badge-retro-bg: #ffedd5;
   --jk-badge-retro-text: #c2410c;
   --jk-badge-combust-bg: #fee2e2;
   --jk-badge-combust-text: #b91c1c;
   --jk-badge-active-bg: #dcfce7;
   --jk-badge-active-text: #15803d;
-  
+
   --jk-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05);
   --jk-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
   --jk-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
@@ -54,32 +54,32 @@
   --jk-bg-header: #13161f;
   --jk-bg-subtle: #1f2330;
   --jk-bg-hover: #2a3042;
-  
+
   --jk-text-primary: #f8fafc;
   --jk-text-secondary: #cbd5e1;
   --jk-text-muted: #94a3b8;
   --jk-text-on-accent: #ffffff;
-  
+
   --jk-border: #2e3547;
   --jk-border-light: #252b3a;
   --jk-border-focus: #fbbf24;
-  
+
   --jk-accent: #f59e0b;
   --jk-accent-hover: #d97706;
   --jk-accent-bg: #2d230e;
   --jk-accent-text: #fde68a;
-  
+
   --jk-lagna-bg: #2d230e;
   --jk-lagna-border: #f59e0b;
   --jk-lagna-text: #fef08a;
-  
+
   --jk-badge-retro-bg: #3d1e11;
   --jk-badge-retro-text: #fb923c;
   --jk-badge-combust-bg: #3c1414;
   --jk-badge-combust-text: #f87171;
   --jk-badge-active-bg: #143520;
   --jk-badge-active-text: #4ade80;
-  
+
   --jk-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
   --jk-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4);
   --jk-shadow-lg: 0 10px 20px -3px rgba(0, 0, 0, 0.5);
@@ -252,6 +252,7 @@
     opacity: 0;
     transform: translate(-50%, -10px);
   }
+
   to {
     opacity: 1;
     transform: translate(-50%, 0);
@@ -691,12 +692,15 @@
 .kundali-cell.cell-corner-tl {
   border-top-left-radius: 6px;
 }
+
 .kundali-cell.cell-corner-tr {
   border-top-right-radius: 6px;
 }
+
 .kundali-cell.cell-corner-br {
   border-bottom-right-radius: 6px;
 }
+
 .kundali-cell.cell-corner-bl {
   border-bottom-left-radius: 6px;
 }
@@ -729,10 +733,13 @@
 }
 
 @keyframes pulseSphutaBadge {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: scale(1);
     opacity: 0.92;
   }
+
   50% {
     transform: scale(1.18);
     opacity: 1;
@@ -760,6 +767,7 @@
   align-items: center;
   justify-content: center;
 }
+
 .kundali-cell[data-count="1"] .planet-chip {
   font-size: 1.25rem;
 }
@@ -772,6 +780,7 @@
   justify-content: center;
   gap: 4px;
 }
+
 .kundali-cell[data-count="2"] .planet-chip {
   font-size: 1.12rem;
 }
@@ -787,12 +796,14 @@
   gap: 4px 6px;
   padding: 2px 4px;
 }
+
 .kundali-cell[data-count="3"] .planet-chip,
 .kundali-cell[data-count="4"] .planet-chip {
   font-size: 0.96rem;
   justify-content: center;
   text-align: center;
 }
+
 /* If 3 planets, center the 3rd across the 2 columns */
 .kundali-cell[data-count="3"] .cell-occupants .planet-chip:last-child {
   grid-column: span 2;
@@ -810,12 +821,14 @@
   gap: 2px 6px;
   padding: 2px 3px;
 }
+
 .kundali-cell[data-count="5"] .planet-chip,
 .kundali-cell[data-count="6"] .planet-chip {
   font-size: 0.85rem;
   justify-content: center;
   text-align: center;
 }
+
 /* If 5 planets, center the 5th across the 2 columns */
 .kundali-cell[data-count="5"] .cell-occupants .planet-chip:last-child {
   grid-column: span 2;
@@ -833,6 +846,7 @@
   align-content: center;
   gap: 2px 2px;
 }
+
 .kundali-cell[data-count="7"] .planet-chip,
 .kundali-cell[data-count="8"] .planet-chip,
 .kundali-cell[data-count="9"] .planet-chip {
@@ -1313,18 +1327,18 @@
 }
 
 /* Active Highlight States in Tree */
-.node-active-maha > .node-row {
+.node-active-maha>.node-row {
   border-color: var(--jk-accent);
   background-color: var(--jk-accent-bg);
   box-shadow: 0 0 0 1px var(--jk-accent);
 }
 
-.node-active-antar > .node-row-sub {
+.node-active-antar>.node-row-sub {
   border-left-color: var(--jk-accent);
   background-color: var(--jk-accent-bg);
 }
 
-.node-active-prat > .node-row-leaf {
+.node-active-prat>.node-row-leaf {
   background-color: var(--jk-accent-bg);
   border-radius: 6px;
 }
@@ -1989,6 +2003,7 @@
 }
 
 @media (max-width: 640px) {
+
   .shadbala-content,
   .ashtakavarga-content {
     padding: 12px 10px 18px 10px;
@@ -2057,8 +2072,8 @@
   line-height: 1.35;
 }
 
-.birth-summary-name > span:first-child,
-.birth-summary-place > span:first-child {
+.birth-summary-name>span:first-child,
+.birth-summary-place>span:first-child {
   flex: 0 0 18px;
   text-align: center;
 }
@@ -2124,12 +2139,12 @@
   gap: 8px;
 }
 
-.birth-summary-detail > span:first-child {
+.birth-summary-detail>span:first-child {
   flex: 0 0 18px;
   text-align: center;
 }
 
-.birth-summary-place > span:last-child {
+.birth-summary-place>span:last-child {
   overflow: hidden;
   color: var(--jk-text-muted);
   text-overflow: ellipsis;
@@ -2951,6 +2966,7 @@
     opacity: 0;
     transform: translateX(-50%) translateY(-6px);
   }
+
   to {
     opacity: 1;
     transform: translateX(-50%) translateY(0);
@@ -2972,13 +2988,16 @@
 .simple-dropdown-scroll::-webkit-scrollbar {
   width: 6px;
 }
+
 .simple-dropdown-scroll::-webkit-scrollbar-track {
   background: transparent;
 }
+
 .simple-dropdown-scroll::-webkit-scrollbar-thumb {
   background: #cbd5e1;
   border-radius: 6px;
 }
+
 .simple-dropdown-scroll::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
@@ -3076,6 +3095,7 @@
     opacity: 0;
     transform: translateY(-8px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -3123,6 +3143,7 @@
   from {
     opacity: 0;
   }
+
   to {
     opacity: 1;
   }
@@ -3147,6 +3168,7 @@
     transform: scale(0.95);
     opacity: 0;
   }
+
   to {
     transform: scale(1);
     opacity: 1;
@@ -3381,7 +3403,3 @@
   padding: 8px 12px;
   border-radius: 0 8px 8px 0;
 }
-
-
-
-

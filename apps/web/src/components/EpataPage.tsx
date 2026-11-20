@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from "react";
+import { BookOpen, FileText, Globe } from "lucide-react";
+import { DocxReaderModal } from "./DocxReaderModal";
 import {
   loadLessons,
   readWatchProgress,
@@ -53,6 +55,9 @@ export default function EpataPage({
   // Active Video Modal State
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
 
+  // Active DOCX Book Reader Modal State
+  const [activeDocxLesson, setActiveDocxLesson] = useState<Lesson | null>(null);
+
   const playerRef = useRef<any>(null);
   const progressTimerRef = useRef<any>(null);
 
@@ -71,7 +76,7 @@ export default function EpataPage({
         const initialPl =
           savedPl && uniquePlaylists.includes(savedPl)
             ? savedPl
-            : uniquePlaylists[0] || "";
+            : "";
 
         setSelectedPlaylist(initialPl);
       } catch (err) {
@@ -192,7 +197,7 @@ export default function EpataPage({
     if (playerRef.current) {
       try {
         playerRef.current.destroy();
-      } catch {}
+      } catch { }
       playerRef.current = null;
     }
     setActiveLesson(null);
@@ -243,7 +248,7 @@ export default function EpataPage({
       if (playerRef.current) {
         try {
           playerRef.current.destroy();
-        } catch {}
+        } catch { }
         playerRef.current = null;
       }
 
@@ -272,7 +277,7 @@ export default function EpataPage({
           onReady: (event: any) => {
             try {
               event.target.playVideo();
-            } catch {}
+            } catch { }
           },
           onStateChange: (event: any) => {
             const PLAYING = 1;
@@ -319,7 +324,7 @@ export default function EpataPage({
       if (playerRef.current) {
         try {
           playerRef.current.destroy();
-        } catch {}
+        } catch { }
         playerRef.current = null;
       }
     };
@@ -370,6 +375,7 @@ export default function EpataPage({
                 onChange={(e) => handleSelectPlaylist(e.target.value)}
                 aria-label="Select Course Playlist"
               >
+                <option value="">-- Choose Course --</option>
                 {playlists.map((pl) => (
                   <option key={pl} value={pl}>
                     {pl}
@@ -380,7 +386,7 @@ export default function EpataPage({
           </div>
 
           {/* Progress Bar & Resume Button */}
-          {activeTab !== "favorites" && (
+          {selectedPlaylist && activeTab !== "favorites" && (
             <div className="epata-progress-panel">
               <div className="epata-progress-meta">
                 <span>
@@ -512,10 +518,14 @@ export default function EpataPage({
 
         {/* Count Bar */}
         <div className="epata-lessons-count-bar">
-          <span>
-            Showing <strong>{displayLessons.length}</strong>{" "}
-            {displayLessons.length === 1 ? "lesson" : "lessons"}
-          </span>
+          {selectedPlaylist || activeTab === "favorites" ? (
+            <span>
+              Showing <strong>{displayLessons.length}</strong>{" "}
+              {displayLessons.length === 1 ? "lesson" : "lessons"}
+            </span>
+          ) : (
+            <span>Please select a course to view lessons</span>
+          )}
           {activeTab === "favorites" && <span>Filtered by Bookmarked Lessons across courses</span>}
         </div>
 
@@ -526,6 +536,14 @@ export default function EpataPage({
             <h3 className="epata-empty-title">Loading Vedic Lessons...</h3>
             <p className="epata-empty-desc">Please wait while the course catalog is being prepared.</p>
           </div>
+        ) : !selectedPlaylist && activeTab !== "favorites" ? (
+          <div className="epata-empty-state">
+            <div className="epata-empty-icon">🎓</div>
+            <h3 className="epata-empty-title">Choose Course</h3>
+            <p className="epata-empty-desc">
+              Please choose a course playlist from the dropdown above to view lessons.
+            </p>
+          </div>
         ) : displayLessons.length === 0 ? (
           <div className="epata-empty-state">
             <div className="epata-empty-icon">📖</div>
@@ -534,8 +552,8 @@ export default function EpataPage({
               {searchQuery
                 ? `No lessons matched "${searchQuery}". Try a different keyword.`
                 : activeTab === "favorites"
-                ? "You haven't bookmarked any lessons yet. Click the star icon on any card to save it here!"
-                : "No lessons available under this filter."}
+                  ? "You haven't bookmarked any lessons yet. Click the star icon on any card to save it here!"
+                  : "No lessons available under this filter."}
             </p>
           </div>
         ) : (
@@ -615,21 +633,51 @@ export default function EpataPage({
                     </h3>
 
                     <div className="epata-card-footer">
-                      {lesson.pdfLink ? (
-                        <a
-                          href={lesson.pdfLink}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="epata-notes-btn"
-                          title="Open Lesson Notes (PDF)"
-                        >
-                          📄 Study Notes
-                        </a>
-                      ) : (
-                        <span style={{ fontSize: "0.75rem", color: "var(--jk-text-muted)" }}>
-                          No PDF Notes
-                        </span>
-                      )}
+                      <div className="epata-card-doc-actions">
+                        {/* DOCX Book Reader Icon (Only shown if docxUrl exists, icon only) */}
+                        {(lesson.docxUrl || ((lesson.title?.includes("KA01") || lesson.id?.includes("QSoXOqu8Z8E")) ? "https://epata-notes.pages.dev/kannada/astrology/2025/KA01.docx" : "")) && (
+                          <button
+                            type="button"
+                            className="epata-card-icon-btn docx-btn"
+                            onClick={() => setActiveDocxLesson({
+                              ...lesson,
+                              docxUrl: lesson.docxUrl || "https://epata-notes.pages.dev/kannada/astrology/2025/KA01.docx"
+                            })}
+                            title="Read Study Notes (DOCX)"
+                            aria-label="Read Study Notes in Book Reader"
+                          >
+                            <BookOpen size={17} />
+                          </button>
+                        )}
+
+                        {/* PDF Viewer Icon (Only shown if pdfLink exists, icon only) */}
+                        {lesson.pdfLink && (
+                          <a
+                            href={lesson.pdfLink}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="epata-card-icon-btn pdf-btn"
+                            title="Open PDF Notes"
+                            aria-label="Open PDF Notes"
+                          >
+                            <FileText size={17} />
+                          </a>
+                        )}
+
+                        {/* External Web Resource Link Icon (Only shown if url exists, icon only) */}
+                        {(lesson.url || ((lesson.title?.includes("KA01") || lesson.id?.includes("QSoXOqu8Z8E")) ? "https://epata-notes.pages.dev" : "")) && (
+                          <a
+                            href={lesson.url || "https://epata-notes.pages.dev"}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="epata-card-icon-btn url-btn"
+                            title={`Open Web Resource: ${lesson.url || "https://epata-notes.pages.dev"}`}
+                            aria-label="Open Web Resource"
+                          >
+                            <Globe size={17} />
+                          </a>
+                        )}
+                      </div>
 
                       <button
                         type="button"
@@ -717,6 +765,20 @@ export default function EpataPage({
 
               {/* Study Notes, YouTube Link, and Watched Toggle */}
               <div className="epata-player-nav-group">
+                {(activeLesson.docxUrl || ((activeLesson.title?.includes("KA01") || activeLesson.id?.includes("QSoXOqu8Z8E")) ? "https://epata-notes.pages.dev/kannada/astrology/2025/KA01.docx" : "")) && (
+                  <button
+                    type="button"
+                    className="epata-player-btn"
+                    onClick={() => setActiveDocxLesson({
+                      ...activeLesson,
+                      docxUrl: activeLesson.docxUrl || "https://epata-notes.pages.dev/kannada/astrology/2025/KA01.docx"
+                    })}
+                    title="Read Study Notes in Book Reader"
+                  >
+                    📘 Read DOCX Notes
+                  </button>
+                )}
+
                 {activeLesson.pdfLink && (
                   <a
                     href={activeLesson.pdfLink}
@@ -725,7 +787,19 @@ export default function EpataPage({
                     className="epata-player-btn"
                     title="Open or Download PDF Notes"
                   >
-                    📄 Open Study Notes
+                    📄 Open PDF Notes
+                  </a>
+                )}
+
+                {activeLesson.url && (
+                  <a
+                    href={activeLesson.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="epata-player-btn"
+                    title="Open Web Tool / External Resource Link"
+                  >
+                    🌐 Web Resource ↗
                   </a>
                 )}
 
@@ -743,11 +817,10 @@ export default function EpataPage({
 
                 <button
                   type="button"
-                  className={`epata-player-btn ${
-                    activeLesson.videoId && progress[activeLesson.videoId]?.watched
+                  className={`epata-player-btn ${activeLesson.videoId && progress[activeLesson.videoId]?.watched
                       ? "active-watched"
                       : ""
-                  }`}
+                    }`}
                   onClick={() => handleToggleWatchedManual(activeLesson.videoId)}
                   title="Toggle completed status"
                 >
@@ -760,6 +833,15 @@ export default function EpataPage({
           </div>
         </div>
       )}
+
+      {/* In-App DOCX Book Reader Modal */}
+      <DocxReaderModal
+        isOpen={!!activeDocxLesson}
+        docxUrl={activeDocxLesson?.docxUrl || ""}
+        title={activeDocxLesson?.title || "Lesson Notes"}
+        lesson={activeDocxLesson}
+        onClose={() => setActiveDocxLesson(null)}
+      />
     </div>
   );
 }

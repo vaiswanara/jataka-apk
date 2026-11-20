@@ -1,0 +1,151 @@
+/* =========================================================
+   e-PATA Study Reader - Design System Themes
+   ========================================================= */
+
+:root {
+  /* Common typography tokens */
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Lora', Georgia, serif;
+  --font-display: 'Outfit', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  /* Kannada Fonts */
+  --font-kedage: 'Kedage', 'Noto Sans Kannada', sans-serif;
+  --font-noto-kannada: 'Noto Sans Kannada', sans-serif;
+  --font-baloo-tamma: 'Baloo Tamma 2', 'Baloo Tamma', cursive, sans-serif;
+
+  /* Telugu Fonts */
+  --font-mallanna: 'Mallanna', 'Noto Sans Telugu', sans-serif;
+  --font-suravaram: 'Suravaram', 'Noto Sans Telugu', serif;
+  --font-noto-telugu: 'Noto Sans Telugu', sans-serif;
+
+  --transition-fast: 0.15s ease;
+  --transition-smooth: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.12);
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-pill: 9999px;
+}
+
+/* Light Theme (Default) */
+[data-theme='light'], :root:not([data-theme]) {
+  --bg-app: #f4f6f9;
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #ffffff;
+  --bg-toolbar: rgba(255, 255, 255, 0.88);
+  --bg-paper: #ffffff;
+  --bg-hover: rgba(0, 0, 0, 0.04);
+  --bg-active: rgba(26, 115, 232, 0.1);
+
+  --text-primary: #202124;
+  --text-secondary: #5f6368;
+  --text-muted: #80868b;
+
+  --accent-color: #1a73e8;
+  --accent-hover: #1557b0;
+  --accent-light: rgba(26, 115, 232, 0.12);
+  --accent-text: #ffffff;
+
+  --border-color: #dadce0;
+  --border-subtle: #edf2f7;
+  --border-focus: #1a73e8;
+
+  --badge-bg: #e8f0fe;
+  --badge-text: #1967d2;
+  --success-color: #1e8e3e;
+  --danger-color: #d93025;
+  --warning-color: #f9ab00;
+}
+
+/* Sepia Theme */
+[data-theme='sepia'] {
+  --bg-app: #efe7d7;
+  --bg-surface: #fbf0d9;
+  --bg-surface-elevated: #f7ebcf;
+  --bg-toolbar: rgba(251, 240, 217, 0.92);
+  --bg-paper: #fbf0d9;
+  --bg-hover: rgba(138, 90, 43, 0.06);
+  --bg-active: rgba(184, 115, 51, 0.12);
+
+  --text-primary: #433422;
+  --text-secondary: #705b45;
+  --text-muted: #96816a;
+
+  --accent-color: #b87333;
+  --accent-hover: #9c5e26;
+  --accent-light: rgba(184, 115, 51, 0.15);
+  --accent-text: #ffffff;
+
+  --border-color: #ded0b6;
+  --border-subtle: #e6d9c1;
+  --border-focus: #b87333;
+
+  --badge-bg: #eddcc2;
+  --badge-text: #8a5118;
+  --success-color: #2e7d32;
+  --danger-color: #c62828;
+  --warning-color: #ef6c00;
+}
+
+/* Dark Theme */
+[data-theme='dark'] {
+  --bg-app: #121214;
+  --bg-surface: #1e1e22;
+  --bg-surface-elevated: #28282e;
+  --bg-toolbar: rgba(30, 30, 34, 0.88);
+  --bg-paper: #18181c;
+  --bg-hover: rgba(255, 255, 255, 0.06);
+  --bg-active: rgba(138, 180, 248, 0.15);
+
+  --text-primary: #e8eaed;
+  --text-secondary: #9aa0a6;
+  --text-muted: #5f6368;
+
+  --accent-color: #8ab4f8;
+  --accent-hover: #aecbfa;
+  --accent-light: rgba(138, 180, 248, 0.18);
+  --accent-text: #1a1a1c;
+
+  --border-color: #3c4043;
+  --border-subtle: #292a2d;
+  --border-focus: #8ab4f8;
+
+  --badge-bg: #29384d;
+  --badge-text: #8ab4f8;
+  --success-color: #81c995;
+  --danger-color: #f28b82;
+  --warning-color: #fdd663;
+}
+
+/* Nord Theme */
+[data-theme='nord'] {
+  --bg-app: #242933;
+  --bg-surface: #2e3440;
+  --bg-surface-elevated: #3b4252;
+  --bg-toolbar: rgba(46, 52, 64, 0.9);
+  --bg-paper: #2e3440;
+  --bg-hover: rgba(236, 239, 244, 0.06);
+  --bg-active: rgba(136, 192, 208, 0.15);
+
+  --text-primary: #eceff4;
+  --text-secondary: #d8dee9;
+  --text-muted: #7e879b;
+
+  --accent-color: #88c0d0;
+  --accent-hover: #81a1c1;
+  --accent-light: rgba(136, 192, 208, 0.18);
+  --accent-text: #2e3440;
+
+  --border-color: #434c5e;
+  --border-subtle: #3b4252;
+  --border-focus: #88c0d0;
+
+  --badge-bg: #354558;
+  --badge-text: #88c0d0;
+  --success-color: #a3be8c;
+  --danger-color: #bf616a;
+  --warning-color: #ebcb8b;
+}
