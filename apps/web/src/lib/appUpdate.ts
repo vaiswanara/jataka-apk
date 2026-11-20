@@ -41,8 +41,13 @@ export function subscribeToAppUpdate(fn: UpdateListener): () => void {
  * Checks if a newer build is deployed on the server.
  */
 export async function checkForAppUpdate(): Promise<boolean> {
-  // Check test flag first
-  if (typeof window !== "undefined" && window.localStorage?.getItem("ejataka_test_update") === "1") {
+  // Support testing via localStorage or URL query param (?test_update=1 or ?update=1)
+  if (
+    typeof window !== "undefined" &&
+    (window.localStorage?.getItem("ejataka_test_update") === "1" ||
+      new URLSearchParams(window.location.search).has("test_update") ||
+      new URLSearchParams(window.location.search).has("update"))
+  ) {
     updateAvailable = true;
     notify();
     return true;
@@ -68,24 +73,30 @@ export async function checkForAppUpdate(): Promise<boolean> {
       const appliedBuild = typeof window !== "undefined" ? window.localStorage?.getItem("ejataka_applied_build") : null;
       const appliedCommit = typeof window !== "undefined" ? window.localStorage?.getItem("ejataka_applied_commit") : null;
 
-      // If the user already applied this build/commit, don't show the update prompt again
+      // If the user already applied this exact build/commit, don't show the update prompt again
       const alreadyApplied =
         (remoteBuild && remoteBuild === appliedBuild) ||
         (remoteCommit && remoteCommit === appliedCommit);
 
       if (!alreadyApplied) {
+        const isDifferentCommit =
+          Boolean(remoteCommit) &&
+          Boolean(currentCommit) &&
+          remoteCommit !== "dev" &&
+          remoteCommit !== currentCommit;
+
         const remoteNum = parseInt(remoteBuild, 10);
         const currentNum = parseInt(currentBuild, 10);
+        const isHigherBuild =
+          !isNaN(remoteNum) && !isNaN(currentNum) && remoteNum > currentNum;
 
-        // If numerical, require remote build count to be strictly greater
-        if (!isNaN(remoteNum) && !isNaN(currentNum)) {
-          if (remoteNum > currentNum) {
-            foundNewBuild = true;
-          }
-        } else if (
-          (remoteBuild && currentBuild && remoteBuild !== currentBuild) ||
-          (remoteCommit && currentCommit && remoteCommit !== "dev" && remoteCommit !== currentCommit)
-        ) {
+        const isDifferentBuild =
+          Boolean(remoteBuild) &&
+          Boolean(currentBuild) &&
+          remoteBuild !== currentBuild &&
+          isNaN(remoteNum);
+
+        if (isDifferentCommit || isHigherBuild || isDifferentBuild) {
           foundNewBuild = true;
         }
       }
@@ -202,6 +213,11 @@ if (typeof window !== "undefined") {
     if (document.visibilityState === "visible") {
       void checkForAppUpdate();
     }
+  });
+
+  // Check whenever network comes back online
+  window.addEventListener("online", () => {
+    void checkForAppUpdate();
   });
 
   // Check periodically every 5 minutes

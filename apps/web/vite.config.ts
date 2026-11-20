@@ -28,13 +28,19 @@ export default defineConfig({
       configureServer(server) {
         server.middlewares.use((req, res, next) => {
           if (req.url && (req.url === "/version.json" || req.url.startsWith("/version.json?"))) {
+            let currentGitCommit = gitCommit;
+            let currentGitBuild = gitBuild;
+            try {
+              currentGitCommit = execSync("git rev-parse --short HEAD").toString().trim();
+              currentGitBuild = execSync("git rev-list --count HEAD").toString().trim();
+            } catch {}
             res.setHeader("Content-Type", "application/json");
             res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
             res.end(
               JSON.stringify(
                 {
-                  commit: gitCommit,
-                  build: gitBuild,
+                  commit: currentGitCommit,
+                  build: currentGitBuild,
                   date: gitDate,
                   builtAt: Date.now(),
                 },
