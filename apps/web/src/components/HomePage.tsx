@@ -114,6 +114,12 @@ export default function HomePage({
       action: () => onNavigatePage("astroclock"),
     },
     {
+      id: "terminal",
+      title: "Terminal",
+      icon: "💻",
+      action: () => onNavigatePage("terminal"),
+    },
+    {
       id: "settings",
       title: "Settings",
       icon: "⚙️",

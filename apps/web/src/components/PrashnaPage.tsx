@@ -9,8 +9,10 @@ interface PrashnaPageProps {
 
 interface QuestionItem {
   Q_no: string;
-  Chakra_Name: Record<string, string>;
-  Chakra_Meaning: Record<string, string>;
+  category: string;
+  question: string;
+  Vedic_name: string;
+  description: string;
 }
 
 interface AnswerItem {
@@ -386,8 +388,8 @@ export default function PrashnaPage({ theme = "light" }: PrashnaPageProps) {
       setResultKarakaName(resultRow.karaka_name || "");
       setResultText(
         resultRow.chakra_result?.en ||
-          resultRow.chakra_result?.sa ||
-          "Guidance received for this question."
+        resultRow.chakra_result?.sa ||
+        "Guidance received for this question."
       );
     } else {
       setResultKarakaName("");
@@ -427,13 +429,6 @@ export default function PrashnaPage({ theme = "light" }: PrashnaPageProps) {
           {/* STEP 1: Select Question */}
           {step === 1 && (
             <div style={{ width: "100%", display: "flex", flexDirection: "column", alignItems: "center" }}>
-              {/* Decorative Vedic divider above card */}
-              <div className="prashna-vedic-divider">
-                <div className="prashna-divider-line" />
-                <span className="prashna-divider-symbol">✦ ✦ ✦</span>
-                <div className="prashna-divider-line" />
-              </div>
-
               <div className="prashna-card">
                 <div className="prashna-card-accent-bar" />
 
@@ -447,25 +442,34 @@ export default function PrashnaPage({ theme = "light" }: PrashnaPageProps) {
                   onChange={(e) => setSelectedQNo(e.target.value)}
                   aria-label="Choose Your Question"
                 >
-                  <option value="">-- Select your question --</option>
-                  {questionsData.map((q) => {
-                    const titleText =
-                      q.Chakra_Name?.en ||
-                      q.Chakra_Name?.sa ||
-                      `Question ${q.Q_no}`;
-                    return (
-                      <option key={q.Q_no} value={q.Q_no}>
-                        {q.Q_no}. {titleText}
-                      </option>
-                    );
-                  })}
+                  <option value="">-- Select question category --</option>
+                  {questionsData.map((q) => (
+                    <option key={q.Q_no} value={q.Q_no}>
+                      {q.Q_no}. {q.category}
+                    </option>
+                  ))}
                 </select>
 
                 {selectedQNo && currentQData && (
                   <div style={{ animation: "prashnaFadeInUp 0.3s ease-out" }}>
                     <div className="prashna-meaning-preview">
-                      {currentQData.Chakra_Meaning?.en ||
-                        "Reflect upon this question with sincere intention and faith."}
+                      <div className="prashna-preview-header">
+                        <span className="prashna-preview-category">{currentQData.category}</span>
+                        <span className="prashna-preview-qno">Q #{currentQData.Q_no}</span>
+                      </div>
+                      <div className="prashna-preview-question">
+                        {currentQData.question}
+                      </div>
+                      <div className="prashna-preview-meta">
+                        <div className="prashna-preview-meta-row">
+                          <span className="prashna-preview-label">Vedic Chakra name:</span>
+                          <span className="prashna-preview-val-vedic">{currentQData.Vedic_name}</span>
+                        </div>
+                        <div className="prashna-preview-meta-row">
+                          <span className="prashna-preview-label">Description:</span>
+                          <span className="prashna-preview-val-desc">{currentQData.description}</span>
+                        </div>
+                      </div>
                     </div>
 
                     <button
@@ -473,7 +477,7 @@ export default function PrashnaPage({ theme = "light" }: PrashnaPageProps) {
                       className="prashna-primary-btn"
                       onClick={startChakra}
                     >
-                      <span>Proceed to Sri Prashna Chakra</span>
+                      <span>Start</span>
                       <span>➔</span>
                     </button>
                   </div>
@@ -517,6 +521,13 @@ export default function PrashnaPage({ theme = "light" }: PrashnaPageProps) {
             <div className="prashna-card">
               <div className="prashna-card-accent-bar" />
 
+              {currentQData && (
+                <div className="prashna-active-q-bar">
+                  <span className="prashna-active-q-badge">{currentQData.category}</span>
+                  <span className="prashna-active-q-text">{currentQData.question}</span>
+                </div>
+              )}
+
               <div className="prashna-instruction-box">
                 <div className="prashna-instruction-row">
                   <span>🙏</span>
@@ -538,9 +549,8 @@ export default function PrashnaPage({ theme = "light" }: PrashnaPageProps) {
               <div ref={chakraWrapperRef} className="prashna-chakra-wrapper">
                 {/* Rotating Disk (Image + Petal Polygons rotate in lockstep) */}
                 <div
-                  className={`prashna-chakra-disk ${
-                    isSpinning ? "spinning" : ""
-                  }`}
+                  className={`prashna-chakra-disk ${isSpinning ? "spinning" : ""
+                    }`}
                 >
                   <img
                     src="./icons/chakra.webp"
@@ -561,9 +571,8 @@ export default function PrashnaPage({ theme = "light" }: PrashnaPageProps) {
                     {/* Center Re-spin Circle */}
                     <polygon
                       points={coordsToSvgPoints(CENTER_AREA.coords)}
-                      className={`prashna-center-poly ${
-                        hoveredPetal === 0 ? "hovered" : ""
-                      }`}
+                      className={`prashna-center-poly ${hoveredPetal === 0 ? "hovered" : ""
+                        }`}
                       onMouseEnter={() =>
                         !isSpinning && interactEnabled && setHoveredPetal(0)
                       }
@@ -584,9 +593,8 @@ export default function PrashnaPage({ theme = "light" }: PrashnaPageProps) {
                         <polygon
                           key={area.id}
                           points={coordsToSvgPoints(area.coords)}
-                          className={`prashna-petal-poly ${
-                            isHovered ? "hovered" : ""
-                          } ${isSelected ? "selected" : ""}`}
+                          className={`prashna-petal-poly ${isHovered ? "hovered" : ""
+                            } ${isSelected ? "selected" : ""}`}
                           onMouseEnter={() =>
                             !isSpinning &&
                             interactEnabled &&
@@ -637,8 +645,8 @@ export default function PrashnaPage({ theme = "light" }: PrashnaPageProps) {
                 {isSpinning
                   ? "♻️ Sri Chakra is rotating... Please wait."
                   : isRevealing
-                  ? "✨ Revealing divine outcome... Please wait."
-                  : "👆 Touch any glowing petal to reveal your Prashna result (or tap center to re-spin)"}
+                    ? "✨ Revealing divine outcome... Please wait."
+                    : "👆 Touch any glowing petal to reveal your Prashna result (or tap center to re-spin)"}
               </p>
             </div>
           )}
@@ -653,6 +661,14 @@ export default function PrashnaPage({ theme = "light" }: PrashnaPageProps) {
                   <span>✨</span>
                   <span>Prashna Outcome</span>
                 </div>
+
+                {currentQData && (
+                  <div className="prashna-result-question-info">
+                    <div className="prashna-result-q-category">{currentQData.category}</div>
+                    <div className="prashna-result-q-text">{currentQData.question}</div>
+                    <div className="prashna-result-q-vedic">Vedic Chakra name: {currentQData.Vedic_name}</div>
+                  </div>
+                )}
 
                 {/* Auspiciousness Tone Badge (🟢 Shubham, 🟡 Patience Required, 🔴 Caution Advised) */}
                 <div>

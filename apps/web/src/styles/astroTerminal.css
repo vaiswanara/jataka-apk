@@ -1,0 +1,676 @@
+/* ==========================================================================
+   e-Jataka 2.0 - Vedic Astro Terminal & SSH Client Styles
+   Themes: matrix (phosphor green), amber (CRT), cyber (neon), classic (gold)
+   ========================================================================== */
+
+.astro-terminal-container {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 60px);
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 12px 16px 20px 16px;
+  box-sizing: border-box;
+  font-family: "JetBrains Mono", "Fira Code", Consolas, "Courier New", monospace;
+  position: relative;
+  transition: all 0.25s ease;
+}
+
+.astro-terminal-container.fullscreen {
+  position: fixed;
+  inset: 0;
+  max-width: 100%;
+  height: 100vh;
+  z-index: 9999;
+  padding: 0;
+  border-radius: 0;
+}
+
+/* Theme variables */
+.astro-terminal-window.theme-matrix {
+  --term-bg: #060b06;
+  --term-header-bg: #0b150b;
+  --term-border: #153315;
+  --term-text: #39ff14;
+  --term-text-muted: #1c7c10;
+  --term-accent: #00ff66;
+  --term-gold: #73f742;
+  --term-prompt: #00ff41;
+  --term-table-border: #1a4d1a;
+  --term-chart-bg: #091309;
+  --term-chart-border: #225c22;
+  --term-highlight: #55ff55;
+}
+
+.astro-terminal-window.theme-amber {
+  --term-bg: #0e0a04;
+  --term-header-bg: #1c1408;
+  --term-border: #3d2b0e;
+  --term-text: #ffb000;
+  --term-text-muted: #996900;
+  --term-accent: #ffc433;
+  --term-gold: #ffcc00;
+  --term-prompt: #ffb000;
+  --term-table-border: #4d3612;
+  --term-chart-bg: #161007;
+  --term-chart-border: #593f15;
+  --term-highlight: #ffdd66;
+}
+
+.astro-terminal-window.theme-cyber {
+  --term-bg: #070914;
+  --term-header-bg: #0f1329;
+  --term-border: #202752;
+  --term-text: #00f0ff;
+  --term-text-muted: #5364a6;
+  --term-accent: #ff0077;
+  --term-gold: #ffe600;
+  --term-prompt: #ff0077;
+  --term-table-border: #2c3673;
+  --term-chart-bg: #0b0f24;
+  --term-chart-border: #3c4896;
+  --term-highlight: #ffffff;
+}
+
+.astro-terminal-window.theme-classic {
+  --term-bg: #0d0d16;
+  --term-header-bg: #161624;
+  --term-border: #2a2a3e;
+  --term-text: #e2e2f0;
+  --term-text-muted: #8b8ba8;
+  --term-accent: #ff9d00;
+  --term-gold: #f5b041;
+  --term-prompt: #00ff41;
+  --term-table-border: #393952;
+  --term-chart-bg: #131320;
+  --term-chart-border: #f5b041;
+  --term-highlight: #ffd073;
+}
+
+/* Terminal Window Frame */
+.astro-terminal-window {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  background-color: var(--term-bg);
+  border: 1px solid var(--term-border);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), 0 0 30px rgba(0, 0, 0, 0.5);
+  position: relative;
+}
+
+.astro-terminal-container.fullscreen .astro-terminal-window {
+  border-radius: 0;
+  border: none;
+}
+
+/* CRT Scanlines Overlay */
+.astro-terminal-window.crt-effect::before {
+  content: " ";
+  display: block;
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+  background-size: 100% 3px, 6px 100%;
+  z-index: 20;
+  pointer-events: none;
+  opacity: 0.85;
+}
+
+/* Header / Title bar */
+.astro-terminal-header {
+  background-color: var(--term-header-bg);
+  border-bottom: 1px solid var(--term-border);
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  user-select: none;
+  z-index: 25;
+}
+
+.astro-terminal-dots {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.astro-term-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  cursor: pointer;
+  border: none;
+  padding: 0;
+  transition: transform 0.15s ease;
+}
+
+.astro-term-dot:hover {
+  transform: scale(1.15);
+}
+
+.astro-term-dot.red {
+  background-color: #ff5f56;
+}
+.astro-term-dot.yellow {
+  background-color: #ffbd2e;
+}
+.astro-term-dot.green {
+  background-color: #27c93f;
+}
+
+.astro-terminal-title {
+  color: var(--term-text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  letter-spacing: 0.4px;
+}
+
+.astro-terminal-title .ssh-host {
+  color: var(--term-gold);
+  font-weight: 600;
+}
+
+.astro-terminal-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.astro-term-btn {
+  background: transparent;
+  border: 1px solid var(--term-border);
+  color: var(--term-text-muted);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 11px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-family: inherit;
+  transition: all 0.15s ease;
+}
+
+.astro-term-btn:hover {
+  background-color: rgba(255, 255, 255, 0.05);
+  border-color: var(--term-gold);
+  color: var(--term-gold);
+}
+
+/* Quick Chips Toolbar */
+.astro-terminal-toolbar {
+  background: rgba(0, 0, 0, 0.35);
+  border-bottom: 1px solid var(--term-border);
+  padding: 6px 16px;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  align-items: center;
+  scrollbar-width: none;
+  z-index: 25;
+}
+
+.astro-terminal-toolbar::-webkit-scrollbar {
+  display: none;
+}
+
+.astro-terminal-toolbar span.label {
+  color: var(--term-text-muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-right: 4px;
+  white-space: nowrap;
+}
+
+.astro-quick-chip {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--term-border);
+  color: var(--term-text);
+  border-radius: 12px;
+  padding: 2px 10px;
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+  font-family: inherit;
+  transition: all 0.15s ease;
+}
+
+.astro-quick-chip:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: var(--term-accent);
+  color: var(--term-accent);
+}
+
+/* Terminal Body & Output Area */
+.astro-terminal-body {
+  flex: 1;
+  padding: 16px 20px;
+  overflow-y: auto;
+  color: var(--term-text);
+  font-size: 13.5px;
+  line-height: 1.55;
+  scrollbar-width: thin;
+  scrollbar-color: var(--term-border) transparent;
+  cursor: text;
+}
+
+.astro-terminal-body::-webkit-scrollbar {
+  width: 6px;
+}
+.astro-terminal-body::-webkit-scrollbar-thumb {
+  background: var(--term-border);
+  border-radius: 3px;
+}
+
+/* ASCII & Banner Styling */
+.term-banner-pre {
+  margin: 0 0 16px 0;
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 1.25;
+  color: var(--term-gold);
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.term-session-info {
+  background: rgba(255, 255, 255, 0.03);
+  border-left: 3px solid var(--term-gold);
+  padding: 10px 14px;
+  margin-bottom: 20px;
+  font-size: 12px;
+  border-radius: 0 6px 6px 0;
+  color: var(--term-text-muted);
+}
+
+.term-session-info span.hi {
+  color: var(--term-text);
+  font-weight: 600;
+}
+
+/* Output Item */
+.astro-cmd-record {
+  margin-bottom: 20px;
+}
+
+.astro-cmd-prompt-echo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--term-text-muted);
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+
+.astro-cmd-prompt-echo .echo-prompt {
+  color: var(--term-prompt);
+  font-weight: bold;
+}
+
+.astro-cmd-prompt-echo .echo-text {
+  color: var(--term-highlight);
+  font-weight: 600;
+}
+
+.astro-cmd-prompt-echo .echo-time {
+  margin-left: auto;
+  font-size: 10.5px;
+  opacity: 0.6;
+}
+
+.astro-cmd-result {
+  color: var(--term-text);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-x: auto;
+}
+
+.astro-cmd-result pre {
+  margin: 0;
+  font-family: inherit;
+  font-size: 12.5px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* South Indian Kundali Grid inside Terminal */
+.term-kundali-wrap {
+  margin: 12px 0;
+  background: var(--term-chart-bg);
+  border: 2px solid var(--term-chart-border);
+  border-radius: 10px;
+  padding: 10px;
+  max-width: 680px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+}
+
+.term-kundali-header {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--term-gold);
+  margin-bottom: 8px;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.term-kundali-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(4, 95px);
+  gap: 3px;
+  background: var(--term-border);
+  border: 1px solid var(--term-chart-border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.term-rasi-cell {
+  background: var(--term-bg);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-size: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.term-rasi-cell.has-lagna {
+  background: rgba(255, 189, 46, 0.08);
+  border: 1.5px solid var(--term-gold);
+}
+
+.term-rasi-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: #00f0ff;
+  margin-bottom: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-bottom: 1px dashed var(--term-table-border);
+  padding-bottom: 2px;
+}
+
+.term-rasi-planets {
+  display: flex;
+  flex-direction: column;
+  gap: 2.5px;
+  overflow-y: auto;
+}
+
+.term-planet-tag {
+  font-size: 10.5px;
+  line-height: 1.25;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.term-planet-tag .deg {
+  color: #76ff03;
+  font-size: 9.5px;
+}
+
+/* Individual Planet Colors */
+.term-planet-tag.p-sun .name { color: #ffd700; font-weight: 600; }
+.term-planet-tag.p-moon .name { color: #f0f4f8; font-weight: 600; }
+.term-planet-tag.p-mars .name { color: #ff5252; font-weight: 600; }
+.term-planet-tag.p-mercury .name { color: #00e676; font-weight: 600; }
+.term-planet-tag.p-jupiter .name { color: #ffca28; font-weight: 600; }
+.term-planet-tag.p-venus .name { color: #ff66c4; font-weight: 600; }
+.term-planet-tag.p-saturn .name { color: #82b1ff; font-weight: 600; }
+.term-planet-tag.p-rahu .name { color: #b388ff; font-weight: 600; }
+.term-planet-tag.p-ketu .name { color: #ff9100; font-weight: 600; }
+.term-planet-tag.lagna-tag { color: #ff1744; font-weight: 700; }
+
+.term-planet-tag .dignity-badge {
+  font-size: 9px;
+  padding: 0 3px;
+  border-radius: 3px;
+  margin-left: 2px;
+}
+.term-planet-tag .dignity-badge.exalted {
+  background: rgba(0, 230, 118, 0.2);
+  color: #00e676;
+  border: 1px solid rgba(0, 230, 118, 0.4);
+}
+.term-planet-tag .dignity-badge.debilitated {
+  background: rgba(255, 82, 82, 0.2);
+  color: #ff5252;
+  border: 1px solid rgba(255, 82, 82, 0.4);
+}
+.term-planet-tag .dignity-badge.own {
+  background: rgba(0, 229, 255, 0.2);
+  color: #00e5ff;
+  border: 1px solid rgba(0, 229, 255, 0.4);
+}
+
+.term-kundali-center {
+  grid-column: 2 / 4;
+  grid-row: 2 / 4;
+  background: var(--term-bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 10px;
+  border: 1px solid var(--term-table-border);
+}
+
+.term-kundali-center .center-title {
+  font-size: 14px;
+  font-weight: bold;
+  color: var(--term-gold);
+  letter-spacing: 1px;
+}
+
+.term-kundali-center .center-subtitle {
+  font-size: 11px;
+  color: var(--term-text-muted);
+  margin-top: 4px;
+}
+
+/* Ashtakuta Match Scorecard Table */
+.term-match-card {
+  margin: 12px 0;
+  max-width: 720px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--term-border);
+  border-radius: 8px;
+  padding: 12px 16px;
+}
+
+.term-match-header {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--term-border);
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+
+.term-match-header .score-box {
+  font-size: 16px;
+  font-weight: bold;
+  color: var(--term-gold);
+}
+
+.term-score-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  margin-bottom: 12px;
+}
+
+.term-score-table th,
+.term-score-table td {
+  padding: 6px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--term-table-border);
+}
+
+.term-score-table th {
+  color: var(--term-gold);
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+
+.term-match-verdict {
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 12.5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.term-match-verdict.good {
+  background: rgba(39, 201, 63, 0.15);
+  border: 1px solid rgba(39, 201, 63, 0.4);
+  color: #27c93f;
+}
+
+.term-match-verdict.average {
+  background: rgba(255, 189, 46, 0.15);
+  border: 1px solid rgba(255, 189, 46, 0.4);
+  color: #ffbd2e;
+}
+
+.term-match-verdict.poor {
+  background: rgba(255, 95, 86, 0.15);
+  border: 1px solid rgba(255, 95, 86, 0.4);
+  color: #ff5f56;
+}
+
+/* Panchanga ASCII Grid */
+.term-panchang-box {
+  margin: 10px 0;
+  border: 1px solid var(--term-table-border);
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  padding: 12px;
+  max-width: 680px;
+}
+
+.term-panchang-row {
+  display: flex;
+  padding: 4px 0;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.05);
+  font-size: 12px;
+}
+
+.term-panchang-label {
+  width: 160px;
+  color: #00f0ff;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.term-panchang-value {
+  color: #ffd700;
+  font-weight: 500;
+  flex: 1;
+}
+
+.term-panchang-value.highlight-green {
+  color: #00e676;
+  font-weight: 600;
+}
+
+.term-panchang-value.highlight-red {
+  color: #ff5252;
+  font-weight: 600;
+}
+
+.term-panchang-value.highlight-blue {
+  color: #82b1ff;
+}
+
+/* Prompt Line */
+.astro-terminal-prompt-line {
+  display: flex;
+  align-items: center;
+  padding: 10px 16px;
+  background-color: var(--term-header-bg);
+  border-top: 1px solid var(--term-border);
+  gap: 10px;
+  z-index: 25;
+}
+
+.astro-terminal-prompt-label {
+  color: var(--term-prompt);
+  font-weight: bold;
+  font-size: 13px;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.astro-terminal-prompt-label .user {
+  color: var(--term-accent);
+}
+
+.astro-terminal-prompt-label .symbol {
+  color: var(--term-prompt);
+}
+
+.astro-terminal-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--term-highlight);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.astro-terminal-input::placeholder {
+  color: var(--term-text-muted);
+  opacity: 0.6;
+}
+
+/* Auto-complete suggestions popup */
+.term-autocomplete-popup {
+  position: absolute;
+  bottom: 50px;
+  left: 20px;
+  background: var(--term-header-bg);
+  border: 1px solid var(--term-gold);
+  border-radius: 6px;
+  padding: 6px;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  z-index: 30;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+}
+
+.term-autocomplete-item {
+  background: var(--term-bg);
+  color: var(--term-text);
+  border: 1px solid var(--term-border);
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.term-autocomplete-item:hover,
+.term-autocomplete-item.active {
+  background: var(--term-gold);
+  color: #000;
+}

@@ -17,6 +17,7 @@ import {
   MessageIcon,
   EpataIcon,
   PrashnaIcon,
+  TerminalIcon,
 } from "./Sidebar";
 
 interface BottomStatusBarProps {
@@ -99,6 +100,8 @@ export default function BottomStatusBar({
         return <SupportIcon />;
       case "prashna":
         return <PrashnaIcon />;
+      case "terminal":
+        return <TerminalIcon />;
       default:
         return null;
     }
@@ -137,6 +140,8 @@ export default function BottomStatusBar({
         return "Privacy";
       case "prashna":
         return "Prashna";
+      case "terminal":
+        return "Terminal";
     }
   };
 

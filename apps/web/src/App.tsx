@@ -12,6 +12,7 @@ import HomePage from "./components/HomePage";
 import MessagesPage from "./components/MessagesPage";
 import EpataPage from "./components/EpataPage";
 import PrashnaPage from "./components/PrashnaPage";
+import AstroTerminal from "./components/AstroTerminal";
 import AnnouncementModal from "./components/AnnouncementModal";
 import Sidebar, { type AppPageId } from "./components/Sidebar";
 import BottomStatusBar from "./components/BottomStatusBar";
@@ -46,6 +47,7 @@ function getInitialActivePage(): AppPageId {
       p === "messages" ||
       p === "epata" ||
       p === "prashna" ||
+      p === "terminal" ||
       p === "jataka"
     ) {
       if (p === "clock") return "astroclock";
@@ -98,7 +100,20 @@ export default function App() {
     };
 
     window.addEventListener("online", handleOnline);
-    return () => window.removeEventListener("online", handleOnline);
+
+    // Global keyboard shortcut to toggle Terminal: Ctrl + ` or F2
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey && e.key === "`") || e.key === "F2") {
+        e.preventDefault();
+        setActivePage((curr) => (curr === "terminal" ? "home" : "terminal"));
+      }
+    };
+    window.addEventListener("keydown", handleGlobalKeyDown);
+
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("keydown", handleGlobalKeyDown);
+    };
   }, []);
 
   const handleDismissAnnouncement = () => {
@@ -296,6 +311,13 @@ export default function App() {
         {activePage === "prashna" && (
           <PrashnaPage
             theme={theme}
+          />
+        )}
+
+        {activePage === "terminal" && (
+          <AstroTerminal
+            onNavigatePage={handleSelectPage}
+            onOpenSidebar={handleOpenSidebar}
           />
         )}
 

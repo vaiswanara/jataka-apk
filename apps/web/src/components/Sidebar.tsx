@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { BUILD_INFO } from "../lib/buildInfo";
 import { getUnreadMessagesCount, MESSAGES_CHANGED_EVENT } from "../lib/messages";
 
-export type AppPageId = "home" | "jataka" | "epata" | "matching" | "profiles" | "panchanga" | "sankalpa" | "astroclock" | "muhurtha" | "finder" | "settings" | "about" | "support" | "privacy" | "messages" | "prashna";
+export type AppPageId = "home" | "jataka" | "epata" | "matching" | "profiles" | "panchanga" | "sankalpa" | "astroclock" | "muhurtha" | "finder" | "settings" | "about" | "support" | "privacy" | "messages" | "prashna" | "terminal";
 
 export interface PageMenuItem {
   id: AppPageId;
@@ -99,6 +99,12 @@ export const MessageIcon = () => (
 export const PrashnaIcon = () => (
   <span className="nav-emoji-icon" role="img" aria-label="e-Prashna">
     ☸️
+  </span>
+);
+
+export const TerminalIcon = () => (
+  <span className="nav-emoji-icon" role="img" aria-label="Terminal CLI">
+    💻
   </span>
 );
 
@@ -245,6 +251,13 @@ export const APP_PAGES: PageMenuItem[] = [
     title: "Clock",
     description: "Live Celestial Ephemeris Dial",
     icon: <AstroClockIcon />,
+  },
+  {
+    id: "terminal",
+    title: "SSH Terminal",
+    description: "Vedic CLI & Command Interface",
+    icon: <TerminalIcon />,
+    badge: "CLI",
   },
   {
     id: "settings",
