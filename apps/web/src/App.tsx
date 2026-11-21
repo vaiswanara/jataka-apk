@@ -216,6 +216,7 @@ export default function App() {
             theme={theme}
             onToggleTheme={toggleTheme}
             onOpenSidebar={handleOpenSidebar}
+            onNavigatePage={handleSelectPage}
             initialOpenSankalpa={activePage === "sankalpa"}
           />
         )}

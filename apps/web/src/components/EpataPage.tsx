@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from "react";
-import { BookOpen, FileText, Globe } from "lucide-react";
+import { BookOpen, FileText, Globe, Share2, Download, Copy, Check, ExternalLink } from "lucide-react";
 import { DocxReaderModal } from "./DocxReaderModal";
 import {
   loadLessons,
@@ -58,6 +58,13 @@ export default function EpataPage({
   // Active DOCX Book Reader Modal State
   const [activeDocxLesson, setActiveDocxLesson] = useState<Lesson | null>(null);
 
+  // Active Download & Copy Resources Modal State
+  const [downloadModalLesson, setDownloadModalLesson] = useState<Lesson | null>(null);
+  const [copiedResourceKey, setCopiedResourceKey] = useState<string | null>(null);
+
+  // Toast notification for user actions (e.g. copied share link)
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
   const playerRef = useRef<any>(null);
   const progressTimerRef = useRef<any>(null);
 
@@ -73,10 +80,27 @@ export default function EpataPage({
         // Derive unique playlists
         const uniquePlaylists = Array.from(new Set(list.map((l) => l.playlist))).filter(Boolean);
         const savedPl = readLastPlaylist();
-        const initialPl =
+        let initialPl =
           savedPl && uniquePlaylists.includes(savedPl)
             ? savedPl
             : "";
+
+        // Check URL parameters for direct deep-linking (?page=epata&course=...&lesson=...)
+        const params = new URLSearchParams(window.location.search);
+        const urlCourse = params.get("course");
+        const urlLessonId = params.get("lesson") || params.get("v");
+
+        if (urlCourse && uniquePlaylists.includes(urlCourse)) {
+          initialPl = urlCourse;
+        }
+
+        if (urlLessonId) {
+          const matched = list.find((l) => l.id === urlLessonId || l.videoId === urlLessonId);
+          if (matched) {
+            if (matched.playlist) initialPl = matched.playlist;
+            setActiveLesson(matched);
+          }
+        }
 
         setSelectedPlaylist(initialPl);
       } catch (err) {
@@ -172,6 +196,75 @@ export default function EpataPage({
     if (!videoId) return;
     const updated = toggleLessonBookmark(videoId);
     setBookmarks(updated);
+  };
+
+  // Share YouTube Video Link Handler
+  const handleShareLesson = async (e: React.MouseEvent, lesson: Lesson) => {
+    e.stopPropagation();
+    try {
+      const youtubeUrl =
+        lesson.videoUrl ||
+        (lesson.videoId ? `https://www.youtube.com/watch?v=${lesson.videoId}` : "") ||
+        window.location.href;
+      const shareTitle = lesson.title || "Vedic Astrology Lesson";
+
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: shareTitle,
+            text: `${shareTitle}\n${youtubeUrl}`,
+            url: youtubeUrl,
+          });
+          return;
+        } catch (err: any) {
+          if (err.name === "AbortError") return;
+        }
+      }
+
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(youtubeUrl);
+      } else {
+        const textArea = document.createElement("textarea");
+        textArea.value = youtubeUrl;
+        document.body.appendChild(textArea);
+        textArea.select();
+        document.execCommand("copy");
+        document.body.removeChild(textArea);
+      }
+
+      setToastMessage("YouTube video link copied to clipboard!");
+      setTimeout(() => {
+        setToastMessage((prev) => (prev === "YouTube video link copied to clipboard!" ? null : prev));
+      }, 2500);
+    } catch (err) {
+      console.error("Failed to share YouTube link:", err);
+    }
+  };
+
+  // Copy Resource URL Handler for Download Popup
+  const handleCopyResourceUrl = async (key: string, url: string, label: string) => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+      } else {
+        const textArea = document.createElement("textarea");
+        textArea.value = url;
+        document.body.appendChild(textArea);
+        textArea.select();
+        document.execCommand("copy");
+        document.body.removeChild(textArea);
+      }
+      setCopiedResourceKey(key);
+      setToastMessage(`${label} URL copied to clipboard!`);
+      setTimeout(() => {
+        setCopiedResourceKey((prev) => (prev === key ? null : prev));
+      }, 2000);
+      setTimeout(() => {
+        setToastMessage((prev) => (prev === `${label} URL copied to clipboard!` ? null : prev));
+      }, 2500);
+    } catch (err) {
+      console.error("Failed to copy resource URL:", err);
+    }
   };
 
   // Open Video Player Modal
@@ -566,6 +659,7 @@ export default function EpataPage({
               const lastPos = vid ? progress[vid]?.lastPosition || 0 : 0;
               const watchPercent =
                 duration > 0 ? Math.min(100, Math.round((lastPos / duration) * 100)) : 0;
+              const hasWatchedSome = lastPos > 0 || isWatched;
 
               return (
                 <article key={lesson.id} className="epata-card">
@@ -677,14 +771,25 @@ export default function EpataPage({
                             <Globe size={17} />
                           </a>
                         )}
+
+                        {/* Share & Download Resources Popup Button */}
+                        <button
+                          type="button"
+                          className="epata-card-icon-btn share-btn"
+                          onClick={() => setDownloadModalLesson(lesson)}
+                          title="Share & Download Links (DOCX, PDF, YouTube)"
+                          aria-label="Share and download links"
+                        >
+                          <Share2 size={16} />
+                        </button>
                       </div>
 
                       <button
                         type="button"
-                        className="epata-play-text-btn"
+                        className={`epata-play-text-btn ${hasWatchedSome ? "is-continue" : ""}`}
                         onClick={() => handleOpenVideo(lesson)}
                       >
-                        ▶ Watch Class
+                        ▶ {hasWatchedSome ? "Continue" : "Watch"}
                       </button>
                     </div>
                   </div>
@@ -817,6 +922,15 @@ export default function EpataPage({
 
                 <button
                   type="button"
+                  className="epata-player-btn share-player-btn"
+                  onClick={() => activeLesson && setDownloadModalLesson(activeLesson)}
+                  title="Share & Download Links"
+                >
+                  <Share2 size={15} /> Share / Links
+                </button>
+
+                <button
+                  type="button"
                   className={`epata-player-btn ${activeLesson.videoId && progress[activeLesson.videoId]?.watched
                       ? "active-watched"
                       : ""
@@ -842,6 +956,166 @@ export default function EpataPage({
         lesson={activeDocxLesson}
         onClose={() => setActiveDocxLesson(null)}
       />
+
+      {/* Download & Copy Resources Modal Popup */}
+      {downloadModalLesson && (
+        <div
+          className="epata-resource-modal-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="epata-resource-modal-title"
+          onClick={() => setDownloadModalLesson(null)}
+        >
+          <div
+            className="epata-resource-modal-box"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="epata-resource-modal-header">
+              <h3 id="epata-resource-modal-title" className="epata-resource-modal-title">
+                {downloadModalLesson.title}
+              </h3>
+              <button
+                type="button"
+                className="epata-resource-modal-close"
+                onClick={() => setDownloadModalLesson(null)}
+                aria-label="Close"
+              >
+                &times;
+              </button>
+            </div>
+
+            <div className="epata-resource-modal-body">
+              {(() => {
+                const docx =
+                  downloadModalLesson.docxUrl ||
+                  ((downloadModalLesson.title?.includes("KA01") ||
+                    downloadModalLesson.id?.includes("QSoXOqu8Z8E"))
+                    ? "https://epata-notes.pages.dev/kannada/astrology/2025/KA01.docx"
+                    : "");
+                const pdf = downloadModalLesson.pdfLink || "";
+                const customUrl =
+                  downloadModalLesson.url ||
+                  ((downloadModalLesson.title?.includes("KA01") ||
+                    downloadModalLesson.id?.includes("QSoXOqu8Z8E"))
+                    ? "https://epata-notes.pages.dev"
+                    : "");
+                const youtube =
+                  downloadModalLesson.videoUrl ||
+                  (downloadModalLesson.videoId
+                    ? `https://www.youtube.com/watch?v=${downloadModalLesson.videoId}`
+                    : "");
+
+                const items = [
+                  docx && {
+                    key: "docx",
+                    label: "DOCX",
+                    icon: "📘",
+                    url: docx,
+                    downloadable: true,
+                  },
+                  pdf && {
+                    key: "pdf",
+                    label: "PDF",
+                    icon: "📄",
+                    url: pdf,
+                    downloadable: true,
+                  },
+                  customUrl && {
+                    key: "custom",
+                    label: "Web Resource",
+                    icon: "🌐",
+                    url: customUrl,
+                    downloadable: false,
+                  },
+                  youtube && {
+                    key: "youtube",
+                    label: "YouTube",
+                    icon: "📺",
+                    url: youtube,
+                    downloadable: false,
+                  },
+                ].filter(Boolean) as Array<{
+                  key: string;
+                  label: string;
+                  icon: string;
+                  url: string;
+                  downloadable: boolean;
+                }>;
+
+                if (items.length === 0) {
+                  return (
+                    <div className="epata-resource-empty">
+                      <p>No downloadable resources or links available for this lesson.</p>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div className="epata-resource-list">
+                    {items.map((item) => {
+                      const isCopied = copiedResourceKey === item.key;
+                      return (
+                        <div key={item.key} className="epata-resource-item">
+                          <div className="epata-resource-item-info">
+                            <span className="epata-resource-icon">{item.icon}</span>
+                            <span className="epata-resource-name">{item.label}</span>
+                          </div>
+
+                          <div className="epata-resource-actions">
+                            {/* Copy URL Icon Button */}
+                            <button
+                              type="button"
+                              className={`epata-resource-icon-btn copy-btn ${isCopied ? "is-copied" : ""}`}
+                              onClick={() => handleCopyResourceUrl(item.key, item.url, item.label)}
+                              title={isCopied ? "Copied!" : `Copy ${item.label} Link`}
+                              aria-label={`Copy ${item.label} Link`}
+                            >
+                              {isCopied ? <Check size={17} /> : <Copy size={17} />}
+                            </button>
+
+                            {/* Direct Open / Download Icon Button */}
+                            <a
+                              href={item.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="epata-resource-icon-btn open-btn"
+                              title={item.downloadable ? `Download ${item.label}` : `Open ${item.label}`}
+                              aria-label={item.downloadable ? `Download ${item.label}` : `Open ${item.label}`}
+                              download={item.downloadable}
+                            >
+                              {item.downloadable ? <Download size={17} /> : <ExternalLink size={17} />}
+                            </a>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
+            </div>
+
+            <div className="epata-resource-modal-footer">
+              <button
+                type="button"
+                className="epata-resource-modal-done-btn"
+                onClick={() => setDownloadModalLesson(null)}
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Action Toast Pill (e.g. copied share link) */}
+      {toastMessage && (
+        <div className="epata-toast-container" role="status" aria-live="polite">
+          <div className="epata-toast-pill">
+            <span className="epata-toast-icon">🔗</span>
+            <span>{toastMessage}</span>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

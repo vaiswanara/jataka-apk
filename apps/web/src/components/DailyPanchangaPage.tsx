@@ -1,4 +1,4 @@
-﻿import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { cityByKey } from "../engine/cities";
 import {
   computePanchang,
@@ -22,17 +22,31 @@ import {
   getNextYogaName,
   VARA_NAMES_SHORT,
 } from "../lib/panchangaMath";
+import {
+  readBirthProfiles,
+  computeProfileAstroSummary,
+  PROFILES_CHANGE_EVENT,
+  type BirthProfile,
+} from "../lib/profiles";
+import {
+  calculateTarabalam,
+  calculateChandraBalam,
+  calculateGuruBalam,
+  calculateShaniBalam,
+} from "../lib/dailyStrength";
 import SankalpaModal from "./SankalpaModal";
 
 interface DailyPanchangaPageProps {
   theme: "light" | "dark";
   onToggleTheme?: () => void;
   onOpenSidebar?: () => void;
+  onNavigatePage?: (page: any) => void;
   initialOpenSankalpa?: boolean;
 }
 
 export default function DailyPanchangaPage({
   theme,
+  onNavigatePage,
   initialOpenSankalpa = false,
 }: DailyPanchangaPageProps) {
   // Read application settings (default city and ayanamsha from Settings > General)
@@ -47,8 +61,45 @@ export default function DailyPanchangaPage({
 
   // Accordion toggle states
   const [panchangaDetailsOpen, setPanchangaDetailsOpen] = useState(true);
+  const [strengthOpen, setStrengthOpen] = useState(true);
   const [inauspiciousTimesOpen, setInauspiciousTimesOpen] = useState(true);
   const [sankalpaModalOpen, setSankalpaModalOpen] = useState(Boolean(initialOpenSankalpa));
+
+  // Saved Profiles & Selected Profile for Bala calculation
+  const [profiles, setProfiles] = useState<BirthProfile[]>(() => readBirthProfiles());
+  const [selectedProfileId, setSelectedProfileId] = useState<string>(
+    () => localStorage.getItem("ejataka-panchanga-selected-profile") || ""
+  );
+
+  useEffect(() => {
+    const handleProfilesChange = () => {
+      setProfiles(readBirthProfiles());
+    };
+    window.addEventListener(PROFILES_CHANGE_EVENT, handleProfilesChange);
+    return () => {
+      window.removeEventListener(PROFILES_CHANGE_EVENT, handleProfilesChange);
+    };
+  }, []);
+
+  const handleProfileChange = (id: string) => {
+    setSelectedProfileId(id);
+    if (id) {
+      localStorage.setItem("ejataka-panchanga-selected-profile", id);
+    } else {
+      localStorage.removeItem("ejataka-panchanga-selected-profile");
+    }
+  };
+
+  const handleGoToProfiles = () => {
+    if (onNavigatePage) {
+      onNavigatePage("profiles");
+    } else {
+      const url = new URL(window.location.href);
+      url.searchParams.set("page", "profiles");
+      window.history.pushState({}, "", url.toString());
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    }
+  };
 
   useEffect(() => {
     if (initialOpenSankalpa) {
@@ -169,6 +220,7 @@ export default function DailyPanchangaPage({
         vedicCalendar,
         formattedTithiName,
         instantPanchanga,
+        planets,
         weekday,
         rahuKalam,
         yamagandam,
@@ -190,6 +242,7 @@ export default function DailyPanchangaPage({
     vedicCalendar,
     formattedTithiName = "",
     instantPanchanga,
+    planets = [],
     weekday = 0,
     rahuKalam,
     yamagandam,
@@ -198,6 +251,60 @@ export default function DailyPanchangaPage({
     durmuhurthaWindows = [],
     error,
   } = calculation;
+
+  const selectedProfile = useMemo(() => {
+    if (!selectedProfileId) return null;
+    return profiles.find((p) => p.id === selectedProfileId) || null;
+  }, [profiles, selectedProfileId]);
+
+  const selectedProfileAstro = useMemo(() => {
+    if (!selectedProfile) return null;
+    return computeProfileAstroSummary(selectedProfile);
+  }, [selectedProfile]);
+
+  const profileSummaries = useMemo(() => {
+    const map: Record<string, ReturnType<typeof computeProfileAstroSummary>> = {};
+    for (const p of profiles) {
+      map[p.id] = computeProfileAstroSummary(p);
+    }
+    return map;
+  }, [profiles]);
+
+  // Compute Tarabalam, Chandra Balam, Guru Balam, Shani Balam for the selected date & profile
+  const balams = useMemo(() => {
+    if (!selectedProfileAstro || !panchang) return null;
+
+    const moonPlanet = planets.find((p) => p.name === "Moon");
+    const jupiterPlanet = planets.find((p) => p.name === "Jupiter");
+    const saturnPlanet = planets.find((p) => p.name === "Saturn");
+
+    const natalMoonRasi = selectedProfileAstro.rashiIndex + 1; // 1 to 12
+    const natalNakshatra = selectedProfileAstro.nakshatraName;
+
+    const todayMoonRasi = moonPlanet
+      ? Math.floor(((moonPlanet.longitude % 360 + 360) % 360) / 30) + 1
+      : 0;
+    const todayJupiterRasi = jupiterPlanet
+      ? Math.floor(((jupiterPlanet.longitude % 360 + 360) % 360) / 30) + 1
+      : 0;
+    const todaySaturnRasi = saturnPlanet
+      ? Math.floor(((saturnPlanet.longitude % 360 + 360) % 360) / 30) + 1
+      : 0;
+
+    const todayNakshatraName = panchang.nakshatra.name;
+
+    const tarabalam = calculateTarabalam(natalNakshatra, todayNakshatraName);
+    const chandraBalam = calculateChandraBalam(natalMoonRasi, todayMoonRasi);
+    const guruBalam = calculateGuruBalam(natalMoonRasi, todayJupiterRasi, dateStr);
+    const shaniBalam = calculateShaniBalam(natalMoonRasi, todaySaturnRasi, dateStr);
+
+    return {
+      tarabalam,
+      chandraBalam,
+      guruBalam,
+      shaniBalam,
+    };
+  }, [selectedProfileAstro, panchang, planets, dateStr]);
 
   return (
     <div className={`jataka-app ${theme}`}>
@@ -455,6 +562,221 @@ export default function DailyPanchangaPage({
               <p className="daily-panchanga-note-text">
                 Note: The displayed times are end Time.
               </p>
+
+              {/* Profile Selection Bar directly above Strength Section */}
+              <div className="strength-profile-bar">
+                {profiles.length === 0 ? (
+                  <div className="no-profiles-wrap">
+                    <span className="no-profiles-text">No profiles found in Profile Book.</span>
+                    <button
+                      type="button"
+                      className="btn-add-profile-redirect"
+                      onClick={handleGoToProfiles}
+                    >
+                      ➕ Add Profile
+                    </button>
+                  </div>
+                ) : (
+                  <div className="strength-profile-controls">
+                    <div className="profile-select-wrap">
+                      <span className="profile-selector-icon" aria-hidden="true">
+                        👤
+                      </span>
+                      <select
+                        className="profile-select-dropdown"
+                        value={selectedProfileId}
+                        onChange={(e) => handleProfileChange(e.target.value)}
+                        aria-label="Select Profile"
+                      >
+                        <option value="">Select Profile</option>
+                        {profiles.map((p) => {
+                          const summary = profileSummaries[p.id];
+                          const astroDetail = summary
+                            ? ` (${summary.nakshatraName})`
+                            : "";
+                          return (
+                            <option key={p.id} value={p.id}>
+                              {p.name}{astroDetail}
+                            </option>
+                          );
+                        })}
+                      </select>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* 3. Strength Card (Collapsible) - Tarabala, Chandrabala, Guru bala, Shani bala */}
+              <section
+                className="strength-card-section"
+                aria-label="Daily Strength and Balas"
+              >
+                <header
+                  className="card-section-header"
+                  onClick={() => setStrengthOpen((prev) => !prev)}
+                  role="button"
+                  tabIndex={0}
+                  aria-expanded={strengthOpen}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      setStrengthOpen((prev) => !prev);
+                    }
+                  }}
+                >
+                  <div className="header-title-wrap">
+                    <span className="section-header-icon" aria-hidden="true">
+                      💪
+                    </span>
+                    <h2 className="section-title-text strength-title">
+                      Strength
+                    </h2>
+                  </div>
+                  <button
+                    type="button"
+                    className="accordion-chevron-btn strength-chevron"
+                    aria-label={
+                      strengthOpen ? "Collapse Strength" : "Expand Strength"
+                    }
+                  >
+                    {strengthOpen ? "▲" : "▼"}
+                  </button>
+                </header>
+
+                {strengthOpen && (
+                  <div className="card-section-content strength-content">
+                    {!selectedProfile ? (
+                      <div className="strength-empty-prompt">
+                        <p>
+                          Please select a profile in the dropdown above to view
+                          Tarabala, Chandrabala, Guru bala, and Shani bala.
+                        </p>
+                      </div>
+                    ) : balams ? (
+                      <div className="strength-bala-list">
+                        {/* ⭐ Tarabalam */}
+                        {balams.tarabalam && (
+                          <div className="bala-card-item">
+                            <div className="bala-item-header">
+                              <span className="bala-item-label">⭐ Tarabalam:</span>
+                              <span
+                                className={`bala-item-badge ${
+                                  balams.tarabalam.isGood
+                                    ? "is-favorable"
+                                    : "is-unfavorable"
+                                }`}
+                              >
+                                {balams.tarabalam.name}
+                              </span>
+                            </div>
+                            <div className="bala-item-desc">
+                              {balams.tarabalam.desc}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* 🌙 Chandra Balam */}
+                        {balams.chandraBalam && (
+                          <div className="bala-card-item">
+                            <div className="bala-item-header">
+                              <span className="bala-item-label">🌙 Chandra Balam:</span>
+                              <span
+                                className={`bala-item-badge ${
+                                  balams.chandraBalam.isGood
+                                    ? "is-favorable"
+                                    : "is-unfavorable"
+                                }`}
+                              >
+                                {balams.chandraBalam.name}
+                              </span>
+                            </div>
+                            <div className="bala-item-desc">
+                              {balams.chandraBalam.desc}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* 🟡 Guru Balam */}
+                        {balams.guruBalam && (
+                          <div className="bala-card-item">
+                            <div className="bala-item-header">
+                              <span className="bala-item-label">🟡 Guru Balam:</span>
+                              <span
+                                className={`bala-item-badge ${
+                                  balams.guruBalam.isGood
+                                    ? "is-favorable"
+                                    : "is-unfavorable"
+                                }`}
+                              >
+                                {balams.guruBalam.name}
+                              </span>
+                            </div>
+                            <div className="bala-item-desc">
+                              {balams.guruBalam.desc}
+                            </div>
+                            {(balams.guruBalam.transitLabel ||
+                              balams.guruBalam.transitDate) && (
+                              <div className="bala-item-transit">
+                                {balams.guruBalam.transitLabel && (
+                                  <div className="transit-label-text">
+                                    {balams.guruBalam.transitLabel}
+                                  </div>
+                                )}
+                                {balams.guruBalam.transitDate && (
+                                  <div className="transit-date-text">
+                                    {balams.guruBalam.transitDate}
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {/* 🪐 Shani Balam */}
+                        {balams.shaniBalam && (
+                          <div className="bala-card-item">
+                            <div className="bala-item-header">
+                              <span className="bala-item-label">🪐 Shani Balam:</span>
+                              <span
+                                className={`bala-item-badge ${
+                                  balams.shaniBalam.isGood === "medium"
+                                    ? "is-medium"
+                                    : balams.shaniBalam.isGood
+                                      ? "is-favorable"
+                                      : "is-unfavorable"
+                                }`}
+                              >
+                                {balams.shaniBalam.name}
+                              </span>
+                            </div>
+                            <div className="bala-item-desc">
+                              {balams.shaniBalam.desc}
+                            </div>
+                            {(balams.shaniBalam.transitLabel ||
+                              balams.shaniBalam.transitDate) && (
+                              <div className="bala-item-transit">
+                                {balams.shaniBalam.transitLabel && (
+                                  <div className="transit-label-text">
+                                    {balams.shaniBalam.transitLabel}
+                                  </div>
+                                )}
+                                {balams.shaniBalam.transitDate && (
+                                  <div className="transit-date-text">
+                                    {balams.shaniBalam.transitDate}
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="strength-empty-prompt">
+                        <p>Could not calculate astro details for this profile.</p>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </section>
 
               {/* 3. Inauspicious Times Card (Collapsible) */}
               <section

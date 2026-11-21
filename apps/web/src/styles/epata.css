@@ -534,6 +534,32 @@
   box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
 }
 
+.epata-card-icon-btn.share-btn {
+  background: rgba(139, 92, 246, 0.1);
+  color: #7c3aed;
+  border-color: rgba(139, 92, 246, 0.25);
+}
+
+.epata-card-icon-btn.share-btn:hover {
+  background: #7c3aed;
+  color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(124, 58, 237, 0.35);
+}
+
+.epata-card-icon-btn.download-btn {
+  background: rgba(14, 165, 233, 0.1);
+  color: #0284c7;
+  border-color: rgba(14, 165, 233, 0.25);
+}
+
+.epata-card-icon-btn.download-btn:hover {
+  background: #0284c7;
+  color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35);
+}
+
 .epata-page.dark .epata-card-icon-btn.docx-btn {
   background: rgba(56, 189, 248, 0.12);
   color: #38bdf8;
@@ -564,6 +590,28 @@
 
 .epata-page.dark .epata-card-icon-btn.url-btn:hover {
   background: #10b981;
+  color: #ffffff;
+}
+
+.epata-page.dark .epata-card-icon-btn.share-btn {
+  background: rgba(167, 139, 250, 0.12);
+  color: #c4b5fd;
+  border-color: rgba(167, 139, 250, 0.25);
+}
+
+.epata-page.dark .epata-card-icon-btn.share-btn:hover {
+  background: #7c3aed;
+  color: #ffffff;
+}
+
+.epata-page.dark .epata-card-icon-btn.download-btn {
+  background: rgba(56, 189, 248, 0.12);
+  color: #38bdf8;
+  border-color: rgba(56, 189, 248, 0.25);
+}
+
+.epata-page.dark .epata-card-icon-btn.download-btn:hover {
+  background: #0284c7;
   color: #ffffff;
 }
 
@@ -606,6 +654,25 @@
   background: var(--jk-accent, #d97706);
   color: #ffffff;
   border-color: var(--jk-accent, #d97706);
+}
+
+.epata-play-text-btn.is-continue {
+  background: rgba(217, 119, 6, 0.08);
+  color: #b45309;
+  border-color: rgba(217, 119, 6, 0.35);
+  font-weight: 700;
+}
+
+.epata-play-text-btn.is-continue:hover {
+  background: var(--jk-accent, #d97706);
+  color: #ffffff;
+  border-color: var(--jk-accent, #d97706);
+}
+
+[data-theme="dark"] .epata-play-text-btn.is-continue {
+  background: rgba(245, 158, 11, 0.15);
+  color: #fbbf24;
+  border-color: rgba(245, 158, 11, 0.35);
 }
 
 /* Empty State */
@@ -831,5 +898,367 @@
 
   .epata-player-nav-group {
     justify-content: space-between;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Toast Notification Pill
+   -------------------------------------------------------------------------- */
+.epata-toast-container {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 99999;
+  pointer-events: none;
+  animation: epataFadeInUp 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.epata-toast-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1.25rem;
+  background: #0f172a;
+  color: #f8fafc;
+  font-size: 0.92rem;
+  font-weight: 600;
+  border-radius: 9999px;
+  box-shadow: 0 10px 25px -4px rgba(0, 0, 0, 0.4), 0 4px 6px -2px rgba(0, 0, 0, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  letter-spacing: 0.01em;
+}
+
+.epata-toast-icon {
+  font-size: 1.1rem;
+}
+
+[data-theme="dark"] .epata-toast-pill,
+.epata-page.dark .epata-toast-pill {
+  background: #1e293b;
+  color: #f8fafc;
+  border-color: #334155;
+  box-shadow: 0 10px 25px -4px rgba(0, 0, 0, 0.6);
+}
+
+@keyframes epataFadeInUp {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 14px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Download & Copy Resources Modal Popup
+   -------------------------------------------------------------------------- */
+.epata-resource-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  animation: epataModalFadeIn 0.2s ease-out;
+}
+
+.epata-resource-modal-box {
+  background: #ffffff;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 490px;
+  box-shadow: 0 20px 40px -8px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: epataModalScaleIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.epata-resource-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem 1rem 1.5rem;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.epata-resource-modal-title {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.35;
+}
+
+.epata-resource-modal-close {
+  background: transparent;
+  border: none;
+  font-size: 1.5rem;
+  line-height: 1;
+  color: #64748b;
+  cursor: pointer;
+  padding: 0.25rem 0.5rem;
+  border-radius: 6px;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+}
+
+.epata-resource-modal-close:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.epata-resource-modal-body {
+  padding: 1.25rem 1.5rem;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.epata-resource-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.epata-resource-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 1.15rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  transition: all 0.2s ease;
+}
+
+.epata-resource-item:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+.epata-resource-item-info {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.epata-resource-icon {
+  font-size: 1.35rem;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.epata-resource-name {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #1e293b;
+  letter-spacing: -0.01em;
+}
+
+.epata-resource-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-shrink: 0;
+}
+
+.epata-resource-icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  border: 1px solid transparent;
+}
+
+.epata-resource-icon-btn.copy-btn {
+  background: #f0f9ff;
+  color: #0284c7;
+  border-color: #bae6fd;
+}
+
+.epata-resource-icon-btn.copy-btn:hover {
+  background: #0284c7;
+  color: #ffffff;
+  border-color: #0284c7;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(2, 132, 199, 0.25);
+}
+
+.epata-resource-icon-btn.copy-btn.is-copied {
+  background: #dcfce7;
+  color: #15803d;
+  border-color: #86efac;
+}
+
+.epata-resource-icon-btn.open-btn {
+  background: #f8fafc;
+  color: #475569;
+  border-color: #cbd5e1;
+}
+
+.epata-resource-icon-btn.open-btn:hover {
+  background: #0f172a;
+  color: #ffffff;
+  border-color: #0f172a;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.25);
+}
+
+.epata-resource-empty {
+  padding: 2rem 1rem;
+  text-align: center;
+  color: #64748b;
+  font-size: 0.95rem;
+}
+
+.epata-resource-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0.85rem 1.5rem;
+  background: #f8fafc;
+  border-top: 1px solid #f1f5f9;
+}
+
+.epata-resource-modal-done-btn {
+  padding: 0.5rem 1.5rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  border-radius: 8px;
+  background: #0f172a;
+  color: #ffffff;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.epata-resource-modal-done-btn:hover {
+  background: #1e293b;
+}
+
+/* Dark Mode Overrides for Resource Modal */
+[data-theme="dark"] .epata-resource-modal-box,
+.epata-page.dark .epata-resource-modal-box {
+  background: #1e2430;
+  box-shadow: 0 20px 40px -8px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="dark"] .epata-resource-modal-header,
+.epata-page.dark .epata-resource-modal-header {
+  border-bottom-color: #2d3748;
+}
+
+[data-theme="dark"] .epata-resource-modal-title,
+.epata-page.dark .epata-resource-modal-title {
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .epata-resource-modal-close,
+.epata-page.dark .epata-resource-modal-close {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .epata-resource-modal-close:hover,
+.epata-page.dark .epata-resource-modal-close:hover {
+  background: #2d3748;
+  color: #ffffff;
+}
+
+[data-theme="dark"] .epata-resource-item,
+.epata-page.dark .epata-resource-item {
+  background: #131923;
+  border-color: #2d3748;
+}
+
+[data-theme="dark"] .epata-resource-item:hover,
+.epata-page.dark .epata-resource-item:hover {
+  background: #18202d;
+  border-color: #3f4e68;
+}
+
+[data-theme="dark"] .epata-resource-name,
+.epata-page.dark .epata-resource-name {
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .epata-resource-icon-btn.copy-btn,
+.epata-page.dark .epata-resource-icon-btn.copy-btn {
+  background: #1e293b;
+  color: #38bdf8;
+  border-color: #0284c7;
+}
+
+[data-theme="dark"] .epata-resource-icon-btn.copy-btn:hover,
+.epata-page.dark .epata-resource-icon-btn.copy-btn:hover {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+[data-theme="dark"] .epata-resource-icon-btn.copy-btn.is-copied,
+.epata-page.dark .epata-resource-icon-btn.copy-btn.is-copied {
+  background: #064e3b;
+  color: #6ee7b7;
+  border-color: #059669;
+}
+
+[data-theme="dark"] .epata-resource-icon-btn.open-btn,
+.epata-page.dark .epata-resource-icon-btn.open-btn {
+  background: #1e293b;
+  color: #cbd5e1;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .epata-resource-icon-btn.open-btn:hover,
+.epata-page.dark .epata-resource-icon-btn.open-btn:hover {
+  background: #0284c7;
+  color: #ffffff;
+  border-color: #0284c7;
+}
+
+[data-theme="dark"] .epata-resource-modal-footer,
+.epata-page.dark .epata-resource-modal-footer {
+  background: #131923;
+  border-top-color: #2d3748;
+}
+
+[data-theme="dark"] .epata-resource-modal-done-btn,
+.epata-page.dark .epata-resource-modal-done-btn {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+[data-theme="dark"] .epata-resource-modal-done-btn:hover,
+.epata-page.dark .epata-resource-modal-done-btn:hover {
+  background: #0369a1;
+}
+
+@keyframes epataModalFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes epataModalScaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
   }
 }
