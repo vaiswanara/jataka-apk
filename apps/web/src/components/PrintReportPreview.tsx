@@ -32,11 +32,19 @@ export default function PrintReportPreview({ title, languageLabel, language, onL
 
   useEffect(() => {
     const viewport = viewportRef.current;
-    const report = docRef.current;
-    if (!viewport || !report) return;
-    const fit = () => setFitScale(Math.min(1, viewport.clientWidth / report.offsetWidth));
-    fit();
-    const observer = new ResizeObserver(fit);
+    if (!viewport) return;
+    const calculateFit = () => {
+      // 794px is standard A4 width at 96 DPI (210mm)
+      const targetWidth = 794;
+      const availableWidth = viewport.clientWidth - 16;
+      if (availableWidth > 0 && availableWidth < targetWidth) {
+        setFitScale(availableWidth / targetWidth);
+      } else {
+        setFitScale(1);
+      }
+    };
+    calculateFit();
+    const observer = new ResizeObserver(calculateFit);
     observer.observe(viewport);
     return () => observer.disconnect();
   }, []);
@@ -62,42 +70,78 @@ export default function PrintReportPreview({ title, languageLabel, language, onL
     }
   }
 
+  const isMobile = fitScale < 0.95;
   const fit = Math.min(fitScale, 1);
-  const scale = zoomed ? Math.max(1, fit * 1.25) : fit;
+  const scale = zoomed ? (isMobile ? 1 : 1.25) : fit;
   const zoomLabel = zoomed ? "Fit page to width" : "Zoom in on report";
   const ZoomIcon = zoomed ? ZoomOut : ZoomIn;
 
   return createPortal(
-    <div className="print-modal-overlay" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+    <div className="print-modal-overlay" onClick={onClose} role="dialog" aria-modal="true">
       <div className="print-modal-toolbar" onClick={(event) => event.stopPropagation()}>
-        <h2 className="print-toolbar-title" id={titleId}>{title}</h2>
-        <div className="print-toolbar-actions">
+        <div className="print-toolbar-single-row">
           <div className="print-lang-group" role="group" aria-label={languageLabel}>
             {LANGUAGES.map(({ value, label }) => (
-              <button key={value} type="button" className="print-lang-btn" lang={value} aria-pressed={language === value}
-                disabled={busy} onClick={() => onLanguageChange(value)}>
+              <button
+                key={value}
+                type="button"
+                className={`print-lang-btn ${language === value ? "active" : ""}`}
+                lang={value}
+                aria-pressed={language === value}
+                disabled={busy}
+                onClick={() => onLanguageChange(value)}
+              >
                 {label}
               </button>
             ))}
           </div>
-          <button type="button" className="print-action" aria-label={zoomLabel} title={zoomLabel} aria-pressed={zoomed} onClick={toggleZoom}>
-            <ZoomIcon size={17} aria-hidden="true" />
-          </button>
-          <button type="button" className="print-action print-action-primary" aria-label="Print or Save as PDF" title="Print or choose Save as PDF for selectable text" disabled={busy} onClick={() => void runOutput(false)}>
-            <Printer size={17} aria-hidden="true" /><span>Print / PDF</span>
-          </button>
-          <button type="button" className="print-action" aria-label="Download image PDF" title="Download image PDF" disabled={busy} onClick={() => void runOutput(true)}>
-            <Download size={17} aria-hidden="true" />
-          </button>
-          <button type="button" className="print-action" aria-label="Close preview" title="Close preview" onClick={onClose}>
-            <X size={17} aria-hidden="true" />
-          </button>
+          <div className="print-toolbar-actions">
+            <button
+              type="button"
+              className="print-action print-action-primary"
+              aria-label="Print"
+              title="Print"
+              disabled={busy}
+              onClick={() => void runOutput(false)}
+            >
+              <Printer size={18} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="print-action"
+              aria-label="Download PDF"
+              title="Download PDF"
+              disabled={busy}
+              onClick={() => void runOutput(true)}
+            >
+              <Download size={18} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="print-action"
+              aria-label={zoomLabel}
+              title={zoomLabel}
+              aria-pressed={zoomed}
+              onClick={toggleZoom}
+            >
+              <ZoomIcon size={18} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="print-action print-action-close"
+              aria-label="Close preview"
+              title="Close preview"
+              onClick={onClose}
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
         </div>
         {status && <p className="print-toolbar-status" role="status">{status}</p>}
         {error && <p className="print-toolbar-status" role="alert">{error}</p>}
       </div>
       <div ref={viewportRef} className="print-preview-viewport" style={{ "--print-preview-scale": scale } as CSSProperties} onClick={(event) => event.stopPropagation()}>
-        <div ref={docRef} className="print-doc-container">{children}</div>
+        <div ref={docRef} className="print-doc-container" onDoubleClick={toggleZoom}>{children}</div>
       </div>
     </div>,
     document.body,

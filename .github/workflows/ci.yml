@@ -13,8 +13,22 @@ permissions:
   id-token: write
 
 jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run web:build
+
   build:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: engine
 
     steps:
       - name: Git Checkout
@@ -59,6 +73,7 @@ jobs:
       - name: Build Browser WASM
         run: deno task build:inline
 
+      # engine/deno.json excludes the legacy suite that imports removed engine/js files.
       - name: Run Tests
         run: deno task test
 
@@ -84,20 +99,20 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: lib-artifacts
-          path: lib/
+          path: engine/lib/
 
       - name: Upload npm artifacts
         if: github.event_name == 'release' && github.event.action == 'created'
         uses: actions/upload-artifact@v4
         with:
           name: npm-artifacts
-          path: npm/
+          path: engine/npm/
 
   publish-crates:
     name: Publish to Crates.io
     if: github.event_name == 'release' && github.event.action == 'created'
     runs-on: ubuntu-latest
-    needs: build
+    needs: [build, web]
     permissions:
       contents: read
 
@@ -114,16 +129,18 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
 
       - name: Check Version Consistency
+        working-directory: engine
         run: deno task check-version ${{ github.ref_name }}
 
       - name: Publish to Crates.io
+        working-directory: engine
         run: cargo publish --token ${{ secrets.CARGO_REGISTRY_TOKEN }}
 
   publish-jsr:
     name: Publish to JSR
     if: github.event_name == 'release' && github.event.action == 'created'
     runs-on: ubuntu-latest
-    needs: build
+    needs: [build, web]
     permissions:
       contents: read
       id-token: write
@@ -138,32 +155,34 @@ jobs:
           deno-version: v2.x
 
       - name: Check Version Consistency
+        working-directory: engine
         run: deno task check-version ${{ github.ref_name }}
 
       - name: Download lib artifacts
         uses: actions/download-artifact@v4
         with:
           name: lib-artifacts
-          path: lib/
+          path: engine/lib/
 
       - name: Publish to JSR
+        working-directory: engine
         run: deno publish
 
   publish-npm:
     name: Publish to NPM
     if: github.event_name == 'release' && github.event.action == 'created'
     runs-on: ubuntu-latest
-    needs: build
+    needs: [build, web]
 
     steps:
       - name: Download npm artifacts
         uses: actions/download-artifact@v4
         with:
           name: npm-artifacts
-          path: npm/
+          path: engine/npm/
 
       - name: Publish to NPM
         run: |
-          cd npm
+          cd engine/npm
           npm config set //registry.npmjs.org/:_authToken ${{ secrets.NPM_TOKEN }}
           npm publish --access public

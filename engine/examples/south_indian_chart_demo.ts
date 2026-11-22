@@ -15,7 +15,9 @@ const birthHourUTC = 5.0; // 10:30 AM IST is 5:00 AM UTC
 const lat = 17.3850;
 const lon = 78.4867;
 
-const birthDate = new Date(Date.UTC(birthYear, birthMonth - 1, birthDay, 5, 0, 0));
+const birthDate = new Date(
+  Date.UTC(birthYear, birthMonth - 1, birthDay, 5, 0, 0),
+);
 const birthTimeMs = birthDate.getTime();
 const currentTimeMs = Date.now();
 
@@ -61,7 +63,7 @@ const rasiContents: string[][] = Array.from({ length: 12 }, () => []);
 
 // Add Lagna
 const lagnaRasi = Math.floor(ascendantLong / 30);
-rasiContents[lagnaRasi].push(`[LAGNA ${ (ascendantLong % 30).toFixed(1) }°]`);
+rasiContents[lagnaRasi].push(`[LAGNA ${(ascendantLong % 30).toFixed(1)}°]`);
 
 // Add Planets
 planets.forEach((p) => {
@@ -84,29 +86,85 @@ function formatCell(rasiIndex: number): string {
   return text.padEnd(20).slice(0, 20);
 }
 
-console.log("======================================================================");
-console.log("             SOUTH INDIAN BIRTH CHART (రాశి చక్రం)                     ");
-console.log("======================================================================");
-console.log(`Birth: ${birthYear}-${birthMonth}-${birthDay} 10:30 AM IST (Hyderabad)`);
-console.log(`Lagna: ${rasiNames[lagnaRasi]} at ${(ascendantLong % 30).toFixed(2)}°`);
-console.log("----------------------------------------------------------------------");
-console.log(`+--------------------+--------------------+--------------------+--------------------+`);
-console.log(`|${formatCell(11)}|${formatCell(0)}|${formatCell(1)}|${formatCell(2)}|`);
-console.log(`+--------------------+--------------------+--------------------+--------------------+`);
-console.log(`|${formatCell(10)}|                    |                    |${formatCell(3)}|`);
-console.log(`|                    |     SOUTH INDIAN   |     BIRTH CHART    |                    |`);
-console.log(`+--------------------+                    |                    +--------------------+`);
-console.log(`|${formatCell(9)}|    (రాశి చక్రం)   |                    |${formatCell(4)}|`);
-console.log(`+--------------------+--------------------+--------------------+--------------------+`);
-console.log(`|${formatCell(8)}|${formatCell(7)}|${formatCell(6)}|${formatCell(5)}|`);
-console.log(`+--------------------+--------------------+--------------------+--------------------+`);
+console.log(
+  "======================================================================",
+);
+console.log(
+  "             SOUTH INDIAN BIRTH CHART (రాశి చక్రం)                     ",
+);
+console.log(
+  "======================================================================",
+);
+console.log(
+  `Birth: ${birthYear}-${birthMonth}-${birthDay} 10:30 AM IST (Hyderabad)`,
+);
+console.log(
+  `Lagna: ${rasiNames[lagnaRasi]} at ${(ascendantLong % 30).toFixed(2)}°`,
+);
+console.log(
+  "----------------------------------------------------------------------",
+);
+console.log(
+  `+--------------------+--------------------+--------------------+--------------------+`,
+);
+console.log(
+  `|${formatCell(11)}|${formatCell(0)}|${formatCell(1)}|${formatCell(2)}|`,
+);
+console.log(
+  `+--------------------+--------------------+--------------------+--------------------+`,
+);
+console.log(
+  `|${formatCell(10)}|                    |                    |${
+    formatCell(3)
+  }|`,
+);
+console.log(
+  `|                    |     SOUTH INDIAN   |     BIRTH CHART    |                    |`,
+);
+console.log(
+  `+--------------------+                    |                    +--------------------+`,
+);
+console.log(
+  `|${formatCell(9)}|    (రాశి చక్రం)   |                    |${formatCell(4)}|`,
+);
+console.log(
+  `+--------------------+--------------------+--------------------+--------------------+`,
+);
+console.log(
+  `|${formatCell(8)}|${formatCell(7)}|${formatCell(6)}|${formatCell(5)}|`,
+);
+console.log(
+  `+--------------------+--------------------+--------------------+--------------------+`,
+);
 
-console.log("\n======================================================================");
-console.log("             VIMSHOTTARI DASHA (వింశోత్తరి దశ)                        ");
-console.log("======================================================================");
-console.log(`Janma Nakshatra: ${dasha.nakshatra_name} (Pada ${dasha.nakshatra_pada})`);
-console.log(`Current Dasha  : ${dasha.mahadasha} - ${dasha.antardasha} - ${dasha.pratyantardasha}`);
-console.log(`Mahadasha Ends : ${new Date(dasha.mahadasha_end_date).toLocaleDateString()}`);
-console.log(`Antardasha Ends: ${new Date(dasha.antardasha_end_date).toLocaleDateString()}`);
-console.log(`Pratyantar Ends: ${new Date(dasha.pratyantardasha_end_date).toLocaleDateString()}`);
-console.log("======================================================================\n");
+console.log(
+  "\n======================================================================",
+);
+console.log(
+  "             VIMSHOTTARI DASHA (వింశోత్తరి దశ)                        ",
+);
+console.log(
+  "======================================================================",
+);
+console.log(
+  `Janma Nakshatra: ${dasha.nakshatra_name} (Pada ${dasha.nakshatra_pada})`,
+);
+console.log(
+  `Current Dasha  : ${dasha.mahadasha} - ${dasha.antardasha} - ${dasha.pratyantardasha}`,
+);
+console.log(
+  `Mahadasha Ends : ${new Date(dasha.mahadasha_end_date).toLocaleDateString()}`,
+);
+console.log(
+  `Antardasha Ends: ${
+    new Date(dasha.antardasha_end_date).toLocaleDateString()
+  }`,
+);
+console.log(
+  `Pratyantar Ends: ${
+    new Date(dasha.pratyantardasha_end_date).toLocaleDateString()
+  }`,
+);
+console.log(
+  "======================================================================\n",
+);

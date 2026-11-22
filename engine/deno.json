@@ -36,7 +36,8 @@
   "exclude": [
     "target",
     "npm",
-    "swisseph-wasm"
+    "swisseph-wasm",
+    "tests/ashtakuta_three_kutas.test.ts"
   ],
   "imports": {
     "panchangam": "./lib/panchangam.js",

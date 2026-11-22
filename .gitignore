@@ -13,6 +13,9 @@ node_modules/
 
 # Frontend build output
 apps/web/dist/
+apps/web/public/live-classes.json
+apps/web/public/live-classes.json.lock
+apps/web/public/.live-classes-*
 **/.vite/
 *.tsbuildinfo
 

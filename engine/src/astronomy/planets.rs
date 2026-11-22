@@ -3,6 +3,14 @@ use serde::{Serialize, Deserialize};
 use alloc::string::ToString;
 use crate::swe_bindings;
 
+#[cold]
+fn ephemeris_failure() -> ! {
+    #[cfg(target_arch = "wasm32")]
+    wasm_bindgen::throw_str("Swiss Ephemeris could not calculate the planetary position.");
+    #[cfg(not(target_arch = "wasm32"))]
+    panic!("Swiss Ephemeris could not calculate the planetary position.");
+}
+
 /// Planet position data
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[wasm_bindgen(getter_with_clone)]
@@ -65,10 +73,7 @@ pub fn get_planet_positions_bulk(jd: f64, ayanamsha_val: f64) -> alloc::vec::Vec
             .with_speed();
         
         let pos = swiss_eph::safe::calc(jd, planet, flags)
-             .unwrap_or(swiss_eph::safe::Position {
-                 longitude: 0.0, latitude: 0.0, distance: 0.0,
-                 longitude_speed: 0.0, latitude_speed: 0.0, distance_speed: 0.0 
-             });
+             .unwrap_or_else(|_| ephemeris_failure());
         
         // Note: calc returns Tropical usually. If we want Sidereal we subtract ayanamsha.
         // Existing code: `xx[0] - ayanamsha_val`.
@@ -158,10 +163,7 @@ pub fn get_planet_position_sidereal(planet_id: PlanetId, jd: f64, ayanamsha_val:
         .with_speed();
     
     let pos = swiss_eph::safe::calc(jd, planet, flags)
-         .unwrap_or(swiss_eph::safe::Position {
-             longitude: 0.0, latitude: 0.0, distance: 0.0,
-             longitude_speed: 0.0, latitude_speed: 0.0, distance_speed: 0.0 
-         });
+         .unwrap_or_else(|_| ephemeris_failure());
     
     let mut sid_lon = pos.longitude - ayanamsha_val;
     if sid_lon < 0.0 { sid_lon += 360.0; }
@@ -191,10 +193,7 @@ fn calculate_planet(jd: f64, planet_id: i32) -> f64 {
         .with_speed();
     
     let pos = swiss_eph::safe::calc(jd, planet, flags)
-        .unwrap_or(swiss_eph::safe::Position {
-             longitude: 0.0, latitude: 0.0, distance: 0.0,
-             longitude_speed: 0.0, latitude_speed: 0.0, distance_speed: 0.0 
-        });
+        .unwrap_or_else(|_| ephemeris_failure());
     
     let mut long = pos.longitude;
     if long < 0.0 { long += 360.0; }

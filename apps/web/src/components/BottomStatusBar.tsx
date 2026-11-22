@@ -1,4 +1,4 @@
-import { Calculator, CalendarDays, ClipboardCheck, GraduationCap, House, Menu, ScrollText, Heart, X } from "lucide-react";
+import { Calculator, ClipboardCheck, GraduationCap, House, Menu, ScrollText, Heart, X, Sun } from "lucide-react";
 import type { NavigationSection } from "../lib/navigationSections";
 import type { AppPageId } from "./Sidebar";
 
@@ -15,7 +15,7 @@ const HOME_SHORTCUT = { id: "home", label: "Home", icon: House } as const;
 const SHORTCUTS = {
   jataka: [
     HOME_SHORTCUT,
-    { id: "panchanga", label: "Panchanga", icon: CalendarDays },
+    { id: "sankalpa", label: "Sankalpa", icon: Sun },
     { id: "jataka", label: "Jataka", icon: ScrollText },
     { id: "matching", label: "Match", icon: Heart },
   ],

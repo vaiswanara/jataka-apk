@@ -940,7 +940,7 @@ export default function MarriageMatchingPage({
 
         {/* 🌱 Santāna — Beeja & Kṣetra Sphuṭa Section */}
         <section className="santana-container" aria-label="Santāna Beeja and Kṣetra Sphuṭa">
-          <details className="santana-wrapper-card" open>
+          <details className="santana-wrapper-card">
             <summary className="santana-header-row">
               <h2 className="santana-title">
                 <span>🌱</span>
@@ -992,7 +992,7 @@ export default function MarriageMatchingPage({
                         <tbody>
                           {kshetraData.planets.map((p) => (
                             <tr key={p.name}>
-                              <td style={{ fontWeight: 600 }}>{p.name} ({p.sanskrit})</td>
+                              <td style={{ fontWeight: 600 }}>{p.sanskrit}</td>
                               <td style={{ color: "#e11d48", fontWeight: 500 }}>
                                 {p.info.rashiPositionStr}
                               </td>
@@ -1132,7 +1132,7 @@ export default function MarriageMatchingPage({
                         <tbody>
                           {beejaData.planets.map((p) => (
                             <tr key={p.name}>
-                              <td style={{ fontWeight: 600 }}>{p.name} ({p.sanskrit})</td>
+                              <td style={{ fontWeight: 600 }}>{p.sanskrit}</td>
                               <td style={{ color: "#0284c7", fontWeight: 500 }}>
                                 {p.info.rashiPositionStr}
                               </td>

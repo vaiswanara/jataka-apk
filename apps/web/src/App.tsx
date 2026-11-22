@@ -185,6 +185,9 @@ export default function App() {
   const handleSelectPage = (pageId: AppPageId) => {
     const pageSection = getPageSection(pageId);
     if (pageSection !== "shared") setNavigationSection(pageSection);
+    if (pageId === "sankalpa") {
+      window.dispatchEvent(new CustomEvent("ejataka-open-sankalpa"));
+    }
     setActivePage(pageId);
     window.scrollTo({ top: 0, behavior: "smooth" });
     logger.activity("Navigation", `Navigated to ${pageId}`);

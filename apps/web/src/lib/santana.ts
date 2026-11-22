@@ -61,10 +61,10 @@ export interface SphutaCalculationResult {
   navamsaInfo: NavamsaSphutaInfo;
 }
 
-/** Format decimal degrees to D° MM′ SS″ or D° MM′ */
+/** Format decimal degrees to D° MM′ (Degrees and Minutes only) */
 export function formatSphutaDMS(
   degFloat: number | null | undefined,
-  includeSeconds = true
+  includeSeconds = false
 ): string {
   if (degFloat === null || degFloat === undefined || isNaN(degFloat)) return "-";
   let totalSec = Math.round(Number(degFloat) * 3600);
@@ -73,12 +73,8 @@ export function formatSphutaDMS(
   const d = Math.floor(totalSec / 3600);
   const remSec = totalSec % 3600;
   const m = Math.floor(remSec / 60);
-  const s = remSec % 60;
 
-  if (!includeSeconds || s === 0) {
-    return `${d}° ${String(m).padStart(2, "0")}′`;
-  }
-  return `${d}° ${String(m).padStart(2, "0")}′ ${String(s).padStart(2, "0")}″`;
+  return `${d}° ${String(m).padStart(2, "0")}′`;
 }
 
 export function getSphutaRashiInfo(absLon: number): SphutaRashiInfo {

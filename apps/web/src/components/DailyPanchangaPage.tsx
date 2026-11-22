@@ -102,6 +102,14 @@ export default function DailyPanchangaPage({
     }
   }, [initialOpenSankalpa]);
 
+  useEffect(() => {
+    const handleOpenSankalpa = () => {
+      setSankalpaModalOpen(true);
+    };
+    window.addEventListener("ejataka-open-sankalpa", handleOpenSankalpa);
+    return () => window.removeEventListener("ejataka-open-sankalpa", handleOpenSankalpa);
+  }, []);
+
   // Handle "Now / Refresh"
   const handleResetToNow = () => {
     const cur = nowLocal(city.timeZone);
@@ -846,7 +854,12 @@ export default function DailyPanchangaPage({
       {sankalpaModalOpen && panchang && vedicCalendar && (
         <SankalpaModal
           isOpen={sankalpaModalOpen}
-          onClose={() => setSankalpaModalOpen(false)}
+          onClose={() => {
+            setSankalpaModalOpen(false);
+            if (initialOpenSankalpa && onNavigatePage) {
+              onNavigatePage("panchanga");
+            }
+          }}
           dateStr={dateStr}
           timeStr={timeStr}
           cityName={city.name}

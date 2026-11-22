@@ -30,32 +30,32 @@
   top: 10px;
   z-index: 2010;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
   width: 100%;
   max-width: 820px;
   background: #1e293b;
   color: #ffffff;
-  padding: 10px 18px;
+  padding: 8px 16px;
   border-radius: 12px;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
   margin-bottom: 20px;
   border: 1px solid #334155;
+  box-sizing: border-box;
 }
 
-.print-toolbar-title {
+.print-toolbar-single-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  justify-content: space-between;
+  width: 100%;
+  gap: 16px;
 }
 
 .print-toolbar-actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  flex-shrink: 0;
 }
 
 .print-lang-group {
@@ -91,6 +91,60 @@
   color: #ffffff;
   font-weight: 700;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.print-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #334155;
+  color: #f1f5f9;
+  border: 1px solid #475569;
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.print-action:hover {
+  background: #475569;
+  color: #ffffff;
+  border-color: #64748b;
+  transform: translateY(-1px);
+}
+
+.print-action:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.print-action.print-action-primary {
+  background: #2563eb;
+  color: #ffffff;
+  border-color: #2563eb;
+}
+
+.print-action.print-action-primary:hover {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+}
+
+.print-action.print-action-close:hover {
+  background: rgba(239, 68, 68, 0.25);
+  border-color: #ef4444;
+  color: #fca5a5;
+}
+
+.print-toolbar-status {
+  width: 100%;
+  font-size: 12px;
+  color: #93c5fd;
+  margin: 6px 0 0;
+  text-align: center;
 }
 
 .btn-print-primary {
@@ -162,12 +216,30 @@
 /* --------------------------------------------------------------------------
    Print Document Container & A4 Pages (Screen Simulation)
    -------------------------------------------------------------------------- */
+.print-preview-viewport {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow-x: auto;
+  overflow-y: visible;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
+  padding: 0 10px 40px;
+}
+
 .print-doc-container {
   display: flex;
   flex-direction: column;
   gap: 25px;
-  width: 100%;
-  max-width: 210mm;
+  width: 210mm;
+  min-width: 210mm;
+  box-sizing: border-box;
+  margin-left: max(0px, calc((100% - 210mm) / 2));
+  margin-right: max(0px, calc((100% - 210mm) / 2));
+  zoom: var(--print-preview-scale, 1);
 }
 
 .print-page {
@@ -777,42 +849,53 @@
    -------------------------------------------------------------------------- */
 @media screen and (max-width: 680px) {
   .print-modal-overlay {
-    padding: 8px 6px 30px;
+    padding: 6px 4px 24px;
+    align-items: stretch;
   }
 
   .print-modal-toolbar {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
-    padding: 10px 14px;
-    top: 6px;
+    padding: 6px 8px;
+    top: 4px;
     border-radius: 10px;
-    margin-bottom: 14px;
+    margin-bottom: 10px;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
   }
 
-  .print-toolbar-title {
-    font-size: 14px;
+  .print-toolbar-single-row {
+    display: flex;
+    align-items: center;
     justify-content: space-between;
     width: 100%;
+    gap: 6px;
+  }
+
+  .print-lang-group {
+    flex: 0 0 auto;
+    padding: 2px;
+    gap: 2px;
+    margin: 0;
+  }
+
+  .print-lang-btn {
+    padding: 5px 8px;
+    font-size: 11.5px;
   }
 
   .print-toolbar-actions {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    gap: 8px;
-    flex-wrap: wrap;
+    gap: 6px;
+    flex-shrink: 0;
   }
 
-  .print-lang-group {
-    flex: 1;
-    justify-content: center;
-  }
-
-  .print-lang-btn {
-    padding: 6px 10px;
-    font-size: 12px;
+  .print-action {
+    width: 35px;
+    height: 35px;
+    border-radius: 8px;
+    flex: 0 0 35px;
+    padding: 0;
   }
 
   .btn-print-primary {
@@ -824,11 +907,26 @@
     padding: 8px 12px;
   }
 
-  .print-doc-container {
+  .print-preview-viewport {
     width: 100%;
+    max-width: 100%;
     overflow-x: auto;
+    overflow-y: visible;
     -webkit-overflow-scrolling: touch;
-    padding-bottom: 20px;
+    touch-action: pan-x pan-y;
+    padding: 0 4px 30px;
+    display: block;
+    align-self: stretch;
+    box-sizing: border-box;
+  }
+
+  .print-doc-container {
+    width: 210mm;
+    min-width: 210mm;
+    margin: 0;
+    padding-right: 24px;
+    box-sizing: content-box;
+    zoom: var(--print-preview-scale, 1);
   }
 
   .print-page {
@@ -837,7 +935,7 @@
     min-width: 210mm;
     min-height: 297mm;
     box-sizing: border-box;
-    margin: 0 auto;
+    margin: 0 0 20px 0;
   }
 }
 
@@ -876,6 +974,7 @@
   padding: 0 !important;
   overflow: visible !important;
   gap: 0 !important;
+  zoom: 1 !important;
 }
 
 #pdf-export-sandbox .print-page {
@@ -963,6 +1062,7 @@
     gap: 0 !important;
     margin: 0 !important;
     padding: 0 !important;
+    zoom: 1 !important;
   }
 
   .print-page {
