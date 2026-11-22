@@ -124,7 +124,18 @@ export const knLocale: TranslationSchema = {
     sectionHeader: "ಅಷ್ಟಕವರ್ಗ ಚಕ್ರಗಳು (ಬಿಂದು ವಿವರ)",
     savCenterTitle: "ಸರ್ವಾಷ್ಟಕ",
     savTotalPrefix: "ಒಟ್ಟು",
-    bavCenterTitle: (shortName: string) => `${shortName} ಭಿನ್ನಾಷ್ಟಕ`,
+    bavCenterTitle: (planet: string | number) => {
+      const map: Record<string, string> = {
+        0: "ಸೂರ್ಯ", Sun: "ಸೂರ್ಯ", Su: "ಸೂರ್ಯ", Surya: "ಸೂರ್ಯ",
+        1: "ಚಂದ್ರ", Moon: "ಚಂದ್ರ", Mo: "ಚಂದ್ರ", Ch: "ಚಂದ್ರ", Chandra: "ಚಂದ್ರ",
+        2: "ಕುಜ", Mars: "ಕುಜ", Ma: "ಕುಜ", Ku: "ಕುಜ", Kuja: "ಕುಜ", Mangala: "ಕುಜ",
+        3: "ಬುಧ", Mercury: "ಬುಧ", Me: "ಬುಧ", Bu: "ಬುಧ", Budha: "ಬುಧ",
+        4: "ಗುರು", Jupiter: "ಗುರು", Ju: "ಗುರು", Gu: "ಗುರು", Guru: "ಗುರು",
+        5: "ಶುಕ್ರ", Venus: "ಶುಕ್ರ", Ve: "ಶುಕ್ರ", Sk: "ಶುಕ್ರ", Shukra: "ಶುಕ್ರ", Sukra: "ಶುಕ್ರ",
+        6: "ಶನಿ", Saturn: "ಶನಿ", Sa: "ಶನಿ", Shani: "ಶನಿ",
+      };
+      return map[String(planet)] ?? String(planet);
+    },
     bavTotalPrefix: "ಒಟ್ಟು",
   },
 

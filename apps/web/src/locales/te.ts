@@ -124,7 +124,18 @@ export const teLocale: TranslationSchema = {
     sectionHeader: "అష్టకవర్గ చక్రాలు (బిందు ప్రస్తారము)",
     savCenterTitle: "సర్వాష్టక",
     savTotalPrefix: "మొత్తం",
-    bavCenterTitle: (shortName: string) => `${shortName} భిన్నాష్టక`,
+    bavCenterTitle: (planet: string | number) => {
+      const map: Record<string, string> = {
+        0: "సూర్య", Sun: "సూర్య", Su: "సూర్య", Surya: "సూర్య", సూర్యుడు: "సూర్య",
+        1: "చంద్ర", Moon: "చంద్ర", Mo: "చంద్ర", Ch: "చంద్ర", Chandra: "చంద్ర", చంద్రుడు: "చంద్ర",
+        2: "కుజ", Mars: "కుజ", Ma: "కుజ", Ku: "కుజ", Kuja: "కుజ", కుజుడు: "కుజ", Mangala: "కుజ",
+        3: "బుధ", Mercury: "బుధ", Me: "బుధ", Bu: "బుధ", Budha: "బుధ", బుధుడు: "బుధ",
+        4: "గురు", Jupiter: "గురు", Ju: "గురు", Gu: "గురు", Guru: "గురు", గురుడు: "గురు",
+        5: "శుక్ర", Venus: "శుక్ర", Ve: "శుక్ర", Sk: "శుక్ర", Shukra: "శుక్ర", శుక్రుడు: "శుక్ర", Sukra: "శుక్ర",
+        6: "శని", Saturn: "శని", Sa: "శని", Shani: "శని", శని: "శని",
+      };
+      return map[String(planet)] ?? String(planet);
+    },
     bavTotalPrefix: "మొత్తం",
   },
 

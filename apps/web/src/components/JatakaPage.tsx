@@ -14,6 +14,7 @@ import {
 } from "../lib/jataka";
 import { birthUtcOffsetHours, utcOffsetHours } from "../lib/format";
 import { readAppSettings } from "../lib/settings";
+import { APP_DISPLAY_NAME } from "../lib/appVersion";
 import SouthIndianKundali, { type ChartDropdownOption } from "./SouthIndianKundali";
 import BirthPanchangaCard from "./BirthPanchangaCard";
 import PlanetaryPositionsTable from "./PlanetaryPositionsTable";
@@ -1135,7 +1136,7 @@ export default function JatakaPage({
 
       {/* Footer */}
       <footer className="jataka-footer">
-        <p>e-Jataka 1.0 &bull; Precision Vedic Astrology &amp; Horoscope Suite &bull; Chitrapaksha (Lahiri) Ayanamsha</p>
+        <p>{APP_DISPLAY_NAME} &bull; Precision Vedic Astrology &amp; Horoscope Suite &bull; Chitrapaksha (Lahiri) Ayanamsha</p>
       </footer>
     </div>
   );

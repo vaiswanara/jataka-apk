@@ -1,6 +1,6 @@
 @echo off
 echo ===================================================
-echo Starting e-Jataka 1.0 Web Application...
+echo Starting e-Jataka Web Application...
 echo ===================================================
 cd apps\web
 

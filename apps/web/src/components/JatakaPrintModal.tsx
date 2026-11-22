@@ -461,7 +461,7 @@ export default function JatakaPrintModal({
                   <div className="print-av-grid">
                     <div className="print-av-center" style={{ gridRow: "2 / 4", gridColumn: "2 / 4" }}>
                       <div className="print-av-center-title">
-                        {loc.ashtakavarga.bavCenterTitle(translatePlanetShort(bavPlanet.name || bavPlanet.shortName, lang))}
+                        {loc.ashtakavarga.bavCenterTitle(bavPlanet.name || bavPlanet.shortName)}
                       </div>
                       <div className="print-av-center-sub">
                         {loc.ashtakavarga.bavTotalPrefix} {bavPlanet.total}

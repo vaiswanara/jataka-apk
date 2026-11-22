@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Calculator, CalendarDays, ClipboardCheck, Grid2X2, Telescope } from "lucide-react";
 import { BUILD_INFO } from "../lib/buildInfo";
+import { APP_DISPLAY_NAME } from "../lib/appVersion";
 import { getUnreadMessagesCount, MESSAGES_CHANGED_EVENT } from "../lib/messages";
 import { getPageSection } from "../lib/navigationSections";
 import NavigationSectionSwitch, { type NavigationSectionProps } from "./NavigationSectionSwitch";
@@ -410,7 +411,6 @@ export default function Sidebar({
             <span className="sidebar-page-title">{page.title}</span>
             {badge && <span className="sidebar-badge-pill">{badge}</span>}
           </div>
-          <div className="sidebar-page-desc">{page.description}</div>
         </div>
         {isActive && <div className="sidebar-active-indicator-dot" />}
       </PageItem>
@@ -478,7 +478,6 @@ export default function Sidebar({
               <div className="sidebar-page-title-row">
                 <span className="sidebar-page-title">Install App</span>
               </div>
-              <div className="sidebar-page-desc">Add to phone home screen (Offline)</div>
             </div>
           </button>
 
@@ -496,7 +495,6 @@ export default function Sidebar({
               <div className="sidebar-page-title-row">
                 <span className="sidebar-page-title">Hard Refresh</span>
               </div>
-              <div className="sidebar-page-desc">Clear cache & reload app</div>
             </div>
           </button>
         </nav>
@@ -507,7 +505,7 @@ export default function Sidebar({
             className="sidebar-footer-version"
             title={`Build ${BUILD_INFO.build} • Commit ${BUILD_INFO.commit} • ${BUILD_INFO.date}`}
           >
-            e-Jataka 1.0 ({BUILD_INFO.commit})
+            {APP_DISPLAY_NAME} ({BUILD_INFO.commit})
           </span>
           <button
             type="button"

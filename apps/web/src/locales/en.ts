@@ -124,7 +124,18 @@ export const enLocale: TranslationSchema = {
     sectionHeader: "Ashtakavarga Charts (Bindu Distribution)",
     savCenterTitle: "SAV",
     savTotalPrefix: "Total",
-    bavCenterTitle: (shortName: string) => `${shortName} BAV`,
+    bavCenterTitle: (planet: string | number) => {
+      const map: Record<string, string> = {
+        0: "Surya", Sun: "Surya", Su: "Surya", Surya: "Surya",
+        1: "Chandra", Moon: "Chandra", Mo: "Chandra", Ch: "Chandra", Chandra: "Chandra",
+        2: "Kuja", Mars: "Kuja", Ma: "Kuja", Ku: "Kuja", Kuja: "Kuja", Mangala: "Kuja",
+        3: "Budha", Mercury: "Budha", Me: "Budha", Bu: "Budha", Budha: "Budha",
+        4: "Guru", Jupiter: "Guru", Ju: "Guru", Gu: "Guru", Guru: "Guru", Brihaspati: "Guru",
+        5: "Shukra", Venus: "Shukra", Ve: "Shukra", Sk: "Shukra", Shukra: "Shukra", Sukra: "Shukra",
+        6: "Shani", Saturn: "Shani", Sa: "Shani", Shani: "Shani", Sani: "Shani",
+      };
+      return map[String(planet)] ?? String(planet);
+    },
     bavTotalPrefix: "Total",
   },
 

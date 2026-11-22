@@ -7,6 +7,7 @@ import PWAInstallPrompt from "./components/PWAInstallPrompt";
 import { readAppSettings } from "./lib/settings";
 import { syncBroadcastMessages, markPopupDismissed, type BroadcastMessage } from "./lib/messages";
 import { logger } from "./lib/logger";
+import { APP_DISPLAY_NAME } from "./lib/appVersion";
 import { getPageSection, type NavigationSection } from "./lib/navigationSections";
 import "./styles/jataka.css";
 import "./styles/navigation.css";
@@ -394,7 +395,7 @@ export default function App() {
                 width={18}
                 height={18}
               />
-              <span>e-Jataka 1.0</span>
+              <span>{APP_DISPLAY_NAME}</span>
               <span className="app-footer-dot">•</span>
               <span>Calculations run on your device</span>
             </div>

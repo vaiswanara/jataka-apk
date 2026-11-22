@@ -120,7 +120,7 @@ export interface TranslationSchema {
     sectionHeader: string;
     savCenterTitle: string;
     savTotalPrefix: string;
-    bavCenterTitle: (shortName: string) => string;
+    bavCenterTitle: (planet: string | number) => string;
     bavTotalPrefix: string;
   };
 

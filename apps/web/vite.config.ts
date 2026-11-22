@@ -5,6 +5,14 @@ import { fileURLToPath } from "node:url";
 import { execSync } from "node:child_process";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { APP_DISPLAY_NAME } from "./src/lib/appVersion";
+
+const manifestFiles = ["manifest.webmanifest", "manifest.json"];
+
+function renderManifest(file: string) {
+  const source = readFileSync(new URL(`./public/${file}`, import.meta.url), "utf8");
+  return JSON.stringify({ ...JSON.parse(source), name: APP_DISPLAY_NAME }, null, 2);
+}
 
 // The calculation engine lives in the sibling `engine/` package. We consume the
 // prebuilt, self-contained (inline WASM) browser bundle directly.
@@ -26,6 +34,30 @@ export default defineConfig({
   base: "./",
   plugins: [
     react(),
+    {
+      name: "app-display-version",
+      transformIndexHtml(html) {
+        return html.replaceAll("%APP_DISPLAY_NAME%", () => APP_DISPLAY_NAME);
+      },
+      configureServer(server) {
+        server.middlewares.use((req, res, next) => {
+          const path = req.url?.split("?", 1)[0];
+          const file = manifestFiles.find((name) => path === `/${name}`);
+          if (!file) return next();
+
+          res.setHeader("Content-Type", file.endsWith(".webmanifest")
+            ? "application/manifest+json"
+            : "application/json");
+          res.end(renderManifest(file));
+        });
+      },
+      writeBundle({ dir }) {
+        if (!dir) return;
+        for (const file of manifestFiles) {
+          writeFileSync(resolve(dir, file), renderManifest(file));
+        }
+      },
+    },
     {
       name: "generate-version-json",
       configureServer(server) {

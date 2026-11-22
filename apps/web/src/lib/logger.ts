@@ -4,6 +4,8 @@
  * Automatically cleans up old logs (retention: 7 days, max: 500 entries).
  */
 
+import { APP_DISPLAY_NAME } from "./appVersion";
+
 export type LogLevel = "activity" | "info" | "warn" | "error";
 
 export interface UserLogEntry {
@@ -155,7 +157,7 @@ export function exportLogsAsText(): string {
   const logs = getStoredLogs();
   const header = [
     "================================================================================",
-    "e-Jataka 1.0 — User Activity & System Diagnostic Logs",
+    `${APP_DISPLAY_NAME} — User Activity & System Diagnostic Logs`,
     `Generated at: ${formatReadableTime()}`,
     `Total Entries: ${logs.length}`,
     `Device User-Agent: ${typeof navigator !== "undefined" ? navigator.userAgent : "Unknown"}`,
