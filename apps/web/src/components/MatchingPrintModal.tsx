@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useState } from "react";
+import PrintReportPreview from "./PrintReportPreview";
 import { type DetailedPlanetPosition } from "../lib/jataka";
 import { type AshtakutaCalculation } from "../lib/ashtakuta";
-import { exportReportToPdf, triggerNativePrint } from "../lib/printHelper";
 import {
   type PrintLanguage,
   type TranslationSchema,
@@ -78,9 +77,6 @@ export default function MatchingPrintModal({
   ashtakuta,
   ayanamshaLabel,
 }: MatchingPrintModalProps) {
-  const docRef = useRef<HTMLDivElement>(null);
-  const [isExportingPdf, setIsExportingPdf] = useState(false);
-  const [pdfProgressText, setPdfProgressText] = useState("");
   const [lang, setLang] = useState<PrintLanguage>(() => {
     if (typeof window !== "undefined") {
       const saved = localStorage.getItem("ejataka-print-lang") as PrintLanguage;
@@ -97,27 +93,6 @@ export default function MatchingPrintModal({
   };
 
   const loc = getLocale(lang);
-
-  const handleExportPdf = async () => {
-    if (!docRef.current || isExportingPdf) return;
-    setIsExportingPdf(true);
-    setPdfProgressText("Preparing…");
-    try {
-      const cleanB = (boy.name || "Groom").replace(/[^a-zA-Z0-9_-]/g, "_");
-      const cleanG = (girl.name || "Bride").replace(/[^a-zA-Z0-9_-]/g, "_");
-      await exportReportToPdf(
-        docRef.current,
-        `${cleanB}_${cleanG}_Matching_Report.pdf`,
-        `${boy.name || "Groom"} & ${girl.name || "Bride"} Compatibility Report`,
-        (msg) => setPdfProgressText(msg)
-      );
-    } catch (e) {
-      alert("Could not generate PDF. Please try the Direct Print option.");
-    } finally {
-      setIsExportingPdf(false);
-      setPdfProgressText("");
-    }
-  };
 
   useEffect(() => {
     if (!isOpen) return;
@@ -171,68 +146,15 @@ export default function MatchingPrintModal({
     return ak.description;
   };
 
-  return createPortal(
-    <div className="print-modal-overlay" onClick={onClose} role="dialog" aria-modal="true">
-      {/* Top Floating Control Toolbar */}
-      <div className="print-modal-toolbar" onClick={(e) => e.stopPropagation()}>
-        <div className="print-toolbar-title">
-          <span>{loc.toolbar.matchingTitle}</span>
-          <span style={{ fontSize: "12px", color: "#94a3b8" }}>{loc.toolbar.bwOptimized}</span>
-        </div>
-        <div className="print-toolbar-actions">
-          {/* Language Switcher: English, Telugu, Kannada */}
-          <div className="print-lang-group" title={loc.toolbar.language}>
-            <button
-              type="button"
-              className={`print-lang-btn ${lang === "en" ? "active" : ""}`}
-              onClick={() => handleLangChange("en")}
-            >
-              English
-            </button>
-            <button
-              type="button"
-              className={`print-lang-btn ${lang === "te" ? "active" : ""}`}
-              onClick={() => handleLangChange("te")}
-            >
-              తెలుగు
-            </button>
-            <button
-              type="button"
-              className={`print-lang-btn ${lang === "kn" ? "active" : ""}`}
-              onClick={() => handleLangChange("kn")}
-            >
-              ಕನ್ನಡ
-            </button>
-          </div>
-          {/* Action 1: High-DPI PDF Download */}
-          <button
-            type="button"
-            className="btn-print-primary"
-            onClick={handleExportPdf}
-            disabled={isExportingPdf}
-            title="Download PDF"
-          >
-            {isExportingPdf ? `⏳ ${pdfProgressText}` : "📥 PDF"}
-          </button>
-
-          {/* Action 2: Direct Print */}
-          <button
-            type="button"
-            className="btn-print-secondary"
-            onClick={triggerNativePrint}
-            title="Open browser print dialog"
-          >
-            🖨️ Print
-          </button>
-
-          <button type="button" className="btn-print-close" onClick={onClose}>
-            {loc.toolbar.closeBtn}
-          </button>
-        </div>
-      </div>
-
-      {/* 2-Page Document Container */}
-      <div ref={docRef} className="print-doc-container" onClick={(e) => e.stopPropagation()}>
+  return (
+    <PrintReportPreview
+      title={loc.toolbar.matchingTitle}
+      languageLabel={loc.toolbar.language}
+      language={lang}
+      onLanguageChange={handleLangChange}
+      onClose={onClose}
+      fileName={`${boy.name || "Groom"}_${girl.name || "Bride"}_Matching_Report.pdf`}
+    >
         {/* ====================================================================
             PAGE 1: ASHTAKUTA SCORES & ANALYSIS
             ==================================================================== */}
@@ -528,8 +450,6 @@ export default function MatchingPrintModal({
             <span>{loc.footer.pageOf(2, 2)}</span>
           </footer>
         </article>
-      </div>
-    </div>,
-    document.body
+    </PrintReportPreview>
   );
 }

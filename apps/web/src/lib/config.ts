@@ -7,11 +7,13 @@
 export interface AppConfig {
   broadcastFeedUrl: string;
   lessonsFeedUrl: string;
+  liveClassesFeedUrl?: string;
 }
 
 export const DEFAULT_CONFIG: AppConfig = {
   broadcastFeedUrl: "https://vaiswanara.com/jataka/broadcast.json",
   lessonsFeedUrl: "https://vaiswanara.com/jataka/lessons.json",
+  liveClassesFeedUrl: "https://vaiswanara.com/jataka/live-classes.json",
 };
 
 export const LOCAL_FEED_CONFIG: AppConfig = {
@@ -51,6 +53,9 @@ export async function loadServerConfig(): Promise<AppConfig> {
             typeof data.lessonsFeedUrl === "string" && data.lessonsFeedUrl.trim()
               ? data.lessonsFeedUrl.trim()
               : DEFAULT_CONFIG.lessonsFeedUrl,
+          liveClassesFeedUrl: typeof data.liveClassesFeedUrl === "string"
+            ? data.liveClassesFeedUrl.trim() || DEFAULT_CONFIG.liveClassesFeedUrl
+            : DEFAULT_CONFIG.liveClassesFeedUrl,
         };
         return cachedServerConfig;
       }

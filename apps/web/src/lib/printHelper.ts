@@ -61,7 +61,7 @@ export async function ensurePdfLibraries(): Promise<void> {
 export async function exportReportToPdf(
   container: HTMLElement | null,
   fileName: string = "eJataka_Report.pdf",
-  _reportTitle: string = "e-Jataka Report",
+  reportTitle: string = "e-Jataka Report",
   onProgress?: (status: string) => void
 ): Promise<void> {
   if (!container || typeof window === "undefined") return;
@@ -94,6 +94,7 @@ export async function exportReportToPdf(
     const clonedContainer = container.cloneNode(true) as HTMLElement;
     sandbox.appendChild(clonedContainer);
     document.body.appendChild(sandbox);
+    await document.fonts.ready;
 
     // Enforce exact A4 dimensions and flex layout on each page inside sandbox
     const sandboxPages = Array.from(sandbox.querySelectorAll(".print-page")) as HTMLElement[];
@@ -107,6 +108,7 @@ export async function exportReportToPdf(
       format: "a4",
       compress: true,
     });
+    pdf.setProperties({ title: reportTitle });
 
     for (let i = 0; i < sandboxPages.length; i++) {
       onProgress?.(`Rendering Page ${i + 1} of ${sandboxPages.length}…`);
@@ -132,7 +134,8 @@ export async function exportReportToPdf(
     }
 
     onProgress?.("Downloading PDF…");
-    const cleanFileName = fileName.endsWith(".pdf") ? fileName : `${fileName}.pdf`;
+    const safeName = fileName.replace(/[\\/:*?"<>|\p{Cc}]/gu, "_");
+    const cleanFileName = safeName.endsWith(".pdf") ? safeName : `${safeName}.pdf`;
     const pdfBlob = pdf.output("blob") as Blob;
 
     // Detect iOS (iPhone / iPad / iPod)
@@ -194,20 +197,7 @@ export async function exportReportToPdf(
 /**
  * Cleanly triggers native system printing (Direct Print).
  */
-export function triggerNativePrint(): void {
-  if (typeof window === "undefined") return;
-
-  document.body.classList.add("is-printing-report");
-
-  setTimeout(() => {
-    try {
-      window.print();
-    } catch (e) {
-      console.warn("Print error:", e);
-    } finally {
-      setTimeout(() => {
-        document.body.classList.remove("is-printing-report");
-      }, 1500);
-    }
-  }, 100);
+export async function triggerNativePrint(report: HTMLElement): Promise<void> {
+  await document.fonts.ready;
+  if (report.isConnected) window.print();
 }

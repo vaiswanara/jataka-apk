@@ -3,6 +3,7 @@
 // 100% Client-Side, LocalStorage & IndexedDB backed profile storage
 // ---------------------------------------------------------------------------
 
+import { birthUtcOffsetHours } from "./format";
 import { cityByKey } from "../engine/cities";
 import { computePlanets, julianDay, type PlanetRow } from "../engine/panchangam";
 import { readAppSettings } from "./settings";
@@ -269,16 +270,11 @@ export function computeProfileAstroSummary(profile: BirthProfile): ProfileAstroS
     const [hours, minutes, seconds = 0] = profile.time.split(":").map(Number);
     if (!year || !month || !day) return null;
 
-    let tzOffset = profile.timezoneOffset ?? 5.5;
-    if (profile.cityKey && !profile.manualCoords) {
-      try {
-        const c = cityByKey(profile.cityKey);
-        if (c && typeof c.altitude === "number") {
-          // Default to India standard offset unless city provides timezone
-          tzOffset = 5.5;
-        }
-      } catch { }
-    }
+    const city = cityByKey(profile.cityKey);
+    const tzOffset = birthUtcOffsetHours(
+      profile.date, profile.time, city.timeZone,
+      profile.manualCoords || city.key !== profile.cityKey ? profile.timezoneOffset ?? 5.5 : undefined,
+    );
 
     const localDecimal = hours + minutes / 60 + seconds / 3600;
     const utcHours = localDecimal - tzOffset;

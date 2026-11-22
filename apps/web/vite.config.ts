@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execSync } from "node:child_process";
 import { defineConfig } from "vite";
@@ -53,6 +56,22 @@ export default defineConfig({
           next();
         });
       },
+      writeBundle({ dir }, bundle) {
+        if (!dir) return;
+        const worker = readFileSync(new URL("./public/sw.js", import.meta.url), "utf8");
+        const assets = Object.keys(bundle)
+          .filter((file) => file.startsWith("assets/"))
+          .sort()
+          .map((file) => "./" + file);
+        const revision = createHash("sha256")
+          .update(JSON.stringify([worker, assets, gitCommit]))
+          .digest("hex").slice(0, 12);
+        writeFileSync(
+          resolve(dir, "sw.js"),
+          worker.replace('/* build revision */ "dev"', JSON.stringify(revision))
+            .replace("/* build assets */ []", JSON.stringify(assets)),
+        );
+      },
       generateBundle() {
         this.emitFile({
           type: "asset",
@@ -83,6 +102,7 @@ export default defineConfig({
       "@engine": engineEntry,
     },
   },
+  worker: { format: "es" },
   server: {
     port: 5173,
     // Allow Vite to read the engine sources outside this package directory.

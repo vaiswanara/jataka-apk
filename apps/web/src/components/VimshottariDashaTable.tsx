@@ -45,6 +45,7 @@ export default function VimshottariDashaTable({
 }: VimshottariDashaTableProps) {
   // Section collapsible state: default false (expandable/open by default)
   const [isSectionCollapsed, setIsSectionCollapsed] = useState(false);
+  const [showAllCurrentPratyantar, setShowAllCurrentPratyantar] = useState(false);
 
   // Auto-expand the currently active Mahadasha and Antardasha by default
   const [expandedMaha, setExpandedMaha] = useState<Record<string, boolean>>(() => {
@@ -96,11 +97,13 @@ export default function VimshottariDashaTable({
     }
     setExpandedMaha(allM);
     setExpandedAntar(allA);
+    setShowAllCurrentPratyantar(true);
   };
 
   const collapseAll = () => {
     setExpandedMaha({});
     setExpandedAntar({});
+    setShowAllCurrentPratyantar(false);
   };
 
   return (
@@ -174,6 +177,7 @@ export default function VimshottariDashaTable({
                     className="node-row"
                     onClick={() => toggleMaha(maha.lord)}
                     role="button"
+                    aria-expanded={isMahaOpen}
                     tabIndex={0}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") {
@@ -198,6 +202,10 @@ export default function VimshottariDashaTable({
                     <div className="tree-children tree-antar-group">
                       {maha.antardashas.map((antar) => {
                         const isAntarOpen = Boolean(expandedAntar[antar.fullName]);
+                        const currentPratyantar = antar.isCurrent && !showAllCurrentPratyantar
+                          ? antar.pratyantardashas.find((prat) => prat.isCurrent)
+                          : undefined;
+                        const visiblePratyantars = currentPratyantar ? [currentPratyantar] : antar.pratyantardashas;
 
                         return (
                           <div
@@ -208,6 +216,7 @@ export default function VimshottariDashaTable({
                               className="node-row node-row-sub"
                               onClick={() => toggleAntar(antar.fullName)}
                               role="button"
+                              aria-expanded={isAntarOpen}
                               tabIndex={0}
                               onKeyDown={(e) => {
                                 if (e.key === "Enter" || e.key === " ") {
@@ -229,7 +238,7 @@ export default function VimshottariDashaTable({
                             {/* Level 3: Pratyantardashas */}
                             {isAntarOpen && (
                               <div className="tree-children tree-pratyantar-group">
-                                {antar.pratyantardashas.map((prat) => (
+                                {visiblePratyantars.map((prat) => (
                                   <div
                                     key={prat.fullName}
                                     className={`tree-node tree-level-pratyantar ${prat.isCurrent ? "node-active-prat" : ""}`}
@@ -246,6 +255,11 @@ export default function VimshottariDashaTable({
                                     </div>
                                   </div>
                                 ))}
+                                {currentPratyantar && antar.pratyantardashas.length > 1 && (
+                                  <button type="button" className="btn-tree-action tree-pratyantar-more" onClick={() => setShowAllCurrentPratyantar(true)}>
+                                    Show all Pratyantardashas
+                                  </button>
+                                )}
                               </div>
                             )}
                           </div>

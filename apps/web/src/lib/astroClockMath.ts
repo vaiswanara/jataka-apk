@@ -5,6 +5,7 @@ import {
   computePanchang,
   type AyanamshaMode,
   type PlanetRow,
+  type PanchangSnapshot,
 } from "../engine/panchangam";
 import { type City } from "../engine/cities";
 
@@ -197,6 +198,24 @@ export const NIGHT_MUHURTHAS = [
 export const CHALDEAN_ORDER = ["Su", "Sk", "Bu", "Mo", "Sa", "Gu", "Ku"];
 export const CHALDEAN_DAY_START = [0, 3, 6, 2, 5, 1, 4]; // Sunday=0 (Sun), Monday=1 (Moon), Tuesday=2 (Mars), Wednesday=3 (Mercury), Thursday=4 (Jupiter), Friday=5 (Venus), Saturday=6 (Saturn)
 
+export const HORA_LORD_NAMES: Record<string, string> = {
+  Su: "Surya", Mo: "Chandra", Ku: "Mangala", Bu: "Budha", Gu: "Guru", Sk: "Shukra", Sa: "Shani",
+};
+
+export function calculateHora(sunrise: number, sunset: number, nextSunrise: number, at: number, weekday: number) {
+  const isDaytime = at >= sunrise && at < sunset;
+  const start = isDaytime ? sunrise : sunset;
+  const span = (isDaytime ? sunset : nextSunrise) - start;
+  const length = span / 12;
+  const index = Math.min(11, Math.max(0, Math.floor((at - start) / length)));
+  const offset = (isDaytime ? 0 : 12) + index;
+  const end = start + (index + 1) * length;
+  const firstLord = CHALDEAN_ORDER[CHALDEAN_DAY_START[weekday]];
+  const lord = CHALDEAN_ORDER[(CHALDEAN_DAY_START[weekday] + offset) % 7];
+  const remaining = Math.max(0, Math.min(100, Math.round(((end - at) / length) * 100)));
+  return { isDaytime, start, span, length, index, offset, end, firstLord, lord, remaining };
+}
+
 export const NORTH_INDIAN_LAYOUT: Record<
   number,
   { rashi: { x: number; y: number }; planets: { x: number; y: number } }
@@ -317,11 +336,37 @@ export function formatTime12h(epochMs: number, timeZone: string, refDateMs?: num
   }
 }
 
-/** Compute complete clock angles and real-time panchanga locally with 100% precision */
+export function createClockCalculator(loadDay = computePanchang) {
+  const days = new Map<string, PanchangSnapshot>();
+  const cachedDay: typeof computePanchang = (...args) => {
+    const key = args.join(":");
+    const cached = days.get(key);
+    if (cached) return cached;
+    const snapshot = loadDay(...args);
+    if (days.size >= 6) {
+      const oldest = days.keys().next().value;
+      if (oldest !== undefined) days.delete(oldest);
+    }
+    days.set(key, snapshot);
+    return snapshot;
+  };
+  return (at: number, city: City, ayanamsha: AyanamshaMode) => computeClockData(at, city, ayanamsha, cachedDay);
+}
+
+function readClockAnga<T extends { free: () => void }, R>(result: T, read: (value: T) => R): R {
+  try {
+    return read(result);
+  } finally {
+    result.free();
+  }
+}
+
+/** Compute clock angles and Panchanga for a moment. */
 export function computeClockData(
   simTimeMs: number,
   city: City,
-  ayanamsha: AyanamshaMode = 1
+  ayanamsha: AyanamshaMode = 1,
+  loadDay = computePanchang,
 ): ClockCalculatedAngles {
   // Accurate Julian Day from epoch milliseconds
   const jd = 2440587.5 + simTimeMs / 86400000;
@@ -381,14 +426,15 @@ export function computeClockData(
   const navLagnaDeg = navRashi * 30 + ((lagnaDeg % 30) % (30 / 9)) * 9;
 
   // Instant Panchanga from Engine directly at current moment
-  const instantTithi = engine.calculate_tithi(jd);
-  const instantVara = engine.calculate_vara(jd);
-  const instantNak = engine.calculate_nakshatra(jd, ayanamsha);
-  const instantYoga = engine.calculate_yoga(jd, ayanamsha);
-  const instantKarana = engine.calculate_karana(jd);
+  const readNamed = ({ index, name }: { index: number; name: string }) => ({ index, name });
+  const readIndex = ({ index }: { index: number }) => index;
+  const instantTithi = readClockAnga(engine.calculate_tithi(jd), readNamed);
+  const instantNak = readClockAnga(engine.calculate_nakshatra(jd, ayanamsha), ({ index, name, pada }) => ({ index, name, pada }));
+  const instantYoga = readClockAnga(engine.calculate_yoga(jd, ayanamsha), readNamed);
+  const instantKarana = readClockAnga(engine.calculate_karana(jd), readNamed);
 
   // Daily Panchang for Sunrise and Sunset (returned in milliseconds from engine)
-  const todayPanchang = computePanchang(
+  const todayPanchang = loadDay(
     y,
     m,
     d,
@@ -409,7 +455,7 @@ export function computeClockData(
     const py = prevDate.getUTCFullYear();
     const pm = prevDate.getUTCMonth() + 1;
     const pd = prevDate.getUTCDate();
-    const prevPanchang = computePanchang(
+    const prevPanchang = loadDay(
       py,
       pm,
       pd,
@@ -429,7 +475,7 @@ export function computeClockData(
     const tm = tomorrowDate.getUTCMonth() + 1;
     const td = tomorrowDate.getUTCDate();
     try {
-      const tomorrowPanchang = computePanchang(
+      const tomorrowPanchang = loadDay(
         ty,
         tm,
         td,
@@ -462,8 +508,7 @@ export function computeClockData(
     let stepMs = simTimeMs;
     for (let offset = 5; offset <= 1800; offset += 5) {
       const testJd = 2440587.5 + (simTimeMs + offset * 60000) / 86400000;
-      const t = engine.calculate_tithi(testJd);
-      if (t.index !== tithiIndex) {
+      if (readClockAnga(engine.calculate_tithi(testJd), readIndex) !== tithiIndex) {
         stepMs = simTimeMs + offset * 60000;
         break;
       }
@@ -481,8 +526,7 @@ export function computeClockData(
     let stepMs = simTimeMs;
     for (let offset = 5; offset <= 1800; offset += 5) {
       const testJd = 2440587.5 + (simTimeMs + offset * 60000) / 86400000;
-      const n = engine.calculate_nakshatra(testJd, ayanamsha);
-      if (n.index !== instantNak.index) {
+      if (readClockAnga(engine.calculate_nakshatra(testJd, ayanamsha), readIndex) !== instantNak.index) {
         stepMs = simTimeMs + offset * 60000;
         break;
       }
@@ -500,8 +544,7 @@ export function computeClockData(
     let stepMs = simTimeMs;
     for (let offset = 5; offset <= 1800; offset += 5) {
       const testJd = 2440587.5 + (simTimeMs + offset * 60000) / 86400000;
-      const yTest = engine.calculate_yoga(testJd, ayanamsha);
-      if (yTest.index !== instantYoga.index) {
+      if (readClockAnga(engine.calculate_yoga(testJd, ayanamsha), readIndex) !== instantYoga.index) {
         stepMs = simTimeMs + offset * 60000;
         break;
       }
@@ -519,8 +562,7 @@ export function computeClockData(
     let stepMs = simTimeMs;
     for (let offset = 5; offset <= 900; offset += 5) {
       const testJd = 2440587.5 + (simTimeMs + offset * 60000) / 86400000;
-      const kTest = engine.calculate_karana(testJd);
-      if (kTest.index !== instantKarana.index) {
+      if (readClockAnga(engine.calculate_karana(testJd), readIndex) !== instantKarana.index) {
         stepMs = simTimeMs + offset * 60000;
         break;
       }
@@ -568,13 +610,8 @@ export function computeClockData(
   // Day of Week at Sunrise (0=Sunday, 1=Monday, ..., 6=Saturday)
   const sunriseDate = new Date(sunriseMs);
   const sunriseWeekday = sunriseDate.getUTCDay();
-  const chaldeanStart = CHALDEAN_DAY_START[sunriseWeekday];
-
-  // Day vs Night Hora and Muhurtha
-  const isDaytime = simTimeMs >= sunriseMs && simTimeMs < sunsetMs;
-  let horaLordId = "Su";
-  let horaEndMs = sunriseMs;
-  let horaRemPct = 50;
+  const { isDaytime, lord: horaLordId, end: horaEndMs, remaining: horaRemPct } =
+    calculateHora(sunriseMs, sunsetMs, nextSunriseMs, simTimeMs, sunriseWeekday);
 
   let muhurthaName = "Puruhuta";
   let muhurthaIsGood = true;
@@ -583,18 +620,6 @@ export function computeClockData(
 
   if (isDaytime) {
     const daySpan = sunsetMs - sunriseMs;
-    const horaLen = daySpan / 12;
-    const hIdx = Math.min(
-      11,
-      Math.max(0, Math.floor((simTimeMs - sunriseMs) / horaLen))
-    );
-    horaEndMs = sunriseMs + (hIdx + 1) * horaLen;
-    horaRemPct = Math.max(
-      0,
-      Math.min(100, Math.round(((horaEndMs - simTimeMs) / horaLen) * 100))
-    );
-    horaLordId = CHALDEAN_ORDER[(chaldeanStart + hIdx) % 7];
-
     const mLen = daySpan / 15;
     const mIdx = Math.min(
       14,
@@ -611,18 +636,6 @@ export function computeClockData(
   } else {
     // Nighttime
     const nightSpan = nextSunriseMs - sunsetMs;
-    const horaLen = nightSpan / 12;
-    const hIdx = Math.min(
-      11,
-      Math.max(0, Math.floor((simTimeMs - sunsetMs) / horaLen))
-    );
-    horaEndMs = sunsetMs + (hIdx + 1) * horaLen;
-    horaRemPct = Math.max(
-      0,
-      Math.min(100, Math.round(((horaEndMs - simTimeMs) / horaLen) * 100))
-    );
-    horaLordId = CHALDEAN_ORDER[(chaldeanStart + 12 + hIdx) % 7];
-
     const mLen = nightSpan / 15;
     const mIdx = Math.min(
       14,
@@ -637,16 +650,6 @@ export function computeClockData(
       Math.min(100, Math.round(((muhurthaEndMs - simTimeMs) / mLen) * 100))
     );
   }
-
-  const horaLordNames: Record<string, string> = {
-    Su: "Surya",
-    Mo: "Chandra",
-    Ku: "Mangala",
-    Bu: "Budha",
-    Gu: "Guru",
-    Sk: "Shukra",
-    Sa: "Shani",
-  };
 
   // Planetary mapping
   const getPData = (name: string, code: string): PlanetAngleData => {
@@ -692,7 +695,7 @@ export function computeClockData(
     karana_end_ts: karanaEndMs / 1000,
     karana_rem: karanaRemPct,
 
-    hora: horaLordNames[horaLordId] || "Budha",
+    hora: HORA_LORD_NAMES[horaLordId] || "Budha",
     hora_end: formatTime12h(horaEndMs, city.timeZone, simTimeMs),
     hora_end_ts: horaEndMs / 1000,
     hora_rem: horaRemPct,

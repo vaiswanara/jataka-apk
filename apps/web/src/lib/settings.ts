@@ -1,5 +1,5 @@
 import { CITIES } from "../engine/cities";
-import { AYANAMSHAS, type AyanamshaMode } from "../engine/panchangam";
+import { AYANAMSHAS, type AyanamshaMode } from "../engine/ayanamsha";
 
 export interface PanchangaPreferences {
   masa: string[];

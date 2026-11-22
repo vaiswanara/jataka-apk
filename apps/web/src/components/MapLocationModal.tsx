@@ -11,6 +11,7 @@ interface MapLocationModalProps {
   onClose: () => void;
   onSelectCity: (cityKey: string) => void;
   currentCity: City;
+  initialQuery?: string;
 }
 
 interface NominatimResult {
@@ -50,13 +51,14 @@ export default function MapLocationModal({
   onClose,
   onSelectCity,
   currentCity,
+  initialQuery,
 }: MapLocationModalProps) {
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(initialQuery ?? "");
   const [isSearching, setIsSearching] = useState(false);
   const [searchResults, setSearchResults] = useState<NominatimResult[]>([]);
   const [searchError, setSearchError] = useState("");
 
-  const [placeName, setPlaceName] = useState(currentCity.name);
+  const [placeName, setPlaceName] = useState(initialQuery?.trim() || currentCity.name);
   const [latitude, setLatitude] = useState<number>(currentCity.latitude);
   const [longitude, setLongitude] = useState<number>(currentCity.longitude);
   const [altitude, setAltitude] = useState<number>(currentCity.altitude || 20);
@@ -67,30 +69,41 @@ export default function MapLocationModal({
 
   const [customCities, setCustomCities] = useState<City[]>(readCustomCities);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const searchRequest = useRef<AbortController | null>(null);
+  const explicitSearch = initialQuery !== undefined;
+  const minimumLength = explicitSearch ? 2 : 5;
 
   // Focus input when modal opens
   useEffect(() => {
     if (isOpen) {
-      setSearchQuery("");
+      setSearchQuery(initialQuery ?? "");
       setSearchResults([]);
       setSearchError("");
       setIsSearching(false);
       setCustomCities(readCustomCities());
-      setTimeout(() => searchInputRef.current?.focus(), 100);
+      const timer = setTimeout(() => searchInputRef.current?.focus(), 100);
+      return () => {
+        clearTimeout(timer);
+        searchRequest.current?.abort();
+      };
     }
-  }, [isOpen]);
+  }, [isOpen, initialQuery]);
 
   // Execute Search Helper
   const executeSearch = async (queryText: string) => {
     const trimmed = queryText.trim();
-    if (trimmed.length < 5) {
+    if (trimmed.length < minimumLength) {
       setSearchResults([]);
       setSearchError("");
       setIsSearching(false);
       return;
     }
 
+    searchRequest.current?.abort();
+    const request = new AbortController();
+    searchRequest.current = request;
     setIsSearching(true);
+    setSearchResults([]);
     setSearchError("");
 
     try {
@@ -98,12 +111,14 @@ export default function MapLocationModal({
         trimmed
       )}&limit=8&addressdetails=1`;
       const res = await fetch(url, {
+        signal: request.signal,
         headers: {
           "Accept-Language": "en",
         },
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data: NominatimResult[] = await res.json();
+      if (request.signal.aborted) return;
       if (!data || data.length === 0) {
         setSearchError("No places found. Check spelling or enter manually below.");
         setSearchResults([]);
@@ -112,15 +127,17 @@ export default function MapLocationModal({
         setSearchError("");
       }
     } catch {
+      if (request.signal.aborted) return;
       setSearchError("Network issue searching online. Enter coordinates manually below.");
       setSearchResults([]);
     } finally {
-      setIsSearching(false);
+      if (!request.signal.aborted) setIsSearching(false);
     }
   };
 
   // Debounced auto-search when 5 or more letters are typed
   useEffect(() => {
+    if (!isOpen || explicitSearch) return;
     const trimmed = searchQuery.trim();
     if (trimmed.length < 5) {
       setSearchResults([]);
@@ -134,13 +151,28 @@ export default function MapLocationModal({
     }, 450);
 
     return () => clearTimeout(timer);
-  }, [searchQuery]);
+  }, [searchQuery, explicitSearch, isOpen]);
 
   if (!isOpen) return null;
+
+  function canSelectPlace(lat: number, lon: number) {
+    if (!Number.isFinite(lat) || Math.abs(lat) > 90 || !Number.isFinite(lon) || Math.abs(lon) > 180) {
+      setSearchError("Enter a latitude from −90 to 90 and a longitude from −180 to 180.");
+      return false;
+    }
+    try {
+      new Intl.DateTimeFormat("en", { timeZone: timeZone.trim() });
+      return true;
+    } catch {
+      setSearchError("Enter a valid time zone, such as Asia/Kolkata or Europe/London.");
+      return false;
+    }
+  }
 
   const handleSelectResult = (result: NominatimResult) => {
     const lat = Number(parseFloat(result.lat).toFixed(5));
     const lon = Number(parseFloat(result.lon).toFixed(5));
+    if (!canSelectPlace(lat, lon)) return;
 
     const shortName =
       result.name ||
@@ -159,7 +191,7 @@ export default function MapLocationModal({
       latitude: lat,
       longitude: lon,
       altitude: 20,
-      timeZone: timeZone || "Asia/Kolkata",
+      timeZone: timeZone.trim(),
       isCustom: true,
     };
 
@@ -170,6 +202,7 @@ export default function MapLocationModal({
   };
 
   const handleSaveManual = () => {
+    if (!canSelectPlace(latitude, longitude)) return;
     const trimmed = placeName.trim() || "Custom Place";
     const key = `custom_${trimmed.toLowerCase().replace(/[^a-z0-9]/g, "_")}_${Date.now().toString(36)}`;
     const newCity: City = {
@@ -179,7 +212,7 @@ export default function MapLocationModal({
       latitude,
       longitude,
       altitude,
-      timeZone,
+      timeZone: timeZone.trim(),
       isCustom: true,
     };
 
@@ -214,7 +247,7 @@ export default function MapLocationModal({
               <span>📍</span> Find Location
             </h2>
             <p className="loc-modal-subtitle">
-              Type 5+ letters to search worldwide places
+              {explicitSearch ? "Search OpenStreetMap by village, town or city. Verify the time zone before selecting a result." : "Type 5+ letters to search worldwide places"}
             </p>
           </div>
           <button
@@ -238,9 +271,18 @@ export default function MapLocationModal({
               ref={searchInputRef}
               type="text"
               className="loc-search-input"
-              placeholder="Type place name (min. 5 letters)..."
+              aria-label="Place name"
+              placeholder={explicitSearch ? "Place, district or state" : "Type place name (min. 5 letters)..."}
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                if (explicitSearch) {
+                  searchRequest.current?.abort();
+                  setIsSearching(false);
+                  setSearchResults([]);
+                  setSearchError("");
+                }
+              }}
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault();
@@ -248,7 +290,10 @@ export default function MapLocationModal({
                 }
               }}
             />
-            {searchQuery && (
+            {explicitSearch ? (
+              <button type="button" className="loc-select-chip" disabled={trimmedQuery.length < minimumLength || isSearching}
+                onClick={() => void executeSearch(searchQuery)}>Search</button>
+            ) : searchQuery && (
               <button
                 type="button"
                 className="loc-clear-btn"
@@ -260,22 +305,32 @@ export default function MapLocationModal({
             )}
           </div>
 
+          {explicitSearch && (
+            <label className="loc-manual-field">
+              Time zone
+              <input list="terminal-place-timezones" value={timeZone} onChange={(event) => setTimeZone(event.target.value)} />
+              <datalist id="terminal-place-timezones">
+                {COMMON_TIMEZONES.map((zone) => <option key={zone} value={zone} />)}
+              </datalist>
+            </label>
+          )}
+
           {/* Dynamic Status / Hint */}
-          {trimmedQuery.length > 0 && trimmedQuery.length < 5 && (
+          {!explicitSearch && trimmedQuery.length > 0 && trimmedQuery.length < 5 && (
             <div className="loc-status-hint">
               Type {5 - trimmedQuery.length} more letter
               {5 - trimmedQuery.length > 1 ? "s" : ""} to search automatically...
             </div>
           )}
           {isSearching && (
-            <div className="loc-status-hint is-loading">
+            <div className="loc-status-hint is-loading" role="status">
               ⏳ Searching places for "{trimmedQuery}"...
             </div>
           )}
 
           {/* Error Message */}
           {searchError && (
-            <div className="loc-error-banner">{searchError}</div>
+            <div className="loc-error-banner" role="alert">{searchError}</div>
           )}
 
           {/* Auto-popup Search Results */}

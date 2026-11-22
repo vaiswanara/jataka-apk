@@ -122,6 +122,9 @@ export interface DashaBalance {
   text: string;
 }
 
+export type RashiChartPosition = Pick<DetailedPlanetPosition, "name" | "rasiIndex"> &
+  Partial<Pick<DetailedPlanetPosition, "degInRasi" | "isRetrograde" | "isCombust">>;
+
 export interface JatakaCalculationResult {
   birthTimeUtc: Date;
   birthTimeLocalString: string;
@@ -221,6 +224,14 @@ export function buildPlanetPosition(
   };
 }
 
+export function splitVimshottariYears(remainingYears: number) {
+  const years = Math.floor(remainingYears);
+  const remainingMonths = (remainingYears - years) * 12;
+  const months = Math.floor(remainingMonths);
+  const days = Math.round((remainingMonths - months) * 30.4375);
+  return { years, months, days };
+}
+
 /**
  * Compute the complete 3-level Vimshottari Dasha Tree:
  * Level 1: Mahadasha (9)
@@ -252,10 +263,7 @@ export function computeVimshottariDashaTree(
   const totalLordYears = firstLord.years;
   const remainingYears = totalLordYears * remainingFraction;
 
-  const balYears = Math.floor(remainingYears);
-  const remMonthsTotal = (remainingYears - balYears) * 12;
-  const balMonths = Math.floor(remMonthsTotal);
-  const balDays = Math.round((remMonthsTotal - balMonths) * 30.4375);
+  const { years: balYears, months: balMonths, days: balDays } = splitVimshottariYears(remainingYears);
 
   const balanceText = `${firstLord.name} Mahadasha: ${balYears}y ${balMonths}m ${balDays}d remaining at birth`;
 
@@ -481,11 +489,14 @@ export function calculateJataka(params: {
   const utcTotalHours = localTotalHours - tzOffsetHours;
 
   // Gregorian UTC Date
-  const birthTimeUtc = new Date(Date.UTC(year, month - 1, day, 0, 0, 0));
+  const birthTimeUtc = new Date(0);
+  birthTimeUtc.setUTCFullYear(year, month - 1, day);
   birthTimeUtc.setTime(birthTimeUtc.getTime() + Math.round(utcTotalHours * 3600 * 1000));
 
   // Compute Julian Day
   const jd = julianDay(year, month, day, utcTotalHours);
+
+  const rawPlanets: PlanetRow[] = computePlanets(jd, ayanamsha);
 
   // Compute Birth Panchanga (Tithi, Vara, Nakshatra, Yoga, Karana)
   const birthPanchanga = computeBirthPanchanga(jd, ayanamsha);
@@ -493,9 +504,6 @@ export function calculateJataka(params: {
   // Compute Lagna using Whole Sign "W"
   const houseData = computeHouses(jd, latitude, longitude, "W", ayanamsha);
   const ascendantPos = buildPlanetPosition("Lagna", houseData.ascendant);
-
-  // Compute Planetary positions
-  const rawPlanets: PlanetRow[] = computePlanets(jd, ayanamsha);
 
   // Order of Vedic planets
   const GRAHA_ORDER = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu"];

@@ -1,19 +1,13 @@
 import { useState, useMemo, useEffect } from "react";
 import { cityByKey } from "../engine/cities";
 import {
-  computePanchang,
   computeBirthPanchanga,
-  computePlanets,
-  julianDay,
   type AyanamshaMode,
-  type PanchangSnapshot,
 } from "../engine/panchangam";
-import { localToUtc, nowLocal } from "../lib/format";
+import { nowLocal } from "../lib/format";
 import { readAppSettings } from "../lib/settings";
 import {
-  calculateVarjyamWindows,
-  calculateDurmuhurthaWindows,
-  calculateVedicCalendarDetails,
+  calculatePanchangaDay,
   formatTime12,
   formatEndDateTime,
   formatEndDetails,
@@ -35,6 +29,7 @@ import {
   calculateShaniBalam,
 } from "../lib/dailyStrength";
 import SankalpaModal from "./SankalpaModal";
+import PanchangaLearningTool from "./PanchangaLearningTool";
 
 interface DailyPanchangaPageProps {
   theme: "light" | "dark";
@@ -140,36 +135,10 @@ export default function DailyPanchangaPage({
   // Perform Panchanga & Ephemeris calculations
   const calculation = useMemo(() => {
     try {
-      const [y, m, d] = dateStr.split("-").map(Number);
-      if (!y || !m || !d) {
-        return { error: "Please enter a valid date." };
-      }
-
-      // Convert local date/time to UTC
-      const { hourUt, epochMs } = localToUtc(dateStr, timeStr, city.timeZone);
-      const jd = julianDay(y, m, d, hourUt);
-
-      // Compute Daily Panchangam at sunrise
-      const panchang: PanchangSnapshot = computePanchang(
-        y,
-        m,
-        d,
-        city.latitude,
-        city.longitude,
-        city.altitude,
-        ayanamsha
-      );
-
+      const context = calculatePanchangaDay(dateStr, timeStr, city, ayanamsha);
+      const { panchang, jd } = context;
       // Compute instant Panchanga (for Nakshatra pada at selected moment)
       const instantPanchanga = computeBirthPanchanga(jd, ayanamsha);
-
-      // Sidereal planets at selected moment
-      const planets = computePlanets(jd, ayanamsha);
-      const moon = planets.find((p) => p.name === "Moon");
-
-      // Weekday index (0 = Sun, 1 = Mon, ..., 6 = Sat)
-      const dateUtc = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
-      const weekday = dateUtc.getUTCDay();
 
       // Muhurat intervals
       const rahuKalam = panchang.muhurats.find((mu) =>
@@ -182,56 +151,21 @@ export default function DailyPanchangaPage({
         mu.name.toLowerCase().includes("guli")
       );
 
-      // Varjyam & Durmuhurtham windows
-      const varjyamWindows = moon
-        ? calculateVarjyamWindows(jd, epochMs, moon.longitude, ayanamsha)
-        : [];
-      const durmuhurthaWindows = calculateDurmuhurthaWindows(
-        panchang.sunrise,
-        panchang.sunset,
-        weekday
-      );
-
-      // Format Tithi Name with Paksha if not already prefixed
-      const tithiPaksha = panchang.tithi.index <= 15 ? "Shukla" : "Krishna";
-      let formattedTithiName = panchang.tithi.name;
-      if (panchang.tithi.index === 15) {
-        formattedTithiName = "Purnima";
-      } else if (panchang.tithi.index === 30) {
-        formattedTithiName = "Amavasya";
-      } else if (
-        !formattedTithiName.startsWith("Shukla") &&
-        !formattedTithiName.startsWith("Krishna")
-      ) {
-        formattedTithiName = `${tithiPaksha}-${formattedTithiName}`;
-      }
-
-      // Vedic calendar details (Samvatsara, Ayana, Rutu, Masa)
-      const vedicCalendar = calculateVedicCalendarDetails(
-        panchang,
-        y,
-        m,
-        d,
-        ayanamsha
-      );
-
       return {
-        panchang,
-        vedicCalendar,
-        formattedTithiName,
+        context,
         instantPanchanga,
-        planets,
-        weekday,
         rahuKalam,
         yamagandam,
         gulika,
-        varjyamWindows,
-        durmuhurthaWindows,
-        epochMs,
         error: undefined,
       };
     } catch (err) {
       return {
+        context: undefined,
+        instantPanchanga: undefined,
+        rahuKalam: undefined,
+        yamagandam: undefined,
+        gulika: undefined,
         error: err instanceof Error ? err.message : String(err),
       };
     }
@@ -240,17 +174,14 @@ export default function DailyPanchangaPage({
   const {
     panchang,
     vedicCalendar,
-    formattedTithiName = "",
-    instantPanchanga,
+    formattedTithi: formattedTithiName = "",
     planets = [],
     weekday = 0,
-    rahuKalam,
-    yamagandam,
-    gulika,
-    varjyamWindows = [],
-    durmuhurthaWindows = [],
-    error,
-  } = calculation;
+    varjyam = null,
+    durmuhurthas: durmuhurthaWindows = [],
+  } = calculation.context ?? {};
+  const { context, instantPanchanga, rahuKalam, yamagandam, gulika, error } = calculation;
+  const varjyamWindows = varjyam?.windows ?? [];
 
   const selectedProfile = useMemo(() => {
     if (!selectedProfileId) return null;
@@ -905,6 +836,7 @@ export default function DailyPanchangaPage({
                   </div>
                 )}
               </section>
+              {context && <PanchangaLearningTool context={context} />}
             </>
           )}
         </div>

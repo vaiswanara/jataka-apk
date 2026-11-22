@@ -1,7 +1,7 @@
 /* ==========================================================================
    e-Jataka 1.0 - Navigation Styles (Sidebar & Bottom Status Bar)
    - Desktop Mode: Permanent Sidebar docked on the left, Status Bar hidden.
-   - Mobile / Tablet Mode: Bottom Status Bar with icon-only buttons, off-canvas Sidebar.
+   - Mobile / Tablet Mode: Bottom navigation with labeled shortcuts, off-canvas Sidebar.
    - Fully compatible with Light and Dark modes.
    ========================================================================== */
 
@@ -9,7 +9,7 @@
    App Content Wrapper
    -------------------------------------------------------------------------- */
 .app-content-wrapper {
-  padding-bottom: 88px;
+  padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
   /* Clearance for mobile bottom bar (72px height + buffer) */
   min-height: 100vh;
   box-sizing: border-box;
@@ -50,39 +50,25 @@
    -------------------------------------------------------------------------- */
 .app-bottom-status-bar {
   position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 72px;
-  /* Increased by 20% (60px -> 72px) */
+  inset: auto 0 0;
   z-index: 950;
-  background: var(--jk-bg-card, #ffffff);
+  padding: 0 max(6px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px)
+    max(6px, env(safe-area-inset-left, 0px));
+  background: var(--jk-bg-card, #fff);
   border-top: 1px solid var(--jk-border, #cbd5e1);
-  box-shadow: 0 -3px 14px rgba(0, 0, 0, 0.08);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  user-select: none;
-}
-
-[data-theme="dark"] .app-bottom-status-bar {
-  background: rgba(24, 27, 36, 0.94);
-  border-top-color: var(--jk-border, #2e3547);
-  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 -3px 14px rgb(15 23 42 / 0.07);
 }
 
 .bottom-bar-inner {
-  width: 100%;
   max-width: 520px;
-  height: 100%;
   margin: 0 auto;
-  padding: 0 16px;
-  display: flex;
+  min-height: 64px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: center;
-  justify-content: space-between;
-  box-sizing: border-box;
+  gap: 2px;
 }
 
-/* Nav Emoji Icon Styling */
 .nav-emoji-icon {
   font-size: 20px;
   line-height: 1;
@@ -93,181 +79,63 @@
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.12));
 }
 
-/* Bottom Bar Buttons: DIRECT ICON ONLY (Square box removed, direct icon display) */
 .bottom-bar-btn {
-  display: inline-grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  min-width: 52px;
-  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 54px;
+  padding: 2px 0;
+  gap: 3px;
+  border: 0;
   border-radius: 10px;
-  border: none;
   background: transparent;
   color: var(--jk-text-secondary, #475569);
   cursor: pointer;
-  transition: all 0.16s ease-in-out;
-  outline: none;
-  flex-shrink: 0;
-  -webkit-tap-highlight-color: transparent;
 }
 
-/* Icon size increased by 30% (26.5px -> 34.5px) */
-.bottom-bar-btn svg {
-  width: 34.5px;
-  height: 34.5px;
-  transition: transform 0.16s ease, color 0.16s ease;
-}
-
-.bottom-bar-btn .nav-emoji-icon {
-  font-size: 34.5px;
-  transition: transform 0.16s ease;
-}
-
-.bottom-bar-btn:hover {
-  background: transparent;
-  color: var(--jk-accent, #d97706);
-  transform: translateY(-2px);
-}
-
-.bottom-bar-btn:active {
-  transform: translateY(0);
-}
-
-.bottom-bar-btn.active {
-  background: transparent;
-  border: none;
-  color: var(--jk-accent, #d97706);
-  box-shadow: none;
-}
-
-.bottom-bar-btn.active svg {
-  filter: drop-shadow(0 1px 3px rgba(217, 119, 6, 0.35));
-}
-
-[data-theme="dark"] .bottom-bar-btn {
-  color: var(--jk-text-secondary, #94a3b8);
-}
-
-[data-theme="dark"] .bottom-bar-btn.active {
-  background: transparent;
-  border: none;
-  color: var(--jk-accent, #f59e0b);
-  box-shadow: none;
-}
-
-[data-theme="dark"] .bottom-bar-btn.active svg {
-  filter: drop-shadow(0 1px 4px rgba(245, 158, 11, 0.45));
-}
-
-/* Ensure no text label displays inside bottom bar */
-.bottom-bar-label {
-  display: none !important;
-}
-
-/* Hamburger Specific Button - Clean icon without square box */
-.bottom-bar-hamburger {
-  background: transparent;
-  border: none;
-  color: var(--jk-text-primary, #0f172a);
-}
-
-[data-theme="dark"] .bottom-bar-hamburger {
-  color: var(--jk-text-primary, #f8fafc);
-}
-
-.bottom-bar-hamburger.sidebar-open {
-  background: transparent;
-  border: none;
-  color: var(--jk-accent, #d97706);
-}
-
-[data-theme="dark"] .bottom-bar-hamburger.sidebar-open {
-  color: var(--jk-accent, #f59e0b);
-}
-
-/* Jataka Sun Icon Animation */
-.bottom-bar-jataka-btn .sun-icon {
-  color: #f59e0b;
-  filter: drop-shadow(0 0 3px rgba(245, 158, 11, 0.45));
-  transition: transform 0.2s ease;
-}
-
-.bottom-bar-jataka-btn:hover .sun-icon,
-.bottom-bar-jataka-btn.active .sun-icon {
-  transform: rotate(20deg) scale(1.08);
-}
-
-/* Status indicator dot chip - Clean without square box */
-.bottom-bar-status-chip {
-  display: inline-grid;
+.bottom-bar-glyph {
+  display: grid;
   place-items: center;
-  width: 52px;
-  height: 52px;
-  min-width: 52px;
-  padding: 0;
-  border: none;
-  background: transparent;
-  cursor: default;
-  transition: all 0.16s ease-in-out;
-  position: relative;
-  flex-shrink: 0;
+  min-width: 40px;
+  height: 27px;
+  border-radius: 999px;
 }
 
-[data-theme="dark"] .bottom-bar-status-chip {
-  background: transparent;
-  border: none;
+.bottom-bar-glyph svg {
+  width: 20px;
+  height: 20px;
 }
 
-.status-indicator-dot {
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  background: #10b981;
-  position: relative;
-  box-shadow: 0 0 6px #10b981;
-  animation: enginePulseGlow 2s ease-in-out infinite;
+.bottom-bar-label {
+  font-size: clamp(0.625rem, 2.8vw, 0.75rem);
+  font-weight: 650;
+  line-height: 1.15;
 }
 
-.status-indicator-dot::after {
-  content: "";
-  position: absolute;
-  top: -4px;
-  left: -4px;
-  right: -4px;
-  bottom: -4px;
-  border-radius: 50%;
-  border: 1.5px solid #10b981;
-  animation: engineRadarWave 2s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+.bottom-bar-btn:hover .bottom-bar-glyph {
+  background: var(--jk-bg-hover, #e2e8f0);
 }
 
-@keyframes enginePulseGlow {
-  0% {
-    transform: scale(0.95);
-    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
-  }
-
-  70% {
-    transform: scale(1.08);
-    box-shadow: 0 0 0 8px rgba(16, 185, 129, 0);
-  }
-
-  100% {
-    transform: scale(0.95);
-    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
-  }
+.bottom-bar-btn:focus-visible {
+  outline: 2px solid var(--jk-accent, #d97706);
+  outline-offset: -2px;
 }
 
-@keyframes engineRadarWave {
-  0% {
-    transform: scale(0.7);
-    opacity: 0.95;
-  }
+.bottom-bar-btn:is([aria-current="page"], [aria-expanded="true"]) {
+  color: #92400e;
+}
 
-  100% {
-    transform: scale(2.2);
-    opacity: 0;
-  }
+.bottom-bar-btn:is([aria-current="page"], [aria-expanded="true"]) .bottom-bar-glyph {
+  background: #fef3c7;
+}
+
+[data-theme="dark"] .bottom-bar-btn:is([aria-current="page"], [aria-expanded="true"]) {
+  color: #fcd34d;
+}
+
+[data-theme="dark"] .bottom-bar-btn:is([aria-current="page"], [aria-expanded="true"]) .bottom-bar-glyph {
+  background: #4c351a;
 }
 
 /* Theme toggle button on bottom bar */
@@ -379,14 +247,46 @@
   border-color: var(--jk-accent, #d97706);
 }
 
-/* Sidebar Section Title */
-.sidebar-section-header {
-  padding: 14px 20px 6px;
-  font-size: 11px;
+.sidebar-section-switch {
+  padding: 12px 12px 4px;
+}
+
+.navigation-section-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--jk-border-light, #e2e8f0);
+  border-radius: 12px;
+  background: var(--jk-bg-subtle, #f1f5f9);
+}
+
+.navigation-section-switch button {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--jk-text-secondary, #334155);
+  font: inherit;
+  font-size: 0.95rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--jk-text-muted, #64748b);
+  cursor: pointer;
+}
+
+.navigation-section-switch button:hover {
+  background: var(--jk-bg-hover, #e2e8f0);
+}
+
+.navigation-section-switch button[aria-pressed="true"] {
+  background: var(--jk-accent-bg, #fffbeb);
+  border-color: var(--jk-accent, #d97706);
+  color: var(--jk-accent-text, #92400e);
+}
+
+.navigation-section-switch button:focus-visible {
+  outline: 2px solid var(--jk-text-primary, #0f172a);
+  outline-offset: 1px;
 }
 
 /* Sidebar Pages List */
@@ -649,40 +549,7 @@
   .app-content-wrapper {
     margin-left: 0 !important;
     width: 100% !important;
-    padding-bottom: 88px !important;
-  }
-}
-
-@media (max-width: 640px) {
-  .app-bottom-status-bar {
-    height: 68px;
-  }
-
-  .bottom-bar-inner {
-    padding: 0 12px;
-    justify-content: space-between;
-  }
-
-  .app-content-wrapper {
-    padding-bottom: 84px !important;
-  }
-
-  .bottom-bar-btn,
-  .bottom-bar-status-chip {
-    width: 48px;
-    height: 48px;
-    min-width: 48px;
-    border: none;
-    background: transparent;
-  }
-
-  .bottom-bar-btn svg {
-    width: 32px;
-    height: 32px;
-  }
-
-  .nav-emoji-icon {
-    font-size: 32px;
+    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
 

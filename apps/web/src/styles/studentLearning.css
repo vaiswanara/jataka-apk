@@ -1,0 +1,569 @@
+[data-theme="light"] .app-content-wrapper:has(> .student-learning-page:not(.chart-practice-page)) {
+  background-color: #fff;
+}
+
+.student-learning-page {
+  box-sizing: border-box;
+  width: min(100%, 72rem);
+  min-width: 0;
+  margin-inline: auto;
+  padding: clamp(0.75rem, 3vw, 2rem);
+  color: var(--jk-text-primary);
+}
+
+.student-learning-header {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.75rem, 2vw, 1.15rem);
+  padding: clamp(1rem, 3vw, 1.85rem);
+  border: 1px solid var(--jk-border);
+  border-radius: 1.25rem;
+  background: linear-gradient(125deg, var(--jk-bg-card) 35%, var(--jk-accent-bg));
+}
+
+.student-learning-header-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: clamp(2.75rem, 6vw, 3.5rem);
+  aspect-ratio: 1;
+  border: 1px solid var(--jk-border);
+  border-radius: 0.85rem;
+  background: var(--jk-accent-bg);
+  color: var(--jk-accent-text);
+}
+
+.student-learning-header h1 {
+  font-size: clamp(1.65rem, 4vw, 2.65rem);
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+}
+
+.student-learning-header h1,
+.student-learning-intro h2,
+.student-learning-details h3 {
+  margin: 0;
+}
+
+.student-learning-header p,
+.student-learning-intro p,
+.student-learning-ayanamsha {
+  margin: 0.3rem 0 0;
+  color: var(--jk-text-secondary);
+  line-height: 1.5;
+}
+
+.student-learning-intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 1.15rem 0;
+}
+
+.student-learning-intro h2 {
+  font-size: clamp(1.25rem, 3vw, 1.65rem);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.student-learning-modes {
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 100%;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--jk-border);
+  border-radius: 0.9rem;
+  background: var(--jk-bg-subtle);
+}
+
+.student-learning-page :is(button, select, textarea):focus-visible {
+  outline: 2px solid var(--jk-accent-text);
+  outline-offset: 2px;
+}
+
+.student-learning-apply,
+.student-learning-modes button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 46px;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid transparent;
+  border-radius: 0.65rem;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.student-learning-apply svg,
+.student-learning-modes svg {
+  flex: 0 0 auto;
+}
+
+.student-learning-apply {
+  background: var(--jk-accent-text);
+  color: var(--jk-accent-bg);
+}
+
+.student-learning-apply:hover {
+  filter: brightness(1.12);
+}
+
+.student-learning-modes button {
+  background: transparent;
+  color: var(--jk-text-secondary);
+}
+
+.student-learning-modes button[aria-pressed="true"] {
+  border-color: var(--jk-border);
+  background: var(--jk-bg-card);
+  color: var(--jk-accent-text);
+  box-shadow: var(--jk-shadow-sm);
+}
+
+.student-learning-modes button[aria-pressed="false"]:hover {
+  background: var(--jk-bg-hover);
+  color: var(--jk-text-primary);
+}
+
+.student-learning-source.student-learning-details {
+  margin-block: 1rem clamp(1.5rem, 4vw, 2.5rem);
+  padding: clamp(1rem, 3vw, 1.5rem);
+}
+
+.student-learning-source h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.student-learning-source-modes {
+  margin-top: 0.7rem;
+}
+
+.student-learning-source-fields {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 1.15rem;
+}
+
+.student-learning-source-fields label,
+.student-learning-planet-picker {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.student-learning-source-fields p {
+  margin: 0;
+  color: var(--jk-text-secondary);
+  font-size: 0.9rem;
+}
+
+.student-learning-manual-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.65rem;
+}
+
+.student-learning-source-fields :is(textarea, select),
+.student-learning-planet-picker select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--jk-border);
+  border-radius: 0.65rem;
+  background: var(--jk-bg-card);
+  color: var(--jk-text-primary);
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+.student-learning-page select {
+  cursor: pointer;
+}
+
+[data-theme="dark"] .student-learning-page select {
+  color-scheme: dark;
+}
+
+.student-learning-manual-entry textarea {
+  display: block;
+  resize: vertical;
+  font-variant-numeric: tabular-nums;
+}
+
+.student-learning-manual-entry textarea[aria-invalid="true"] {
+  border-color: var(--jk-badge-combust-text);
+}
+
+.student-learning-source-fields .student-learning-source-error {
+  color: var(--jk-badge-combust-text);
+  font-weight: 700;
+}
+
+.student-learning-example {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  justify-content: space-between;
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.65rem;
+  background: var(--jk-bg-subtle);
+}
+
+.student-learning-example code {
+  margin-inline-start: 0.3ch;
+  color: var(--jk-text-primary);
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+}
+
+.student-learning-planet-picker {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.student-learning-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.student-learning-chart {
+  --student-learning-bhava-bg: #ffedd5;
+  --student-learning-karaka-color: #b91c1c;
+  --student-learning-lord-color: #1d4ed8;
+  margin: 0;
+}
+
+.jataka-app.dark .student-learning-chart,
+[data-theme="dark"] .student-learning-chart {
+  --student-learning-bhava-bg: #3b2a16;
+  --student-learning-karaka-color: #fca5a5;
+  --student-learning-lord-color: #93c5fd;
+}
+
+#student-learning-chart {
+  scroll-margin-top: 1rem;
+}
+
+.student-learning-chart .kundali-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(4, minmax(5.25rem, 1fr));
+}
+
+.student-learning-chart .kundali-grid:has([data-count="10"]) {
+  grid-template-rows: repeat(4, minmax(6.5rem, 1fr));
+}
+
+.student-learning-chart .kundali-cell {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: start;
+  padding: 0.25rem;
+  text-align: center;
+}
+
+.student-learning-chart .cell-occupants {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  gap: 2px;
+  padding: 0;
+}
+
+.student-learning-chart .kundali-cell[data-count="10"] .cell-occupants {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  place-items: center;
+  align-content: center;
+}
+
+.student-learning-chart .kundali-cell[data-count] .planet-chip {
+  font-size: clamp(0.67rem, 2.9vw, 1rem);
+}
+
+.student-learning-chart .kundali-cell[data-count] .planet-chip:not(.chip-lagna) {
+  --student-learning-planet-size: calc(clamp(0.67rem, 2.9vw, 1rem) * 1.2);
+  font-size: var(--student-learning-planet-size);
+}
+
+.student-learning-chart[data-evidence] .kundali-cell:has(> .kundali-sign-button[aria-pressed="true"]) {
+  background-color: var(--student-learning-bhava-bg);
+}
+
+.student-learning-chart .kundali-cell[data-count] .planet-chip:is(.student-learning-planet-karaka, .student-learning-planet-lord) {
+  font-size: calc(var(--student-learning-planet-size) * 1.21);
+}
+
+.student-learning-chart .student-learning-planet-lord,
+.student-learning-chart[data-evidence] .student-learning-lord {
+  color: var(--student-learning-lord-color);
+}
+
+.student-learning-chart .student-learning-planet-karaka,
+.student-learning-chart .student-learning-karaka {
+  color: var(--student-learning-karaka-color);
+}
+
+.student-learning-planet-karaka.student-learning-planet-lord .chip-name {
+  text-decoration: underline solid var(--student-learning-lord-color);
+  text-underline-offset: 0.16em;
+}
+
+.student-learning-markers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.2rem;
+}
+
+.student-learning-markers:empty {
+  display: none;
+}
+
+.student-learning-selected,
+.student-learning-lord,
+.student-learning-aspect,
+.student-learning-karaka {
+  display: inline-block;
+  padding: 0 0.2rem;
+  border: 1px solid currentColor;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.student-learning-selected {
+  border-radius: 3px;
+  color: var(--jk-accent-text);
+  background: var(--jk-accent-bg);
+}
+
+.student-learning-lord {
+  border-radius: 1rem;
+  color: var(--jk-text-primary);
+  background: var(--jk-bg-subtle);
+}
+
+.student-learning-aspect {
+  border-style: dashed;
+  color: var(--jk-text-primary);
+  background: var(--jk-bg-subtle);
+}
+
+.student-learning-karaka {
+  border-style: dashed;
+  border-radius: 3px;
+  background: var(--jk-bg-card);
+}
+
+.student-learning-chart .kundali-sign-button {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.student-learning-chart .kundali-sign-button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--jk-accent-text);
+}
+
+.student-learning-chart .kundali-sign-button:focus-visible {
+  outline: 2px dashed var(--jk-text-primary);
+  outline-offset: -5px;
+}
+
+.student-learning-chart figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.85rem;
+  margin: 0.55rem 0 0;
+  padding: 0.65rem 0.8rem;
+  border-radius: 0.65rem;
+  background: var(--jk-bg-subtle);
+  font-size: 0.8rem;
+  color: var(--jk-text-secondary);
+}
+
+.student-learning-details {
+  min-width: 0;
+  padding: clamp(0.9rem, 2.4vw, 1.25rem);
+  border: 1px solid var(--jk-border);
+  border-radius: 1rem;
+  background: var(--jk-bg-card);
+  box-shadow: var(--jk-shadow-sm);
+  overflow-wrap: anywhere;
+}
+
+.student-learning-details dl {
+  margin: 0.75rem 0 0;
+}
+
+.student-learning-details dl > div {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.65rem 0 0.45rem;
+  border-top: 1px solid var(--jk-border-light);
+}
+
+.student-learning-details dt,
+.student-learning-details small {
+  color: var(--jk-text-secondary);
+  font-size: 0.87rem;
+}
+
+.student-learning-details dt {
+  font-weight: 650;
+}
+
+.student-learning-details dd,
+.student-learning-details ul {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.student-learning-detail-link {
+  display: inline-block;
+  min-height: 32px;
+  padding: 0.2rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--jk-accent-text);
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+
+.student-learning-detail-link:focus-visible,
+.student-learning-details h3:focus-visible {
+  outline: 2px solid var(--jk-accent-text);
+  outline-offset: 2px;
+}
+
+.student-learning-details ul {
+  padding-inline-start: 1.2rem;
+}
+
+.student-learning-details small {
+  display: block;
+  margin-block-start: 0.4rem;
+}
+
+.student-learning-ayanamsha {
+  margin-top: 1rem;
+  font-size: 0.8rem;
+}
+
+.student-strength {
+  margin-top: clamp(1.75rem, 5vw, 3rem);
+  padding-top: 1rem;
+  border-top: 1px solid var(--jk-border);
+}
+
+.student-strength-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 1rem;
+}
+
+.student-strength-grid h4 {
+  margin: 0.3rem 0 0;
+  color: var(--jk-text-secondary);
+}
+
+.student-strength-grid h3 {
+  color: var(--jk-accent-text);
+}
+
+.student-strength-pickers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 0.75rem;
+  padding: 0.85rem;
+  margin-bottom: 1rem;
+  border: 1px solid var(--jk-border);
+  border-radius: 0.9rem;
+  background: var(--jk-bg-subtle);
+}
+
+.student-strength-review {
+  margin-top: 1rem;
+}
+
+.student-learning-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 800px) {
+  .student-learning-layout,
+  .student-strength-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .student-learning-header {
+    align-items: start;
+  }
+
+  .student-learning-modes,
+  .student-learning-intro .student-learning-planet-picker {
+    display: grid;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .student-learning-modes button {
+    padding-inline: 0.35rem;
+  }
+
+  .student-learning-manual-entry {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .student-strength-pickers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+
+  .student-strength-pickers .student-learning-apply {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 400px) {
+  .student-learning-chart .kundali-grid:has([data-count="10"]) {
+    grid-template-rows: repeat(4, minmax(8rem, 1fr));
+  }
+
+  .student-learning-chart .kundali-cell[data-count="10"] .cell-occupants {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

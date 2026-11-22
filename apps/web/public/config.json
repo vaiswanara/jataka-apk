@@ -1,5 +1,6 @@
 {
   "broadcastFeedUrl": "https://vaiswanara.com/jataka/broadcast.json",
   "lessonsFeedUrl": "https://vaiswanara.com/jataka/lessons.json",
+  "liveClassesFeedUrl": "https://vaiswanara.com/jataka/live-classes.json",
   "_comment": "You can change these URLs anytime on your server, or use local paths like './broadcast.json' and './lessons.json'."
 }

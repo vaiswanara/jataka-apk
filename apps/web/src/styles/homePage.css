@@ -240,9 +240,10 @@
   font-weight: 500;
 }
 
-/* --------------------------------------------------------------------------
-   3 x 4 Icons Grid (No cards, no borders, icon + label underneath)
-   -------------------------------------------------------------------------- */
+.home-section-switch {
+  width: min(100%, 360px);
+}
+
 .home-icons-grid {
   width: 100%;
   max-width: 520px;
@@ -251,6 +252,39 @@
   gap: 1.75rem 1.25rem;
   margin-top: 0.75rem;
   box-sizing: border-box;
+}
+
+.home-learning-grid .home-icon-label {
+  white-space: normal;
+}
+
+.home-learning-grid .home-icon-item {
+  justify-content: flex-start;
+}
+
+.home-learning-grid [data-module="epata"] { --module-start: #7c3aed; --module-end: #4338ca; }
+.home-learning-grid [data-module="live-classes"] { --module-start: #d03d58; --module-end: #a91949; }
+.home-learning-grid [data-module="student-learning"] { --module-start: #0d8a78; --module-end: #0c615b; }
+.home-learning-grid [data-module="chart-practice"] { --module-start: #3375dd; --module-end: #1f4ba9; }
+.home-learning-grid [data-module="tools"] { --module-start: #bf6818; --module-end: #974008; }
+
+.home-learning-grid .home-icon-glyph {
+  border-radius: 28%;
+  background: linear-gradient(145deg, var(--module-start), var(--module-end));
+  color: #fff;
+  font-size: 2rem;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 5px 12px rgb(15 23 42 / 0.18);
+  filter: none;
+}
+
+.home-learning-grid .home-icon-item:focus-visible {
+  outline: 2px solid var(--module-start);
+  outline-offset: 2px;
+}
+
+.home-icons-grid.home-shared-grid {
+  padding-top: 1rem;
+  border-top: 1px solid var(--jk-border-light, #e2e8f0);
 }
 
 .home-icon-item {
@@ -397,5 +431,9 @@
 
   .home-icon-label {
     font-size: 0.85rem;
+  }
+
+  .home-learning-grid .home-icon-glyph {
+    font-size: 1.75rem;
   }
 }

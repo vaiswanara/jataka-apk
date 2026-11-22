@@ -173,6 +173,9 @@ export function DocxReaderModal({ isOpen, docxUrl, title, lesson, onClose }: Doc
             <RefreshCw size={16} />
             <span>Retry Loading</span>
           </button>
+          {/^https?:\/\//i.test(docxUrl) && (
+            <p><a href={docxUrl} target="_blank" rel="noopener noreferrer">Open original file</a></p>
+          )}
         </div>
       )}
 

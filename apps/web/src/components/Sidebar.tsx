@@ -1,8 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { Calculator, CalendarDays, ClipboardCheck, Grid2X2 } from "lucide-react";
 import { BUILD_INFO } from "../lib/buildInfo";
 import { getUnreadMessagesCount, MESSAGES_CHANGED_EVENT } from "../lib/messages";
+import { getPageSection } from "../lib/navigationSections";
+import NavigationSectionSwitch, { type NavigationSectionProps } from "./NavigationSectionSwitch";
 
-export type AppPageId = "home" | "jataka" | "epata" | "matching" | "profiles" | "panchanga" | "sankalpa" | "astroclock" | "muhurtha" | "finder" | "settings" | "about" | "support" | "privacy" | "messages" | "prashna" | "terminal";
+export type AppPageId = "home" | "jataka" | "epata" | "live-classes" | "tools" | "matching" | "profiles" | "panchanga" | "sankalpa" | "astroclock" | "muhurtha" | "finder" | "settings" | "about" | "support" | "privacy" | "messages" | "prashna" | "terminal" | "student-learning" | "chart-practice";
 
 export interface PageMenuItem {
   id: AppPageId;
@@ -10,9 +13,10 @@ export interface PageMenuItem {
   description: string;
   icon: ReactNode;
   badge?: string;
+  href?: string;
 }
 
-interface SidebarProps {
+interface SidebarProps extends NavigationSectionProps {
   isOpen: boolean;
   onClose: () => void;
   activePage: AppPageId;
@@ -37,7 +41,7 @@ export const SunIcon = () => (
 export const JatakaIcon = SunIcon;
 
 export const EpataIcon = () => (
-  <span className="nav-emoji-icon" role="img" aria-label="e-PATA">
+  <span className="nav-emoji-icon" aria-hidden="true">
     🎓
   </span>
 );
@@ -242,9 +246,37 @@ export const APP_PAGES: PageMenuItem[] = [
   },
   {
     id: "epata",
-    title: "e-PATA",
+    title: "Lessons",
     description: "Recorded Classes & Study Notes",
     icon: <EpataIcon />,
+  },
+  {
+    id: "live-classes",
+    title: "Live Classes",
+    description: "Class schedule and Google Meet links",
+    icon: <CalendarDays size={20} aria-hidden="true" />,
+    href: "./?page=live-classes",
+  },
+  {
+    id: "student-learning",
+    title: "Bhava Explorer",
+    description: "Explore Bhavas in a practice Rashi chart",
+    icon: <Grid2X2 size={20} aria-hidden="true" />,
+    href: "./?page=student-learning",
+  },
+  {
+    id: "chart-practice",
+    title: "Chart Practice",
+    description: "Read a chart and check your answers",
+    icon: <ClipboardCheck size={20} aria-hidden="true" />,
+    href: "./?page=chart-practice",
+  },
+  {
+    id: "tools",
+    title: "Tools",
+    description: "Ghati-Phala conversion and calculation practice",
+    icon: <Calculator size={20} aria-hidden="true" />,
+    href: "./?page=tools",
   },
   {
     id: "astroclock",
@@ -293,6 +325,8 @@ export default function Sidebar({
   onSelectPage,
   theme,
   onToggleTheme,
+  navigationSection,
+  onSelectSection,
 }: SidebarProps) {
   const [unreadCount, setUnreadCount] = useState(getUnreadMessagesCount);
 
@@ -339,6 +373,43 @@ export default function Sidebar({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen]);
 
+  const visiblePages = [
+    ...APP_PAGES.filter(({ id }) => id === "home"),
+    ...APP_PAGES.filter(({ id }) => getPageSection(id) === navigationSection),
+    ...APP_PAGES.filter(({ id }) => id !== "home" && getPageSection(id) === "shared"),
+  ];
+
+  function renderPage(page: PageMenuItem) {
+    const { id } = page;
+    const isActive = activePage === id;
+    const PageItem = page.href ? "a" : "button";
+    const badge = id === "messages" && unreadCount > 0 ? String(unreadCount) : page.badge;
+    return (
+      <PageItem
+        key={id}
+        type={page.href ? undefined : "button"}
+        href={page.href}
+        aria-current={isActive ? "page" : undefined}
+        className={`sidebar-page-item ${isActive ? "active" : ""} ${id === "support" ? "sidebar-support-item" : ""}`}
+        onClick={page.href ? undefined : () => {
+          onSelectPage(id);
+          if (window.innerWidth < 1024) handleClose();
+        }}
+        title={`${page.title} - ${page.description}`}
+      >
+        <div className="sidebar-page-icon">{page.icon}</div>
+        <div className="sidebar-page-text">
+          <div className="sidebar-page-title-row">
+            <span className="sidebar-page-title">{page.title}</span>
+            {badge && <span className="sidebar-badge-pill">{badge}</span>}
+          </div>
+          <div className="sidebar-page-desc">{page.description}</div>
+        </div>
+        {isActive && <div className="sidebar-active-indicator-dot" />}
+      </PageItem>
+    );
+  }
+
   return (
     <>
       {/* Backdrop overlay */}
@@ -370,40 +441,16 @@ export default function Sidebar({
           </button>
         </div>
 
-        {/* Section Title (English) */}
-        <div className="sidebar-section-header">Navigation</div>
+        <div className="sidebar-section-switch">
+          <NavigationSectionSwitch
+            navigationSection={navigationSection}
+            onSelectSection={onSelectSection}
+          />
+        </div>
 
         {/* Navigation list */}
         <nav className="sidebar-content">
-          {APP_PAGES.map((page) => {
-            const isActive = activePage === page.id;
-            const badge =
-              page.id === "messages" && unreadCount > 0 ? `${unreadCount}` : page.badge;
-            return (
-              <button
-                key={page.id}
-                type="button"
-                className={`sidebar-page-item ${isActive ? "active" : ""} ${page.id === "support" ? "sidebar-support-item" : ""}`}
-                onClick={() => {
-                  onSelectPage(page.id);
-                  if (typeof window !== "undefined" && window.innerWidth < 1024) {
-                    handleClose();
-                  }
-                }}
-                title={`${page.title} - ${page.description}`}
-              >
-                <div className="sidebar-page-icon">{page.icon}</div>
-                <div className="sidebar-page-text">
-                  <div className="sidebar-page-title-row">
-                    <span className="sidebar-page-title">{page.title}</span>
-                    {badge && <span className="sidebar-badge-pill">{badge}</span>}
-                  </div>
-                  <div className="sidebar-page-desc">{page.description}</div>
-                </div>
-                {isActive && <div className="sidebar-active-indicator-dot" />}
-              </button>
-            );
-          })}
+          {visiblePages.map(renderPage)}
 
           {/* Quick Install App option for Android & iOS */}
           <button

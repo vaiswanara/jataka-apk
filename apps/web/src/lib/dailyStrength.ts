@@ -98,6 +98,10 @@ export interface DailyStrengthReport {
   shaniBalam: ShaniBalamResult | null;
 }
 
+export function countNakshatras(fromIndex: number, toIndex: number): number {
+  return ((toIndex - fromIndex + NAKSHATRAS.length) % NAKSHATRAS.length) + 1;
+}
+
 /**
  * Computes Tarabalam between Natal Nakshatra and Today's Nakshatra.
  */
@@ -112,7 +116,7 @@ export function calculateTarabalam(
 
   if (nNakIdx < 0 || tNakIdx < 0) return null;
 
-  const taraDist = ((tNakIdx - nNakIdx + 27) % 27) + 1;
+  const taraDist = countNakshatras(nNakIdx, tNakIdx);
   const taraName = TARA_NAMES[taraDist % 9] || "Janma";
   const isGood = !BAD_TARAS.includes(taraName);
 

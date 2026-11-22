@@ -7,6 +7,7 @@
  * - Manages:
  *   1) `broadcast.json` (Student Notices & Announcements)
  *   2) `lessons.json` (e-PATA Vedic Astrology Video Lessons & Study Notes)
+ *   3) `live-classes.json` (Live Class Schedule)
  * 
  * SECURITY SPECIFICATIONS:
  * - SHA-256 password hash comparison with constant-time hash_equals()
@@ -46,6 +47,7 @@ define('ADMIN_PASSWORD_HASH', 'b8ffa75cdfcd1e2a919e55e190e4ae56968c0154e45e547a8
 // Target JSON files in the same directory
 define('BROADCAST_FILE', __DIR__ . '/broadcast.json');
 define('LESSONS_FILE', __DIR__ . '/lessons.json');
+define('LIVE_CLASSES_FILE', __DIR__ . '/live-classes.json');
 define('CONFIG_FILE', __DIR__ . '/config.json');
 
 // Session idle timeout: 30 minutes
@@ -234,10 +236,60 @@ function saveServerConfig(string $broadcastUrl, string $lessonsUrl): bool {
     $data = [
         'broadcastFeedUrl' => trim($broadcastUrl) ?: 'https://vaiswanara.com/jataka/broadcast.json',
         'lessonsFeedUrl' => trim($lessonsUrl) ?: 'https://vaiswanara.com/jataka/lessons.json',
+        'liveClassesFeedUrl' => readServerConfig()['liveClassesFeedUrl'] ?? 'https://vaiswanara.com/jataka/live-classes.json',
         '_comment' => 'Runtime feed URLs for e-Jataka student application. Modify here or in sandesh.php.',
     ];
     $json = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     return @file_put_contents(CONFIG_FILE, $json, LOCK_EX) !== false;
+}
+
+function readLiveClasses(): array {
+    if (!is_file(LIVE_CLASSES_FILE)) return [];
+    $classes = json_decode((string)file_get_contents(LIVE_CLASSES_FILE), true);
+    if (!is_array($classes) || array_values($classes) !== $classes) {
+        throw new RuntimeException('Could not read the existing class schedule.');
+    }
+    return $classes;
+}
+
+function parseLiveClassTime(string $value): int {
+    $time = DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $value, new DateTimeZone('Asia/Kolkata'));
+    if (!$time || $time->format('Y-m-d\TH:i') !== $value || $time->getTimestamp() < 0) {
+        throw new RuntimeException('Enter a valid class date and time in IST.');
+    }
+    return $time->getTimestamp() * 1000;
+}
+
+function formatLiveClassTime(int $time): string {
+    return (new DateTimeImmutable('@' . intdiv($time, 1000)))
+        ->setTimezone(new DateTimeZone('Asia/Kolkata'))->format('Y-m-d\TH:i');
+}
+
+function updateLiveClasses(string $id, ?array $entry): void {
+    $lock = fopen(LIVE_CLASSES_FILE . '.lock', 'c');
+    if (!$lock) throw new RuntimeException('Could not open the class schedule for editing.');
+    $temp = false;
+    try {
+        if (!flock($lock, LOCK_EX)) throw new RuntimeException('Could not lock the class schedule.');
+        $classes = array_column(readLiveClasses(), null, 'id');
+        if ($id !== '' && !isset($classes[$id])) throw new RuntimeException('This class is no longer in the schedule.');
+        if ($entry === null) {
+            unset($classes[$id]);
+        } else {
+            $id = $id !== '' ? $id : bin2hex(random_bytes(12));
+            $classes[$id] = ['id' => $id] + $entry;
+        }
+        usort($classes, static fn($a, $b) => $a['start'] <=> $b['start']);
+        $json = json_encode($classes, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        $temp = tempnam(__DIR__, '.live-classes-');
+        if ($temp === false || file_put_contents($temp, $json) !== strlen($json)
+            || !chmod($temp, 0644) || !rename($temp, LIVE_CLASSES_FILE)) {
+            throw new RuntimeException('Could not save the class schedule. Check server folder permissions.');
+        }
+    } finally {
+        if ($temp !== false && is_file($temp)) unlink($temp);
+        fclose($lock);
+    }
 }
 
 /**
@@ -461,10 +513,10 @@ function parseLessonsFromFile(string $filePath, string $originalName = ''): arra
 $alert = null;
 $alertType = 'info';
 
-// Active Tab: "notices", "epata", or "backup"
-$activeTab = in_array($_GET['tab'] ?? '', ['notices', 'epata', 'backup'], true) 
+$adminTabs = ['notices', 'epata', 'live-classes', 'backup'];
+$activeTab = in_array($_GET['tab'] ?? '', $adminTabs, true)
     ? $_GET['tab'] 
-    : (in_array($_POST['active_tab'] ?? '', ['notices', 'epata', 'backup'], true) ? $_POST['active_tab'] : 'notices');
+    : (in_array($_POST['active_tab'] ?? '', $adminTabs, true) ? $_POST['active_tab'] : 'notices');
 
 // 1. Logout
 if (isset($_GET['action']) && $_GET['action'] === 'logout') {
@@ -615,7 +667,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['login_submit'])) {
             $_SESSION['logged_in'] = true;
             $_SESSION['last_activity'] = time();
             resetFailedLogins();
-            header('Location: ' . $_SERVER['PHP_SELF'] . ($activeTab === 'epata' ? '?tab=epata' : ''));
+            header('Location: ' . $_SERVER['PHP_SELF'] . '?tab=' . $activeTab);
             exit;
         } else {
             recordFailedLogin();
@@ -627,8 +679,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['login_submit'])) {
 }
 
 // -----------------------------------------------------------------------------
-// BROADCAST NOTICES ACTIONS
+// LIVE CLASS SCHEDULE AND BROADCAST NOTICES
 // -----------------------------------------------------------------------------
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['save_live_class']) || isset($_POST['delete_live_class']))) {
+    $activeTab = 'live-classes';
+    if (empty($_SESSION['logged_in'])) die('Unauthorized');
+    try {
+        if (!verifyCsrfToken($_POST['csrf_token'] ?? null)) {
+            throw new RuntimeException('Security token validation failed. Please retry.');
+        }
+        $id = trim((string)($_POST['class_id'] ?? ''));
+        if (isset($_POST['delete_live_class'])) {
+            if ($id === '') throw new RuntimeException('Select a class to remove.');
+            updateLiveClasses($id, null);
+        } else {
+            $title = trim((string)($_POST['class_title'] ?? ''));
+            $meetUrl = trim((string)($_POST['meet_url'] ?? ''));
+            if ($title === '') throw new RuntimeException('Enter the class title.');
+            if (!preg_match('~\Ahttps://meet\.google\.com/(?:[a-z]{3}-[a-z]{4}-[a-z]{3}|lookup/[a-z0-9_-]+)(?:\?[^\s#]*)?\z~i', $meetUrl)) {
+                throw new RuntimeException('Enter a Google Meet joining link.');
+            }
+            $start = parseLiveClassTime((string)($_POST['class_start'] ?? ''));
+            $end = parseLiveClassTime((string)($_POST['class_end'] ?? ''));
+            if ($end <= $start) throw new RuntimeException('The class must end after it starts.');
+            updateLiveClasses($id, ['title' => $title, 'start' => $start, 'end' => $end, 'meetUrl' => $meetUrl]);
+        }
+        header('Location: ' . $_SERVER['PHP_SELF'] . '?tab=live-classes&msg=schedule_saved');
+        exit;
+    } catch (RuntimeException $error) {
+        $alert = $error->getMessage();
+        $alertType = 'danger';
+    } catch (JsonException $error) {
+        $alert = 'Could not encode the class schedule.';
+        $alertType = 'danger';
+    }
+}
 
 // 4. Post New Notice
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_notice'])) {
@@ -1139,6 +1225,9 @@ if (isset($_GET['msg'])) {
     } elseif ($_GET['msg'] === 'session_expired') {
         $alert = "Session expired due to inactivity. Please log in again.";
         $alertType = 'danger';
+    } elseif ($_GET['msg'] === 'schedule_saved' && !empty($_SESSION['logged_in'])) {
+        $alert = 'Live class schedule updated.';
+        $alertType = 'success';
     }
 }
 ?>
@@ -1422,6 +1511,9 @@ if (isset($_GET['msg'])) {
       <a href="?tab=epata" class="tab-btn <?= $activeTab === 'epata' ? 'active' : '' ?>">
         🎓 e-PATA Lessons (<?= count($allLessons) ?>)
       </a>
+      <a href="?tab=live-classes" class="tab-btn <?= $activeTab === 'live-classes' ? 'active' : '' ?>">
+        Live Classes
+      </a>
       <a href="?tab=backup" class="tab-btn <?= $activeTab === 'backup' ? 'active' : '' ?>">
         💾 Backup &amp; Restore
       </a>
@@ -1545,6 +1637,59 @@ if (isset($_GET['msg'])) {
         <?php endif; ?>
       </div>
 
+    <?php elseif ($activeTab === 'live-classes'): ?>
+      <?php
+        try {
+            $classes = array_column(readLiveClasses(), null, 'id');
+        } catch (RuntimeException $error) {
+            $classes = [];
+            echo '<p>' . sanitize($error->getMessage()) . '</p>';
+        }
+        $classToEdit = $classes[(string)($_GET['class_id'] ?? '')] ?? null;
+      ?>
+      <div class="card">
+        <h2 class="card-title"><?= $classToEdit ? 'Edit Live Class' : 'Schedule a Live Class' ?></h2>
+        <p>Enter the start and end times in India Standard Time (IST). The joining link is visible to anyone who can access the class schedule.</p>
+        <form method="POST" action="">
+          <input type="hidden" name="csrf_token" value="<?= getCsrfToken() ?>">
+          <input type="hidden" name="active_tab" value="live-classes">
+          <input type="hidden" name="class_id" value="<?= sanitize($classToEdit['id'] ?? '') ?>">
+          <div class="form-group">
+            <label for="class-title">Class title</label>
+            <input type="text" name="class_title" id="class-title" required value="<?= sanitize($classToEdit['title'] ?? '') ?>">
+          </div>
+          <div class="row">
+            <div class="form-group">
+              <label for="class-start">Starts (IST)</label>
+              <input type="datetime-local" name="class_start" id="class-start" required value="<?= $classToEdit ? formatLiveClassTime($classToEdit['start']) : '' ?>">
+            </div>
+            <div class="form-group">
+              <label for="class-end">Ends (IST)</label>
+              <input type="datetime-local" name="class_end" id="class-end" required value="<?= $classToEdit ? formatLiveClassTime($classToEdit['end']) : '' ?>">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="meet-url">Google Meet URL</label>
+            <input type="url" name="meet_url" id="meet-url" required value="<?= sanitize($classToEdit['meetUrl'] ?? '') ?>">
+          </div>
+          <button type="submit" name="save_live_class" class="btn btn-primary">Save Class</button>
+          <?php if ($classToEdit): ?><a href="?tab=live-classes" class="btn">Cancel</a><?php endif; ?>
+        </form>
+      </div>
+      <div class="card">
+        <h2 class="card-title">Scheduled Classes</h2>
+        <?php if (!$classes): ?><p>No classes have been scheduled.</p><?php endif; ?>
+        <?php foreach ($classes as $item): ?>
+          <p><strong><?= sanitize($item['title']) ?></strong> · <?= str_replace('T', ' ', formatLiveClassTime($item['start'])) ?> IST</p>
+          <form method="POST" action="" onsubmit="return confirm('Remove this class from the schedule?')">
+            <input type="hidden" name="csrf_token" value="<?= getCsrfToken() ?>">
+            <input type="hidden" name="active_tab" value="live-classes">
+            <input type="hidden" name="class_id" value="<?= sanitize($item['id']) ?>">
+            <a href="?tab=live-classes&amp;class_id=<?= rawurlencode($item['id']) ?>" class="btn">Edit</a>
+            <button type="submit" name="delete_live_class" class="btn btn-danger">Remove</button>
+          </form>
+        <?php endforeach; ?>
+      </div>
     <?php elseif ($activeTab === 'epata'): ?>
       <!-- =========================================================== -->
       <!-- TAB 2: e-PATA LESSONS MANAGER                               -->

@@ -1,28 +1,50 @@
 import { useState, useEffect } from "react";
-import { type AppPageId } from "./Sidebar";
+import { Calculator, CalendarDays, ClipboardCheck, GraduationCap, Grid2X2 } from "lucide-react";
+import type { AppPageId } from "./Sidebar";
+import NavigationSectionSwitch, { type NavigationSectionProps } from "./NavigationSectionSwitch";
 import { subscribeToAppUpdate, applyAppUpdate, checkForAppUpdate } from "../lib/appUpdate";
 import { logger } from "../lib/logger";
+import { getPageSection } from "../lib/navigationSections";
 import "../styles/homePage.css";
 
-interface HomePageProps {
+interface HomePageProps extends NavigationSectionProps {
   theme?: "light" | "dark";
   onNavigatePage: (pageId: AppPageId) => void;
   onOpenSidebar?: () => void;
 }
 
-interface HomeIconItemConfig {
-  id: string;
-  title: string;
-  icon: string | React.ReactNode;
-  action: () => void;
-}
+const HOME_ITEMS = [
+  { id: "jataka", title: "Jataka", icon: "📜" },
+  { id: "matching", title: "Match", icon: "💞" },
+  { id: "profiles", title: "Profiles", icon: "👥" },
+  { id: "sankalpa", title: "Sankalpa", icon: "☀️" },
+  { id: "panchanga", title: "Daily Panchanga", icon: "🗓️" },
+  { id: "finder", title: "Muhurtha", icon: "⏳" },
+  { id: "prashna", title: "Prashna", icon: "☸️" },
+  { id: "messages", title: "Messages", icon: "✉️" },
+  { id: "epata", title: "Lessons", icon: <GraduationCap size="1em" /> },
+  { id: "live-classes", title: "Live Classes", icon: <CalendarDays size="1em" /> },
+  { id: "student-learning", title: "Bhava Explorer", icon: <Grid2X2 size="1em" /> },
+  { id: "chart-practice", title: "Chart Practice", icon: <ClipboardCheck size="1em" /> },
+  { id: "tools", title: "Tools", icon: <Calculator size="1em" /> },
+  { id: "astroclock", title: "Clock", icon: "🕒" },
+  { id: "terminal", title: "Terminal", icon: "💻" },
+  { id: "settings", title: "Settings", icon: "⚙️" },
+  { id: "about", title: "About Me", icon: "👤" },
+  { id: "support", title: "Support", icon: "🤝" },
+  { id: "privacy", title: "Privacy", icon: "🔒" },
+  { id: "refresh", title: "Refresh", icon: "🔄" },
+] as const satisfies readonly { id: AppPageId | "refresh"; title: string; icon: React.ReactNode }[];
 
 export default function HomePage({
   theme = "light",
   onNavigatePage,
+  navigationSection,
+  onSelectSection,
 }: HomePageProps) {
   const [hasUpdate, setHasUpdate] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
+  const isLearningSection = navigationSection === "epata";
 
   useEffect(() => {
     const unsubscribe = subscribeToAppUpdate((available) => {
@@ -51,105 +73,21 @@ export default function HomePage({
     }, 150);
   };
 
-  // 12 Items for a 3 x 4 clean grid layout
-  const items: HomeIconItemConfig[] = [
-    {
-      id: "jataka",
-      title: "Jataka",
-      icon: "📜",
-      action: () => onNavigatePage("jataka"),
-    },
-    {
-      id: "matching",
-      title: "Match",
-      icon: "💞",
-      action: () => onNavigatePage("matching"),
-    },
-    {
-      id: "profiles",
-      title: "Profiles",
-      icon: "👥",
-      action: () => onNavigatePage("profiles"),
-    },
-    {
-      id: "sankalpa",
-      title: "Sankalpa",
-      icon: "☀️",
-      action: () => onNavigatePage("sankalpa"),
-    },
-    {
-      id: "panchanga",
-      title: "Daily Panchanga",
-      icon: "🗓️",
-      action: () => onNavigatePage("panchanga"),
-    },
-    {
-      id: "finder",
-      title: "Muhurtha",
-      icon: "⏳",
-      action: () => onNavigatePage("finder"),
-    },
-    {
-      id: "prashna",
-      title: "Prashna",
-      icon: "☸️",
-      action: () => onNavigatePage("prashna"),
-    },
-    {
-      id: "messages",
-      title: "Messages",
-      icon: "✉️",
-      action: () => onNavigatePage("messages"),
-    },
-    {
-      id: "epata",
-      title: "e-PATA",
-      icon: "🎓",
-      action: () => onNavigatePage("epata"),
-    },
-    {
-      id: "astroclock",
-      title: "Clock",
-      icon: "🕒",
-      action: () => onNavigatePage("astroclock"),
-    },
-    {
-      id: "terminal",
-      title: "Terminal",
-      icon: "💻",
-      action: () => onNavigatePage("terminal"),
-    },
-    {
-      id: "settings",
-      title: "Settings",
-      icon: "⚙️",
-      action: () => onNavigatePage("settings"),
-    },
-    {
-      id: "about",
-      title: "About Me",
-      icon: "👤",
-      action: () => onNavigatePage("about"),
-    },
-    {
-      id: "support",
-      title: "Support",
-      icon: "🤝",
-      action: () => onNavigatePage("support"),
-    },
-    {
-      id: "privacy",
-      title: "Privacy",
-      icon: "🔒",
-      action: () => onNavigatePage("privacy"),
-    },
-    {
-      id: "refresh",
-      title: "Refresh",
-      icon: "🔄",
-      action: handleHardRefresh,
-    },
-  ];
+  const renderIcon = ({ id, title, icon }: (typeof HOME_ITEMS)[number]) => (
+    <button
+      key={id}
+      type="button"
+      className="home-icon-item"
+      data-module={id}
+      onClick={id === "refresh" ? handleHardRefresh : () => onNavigatePage(id)}
+      title={title}
+    >
+      <div className="home-icon-glyph" aria-hidden="true">
+        {icon}
+      </div>
+      <span className="home-icon-label">{title}</span>
+    </button>
+  );
 
   return (
     <div className={`home-page ${theme}`}>
@@ -187,7 +125,6 @@ export default function HomePage({
       )}
 
       <main className="home-main-container">
-        {/* Hero Section: Clean Emblem + Welcome to e-Jataka */}
         <section className="home-hero-section" aria-label="Welcome banner">
           <div className="home-logo-wrap">
             <img
@@ -199,30 +136,31 @@ export default function HomePage({
 
           <p className="home-greeting-text">Welcome to</p>
 
-          <h1 className="home-brand-title">e-Jataka</h1>
+          <h1 className="home-brand-title">{isLearningSection ? "e-PATA" : "e-Jataka"}</h1>
 
           <p className="home-brand-subtitle">
-            A toolkit for Vedic Astrology Students.
+            {isLearningSection
+              ? "Video lessons and hands-on practice in Vedic Astrology."
+              : "A toolkit for Vedic Astrology Students."}
           </p>
         </section>
 
-        {/* 3 x 4 Icons Grid (No cards, no borders, icon + label underneath) */}
-        <section className="home-icons-grid" aria-label="Application modules">
-          {items.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className="home-icon-item"
-              onClick={item.action}
-              title={item.title}
-              aria-label={item.title}
-            >
-              <div className="home-icon-glyph" aria-hidden="true">
-                {item.icon}
-              </div>
-              <span className="home-icon-label">{item.title}</span>
-            </button>
-          ))}
+        <div className="home-section-switch">
+          <NavigationSectionSwitch
+            navigationSection={navigationSection}
+            onSelectSection={onSelectSection}
+          />
+        </div>
+
+        <section
+          className={`home-icons-grid ${isLearningSection ? "home-learning-grid" : ""}`}
+          aria-label={isLearningSection ? "Learning modules" : "Astrology modules"}
+        >
+          {HOME_ITEMS.filter(({ id }) => id !== "refresh" && getPageSection(id) === navigationSection).map(renderIcon)}
+        </section>
+
+        <section className="home-icons-grid home-shared-grid" aria-label="Shared app tools">
+          {HOME_ITEMS.filter(({ id }) => id === "refresh" || getPageSection(id) === "shared").map(renderIcon)}
         </section>
 
         {/* Footer Disclaimer */}

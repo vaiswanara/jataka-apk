@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect } from "react";
 import { cityByKey, getAllCities, saveCustomCity, type City } from "../engine/cities";
 import { calculateJataka, type DetailedPlanetPosition } from "../lib/jataka";
 import { readAppSettings, formatRashiName } from "../lib/settings";
-import { utcOffsetHours } from "../lib/format";
+import { birthUtcOffsetHours, utcOffsetHours } from "../lib/format";
 import {
   calculateAshtakuta,
   calculateAge,
@@ -236,6 +236,53 @@ interface MarriageMatchingPageProps {
   onOpenSidebar?: () => void;
 }
 
+function calculatePersonMatch(person: PersonMatchData) {
+  try {
+    const [y, m, d] = person.date.split("-").map(Number);
+    const [h, min, s] = (person.time || "12:00:00").split(":").map(Number);
+    const timezoneOffset = birthUtcOffsetHours(
+      person.date, person.time || "12:00:00", cityByKey(person.cityKey).timeZone,
+      person.manualCoords ? person.timezoneOffset : undefined,
+    );
+    const userAyanamsha = readAppSettings().ayanamsha ?? 1;
+    const res = calculateJataka({
+      year: y,
+      month: m,
+      day: d,
+      hour: h || 0,
+      minute: min || 0,
+      second: s || 0,
+      tzOffsetHours: timezoneOffset,
+      latitude: person.latitude,
+      longitude: person.longitude,
+      ayanamsha: userAyanamsha,
+    });
+    const nakshatraIndex = res.moonPosition.nakshatraIndex;
+    const rashiIndex = res.moonPosition.rasiIndex;
+    const nakshatraName = NAKSHATRA_NAMES[nakshatraIndex] || res.moonPosition.nakshatraName;
+    const pada = res.moonPosition.pada || 1;
+    const nakshatraPada = res.moonPosition.nakshatraPada || `${nakshatraName}-${pada}`;
+    return {
+      timezoneOffset,
+      nakshatraIndex,
+      nakshatraName,
+      rashiIndex,
+      rashiName: formatRashiName(rashiIndex),
+      d1RasiMap: res.d1RasiMap,
+      ascendantRasiIndex: res.ascendant.rasiIndex,
+      d9NavamshaMap: res.d9NavamshaMap,
+      ascendantNavamshaRasiIndex: res.ascendant.navamshaRasiIndex,
+      moonNavamshaRasiIndex: res.moonPosition.navamshaRasiIndex ?? 0,
+      moonNavamshaRasiName: res.moonPosition.navamshaRasiName,
+      pada,
+      nakshatraPada,
+      planets: res.planets,
+    };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Unable to calculate birth chart." };
+  }
+}
+
 export default function MarriageMatchingPage({
   theme = "light",
   onOpenSidebar,
@@ -272,7 +319,7 @@ export default function MarriageMatchingPage({
       const lat = hasCoords ? (b.lat as number) : resolvedCity.latitude;
       const lon = hasCoords ? (b.lon as number) : resolvedCity.longitude;
 
-      if (placeName && (hasCoords || (b.city && b.city.startsWith("custom_")))) {
+      if (placeName && resolvedCity.key !== b.city && b.city?.startsWith("custom_")) {
         saveCustomCity({
           key: b.city || `custom_${placeName.toLowerCase().replace(/[^a-z0-9]/g, "_")}`,
           name: placeName,
@@ -324,7 +371,7 @@ export default function MarriageMatchingPage({
       const lat = hasCoords ? (g.lat as number) : resolvedCity.latitude;
       const lon = hasCoords ? (g.lon as number) : resolvedCity.longitude;
 
-      if (placeName && (hasCoords || (g.city && g.city.startsWith("custom_")))) {
+      if (placeName && resolvedCity.key !== g.city && g.city?.startsWith("custom_")) {
         saveCustomCity({
           key: g.city || `custom_${placeName.toLowerCase().replace(/[^a-z0-9]/g, "_")}`,
           name: placeName,
@@ -440,6 +487,16 @@ export default function MarriageMatchingPage({
   const applyDetails = () => {
     if (!activeModal) return;
     const city = cityByKey(draftCityKey);
+    let timezoneOffset: number;
+    try {
+      timezoneOffset = birthUtcOffsetHours(
+        draftDate, draftTime || "12:00:00", city.timeZone,
+        draftShowManualCoords ? draftManualTzOffset : undefined,
+      );
+    } catch (error) {
+      setModalMessage(error instanceof Error ? error.message : "Check the birth date and time.");
+      return;
+    }
     const updated: PersonMatchData = {
       id: activeModal === "bride" ? bride.id : groom.id,
       name: draftName.trim() || (activeModal === "bride" ? "Bride" : "Groom"),
@@ -451,7 +508,7 @@ export default function MarriageMatchingPage({
       placeName: draftShowManualCoords ? draftManualPlaceName : city.name,
       latitude: draftShowManualCoords ? draftManualLat : city.latitude,
       longitude: draftShowManualCoords ? draftManualLon : city.longitude,
-      timezoneOffset: draftShowManualCoords ? draftManualTzOffset : utcOffsetHours(city.timeZone, new Date()),
+      timezoneOffset,
     };
 
     if (activeModal === "bride") {
@@ -470,6 +527,16 @@ export default function MarriageMatchingPage({
     }
 
     const city = cityByKey(draftCityKey);
+    let timezoneOffset: number;
+    try {
+      timezoneOffset = birthUtcOffsetHours(
+        draftDate, draftTime || "12:00:00", city.timeZone,
+        draftShowManualCoords ? draftManualTzOffset : undefined,
+      );
+    } catch (error) {
+      setModalMessage(error instanceof Error ? error.message : "Check the birth date and time.");
+      return;
+    }
     const newProfile: SavedBirthProfile = {
       id: globalThis.crypto?.randomUUID?.() ?? `profile-${Date.now()}`,
       name: trimmed,
@@ -481,7 +548,7 @@ export default function MarriageMatchingPage({
       placeName: draftShowManualCoords ? draftManualPlaceName : city.name,
       latitude: draftShowManualCoords ? draftManualLat : city.latitude,
       longitude: draftShowManualCoords ? draftManualLon : city.longitude,
-      timezoneOffset: draftShowManualCoords ? draftManualTzOffset : 5.5,
+      timezoneOffset,
     };
 
     const nextList = [...savedProfiles.filter((p) => p.name.toLowerCase() !== trimmed.toLowerCase()), newProfile];
@@ -500,7 +567,7 @@ export default function MarriageMatchingPage({
     setDraftDate(profile.date);
     setDraftTime(profile.time);
     setDraftCityKey(profile.cityKey);
-    setDraftShowManualCoords(profile.manualCoords ?? false);
+    setDraftShowManualCoords(profile.manualCoords || cityByKey(profile.cityKey).key !== profile.cityKey);
     setDraftManualPlaceName(profile.placeName || cityByKey(profile.cityKey).name);
     setDraftManualLat(profile.latitude ?? cityByKey(profile.cityKey).latitude);
     setDraftManualLon(profile.longitude ?? cityByKey(profile.cityKey).longitude);
@@ -531,149 +598,29 @@ export default function MarriageMatchingPage({
     }
   }, [activeModal, savedProfiles]);
 
-  // Compute Bride Moon Nakshatra & Rashi + D1 Rasi Map
-  const brideCalc = useMemo(() => {
-    try {
-      const [y, m, d] = bride.date.split("-").map(Number);
-      const [h, min, s] = (bride.time || "12:00:00").split(":").map(Number);
-      const userAyanamsha = readAppSettings().ayanamsha ?? 1;
-      const res = calculateJataka({
-        year: y,
-        month: m,
-        day: d,
-        hour: h || 0,
-        minute: min || 0,
-        second: s || 0,
-        tzOffsetHours: bride.timezoneOffset,
-        latitude: bride.latitude,
-        longitude: bride.longitude,
-        ayanamsha: userAyanamsha,
-      });
-      const nakshatraIndex = res.moonPosition.nakshatraIndex;
-      const rashiIndex = res.moonPosition.rasiIndex;
-      const nakshatraName = NAKSHATRA_NAMES[nakshatraIndex] || res.moonPosition.nakshatraName;
-      const pada = res.moonPosition.pada || 1;
-      const nakshatraPada = res.moonPosition.nakshatraPada || `${nakshatraName}-${pada}`;
-      return {
-        nakshatraIndex,
-        nakshatraName,
-        rashiIndex,
-        rashiName: formatRashiName(rashiIndex),
-        d1RasiMap: res.d1RasiMap,
-        ascendantRasiIndex: res.ascendant.rasiIndex,
-        d9NavamshaMap: res.d9NavamshaMap,
-        ascendantNavamshaRasiIndex: res.ascendant.navamshaRasiIndex,
-        moonNavamshaRasiIndex: res.moonPosition.navamshaRasiIndex ?? 0,
-        moonNavamshaRasiName: res.moonPosition.navamshaRasiName,
-        pada,
-        nakshatraPada,
-        planets: res.planets,
-      };
-    } catch {
-      return {
-        nakshatraIndex: 7, // Pushya
-        nakshatraName: "Pushya",
-        rashiIndex: 3, // Cancer
-        rashiName: formatRashiName(3),
-        d1RasiMap: {} as Record<number, DetailedPlanetPosition[]>,
-        ascendantRasiIndex: 3,
-        d9NavamshaMap: {} as Record<number, DetailedPlanetPosition[]>,
-        ascendantNavamshaRasiIndex: 3,
-        moonNavamshaRasiIndex: 1,
-        moonNavamshaRasiName: "Cancer",
-        pada: 3,
-        nakshatraPada: "Rohini-3",
-        planets: [] as DetailedPlanetPosition[],
-      };
-    }
-  }, [bride]);
-
-  // Compute Groom Moon Nakshatra & Rashi + D1 Rasi Map
-  const groomCalc = useMemo(() => {
-    try {
-      const [y, m, d] = groom.date.split("-").map(Number);
-      const [h, min, s] = (groom.time || "12:00:00").split(":").map(Number);
-      const userAyanamsha = readAppSettings().ayanamsha ?? 1;
-      const res = calculateJataka({
-        year: y,
-        month: m,
-        day: d,
-        hour: h || 0,
-        minute: min || 0,
-        second: s || 0,
-        tzOffsetHours: groom.timezoneOffset,
-        latitude: groom.latitude,
-        longitude: groom.longitude,
-        ayanamsha: userAyanamsha,
-      });
-      const nakshatraIndex = res.moonPosition.nakshatraIndex;
-      const rashiIndex = res.moonPosition.rasiIndex;
-      const nakshatraName = NAKSHATRA_NAMES[nakshatraIndex] || res.moonPosition.nakshatraName;
-      const pada = res.moonPosition.pada || 1;
-      const nakshatraPada = res.moonPosition.nakshatraPada || `${nakshatraName}-${pada}`;
-      return {
-        nakshatraIndex,
-        nakshatraName,
-        rashiIndex,
-        rashiName: formatRashiName(rashiIndex),
-        d1RasiMap: res.d1RasiMap,
-        ascendantRasiIndex: res.ascendant.rasiIndex,
-        d9NavamshaMap: res.d9NavamshaMap,
-        ascendantNavamshaRasiIndex: res.ascendant.navamshaRasiIndex,
-        moonNavamshaRasiIndex: res.moonPosition.navamshaRasiIndex ?? 0,
-        moonNavamshaRasiName: res.moonPosition.navamshaRasiName,
-        pada,
-        nakshatraPada,
-        planets: res.planets,
-      };
-    } catch {
-      return {
-        nakshatraIndex: 17, // Jyeshtha
-        nakshatraName: "Jyeshtha",
-        rashiIndex: 7, // Scorpio
-        rashiName: formatRashiName(7),
-        d1RasiMap: {} as Record<number, DetailedPlanetPosition[]>,
-        ascendantRasiIndex: 7,
-        d9NavamshaMap: {} as Record<number, DetailedPlanetPosition[]>,
-        ascendantNavamshaRasiIndex: 7,
-        moonNavamshaRasiIndex: 2,
-        moonNavamshaRasiName: "Scorpio",
-        pada: 2,
-        nakshatraPada: "Ardra-2",
-        planets: [] as DetailedPlanetPosition[],
-      };
-    }
-  }, [groom]);
-
-  // Compute Santana Sphuta Data (Kshetra for Bride, Beeja for Groom)
-  const kshetraData = useMemo(() => {
-    return calculateKshetraSphutaData(brideCalc.planets);
-  }, [brideCalc.planets]);
-
-  const beejaData = useMemo(() => {
-    return calculateBeejaSphutaData(groomCalc.planets);
-  }, [groomCalc.planets]);
-
-  // Calculate Ashtakuta
-  const ashtakuta: AshtakutaCalculation = useMemo(() => {
+  const brideCalc = useMemo(() => calculatePersonMatch(bride), [bride]);
+  const groomCalc = useMemo(() => calculatePersonMatch(groom), [groom]);
+  const kshetraData = useMemo(() => calculateKshetraSphutaData(brideCalc.planets ?? []), [brideCalc]);
+  const beejaData = useMemo(() => calculateBeejaSphutaData(groomCalc.planets ?? []), [groomCalc]);
+  const ashtakuta = useMemo(() => {
+    if (brideCalc.error || groomCalc.error || !brideCalc.planets || !groomCalc.planets) return null;
     return calculateAshtakuta(
-      brideCalc.nakshatraIndex,
-      brideCalc.rashiIndex,
-      groomCalc.nakshatraIndex,
-      groomCalc.rashiIndex,
-      brideCalc.pada,
-      groomCalc.pada,
-      brideCalc.moonNavamshaRasiIndex,
-      groomCalc.moonNavamshaRasiIndex,
+      brideCalc.nakshatraIndex, brideCalc.rashiIndex, groomCalc.nakshatraIndex, groomCalc.rashiIndex,
+      brideCalc.pada, groomCalc.pada, brideCalc.moonNavamshaRasiIndex, groomCalc.moonNavamshaRasiIndex,
     );
   }, [brideCalc, groomCalc]);
+  const hasResults = ashtakuta !== null && !!brideCalc.planets && !!groomCalc.planets;
 
   const brideAge = useMemo(() => calculateAge(bride.date), [bride.date]);
   const groomAge = useMemo(() => calculateAge(groom.date), [groom.date]);
 
   const handleCopyShareLink = async () => {
     try {
-      const url = buildMarriageShareUrl(bride, groom);
+      if (!hasResults) return;
+      const url = buildMarriageShareUrl(
+        { ...bride, timezoneOffset: brideCalc.timezoneOffset },
+        { ...groom, timezoneOffset: groomCalc.timezoneOffset },
+      );
 
       let copied = false;
       if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText) {
@@ -727,6 +674,7 @@ export default function MarriageMatchingPage({
             type="button"
             className={`btn-share-action ${copySuccess ? "is-copied" : ""}`}
             onClick={handleCopyShareLink}
+            disabled={!hasResults}
             title={copySuccess ? "Matching Link Copied!" : "Share Link"}
             aria-label="Share Link"
           >
@@ -750,6 +698,7 @@ export default function MarriageMatchingPage({
             type="button"
             className="btn-print-action"
             onClick={() => setIsPrintModalOpen(true)}
+            disabled={!hasResults}
             title="Print or Export A4 PDF Compatibility Report"
             aria-label="Print or Export A4 PDF"
           >
@@ -790,7 +739,14 @@ export default function MarriageMatchingPage({
         </div>
       )}
 
-      <main className="jataka-main-content">
+      {!hasResults && (
+        <main className="jataka-main-content">
+          <p role="alert">{brideCalc.error || groomCalc.error}</p>
+          <button type="button" onClick={() => openEditModal("bride")}>Edit bride details</button>
+          <button type="button" onClick={() => openEditModal("groom")}>Edit groom details</button>
+        </main>
+      )}
+      {hasResults && <main className="jataka-main-content">
         {/* Bride & Groom Cards (Side-by-side in the same row) */}
         <div className="matching-cards-container">
           {/* Bride Card */}
@@ -1369,7 +1325,7 @@ export default function MarriageMatchingPage({
             </details>
           </details>
         </section>
-      </main>
+      </main>}
 
       {/* Birth Details Input Dialog (Identical to Jataka Page) */}
       {activeModal && (
@@ -1605,15 +1561,13 @@ export default function MarriageMatchingPage({
           setDraftManualLat(c.latitude);
           setDraftManualLon(c.longitude);
           setDraftManualTzOffset(utcOffsetHours(c.timeZone, new Date()));
-          if (c.isCustom) {
-            setDraftShowManualCoords(true);
-          }
+          setDraftShowManualCoords(false);
           setIsMapModalOpen(false);
         }}
       />
 
       {/* South Indian D1 / D9 Chart Popup Modal (Ultra-compact, minimal ~1mm borders, D1/D9 switch) */}
-      {chartModalTarget && (
+      {hasResults && chartModalTarget && (
         <div
           className="loc-modal-overlay"
           onClick={(e) => {
@@ -1723,7 +1677,7 @@ export default function MarriageMatchingPage({
       )}
 
       {/* A4 Print & PDF Report Modal */}
-      <MatchingPrintModal
+      {hasResults && <MatchingPrintModal
         isOpen={isPrintModalOpen}
         onClose={() => setIsPrintModalOpen(false)}
         boy={{
@@ -1733,7 +1687,7 @@ export default function MarriageMatchingPage({
           cityName: groom.manualCoords ? groom.placeName : cityByKey(groom.cityKey).name,
           latitude: groom.latitude,
           longitude: groom.longitude,
-          timezoneOffset: groom.timezoneOffset,
+          timezoneOffset: groomCalc.timezoneOffset,
           nakshatraName: groomCalc.nakshatraName,
           pada: groomCalc.pada,
           rashiIndex: groomCalc.rashiIndex,
@@ -1749,7 +1703,7 @@ export default function MarriageMatchingPage({
           cityName: bride.manualCoords ? bride.placeName : cityByKey(bride.cityKey).name,
           latitude: bride.latitude,
           longitude: bride.longitude,
-          timezoneOffset: bride.timezoneOffset,
+          timezoneOffset: brideCalc.timezoneOffset,
           nakshatraName: brideCalc.nakshatraName,
           pada: brideCalc.pada,
           rashiIndex: brideCalc.rashiIndex,
@@ -1763,7 +1717,7 @@ export default function MarriageMatchingPage({
           AYANAMSHAS.find((a) => a.value === (readAppSettings().ayanamsha ?? 1))?.label ??
           "Lahiri (Chitrapaksha)"
         }
-      />
+      />}
     </div>
   );
 }

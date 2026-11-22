@@ -162,6 +162,7 @@ export function calculatePanchaka(planets: PlanetRow[], ascendant: number, vara:
     name: doshaNames[remainder] ?? "Panchaka Rahita",
     remainder,
     isRahita: !doshaNames[remainder],
+    inputs: { tithi, weekday, nakshatra, lagna },
   };
 }
 

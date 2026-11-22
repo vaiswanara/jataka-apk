@@ -1,86 +1,69 @@
-// e-Jataka PWA Service Worker
-// Enables 100% offline astrological calculations & instant app installation
-const CACHE_NAME = "e-jataka-v1.6";
-
+const CACHE_PREFIX = "e-jataka-";
+const CACHE_NAME = CACHE_PREFIX + (/* build revision */ "dev");
+const BUILD_ASSETS = /* build assets */ [];
 const PRECACHE_ASSETS = [
-  "./",
-  "./index.html",
-  "./jataka.html",
-  "./lessons.json",
-  "./html2canvas.min.js",
-  "./jspdf.umd.min.js",
-  "./manifest.webmanifest",
-  "./manifest.json",
-  "./logo.png",
-  "./icon-192.png",
-  "./icon-512.png",
-  "./icon-maskable-192.png",
-  "./icon-maskable-512.png",
-  "./favicon.ico",
-  "./icons/chakra.webp",
-  "./chakra.webp"
+  "./", "./index.html", "./jataka.html", "./lessons.json",
+  "./html2canvas.min.js", "./jspdf.umd.min.js",
+  "./manifest.webmanifest", "./manifest.json", "./logo.png",
+  "./icon-192.png", "./icon-512.png", "./icon-maskable-192.png",
+  "./icon-maskable-512.png", "./favicon.ico", "./icons/chakra.webp", "./chakra.webp",
+  ...BUILD_ASSETS,
 ];
 
-// CRITICAL FOR ANDROID WEBAPK:
-// Never make installation wait for large network downloads.
-// Calling skipWaiting() immediately allows Android Chrome to finish WebAPK installation promptly without hanging!
 self.addEventListener("install", (event) => {
-  self.skipWaiting();
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.addAll(PRECACHE_ASSETS.map((url) => new Request(
+        new URL(url, self.registration.scope), { cache: "reload" }
+      )))
+    )
+  );
 });
 
 self.addEventListener("message", (event) => {
-  if (event.data && (event.data.type === "SKIP_WAITING" || event.data === "skipWaiting")) {
-    self.skipWaiting();
+  if (["SKIP_WAITING", "skipWaiting"].includes(event.data?.type)) {
+    event.waitUntil(self.skipWaiting());
   }
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    Promise.all([
-      // Clean up old caches
-      caches.keys().then((keys) =>
-        Promise.all(
-          keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
-        )
-      ),
-      // Background pre-cache without blocking install/activation
-      caches.open(CACHE_NAME).then((cache) => {
-        return cache.addAll(PRECACHE_ASSETS).catch((err) => {
-          console.warn("Background pre-cache note:", err);
-        });
-      }),
-      self.clients.claim(),
-    ])
-  );
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+      .map((key) => caches.delete(key)));
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener("fetch", (event) => {
-  const request = event.request;
-  if (request.method !== "GET") return;
-
+  const { request } = event;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
+  if (request.method !== "GET" || !url.href.startsWith(self.registration.scope)) return;
+  if (url.pathname.endsWith("/version.json") || url.pathname.endsWith("/live-classes.json")) return;
 
-  // Stale-While-Revalidate / Cache First with background refresh
-  event.respondWith(
-    caches.match(request).then((cachedResponse) => {
-      const fetchPromise = fetch(request)
-        .then((networkResponse) => {
-          if (networkResponse && networkResponse.ok && networkResponse.type === "basic") {
-            const clone = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
-          }
-          return networkResponse;
-        })
-        .catch(() => {
-          if (cachedResponse) return cachedResponse;
-          if (request.mode === "navigate") {
-            return caches.match(request) || caches.match("./") || caches.match("./index.html");
-          }
-          return Response.error();
-        });
+  if (request.mode === "navigate") {
+    event.respondWith(fetch(request).catch(async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const entry = await cache.match(request, { ignoreSearch: true });
+      return entry ?? (await cache.match(new URL("index.html", self.registration.scope))) ?? Response.error();
+    }));
+    return;
+  }
 
-      return cachedResponse || fetchPromise;
-    })
-  );
+  const cacheAccess = (async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const cached = await cache.match(request);
+    if (cached && BUILD_ASSETS.includes("./" + url.href.slice(self.registration.scope.length))) {
+      return { cached, refresh: Promise.resolve(cached) };
+    }
+    const refresh = fetch(request).then(async (response) => {
+      if (response.ok && response.type === "basic") {
+        await cache.put(request, response.clone()).catch(() => {});
+      }
+      return response;
+    }).catch(() => cached ?? Response.error());
+    return { cached, refresh };
+  })();
+  event.waitUntil(cacheAccess.then(({ refresh }) => refresh));
+  event.respondWith(cacheAccess.then(({ cached, refresh }) => cached ?? refresh));
 });

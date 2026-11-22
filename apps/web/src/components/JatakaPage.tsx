@@ -12,7 +12,7 @@ import {
   DIVISIONAL_CHARTS,
   type JatakaCalculationResult,
 } from "../lib/jataka";
-import { utcOffsetHours } from "../lib/format";
+import { birthUtcOffsetHours, utcOffsetHours } from "../lib/format";
 import { readAppSettings } from "../lib/settings";
 import SouthIndianKundali, { type ChartDropdownOption } from "./SouthIndianKundali";
 import BirthPanchangaCard from "./BirthPanchangaCard";
@@ -56,7 +56,7 @@ function getInitialParamsFromUrl() {
     const manual = manualParam === "1" || manualParam === "true" || hasCoords || isCustomCityKey;
 
     // Register into custom cities catalogue if coordinates and place are provided, or if custom key given
-    if (resolvedPlace && (hasCoords || isCustomCityKey)) {
+    if (resolvedPlace && (hasCoords || isCustomCityKey) && (!city || cityByKey(city).key !== city)) {
       const customKey = city || `custom_${resolvedPlace.toLowerCase().replace(/[^a-z0-9]/g, "_")}`;
       saveCustomCity({
         key: customKey,
@@ -372,6 +372,7 @@ export default function JatakaPage({
 
   // Calculation Results
   const [calculationResult, setCalculationResult] = useState<JatakaCalculationResult | null>(null);
+  const [calculatedOffset, setCalculatedOffset] = useState(5.5);
   const [calcError, setCalcError] = useState<string | null>(null);
 
   // Active divisional chart info and calculated positions
@@ -433,9 +434,10 @@ export default function JatakaPage({
 
       const lat = showManualCoords ? Number(manualLatitude) : currentCity.latitude;
       const lon = showManualCoords ? Number(manualLongitude) : currentCity.longitude;
-      const tzOffset = showManualCoords
-        ? Number(manualTzOffset)
-        : utcOffsetHours(currentCity.timeZone, new Date(Date.UTC(year, month - 1, day)));
+      const tzOffset = birthUtcOffsetHours(
+        dateStr, timeStr || "12:00:00", currentCity.timeZone,
+        showManualCoords ? Number(manualTzOffset) : undefined,
+      );
 
       const userAyanamsha = (() => {
         try {
@@ -458,9 +460,11 @@ export default function JatakaPage({
         ayanamsha: userAyanamsha,
       });
 
+      setCalculatedOffset(tzOffset);
       setCalculationResult(result);
       return true;
     } catch (err: unknown) {
+      setCalculationResult(null);
       console.error("Calculation failed:", err);
       setCalcError(err instanceof Error ? err.message : "Failed to calculate horoscope.");
       return false;
@@ -480,10 +484,7 @@ export default function JatakaPage({
     setManualPlaceName(city.name);
     setManualLatitude(city.latitude);
     setManualLongitude(city.longitude);
-    setManualTzOffset(utcOffsetHours(city.timeZone || "Asia/Kolkata", new Date()));
-    if (city.isCustom) {
-      setShowManualCoords(true);
-    }
+    setShowManualCoords(false);
     setIsMapModalOpen(false);
   };
 
@@ -491,6 +492,17 @@ export default function JatakaPage({
     const trimmedName = personName.trim();
     if (!trimmedName) {
       setProfileMessage("Please enter a name before saving this profile.");
+      return;
+    }
+
+    let timezoneOffset: number;
+    try {
+      timezoneOffset = birthUtcOffsetHours(
+        dateStr, timeStr || "12:00:00", currentCity.timeZone,
+        showManualCoords ? manualTzOffset : undefined,
+      );
+    } catch (error) {
+      setProfileMessage(error instanceof Error ? error.message : "Check the birth date and time.");
       return;
     }
 
@@ -508,7 +520,7 @@ export default function JatakaPage({
       placeName: manualPlaceName,
       latitude: manualLatitude,
       longitude: manualLongitude,
-      timezoneOffset: manualTzOffset,
+      timezoneOffset,
     };
     const nextProfiles = existing
       ? savedProfiles.map((item) => item.id === existing.id ? profile : item)
@@ -535,7 +547,7 @@ export default function JatakaPage({
     setDateStr(profile.date);
     setTimeStr(profile.time);
     setSelectedCityKey(profile.cityKey);
-    setShowManualCoords(profile.manualCoords);
+    setShowManualCoords(profile.manualCoords || cityByKey(profile.cityKey).key !== profile.cityKey);
     setManualPlaceName(profile.placeName || cityByKey(profile.cityKey).name);
     setManualLatitude(profile.latitude ?? cityByKey(profile.cityKey).latitude);
     setManualLongitude(profile.longitude ?? cityByKey(profile.cityKey).longitude);
@@ -591,9 +603,10 @@ export default function JatakaPage({
       const effectivePlace = displayPlace;
       const effectiveLat = showManualCoords ? Number(manualLatitude) : (activeCity.latitude || Number(manualLatitude));
       const effectiveLon = showManualCoords ? Number(manualLongitude) : (activeCity.longitude || Number(manualLongitude));
-      const effectiveTz = showManualCoords
-        ? Number(manualTzOffset)
-        : utcOffsetHours(activeCity.timeZone || "Asia/Kolkata", new Date());
+      const effectiveTz = birthUtcOffsetHours(
+        dateStr, timeStr || "12:00:00", activeCity.timeZone,
+        showManualCoords ? Number(manualTzOffset) : undefined,
+      );
 
       const url = buildShareUrl({
         name: personName,
@@ -1058,6 +1071,7 @@ export default function JatakaPage({
                 {/* Vimshottari Dasha Tree Card */}
                 <div className="jataka-card">
                   <VimshottariDashaTable
+                    key={`${calculationResult.julianDay}:${calculationResult.ayanamshaMode}`}
                     moon={calculationResult.moonPosition}
                     dashaBalance={calculationResult.dashaBalance}
                     mahadashas={calculationResult.mahadashas}
@@ -1099,11 +1113,7 @@ export default function JatakaPage({
           cityName={displayPlace}
           latitude={showManualCoords ? Number(manualLatitude) : currentCity.latitude}
           longitude={showManualCoords ? Number(manualLongitude) : currentCity.longitude}
-          timezoneOffset={
-            showManualCoords
-              ? Number(manualTzOffset)
-              : utcOffsetHours(currentCity.timeZone || "Asia/Kolkata", new Date())
-          }
+          timezoneOffset={calculatedOffset}
           result={calculationResult}
           shareUrl={buildShareUrl({
             name: personName,
@@ -1115,9 +1125,7 @@ export default function JatakaPage({
             placeName: displayPlace,
             lat: showManualCoords ? Number(manualLatitude) : currentCity.latitude,
             lon: showManualCoords ? Number(manualLongitude) : currentCity.longitude,
-            tz: showManualCoords
-              ? Number(manualTzOffset)
-              : utcOffsetHours(currentCity.timeZone || "Asia/Kolkata", new Date()),
+            tz: calculatedOffset,
           })}
         />
       )}

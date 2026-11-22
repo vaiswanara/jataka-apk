@@ -518,16 +518,7 @@ export default function PrashnaPage({ theme = "light" }: PrashnaPageProps) {
 
           {/* STEP 2: Sri Prashna Chakra Wheel with Petal Glow & Divine Particles */}
           {step === 2 && (
-            <div className="prashna-card">
-              <div className="prashna-card-accent-bar" />
-
-              {currentQData && (
-                <div className="prashna-active-q-bar">
-                  <span className="prashna-active-q-badge">{currentQData.category}</span>
-                  <span className="prashna-active-q-text">{currentQData.question}</span>
-                </div>
-              )}
-
+            <div className="prashna-step2-stage">
               <div className="prashna-instruction-box">
                 <div className="prashna-instruction-row">
                   <span>🙏</span>
@@ -545,7 +536,7 @@ export default function PrashnaPage({ theme = "light" }: PrashnaPageProps) {
                 </div>
               </div>
 
-              {/* Chakra Outer Wrapper with Pulsing Divine Aura */}
+              {/* Chakra Outer Wrapper */}
               <div ref={chakraWrapperRef} className="prashna-chakra-wrapper">
                 {/* Rotating Disk (Image + Petal Polygons rotate in lockstep) */}
                 <div

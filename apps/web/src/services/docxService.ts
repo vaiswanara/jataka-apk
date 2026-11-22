@@ -57,40 +57,11 @@ export const docxService = {
       normalizedUrl = normalizedUrl.replace('epata-notes.dev', 'epata-notes.pages.dev');
     }
 
-    let response: Response | null = null;
-    let lastError: any = null;
-
-    // 1. Try direct fetch
-    try {
-      response = await fetch(normalizedUrl);
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    } catch (err) {
-      lastError = err;
-    }
-
-    // 2. Try CORS proxy fallback if direct fetch fails (e.g. cross-origin restrictions in browser)
-    if (!response || !response.ok) {
-      const proxies = [
-        (u: string) => `https://corsproxy.io/?${encodeURIComponent(u)}`,
-        (u: string) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`
-      ];
-
-      for (const proxyFn of proxies) {
-        try {
-          const proxyUrl = proxyFn(normalizedUrl);
-          const proxyRes = await fetch(proxyUrl);
-          if (proxyRes.ok) {
-            response = proxyRes;
-            break;
-          }
-        } catch (err) {
-          lastError = err;
-        }
-      }
-    }
-
-    if (!response || !response.ok) {
-      throw new Error(`Failed to load document: ${lastError ? lastError.message : 'Network error'}`);
+    const response = await fetch(normalizedUrl).catch(() => {
+      throw new Error("Could not reach the document host. Check your connection or open the original file.");
+    });
+    if (!response.ok) {
+      throw new Error(`Failed to download document (HTTP ${response.status}).`);
     }
 
     const arrayBuffer = await response.arrayBuffer();

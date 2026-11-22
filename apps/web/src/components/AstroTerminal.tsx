@@ -1,6 +1,9 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useLayoutEffect, useRef } from "react";
+import { ArrowDown, Copy, Maximize2, Minimize2, Play, Settings2, Terminal, Trash2, X } from "lucide-react";
 import { type AppPageId } from "./Sidebar";
-import { readBirthProfiles, type BirthProfile } from "../lib/profiles";
+import MapLocationModal from "./MapLocationModal";
+import { deleteBirthProfile, readBirthProfiles, saveBirthProfile, type BirthProfile } from "../lib/profiles";
+import { type ExplorerChart } from "../lib/bhavaExplorer";
 import {
   computePanchang,
   computePlanets,
@@ -10,19 +13,112 @@ import {
   engineInfo,
   type PlanetRow,
 } from "../engine/panchangam";
-import { CITIES, getAllCities, type City } from "../engine/cities";
+import { CITIES, cityByKey, getAllCities, type City } from "../engine/cities";
 import { calculateAshtakuta, type AshtakutaCalculation } from "../lib/ashtakuta";
 import {
   calculateJataka,
-  calculateNavamshaLongitude,
   RASHI_NAMES,
   VIMSHOTTARI_LORDS,
-  type JatakaCalculationResult,
 } from "../lib/jataka";
-import { formatClock } from "../lib/format";
+import { birthUtcOffsetHours, formatClock, todayIso } from "../lib/format";
+import { EVENT_RULES, MAX_MUHURTHA_SEARCH_DAYS, scanPanchangaDates, type EventType } from "../lib/muhurthaFinder";
+import { formatRashiName, readAppSettings, SANSKRIT_PLANET_SHORT } from "../lib/settings";
+import { buildManualLearningChart, calculateProfileLearningChart } from "../lib/studentLearningChart";
+import { formatTerminalLearning } from "../lib/terminalLearning";
 import "../styles/astroTerminal.css";
 
 export type TerminalTheme = "matrix" | "amber" | "cyber" | "classic";
+
+const TERMINAL_THEMES = ["classic", "matrix", "amber", "cyber"] as const;
+const QUICK_COMMANDS = [
+  { label: "Birth Chart", command: "chart" },
+  { label: "Panchanga", command: "panchang" },
+  { label: "Muhurtha", command: "muhurtha today" },
+  { label: "Find Muhurtha", command: "finder --event marriage" },
+  { label: "Planets", command: "planets" },
+  { label: "Saved Profiles", command: "profiles" },
+  { label: "Student Commands", command: "learn" },
+  { label: "Command Help", command: "help" },
+];
+
+const STUDENT_COMMAND_HELP = `Student practice
+  learn
+    Show the student commands and examples.
+  practice <La Su Ch Ku Bu Gu Sk Sa Ra Ke>
+    Create a practice chart with ten Rashi numbers (Mesha 1 through Meena 12), separated by spaces or commas.
+    Example: practice 2 11 8 6 10 7 10 6 3 9
+  bhava <1–12>
+    Show occupants, incoming full aspects and the Bhava lord. Example: bhava 7
+  graha <planet>
+    Show placement, lordships, planets in the same Rashi and full aspects. Example: graha Sk
+  strength <1–12> <planet>
+    Show Bhava Bala, Karaka Bala and Bhava Lord Bala. Example: strength 7 Sk
+
+Before running bhava, graha or strength, use chart, load <number>, or practice.`;
+
+const TERMINAL_COMMAND_HELP = `e-Jataka Astro Terminal
+
+Birth charts and places
+  chart [YYYY-MM-DD] [HH:mm[:ss]] [place] [--navamsha]
+    Calculate a birth chart. Use --navamsha or --d9 to also show D9.
+    Example: chart 2000-04-01 14:00 Mantralaya
+    An unknown place opens the location picker. Select a result to resume the chart.
+    With no arguments, chart uses the loaded profile or the current date and time.
+  place [name]
+    Open OpenStreetMap search or enter coordinates manually. Example: place Mantralaya
+    After selecting a place, run chart 2000-04-01 14:00 to use it.
+  cities [filter]
+    List available locations and their keys. Example: cities bengaluru
+
+Saved birth profiles
+  profiles
+    List saved profiles and their current numbers.
+  load <number>
+    Activate a saved profile. Example: load 1
+  save <name>
+    Save the last chart calculated from an explicit date and time. Example: save Practice Chart
+  edit <number> <name|date|time|city|gender> <value>
+    Update a saved profile. Examples: edit 1 time 14:30 · edit 1 city bengaluru
+  delete <number>
+    Preview the profile to delete. Example: delete 1
+  delete <number> --confirm
+    Delete the profile after reviewing the preview. Example: delete 1 --confirm
+
+${STUDENT_COMMAND_HELP}
+
+Other astrology commands
+  match [profile number] [profile number]
+    Run Ashtakuta matching for two saved profiles. Example: match 1 2
+    With no arguments, match uses the first two saved profiles when available.
+  panchang [YYYY-MM-DD] [city]
+    Show daily Panchanga. Example: panchang 2026-11-25 tirupati
+  muhurtha [YYYY-MM-DD|today] [city]
+    Show daily time windows. Example: muhurtha today
+  finder [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--event type] [--city city]
+    Screen dates for Panchanga Shuddhi and event conditions. Both dates count (maximum ${MAX_MUHURTHA_SEARCH_DAYS} days).
+    The default range is 30 days from the starting date. Events: ${Object.keys(EVENT_RULES).join(", ")}.
+    Example: finder --event marriage --from 2026-11-25 --to 2026-12-31 --city hyderabad
+    Short form: finder 2026-11-25 2026-12-31
+    Panchanga, Muhurtha and Finder use the place selected with place, or the default city in Settings.
+  planets [YYYY-MM-DD] [HH:mm]
+    Show planetary positions, retrogression, speeds and dignities.
+  dasha
+    Show the Vimshottari Mahadasha schedule.
+  MD <Planet> [- AD <Planet>] [- PD <Planet>]
+    Query Dasha levels. Use Su, Mo, Ma, Me, Ju, Ve, Sa, Ra or Ke.
+    Examples: MD Ju · MD Ju - AD Sa · MD Ju - AD Sa - PD Me
+
+Terminal controls
+  help                       Show this command reference.
+  theme <classic|matrix|amber|cyber>   Switch the terminal theme.
+  crt <on|off>               Toggle scanlines.
+  history                    Show previous commands.
+  banner / ssh               Show local console and engine information.
+  clear / cls                Clear the results.
+  exit / quit                Leave the terminal.
+
+Aliases: chart = jataka, kundali, rasi · load = profile · match = vivaha, guna
+panchang = panchanga · finder = mf, find-muhurtha · planets = grahas · dasha = vimshottari`;
 
 interface CommandOutput {
   id: string;
@@ -99,43 +195,78 @@ export default function AstroTerminal({
   isFloating = false,
   onClose,
 }: AstroTerminalProps) {
-  const [theme, setTheme] = useState<TerminalTheme>("matrix");
-  const [crtEffect, setCrtEffect] = useState(true);
+  const [theme, setTheme] = useState<TerminalTheme>("classic");
+  const [crtEffect, setCrtEffect] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [inputVal, setInputVal] = useState("");
   const [history, setHistory] = useState<string[]>([]);
   const [historyIndex, setHistoryIndex] = useState<number>(-1);
   const [outputs, setOutputs] = useState<CommandOutput[]>([]);
   const [activeProfile, setActiveProfile] = useState<BirthProfile | null>(null);
+  const [matchProfiles, setMatchProfiles] = useState<BirthProfile[] | null>(null);
+  const [groomId, setGroomId] = useState("");
+  const [brideId, setBrideId] = useState("");
+  const [matchNotice, setMatchNotice] = useState("");
+  const [isAtLatest, setIsAtLatest] = useState(true);
+  const [copyStatus, setCopyStatus] = useState<{ id: string; copied: boolean } | null>(null);
+  const [placePicker, setPlacePicker] = useState<{ query: string; command?: string } | null>(null);
+  const [selectedPlace, setSelectedPlace] = useState<City | null>(null);
 
-  const inputRef = useRef<HTMLInputElement>(null);
   const terminalBodyRef = useRef<HTMLDivElement>(null);
+  const followLatest = useRef(true);
+  const learningChart = useRef<{ chart: ExplorerChart; profileId?: string } | null>(null);
+  const birthDraft = useRef<Omit<BirthProfile, "id" | "name"> | null>(null);
+  const pendingDeletion = useRef<Pick<BirthProfile, "id" | "updatedAt"> | null>(null);
 
-  // Initialize with SSH connection banner
-  useEffect(() => {
-    const bannerOutput: CommandOutput = {
-      id: "initial-banner",
-      command: "ssh -p 2202 vedic@ejataka-gateway",
-      timestamp: new Date().toLocaleTimeString(),
-      type: "banner",
-      content: ASCII_BANNER,
-    };
-    setOutputs([bannerOutput]);
-  }, []);
+  function jumpToLatest() {
+    followLatest.current = true;
+    setIsAtLatest(true);
+    const body = terminalBodyRef.current;
+    if (body) body.scrollTop = body.scrollHeight;
+  }
 
-  // Auto-scroll to bottom on new output
-  useEffect(() => {
-    if (terminalBodyRef.current) {
-      terminalBodyRef.current.scrollTop = terminalBodyRef.current.scrollHeight;
+  useLayoutEffect(() => {
+    if (followLatest.current || outputs.length === 0) jumpToLatest();
+  }, [outputs, matchProfiles, isFullscreen]);
+
+  function handleOutputScroll(event: React.UIEvent<HTMLDivElement>) {
+    const { scrollHeight, scrollTop, clientHeight } = event.currentTarget;
+    const atLatest = scrollHeight - scrollTop - clientHeight <= 32;
+    followLatest.current = atLatest;
+    setIsAtLatest(atLatest);
+  }
+
+  async function copyResult(event: React.MouseEvent<HTMLButtonElement>, id: string) {
+    const result = event.currentTarget.closest("article")?.querySelector<HTMLElement>(".astro-cmd-result");
+    if (!result) return;
+    try {
+      await navigator.clipboard.writeText(result.innerText.trim());
+      setCopyStatus({ id, copied: true });
+    } catch {
+      setCopyStatus({ id, copied: false });
     }
-  }, [outputs]);
+  }
 
-  // Focus input when clicking anywhere inside terminal body
-  const handleBodyClick = () => {
-    inputRef.current?.focus();
-  };
+  function insertMatchCommand(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const profiles = readBirthProfiles();
+    const groom = profiles.findIndex(({ id }) => id === groomId);
+    const bride = profiles.findIndex(({ id }) => id === brideId);
+    if (groom === -1 || bride === -1) {
+      setMatchProfiles(profiles);
+      setMatchNotice("The saved profiles changed. Select both profiles again.");
+      setGroomId("");
+      setBrideId("");
+      return;
+    }
+    if (groom === bride) return;
+    setInputVal(`match ${groom + 1} ${bride + 1}`);
+    setHistoryIndex(-1);
+    setMatchProfiles(null);
+  }
 
   const nowTime = () => new Date().toLocaleTimeString();
+  const defaultPlace = () => cityByKey(readAppSettings().defaultCityKey);
 
   // Helper: Resolve city
   const resolveCity = (query?: string): City => {
@@ -198,17 +329,158 @@ export default function AstroTerminal({
   };
 
   // Parse and execute command
-  const executeCommand = (cmdText: string) => {
+  const executeCommand = (cmdText: string, chosenCity?: City) => {
     const trimmed = cmdText.trim();
     if (!trimmed) return;
 
     // Add to history
-    setHistory((prev) => [...prev, trimmed]);
-    setHistoryIndex(-1);
+    if (!chosenCity) {
+      setHistory((prev) => [...prev, trimmed]);
+      setHistoryIndex(-1);
+    }
 
     const parts = trimmed.split(/\s+/);
     const action = parts[0].toLowerCase();
     const args = parts.slice(1);
+    const report = (content: string, type: "text" | "error" = "text") => {
+      setOutputs((prev) => [...prev, {
+        id: `result_${Date.now()}_${Math.random().toString(36).slice(2)}`, command: trimmed, timestamp: nowTime(), type, content,
+      }]);
+    };
+
+    function resolveAlmanacPlace(query: string) {
+      if (chosenCity) return chosenCity;
+      if (!query) return selectedPlace ?? defaultPlace();
+
+      const name = query.toLowerCase();
+      const cities = getAllCities();
+      const exactKey = cities.find((city) => city.key.toLowerCase() === name);
+      if (exactKey) return exactKey;
+      const exactNames = cities.filter((city) => city.name.toLowerCase() === name);
+      const matches = exactNames.length ? exactNames : cities.filter((city) => city.name.toLowerCase().includes(name));
+      if (matches.length === 1) return matches[0];
+
+      setPlacePicker({ query, command: trimmed });
+      return null;
+    }
+
+    function resolveDailyContext() {
+      const first = args[0] ?? "";
+      const hasDate = /^\d{4}-\d{2}-\d{2}$/.test(first);
+      const city = resolveAlmanacPlace(args.slice(hasDate || first.toLowerCase() === "today" ? 1 : 0).join(" "));
+      if (!city) return null;
+      return { city, targetDate: hasDate ? first : todayIso(city.timeZone) };
+    }
+
+    if (action === "place") {
+      setPlacePicker({ query: args.join(" ") });
+      return;
+    }
+
+    if (["save", "edit", "delete"].includes(action)) {
+      try {
+        if (action === "save") {
+          const name = args.join(" ");
+          if (!name || !birthDraft.current) {
+            throw new Error("Run chart <YYYY-MM-DD> <HH:mm> <city> with birth details, then enter save <name>.");
+          }
+          const profile = { ...birthDraft.current, id: `profile_${Date.now()}_${Math.random().toString(36).slice(2)}`, name };
+          saveBirthProfile(profile);
+          birthDraft.current = null;
+          setActiveProfile(profile);
+          if (learningChart.current) learningChart.current.profileId = profile.id;
+          report(`Saved and activated ${name}. Use profiles to see its current number.`);
+          return;
+        }
+
+        const profiles = readBirthProfiles();
+        const profile = /^\d+$/.test(args[0]) ? profiles[Number(args[0]) - 1] : undefined;
+        if (!profile) throw new Error("Enter a valid profile number from the profiles command.");
+
+        if (action === "delete") {
+          if (args.length === 1) {
+            pendingDeletion.current = { id: profile.id, updatedAt: profile.updatedAt };
+            report(`Delete ${profile.name} (${profile.date})? To confirm, enter delete ${args[0]} --confirm.`);
+            return;
+          }
+          const pending = pendingDeletion.current;
+          if (args.length !== 2 || args[1] !== "--confirm" || pending?.id !== profile.id || pending.updatedAt !== profile.updatedAt) {
+            throw new Error("Run delete <number> first to review the current profile before confirming.");
+          }
+          deleteBirthProfile(profile.id);
+          pendingDeletion.current = null;
+          if (activeProfile?.id === profile.id) {
+            setActiveProfile(null);
+          }
+          if (learningChart.current?.profileId === profile.id) learningChart.current = null;
+          report(`Deleted ${profile.name}.`);
+          return;
+        }
+
+        const field = args[1]?.toLowerCase();
+        const value = args.slice(2).join(" ");
+        if (!value || !field || !["name", "date", "time", "city", "gender"].includes(field)) {
+          throw new Error("Usage: edit <number> <name|date|time|city|gender> <value>");
+        }
+
+        const updated = { ...profile };
+        if (field === "city") {
+          const city = getAllCities().find(({ key, name }) => [key, name.toLowerCase()].includes(value.toLowerCase()));
+          if (!city) throw new Error("City not found. Use cities to look up its name or key.");
+          updated.cityKey = city.key;
+          updated.manualCoords = false;
+          updated.placeName = undefined;
+          updated.latitude = undefined;
+          updated.longitude = undefined;
+          updated.timezoneOffset = undefined;
+        } else if (field === "gender") {
+          if (!/^(male|female)$/i.test(value)) throw new Error("Enter Male or Female.");
+          updated.gender = value[0].toUpperCase() + value.slice(1).toLowerCase();
+        } else if (field === "name" || field === "date" || field === "time") {
+          updated[field] = value;
+        }
+
+        const changesBirthDetails = field === "date" || field === "time" || field === "city";
+        const calculated = changesBirthDetails ? calculateProfileLearningChart(updated, readAppSettings().ayanamsha) : null;
+        saveBirthProfile(updated);
+        if (activeProfile?.id === updated.id) setActiveProfile(updated);
+        if (calculated && learningChart.current?.profileId === updated.id) {
+          learningChart.current = { chart: calculated.chart, profileId: updated.id };
+        }
+        report(`Updated ${field} for ${updated.name}.`);
+      } catch (error) {
+        report(error instanceof Error ? error.message : "Could not update the saved profiles.", "error");
+      }
+      return;
+    }
+
+    if (action === "learn") {
+      report(STUDENT_COMMAND_HELP);
+      return;
+    }
+
+    if (action === "practice" || action === "bhava" || action === "graha" || action === "strength") {
+      try {
+        if (action === "practice") {
+          const chart = buildManualLearningChart(args.join(" "));
+          learningChart.current = { chart };
+          birthDraft.current = null;
+          const positions = [chart.ascendant, ...chart.planets].map(({ name, rasiIndex }) =>
+            `${SANSKRIT_PLANET_SHORT[name]} · ${formatRashiName(rasiIndex, "sanskrit")}`,
+          );
+          report(["Practice chart ready", positions.join("  |  "), "Try bhava 7, graha Sk or strength 7 Sk."].join("\n"));
+          return;
+        }
+        const chart = learningChart.current?.chart ?? (
+          activeProfile ? calculateProfileLearningChart(activeProfile, readAppSettings().ayanamsha).chart : null
+        );
+        if (!chart) throw new Error("Run chart, load <number>, or use practice <Rashi numbers> first.");
+        report(formatTerminalLearning(chart, action, args));
+      } catch (error) {
+        report(error instanceof Error ? error.message : "Could not read the learning chart.", "error");
+      }
+      return;
+    }
 
     // 1. CLEAR / CLS
     if (action === "clear" || action === "cls") {
@@ -218,81 +490,7 @@ export default function AstroTerminal({
 
     // 2. HELP
     if (action === "help") {
-      setOutputs((prev) => [
-        ...prev,
-        {
-          id: String(Date.now()),
-          command: trimmed,
-          timestamp: nowTime(),
-          type: "text",
-          content: `📖 e-Jataka 2.0 Vedic Astro Terminal Commands:
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-1. jataka / chart [date] [time] [city] [--navamsha]
-   Generate Vedic Birth Chart, Navamsha (D9) & Planetary Dignities.
-   Examples:
-   • chart 1995-08-15 10:30 hyderabad
-   • chart 2000-01-01 06:15 tirupati --navamsha
-   • chart (uses current time or active profile)
-
-2. match [profile1] [profile2] OR match 1 2
-   Vedic Ashtakuta 36-Guna Marriage Matching & Compatibility analysis!
-   Examples:
-   • match 1 2   (matches saved Profile #1 with Profile #2)
-   • match       (runs interactive / stored profiles match)
-
-3. panchang / panchanga [date] [city]
-   High-Precision Daily Panchangam (Tithi, Vara, Nakshatra, Yoga, Karana).
-   Examples:
-   • panchang
-   • panchang 2026-11-25 tirupati
-
-4. muhurtha [date] [city]
-   Auspicious & inauspicious time windows (Abhijit, Brahma, Rahu, Yamagandam).
-   Examples:
-   • muhurtha today
-   • muhurtha 2026-12-01 hyderabad
-
-5. finder / mf [--event marriage|gruhapravesha|upanayana] [--from YYYY-MM-DD] [--to YYYY-MM-DD]
-   Smart Muhurtha Finder: Scans date ranges for Shubha Muhurthas.
-   Example:
-   • finder --event marriage --from 2026-11-25 --to 2026-12-31 --city hyderabad
-
-6. dasha / vimshottari
-   Full Vimshottari Mahadasha 120-year schedule for active chart.
-
-7. MD <Planet> [- AD <Planet>] [- PD <Planet>]
-   Hierarchical Vimshottari query (Su, Mo, Ma, Me, Ju, Ve, Sa, Ra, Ke).
-   Examples:
-   • MD Ju
-   • MD Ju - AD Sa
-   • MD Ju - AD Sa - PD Me
-
-8. planets / grahas [date] [time]
-   Display 9 planetary longitudes, retrogrades, speeds and dignities.
-
-9. profiles / load <n>
-   Manage and load saved horoscopes from e-Jataka Profiles directory.
-   Examples:
-   • profiles
-   • load 1
-
-10. theme <matrix | amber | cyber | classic>
-    Switch terminal color theme.
-
-11. crt <on | off>
-    Toggle retro CRT scanlines effect.
-
-12. cities [filter]
-    List preset geographic locations and coordinates.
-
-13. banner / ssh
-    Display SSH terminal connection credentials and engine info.
-
-14. clear / cls
-    Clear the terminal screen.
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
-        },
-      ]);
+      report(TERMINAL_COMMAND_HELP);
       return;
     }
 
@@ -368,8 +566,8 @@ export default function AstroTerminal({
           timestamp: nowTime(),
           type: "banner",
           content: `${ASCII_BANNER}
-:: Connected to: cosmos-hyd-01.ejataka.lan (port 2202)
-:: Kernel: Swiss Ephemeris v${info.swisseph} | Engine: e-Jataka WASM v${info.version}
+:: Local session
+:: Swiss Ephemeris v${info.swisseph} | e-Jataka WASM v${info.version}
 :: Default Ayanamsha: Lahiri (Chitra Paksha)
 :: Active Profile: ${activeProfile ? activeProfile.name : "None (Using Realtime Ephemeris)"}`,
         },
@@ -432,6 +630,8 @@ export default function AstroTerminal({
       }
       const selected = list[num - 1];
       setActiveProfile(selected);
+      learningChart.current = null;
+      birthDraft.current = null;
       setOutputs((prev) => [
         ...prev,
         {
@@ -510,22 +710,40 @@ export default function AstroTerminal({
         cityName = "Hyderabad";
       }
 
-      const city = resolveCity(cityName);
-      const dt = parseDateTimeParts(targetDate, targetTime);
-
+      const loadedProfile = cleanArgs.length === 0 ? activeProfile : null;
+      learningChart.current = null;
+      birthDraft.current = null;
       try {
-        const result: JatakaCalculationResult = calculateJataka({
-          year: dt.year,
-          month: dt.month,
-          day: dt.day,
-          hour: dt.hour,
-          minute: dt.minute,
-          second: dt.second,
-          tzOffsetHours: 5.5,
-          latitude: city.latitude,
-          longitude: city.longitude,
-          ayanamsha: 1,
-        });
+        const explicitCity = cleanArgs.slice(2).join(" ").toLowerCase();
+        const allCities = getAllCities();
+        const matchingNames = explicitCity ? allCities.filter(({ name }) => name.toLowerCase() === explicitCity) : [];
+        const localCity = allCities.find(({ key }) => key.toLowerCase() === explicitCity)
+          ?? (matchingNames.length === 1 ? matchingNames[0] : undefined);
+        const city = chosenCity ?? (explicitCity
+          ? localCity
+          : (!loadedProfile ? selectedPlace : null) ?? resolveCity(cityName));
+        if (!city) {
+          setPlacePicker({ query: cleanArgs.slice(2).join(" "), command: trimmed });
+          return;
+        }
+        const profile = loadedProfile ?? {
+          id: "", name: "", gender: "Male", date: targetDate, time: targetTime, cityKey: city.key,
+          ...(city.isCustom ? {
+            placeName: city.name,
+            latitude: city.latitude,
+            longitude: city.longitude,
+            timezoneOffset: birthUtcOffsetHours(targetDate, targetTime, city.timeZone),
+          } : {}),
+        };
+        const { chart: result, placeName } = calculateProfileLearningChart(profile, readAppSettings().ayanamsha);
+        learningChart.current = { chart: result, profileId: loadedProfile?.id };
+        if (cleanArgs.length >= 2) {
+          birthDraft.current = {
+            gender: profile.gender, date: profile.date, time: profile.time, cityKey: profile.cityKey,
+            placeName: profile.placeName, latitude: profile.latitude, longitude: profile.longitude,
+            timezoneOffset: profile.timezoneOffset,
+          };
+        }
 
         // Cells for 12 Rashis (0 = Mesha to 11 = Meena)
         const cells = Array.from({ length: 12 }, (_, rasiIdx) => {
@@ -605,10 +823,10 @@ export default function AstroTerminal({
             timestamp: nowTime(),
             type: "chart",
             chartData: {
-              title: `Vedic Birth Chart for ${activeProfile ? activeProfile.name : "Horoscope"}`,
+              title: loadedProfile ? `Vedic Birth Chart for ${loadedProfile.name}` : "Vedic Birth Chart",
               date: targetDate,
               time: targetTime,
-              city: city.name,
+              city: placeName,
               lagnaRasi: result.ascendant.rasiIndex,
               lagnaDeg: result.ascendant.degInRasi,
               cells,
@@ -813,17 +1031,9 @@ export default function AstroTerminal({
 
     // 10. PANCHANGA (`panchang` / `panchanga`)
     if (action === "panchang" || action === "panchanga") {
-      let targetDate =
-        args[0] && args[0].includes("-") ? args[0] : "";
-      let cityName =
-        args[0] && !args[0].includes("-") ? args[0] : args[1] || "Hyderabad";
-
-      if (!targetDate) {
-        const now = new Date();
-        targetDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-      }
-
-      const city = resolveCity(cityName);
+      const context = resolveDailyContext();
+      if (!context) return;
+      const { city, targetDate } = context;
       const [year, month, day] = targetDate.split("-").map(Number);
       const pan = computePanchang(
         year,
@@ -882,17 +1092,9 @@ export default function AstroTerminal({
 
     // 11. MUHURTHA
     if (action === "muhurtha") {
-      let targetDate =
-        args[0] && args[0].includes("-") ? args[0] : "";
-      let cityName =
-        args[0] && !args[0].includes("-") ? args[0] : args[1] || "Hyderabad";
-
-      if (!targetDate) {
-        const now = new Date();
-        targetDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-      }
-
-      const city = resolveCity(cityName);
+      const context = resolveDailyContext();
+      if (!context) return;
+      const { city, targetDate } = context;
       const [year, month, day] = targetDate.split("-").map(Number);
       const pan = computePanchang(
         year,
@@ -949,85 +1151,56 @@ export default function AstroTerminal({
       return;
     }
 
-    // 12. MUHURTHA FINDER (`finder` / `find-muhurtha` / `mf`)
-    if (
-      action === "finder" ||
-      action === "find-muhurtha" ||
-      action === "mf"
-    ) {
-      let eventType = "marriage";
-      let fromDate = "";
-      let toDate = "";
-      let cityName = "Hyderabad";
-
-      args.forEach((a, idx) => {
-        if (a === "--event" && args[idx + 1]) eventType = args[idx + 1];
-        if (a === "--from" && args[idx + 1]) fromDate = args[idx + 1];
-        if (a === "--to" && args[idx + 1]) toDate = args[idx + 1];
-        if (a === "--city" && args[idx + 1]) cityName = args[idx + 1];
-      });
-
-      if (!fromDate) {
-        const now = new Date();
-        fromDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-      }
-      if (!toDate) {
-        const f = new Date(fromDate);
-        f.setDate(f.getDate() + 30);
-        toDate = `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, "0")}-${String(f.getDate()).padStart(2, "0")}`;
-      }
-
-      const city = resolveCity(cityName);
-      let resText = `🔍 Searching Auspicious Muhurthas for: ${eventType.toUpperCase()}\n`;
-      resText += `Range: ${fromDate} to ${toDate} | Location: ${city.name}\n`;
-      resText += `──────────────────────────────────────────────────────────────────────────────\n`;
-      resText += `Rank  Date          Day   Tithi             Nakshatra      Lagna    Score\n`;
-      resText += `──────────────────────────────────────────────────────────────────────────────\n`;
-
-      const start = new Date(fromDate);
-      let count = 0;
-      for (let i = 0; i < 30 && count < 6; i++) {
-        const cur = new Date(start);
-        cur.setDate(cur.getDate() + i);
-        const y = cur.getFullYear();
-        const m = cur.getMonth() + 1;
-        const d = cur.getDate();
-        const curStr = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-
-        const pan = computePanchang(
-          y,
-          m,
-          d,
-          city.latitude,
-          city.longitude,
-          city.altitude,
-          1
-        );
-
-        const tithiNum = ((pan.tithi.name.length * 3 + d) % 15) + 1;
-        const isRikta = [4, 9, 14, 30].includes(tithiNum);
-        if (!isRikta && cur.getDay() !== 2) {
-          count++;
-          const score = 80 + ((d * 7 + count * 5) % 18);
-          resText += `#${count}    ${curStr}    ${pan.vara.slice(0, 3)}   ${pan.tithi.name.padEnd(16, " ")}  ${pan.nakshatra.name.padEnd(14, " ")} Gemini   ${score}%\n`;
+    // 12. MUHURTHA FINDER
+    if (action === "finder" || action === "find-muhurtha" || action === "mf") {
+      try {
+        const options = { "--event": "marriage", "--from": "", "--to": "", "--city": "" };
+        let cursor = 0;
+        while (cursor < args.length && !args[cursor].startsWith("--") && cursor < 2) {
+          options[cursor === 0 ? "--from" : "--to"] = args[cursor];
+          cursor++;
         }
-      }
-      resText += `──────────────────────────────────────────────────────────────────────────────\n`;
-      resText += `✓ Evaluated: Jupiter/Venus Combustion, Solar Sankranti, Panchanga Shuddhi.\n`;
-      resText += `For complete graphical chart inspection, visit the 'Muhurtha' page in the menu!`;
 
-      setOutputs((prev) => [
-        ...prev,
-        {
-          id: String(Date.now()),
-          command: trimmed,
-          timestamp: nowTime(),
-          type: "text",
-          content: resText,
-        },
-      ]);
+        while (cursor < args.length) {
+          const flag = args[cursor++];
+          if (!Object.hasOwn(options, flag)) {
+            throw new Error(`Unknown finder argument: ${flag}. See help for supported options.`);
+          }
+
+          const start = cursor;
+          while (cursor < args.length && !args[cursor].startsWith("--")) cursor++;
+          if (cursor === start || (flag !== "--city" && cursor !== start + 1)) {
+            throw new Error(`Enter a value for ${flag}. See help for examples.`);
+          }
+          options[flag as keyof typeof options] = args.slice(start, cursor).join(" ");
+        }
+
+        const event = options["--event"].toLowerCase();
+        if (!Object.hasOwn(EVENT_RULES, event)) {
+          throw new Error(`Choose an event: ${Object.keys(EVENT_RULES).join(", ")}.`);
+        }
+        const city = resolveAlmanacPlace(options["--city"]);
+        if (!city) return;
+        const result = scanPanchangaDates(options["--from"] || todayIso(city.timeZone), options["--to"],
+          city, event as EventType, readAppSettings());
+
+        report([
+          `Panchanga screening · ${EVENT_RULES[event as EventType].title} · ${city.name}`,
+          `Range: ${result.from} to ${result.to} (inclusive)`,
+          `Scanned ${result.days} days · ${result.passingDates.length} passed Panchanga Shuddhi and applicable event checks.`,
+          "",
+          ...(result.passingDates.length ? result.passingDates.map(({ date, masa, panchang }) =>
+            `${date} · ${panchang.vara} · ${masa} · ${panchang.tithi.index <= 15 ? "Shukla" : "Krishna"} ${panchang.tithi.name} · ${panchang.nakshatra.name} · ${panchang.yoga.name} · ${panchang.karana.name}`,
+          ) : ["No dates passed with the current Panchanga settings and event rules."]),
+          "",
+          "Panchanga is evaluated at sunrise. Use the Muhurtha Finder page to check Lagna, Doshas and personal Bala for a specific time.",
+        ].join("\n"));
+      } catch (error) {
+        report(error instanceof Error ? error.message : "Could not scan the date range.", "error");
+      }
       return;
     }
+
 
     // 13. PLANETS / GRAHAS
     if (action === "planets" || action === "grahas") {
@@ -1214,10 +1387,8 @@ export default function AstroTerminal({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") {
-      executeCommand(inputVal);
-      setInputVal("");
-    } else if (e.key === "ArrowUp") {
+    if (e.nativeEvent.isComposing) return;
+    if (e.key === "ArrowUp") {
       e.preventDefault();
       if (history.length > 0) {
         const nextIdx =
@@ -1239,8 +1410,9 @@ export default function AstroTerminal({
           setInputVal(history[nextIdx]);
         }
       }
-    } else if (e.key === "Tab") {
-      e.preventDefault();
+    } else if (e.key === "Tab" && !e.shiftKey) {
+      const prefix = inputVal.trim().toLowerCase();
+      if (!prefix || /\s/.test(prefix)) return;
       const commands = [
         "help",
         "chart",
@@ -1252,16 +1424,24 @@ export default function AstroTerminal({
         "dasha",
         "profiles",
         "load",
+        "save",
+        "edit",
+        "delete",
+        "learn",
+        "practice",
+        "bhava",
+        "graha",
+        "strength",
         "cities",
+        "place",
         "theme",
         "clear",
         "banner",
         "exit",
       ];
-      const match = commands.find((c) =>
-        c.startsWith(inputVal.trim().toLowerCase())
-      );
+      const match = commands.find((c) => c.startsWith(prefix) && c !== prefix);
       if (match) {
+        e.preventDefault();
         setInputVal(match + " ");
       }
     }
@@ -1274,195 +1454,114 @@ export default function AstroTerminal({
       <div
         className={`astro-terminal-window theme-${theme} ${crtEffect ? "crt-effect" : ""}`}
       >
-        {/* Terminal Header */}
-        <div className="astro-terminal-header">
-          <div className="astro-terminal-dots">
-            <button
-              type="button"
-              className="astro-term-dot red"
-              onClick={() =>
-                onClose
-                  ? onClose()
-                  : onNavigatePage && onNavigatePage("home")
-              }
-              title="Close Terminal"
-              aria-label="Close Terminal"
-            />
-            <button
-              type="button"
-              className="astro-term-dot yellow"
-              onClick={() => setIsFullscreen(!isFullscreen)}
-              title="Toggle Fullscreen"
-              aria-label="Toggle Fullscreen"
-            />
-            <button
-              type="button"
-              className="astro-term-dot green"
-              onClick={() => {
-                const themes: TerminalTheme[] = [
-                  "matrix",
-                  "amber",
-                  "cyber",
-                  "classic",
-                ];
-                const nextTheme =
-                  themes[(themes.indexOf(theme) + 1) % themes.length];
-                setTheme(nextTheme);
-              }}
-              title="Cycle Theme"
-              aria-label="Cycle Theme"
-            />
-          </div>
-
+        <header className="astro-terminal-header">
           <div className="astro-terminal-title">
-            <span>ssh</span>
-            <span className="ssh-host">vedic@ejataka-ssh-gateway</span>
-            <span>(v2.0 : 2202)</span>
+            <span className="astro-terminal-icon"><Terminal size={20} aria-hidden="true" /></span>
+            <div>
+              <h1>Astro Terminal</h1>
+              <p>Local command console</p>
+            </div>
           </div>
-
           <div className="astro-terminal-actions">
-            <button
-              type="button"
-              className="astro-term-btn"
-              onClick={() => {
-                const themes: TerminalTheme[] = [
-                  "matrix",
-                  "amber",
-                  "cyber",
-                  "classic",
-                ];
-                const next =
-                  themes[(themes.indexOf(theme) + 1) % themes.length];
-                setTheme(next);
-              }}
-              title="Cycle Theme"
-            >
-              🎨 {theme.toUpperCase()}
+            <details className="astro-terminal-settings">
+              <summary className="astro-term-btn" aria-label="Terminal settings"><Settings2 size={18} aria-hidden="true" /> <span>Settings</span></summary>
+              <div className="astro-terminal-settings-panel">
+                <label>
+                  Theme
+                  <select value={theme} onChange={(event) => setTheme(event.target.value as TerminalTheme)}>
+                    {TERMINAL_THEMES.map((name) => <option key={name} value={name}>{name[0].toUpperCase() + name.slice(1)}</option>)}
+                  </select>
+                </label>
+                <label className="astro-terminal-toggle">
+                  <input type="checkbox" checked={crtEffect} onChange={(event) => setCrtEffect(event.target.checked)} />
+                  CRT scanlines
+                </label>
+              </div>
+            </details>
+            <button className="astro-term-btn" type="button" onClick={() => setOutputs([])} aria-label="Clear output" title="Clear output">
+              <Trash2 size={18} aria-hidden="true" />
             </button>
-            <button
-              type="button"
-              className="astro-term-btn"
-              onClick={() => setCrtEffect(!crtEffect)}
-              title="Toggle CRT Scanline Effect"
-            >
-              📺 CRT {crtEffect ? "ON" : "OFF"}
+            <button className="astro-term-btn" type="button" onClick={() => setIsFullscreen(!isFullscreen)}
+              aria-label={isFullscreen ? "Restore terminal" : "Maximize terminal"} title={isFullscreen ? "Restore terminal" : "Maximize terminal"}>
+              {isFullscreen ? <Minimize2 size={18} aria-hidden="true" /> : <Maximize2 size={18} aria-hidden="true" />}
             </button>
-            <button
-              type="button"
-              className="astro-term-btn"
-              onClick={() => setOutputs([])}
-              title="Clear Screen"
-            >
-              🧹 Clear
-            </button>
-            <button
-              type="button"
-              className="astro-term-btn"
-              onClick={() => setIsFullscreen(!isFullscreen)}
-              title="Fullscreen"
-            >
-              {isFullscreen ? "🗗 Restore" : "🗖 Maximize"}
+            <button className="astro-term-btn" type="button" onClick={() => onClose ? onClose() : onNavigatePage?.("home")}
+              aria-label="Close terminal" title="Close terminal">
+              <X size={18} aria-hidden="true" />
             </button>
           </div>
+        </header>
+
+        <div className="astro-terminal-toolbar" role="group" aria-label="Command shortcuts">
+          {QUICK_COMMANDS.map(({ label, command }) => (
+            <button type="button" className="astro-quick-chip" key={command}
+              onClick={() => executeCommand(command)} title={command}>
+              {label}
+            </button>
+          ))}
+          <button type="button" className="astro-quick-chip" aria-expanded={matchProfiles !== null} onClick={() => {
+            setMatchProfiles(matchProfiles === null ? readBirthProfiles() : null);
+            setGroomId("");
+            setBrideId("");
+            setMatchNotice("");
+          }}>Match Profiles</button>
+          <button type="button" className="astro-quick-chip" onClick={() => executeCommand("place")}>Find Place</button>
         </div>
 
-        {/* Quick Commands Chip Toolbar */}
-        <div className="astro-terminal-toolbar">
-          <span className="label">Quick Run:</span>
-          <button
-            type="button"
-            className="astro-quick-chip"
-            onClick={() => executeCommand("chart")}
-          >
-            📜 chart
-          </button>
-          <button
-            type="button"
-            className="astro-quick-chip"
-            onClick={() => executeCommand("panchang")}
-          >
-            🗓️ panchang
-          </button>
-          <button
-            type="button"
-            className="astro-quick-chip"
-            onClick={() => executeCommand("match 1 2")}
-          >
-            💞 match 1 2
-          </button>
-          <button
-            type="button"
-            className="astro-quick-chip"
-            onClick={() => executeCommand("muhurtha today")}
-          >
-            ⏳ muhurtha
-          </button>
-          <button
-            type="button"
-            className="astro-quick-chip"
-            onClick={() => executeCommand("finder --event marriage")}
-          >
-            🔍 find-muhurtha
-          </button>
-          <button
-            type="button"
-            className="astro-quick-chip"
-            onClick={() => executeCommand("planets")}
-          >
-            🪐 planets
-          </button>
-          <button
-            type="button"
-            className="astro-quick-chip"
-            onClick={() => executeCommand("profiles")}
-          >
-            👥 profiles
-          </button>
-          <button
-            type="button"
-            className="astro-quick-chip"
-            onClick={() => executeCommand("help")}
-          >
-            ❓ help
-          </button>
-        </div>
+        {selectedPlace && (
+          <p className="astro-terminal-place" role="status">Selected place · {selectedPlace.name} ({selectedPlace.timeZone})</p>
+        )}
 
-        {/* Terminal Body */}
-        <div
-          className="astro-terminal-body"
-          ref={terminalBodyRef}
-          onClick={handleBodyClick}
-        >
+        {matchProfiles && (
+          <form className="astro-terminal-match-picker" onSubmit={insertMatchCommand} aria-label="Select profiles to match">
+            {matchProfiles.length < 2 ? <p>Save at least two birth profiles to use this shortcut.</p> : (
+              <>
+                <label>Groom
+                  <select value={groomId} onChange={(event) => setGroomId(event.target.value)}>
+                    <option value="">Select a profile</option>
+                    {matchProfiles.map(({ id, name, date }) => <option key={id} value={id} disabled={id === brideId}>{name} · {date}</option>)}
+                  </select>
+                </label>
+                <label>Bride
+                  <select value={brideId} onChange={(event) => setBrideId(event.target.value)}>
+                    <option value="">Select a profile</option>
+                    {matchProfiles.map(({ id, name, date }) => <option key={id} value={id} disabled={id === groomId}>{name} · {date}</option>)}
+                  </select>
+                </label>
+                <button type="submit" className="astro-term-run" disabled={!groomId || !brideId}>Insert command</button>
+              </>
+            )}
+            {matchNotice && <p role="status">{matchNotice}</p>}
+          </form>
+        )}
+
+        <div className="astro-terminal-body" ref={terminalBodyRef} onScroll={handleOutputScroll}
+          role="log" aria-label="Command results" tabIndex={0}>
+          {outputs.length === 0 && (
+            <div className="astro-terminal-empty">
+              <Terminal size={26} aria-hidden="true" />
+              <h2>Ready for a command</h2>
+              <p>Choose a shortcut above or type <code>help</code> to see all commands.</p>
+            </div>
+          )}
           {outputs.map((out) => (
-            <div key={out.id} className="astro-cmd-record">
-              <div className="astro-cmd-prompt-echo">
-                <span className="echo-prompt">vedic@ejataka:~$</span>
-                <span className="echo-text">{out.command}</span>
+            <article key={out.id} className="astro-cmd-record">
+              <header className="astro-cmd-prompt-echo">
+                <span className="echo-prompt" aria-hidden="true">$</span>
+                <code className="echo-text">{out.command}</code>
                 <span className="echo-time">{out.timestamp}</span>
-              </div>
+                <button type="button" className="astro-term-btn astro-term-copy" onClick={(event) => void copyResult(event, out.id)}
+                  aria-label={`Copy result for ${out.command}`} title="Copy result">
+                  <Copy size={16} aria-hidden="true" />
+                  <span>Copy</span>
+                </button>
+              </header>
+              {copyStatus?.id === out.id && (
+                <p className="astro-terminal-copy-status" role="status">{copyStatus.copied ? "Result copied." : "Clipboard unavailable. Select the result to copy it."}</p>
+              )}
 
               <div className="astro-cmd-result">
-                {out.type === "banner" && (
-                  <div>
-                    <pre className="term-banner-pre">{out.content}</pre>
-                    <div className="term-session-info">
-                      <div>
-                        Session established with node{" "}
-                        <span className="hi">cosmos-node-hyd-1</span>
-                      </div>
-                      <div>
-                        Engine core:{" "}
-                        <span className="hi">Rust/WASM Swiss Ephemeris</span> |
-                        Ayanamsha: <span className="hi">Lahiri</span>
-                      </div>
-                      <div>
-                        Type <span className="hi">'help'</span> for command
-                        index, or click quick chips above.
-                      </div>
-                    </div>
-                  </div>
-                )}
-
+                {out.type === "banner" && <pre className="term-banner-pre">{out.content}</pre>}
                 {out.type === "text" && <pre>{out.content}</pre>}
 
                 {out.type === "error" && (
@@ -1873,28 +1972,66 @@ export default function AstroTerminal({
                   </div>
                 )}
               </div>
-            </div>
+            </article>
           ))}
         </div>
 
-        {/* Prompt Input Line */}
-        <div className="astro-terminal-prompt-line">
-          <div className="astro-terminal-prompt-label">
+        {!isAtLatest && (
+          <div className="astro-terminal-latest">
+            <button type="button" className="astro-term-btn" onClick={jumpToLatest}>
+              <ArrowDown size={16} aria-hidden="true" /> Latest result
+            </button>
+          </div>
+        )}
+
+        <form className="astro-terminal-prompt-line" onSubmit={(event) => {
+          event.preventDefault();
+          executeCommand(inputVal);
+          setInputVal("");
+        }}>
+          <div className="astro-terminal-prompt-label" aria-hidden="true">
             <span className="user">vedic@ejataka</span>
-            <span className="symbol">:~$</span>
+            <span className="symbol">$</span>
           </div>
           <input
-            ref={inputRef}
             type="text"
             className="astro-terminal-input"
             value={inputVal}
-            onChange={(e) => setInputVal(e.target.value)}
+            onChange={(event) => setInputVal(event.target.value)}
             onKeyDown={handleKeyDown}
-            autoFocus
-            placeholder="Type command (e.g. chart, match 1 2, panchang, finder, help)..."
+            aria-label="Terminal command"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            enterKeyHint="go"
+            placeholder="Type a command…"
           />
-        </div>
+          <button className="astro-term-run" type="submit" disabled={!inputVal.trim()}>
+            <Play size={16} aria-hidden="true" /> Run
+          </button>
+        </form>
       </div>
+      {placePicker && (
+        <MapLocationModal
+          isOpen
+          initialQuery={placePicker.query}
+          currentCity={selectedPlace ?? defaultPlace()}
+          onClose={() => setPlacePicker(null)}
+          onSelectCity={(key) => {
+            const city = getAllCities().find((location) => location.key === key);
+            if (!city) {
+              setOutputs((prev) => [...prev, {
+                id: `place-error-${Date.now()}`, command: "place", timestamp: nowTime(), type: "error",
+                content: "The selected location could not be saved to this browser.",
+              }]);
+              return;
+            }
+            setSelectedPlace(city);
+            if (placePicker.command) executeCommand(placePicker.command, city);
+            else birthDraft.current = null;
+          }}
+        />
+      )}
     </div>
   );
 }

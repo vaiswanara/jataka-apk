@@ -1,24 +1,12 @@
 import { useState } from "react";
 import { type DetailedPlanetPosition } from "../lib/jataka";
 import { formatPlanetShortName, formatPlanetName } from "../lib/settings";
+import MobilePlanetCard from "./MobilePlanetCard";
 
 interface PlanetaryPositionsTableProps {
   ascendant: DetailedPlanetPosition;
   planets: DetailedPlanetPosition[];
 }
-
-const PLANET_SHORT_NAMES: Record<string, string> = {
-  Lagna: "La",
-  Sun: "Su",
-  Moon: "Mo",
-  Mars: "Ma",
-  Mercury: "Me",
-  Jupiter: "Ju",
-  Venus: "Ve",
-  Saturn: "Sa",
-  Rahu: "Ra",
-  Ketu: "Ke",
-};
 
 export default function PlanetaryPositionsTable({
   ascendant,
@@ -64,8 +52,21 @@ export default function PlanetaryPositionsTable({
         </button>
       </div>
 
-      {!collapsed && (
-        <div className="table-responsive-wrapper">
+      {!collapsed && <>
+        <MobilePlanetCard
+          label="Longitudes planet"
+          rows={allRows}
+          getId={(row) => row.name}
+          getName={(row) => row.name === "Lagna" ? row.name : formatPlanetName(row.name)}
+          getDetails={(row) => [
+            { label: "Rashi", value: row.rasiName },
+            { label: "Degrees in Sign", value: row.degMin },
+            { label: "Nakshatra", value: row.nakshatraPada },
+            ...(row.isRetrograde ? [{ label: "Motion", value: "Retrograde" }] : []),
+            ...(row.isCombust ? [{ label: "Combustion", value: "Combust" }] : []),
+          ]}
+        />
+        <div className="table-responsive-wrapper jataka-desktop-planet-table">
           <table className="jataka-table planetary-table">
             <thead>
               <tr>
@@ -100,7 +101,7 @@ export default function PlanetaryPositionsTable({
             </tbody>
           </table>
         </div>
-      )}
+      </>}
     </div>
   );
 }

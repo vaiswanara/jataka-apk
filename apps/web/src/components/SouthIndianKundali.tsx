@@ -1,5 +1,5 @@
-import { useState, useRef, useEffect } from "react";
-import { type DetailedPlanetPosition } from "../lib/jataka";
+import { useState, useRef, useEffect, type ReactNode } from "react";
+import { type RashiChartPosition } from "../lib/jataka";
 import { formatPlanetShortName, formatPlanetName } from "../lib/settings";
 
 export interface ChartDropdownOption {
@@ -18,7 +18,7 @@ interface SouthIndianKundaliProps {
   title: string;
   divisionLabel: string;
   centerTitle?: string;
-  rasiMap: Record<number, DetailedPlanetPosition[]>;
+  rasiMap: Record<number, RashiChartPosition[]>;
   ascendantRasiIndex: number;
   showDegrees?: boolean;
   dropdownOptions?: ChartDropdownOption[];
@@ -26,6 +26,13 @@ interface SouthIndianKundaliProps {
   onSelectDropdownOption?: (key: string | number) => void;
   gearTitle?: string;
   highlightBadge?: ChartHighlightBadge | null;
+  getPlanetClassName?: (name: string) => string | undefined;
+  signSelection?: {
+    selectedRasiIndex: number;
+    onSelect: (rasiIndex: number) => void;
+    getLabel: (rasiIndex: number) => string;
+    renderLabel: (rasiIndex: number) => ReactNode;
+  };
 }
 
 // Fixed South Indian chart layout positions
@@ -79,6 +86,8 @@ export default function SouthIndianKundali({
   onSelectDropdownOption,
   gearTitle,
   highlightBadge,
+  getPlanetClassName,
+  signSelection,
 }: SouthIndianKundaliProps) {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -208,6 +217,18 @@ export default function SouthIndianKundali({
               style={{ gridRow: coord.row, gridColumn: coord.col }}
               data-count={count}
             >
+              {signSelection && (
+                <>
+                  {signSelection.renderLabel(rasiIndex)}
+                  <button
+                    type="button"
+                    className="kundali-sign-button"
+                    aria-label={signSelection.getLabel(rasiIndex)}
+                    aria-pressed={signSelection.selectedRasiIndex === rasiIndex}
+                    onClick={() => signSelection.onSelect(rasiIndex)}
+                  />
+                </>
+              )}
               {isBadgeHouse && highlightBadge && (
                 <span
                   className="kundali-highlight-badge"
@@ -222,20 +243,20 @@ export default function SouthIndianKundali({
                   const isLagna = occ.name === "Lagna";
                   const shortName = isLagna ? "La" : formatPlanetShortName(occ.name);
                   const fullName = isLagna ? "Lagna" : formatPlanetName(occ.name);
-                  const degreeOnly = Math.floor(occ.degInRasi);
+                  const degree = occ.degInRasi === undefined ? "" : `${Math.floor(occ.degInRasi)}°`;
 
                   return (
                     <div
                       key={`${occ.name}-${idx}`}
-                      className={`planet-chip ${isLagna ? "chip-lagna" : ""}`}
-                      title={`${fullName} ${degreeOnly}°${occ.isRetrograde ? " (Retrograde)" : ""}${occ.isCombust ? " (Combust)" : ""}`}
+                      className={["planet-chip", isLagna && "chip-lagna", getPlanetClassName?.(occ.name)].filter(Boolean).join(" ")}
+                      title={`${fullName}${degree ? ` ${degree}` : ""}${occ.isRetrograde ? " (Retrograde)" : ""}${occ.isCombust ? " (Combust)" : ""}`}
                     >
                       <span className="chip-name">
                         {shortName}
                         {occ.isRetrograde && <sup className="status-sup">R</sup>}
                         {occ.isCombust && <sub className="status-sub">C</sub>}
                       </span>
-                      {showDegrees && <span className="chip-deg">{degreeOnly}°</span>}
+                      {showDegrees && degree && <span className="chip-deg">{degree}</span>}
                     </div>
                   );
                 })}

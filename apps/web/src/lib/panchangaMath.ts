@@ -1,4 +1,6 @@
-import { computePlanets, type AyanamshaMode, type PanchangSnapshot } from "../engine/panchangam";
+import { computePanchang, computePlanets, julianDay, type AyanamshaMode, type PanchangSnapshot } from "../engine/panchangam";
+import type { City } from "../engine/cities";
+import { localToUtc } from "./format";
 
 export const TITHI_NAMES = [
   "Pratipada", "Dwitiya", "Tritiya", "Chaturthi", "Panchami",
@@ -126,6 +128,15 @@ export function calculateVarjyamWindows(
   moonLongitude: number,
   ayanamsha: AyanamshaMode = 1
 ): Array<{ start: number; end: number }> {
+  return calculateVarjyamDetails(jd, epochMs, moonLongitude, ayanamsha).windows;
+}
+
+export function calculateVarjyamDetails(
+  jd: number,
+  epochMs: number,
+  moonLongitude: number,
+  ayanamsha: AyanamshaMode = 1,
+) {
   const nakshatraSize = 360 / 27;
   const nakshatraIndex = Math.floor((((moonLongitude % 360) + 360) % 360) / nakshatraSize);
   const startOffsetGhatis = nakshatraIndex === 18 ? [20, 56] : [VARJYAM_GHATIS[nakshatraIndex]];
@@ -157,10 +168,11 @@ export function calculateVarjyamWindows(
   const nakshatraEnd = findBoundary(endTarget, false);
   const duration = nakshatraEnd - nakshatraStart;
 
-  return startOffsetGhatis.map((ghatis) => {
+  const windows = startOffsetGhatis.map((ghatis) => {
     const start = nakshatraStart + (duration * ghatis) / 60;
     return { start, end: start + (duration * 4) / 60 };
   });
+  return { nakshatraIndex, nakshatraStart, nakshatraEnd, startOffsetGhatis, windows };
 }
 
 export function calculateDurmuhurthaWindows(
@@ -216,7 +228,7 @@ export function findNewMoonJd(
 }
 
 export function calculateLunarMasa(
-  panchang: PanchangSnapshot,
+  panchang: Pick<PanchangSnapshot, "sunrise" | "planets">,
   ayanamsha: AyanamshaMode = 1
 ): {
   name: string;
@@ -224,6 +236,7 @@ export function calculateLunarMasa(
   isAdhika: boolean;
   isNija: boolean;
   monthIndex: number;
+  calculation: { previousNewMoon: number; nextNewMoon: number; previousSign: number; nextSign: number };
 } {
   const sunriseJd = panchang.sunrise / 86_400_000 + 2440587.5;
   const sun = panchang.planets.find((planet) => planet.name === "Sun");
@@ -263,7 +276,10 @@ export function calculateLunarMasa(
   }
 
   const name = isAdhika ? `Adhika ${month}` : isNija ? `Nija ${month}` : month;
-  return { name, month, isAdhika, isNija, monthIndex };
+  return {
+    name, month, isAdhika, isNija, monthIndex,
+    calculation: { previousNewMoon, nextNewMoon, previousSign, nextSign },
+  };
 }
 
 export interface VedicCalendarDetails {
@@ -293,6 +309,7 @@ export interface VedicCalendarDetails {
     isAdhika: boolean;
     isNija: boolean;
     monthIndex: number;
+    calculation: ReturnType<typeof calculateLunarMasa>["calculation"];
   };
 }
 
@@ -379,7 +396,40 @@ export function calculateVedicCalendarDetails(
       isAdhika: masa.isAdhika,
       isNija: masa.isNija,
       monthIndex,
+      calculation: masa.calculation,
     },
+  };
+}
+
+export function calculatePanchangaDay(date: string, time: string, city: City, ayanamsha: AyanamshaMode) {
+  const calendarDate = new Date(`${date}T12:00:00Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(calendarDate.getTime())
+    || calendarDate.toISOString().slice(0, 10) !== date || date.startsWith("0000-")) {
+    throw new Error("Please enter a valid date.");
+  }
+  if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)) throw new Error("Please enter a valid time.");
+
+  const [year, month, day] = date.split("-").map(Number);
+  const { hourUt, epochMs: epoch } = localToUtc(date, time, city.timeZone);
+  const jd = julianDay(year, month, day, hourUt);
+  const panchang = computePanchang(year, month, day, city.latitude, city.longitude, city.altitude, ayanamsha);
+  const planets = computePlanets(jd, ayanamsha);
+  const moon = planets.find(({ name }) => name === "Moon");
+  const weekday = calendarDate.getUTCDay();
+  const varjyam = moon ? calculateVarjyamDetails(jd, epoch, moon.longitude, ayanamsha) : null;
+  const durmuhurthas = calculateDurmuhurthaWindows(panchang.sunrise, panchang.sunset, weekday);
+  const vedicCalendar = calculateVedicCalendarDetails(panchang, year, month, day, ayanamsha);
+  const { index, name } = panchang.tithi;
+  let formattedTithi = name;
+  if (index === 15) formattedTithi = "Purnima";
+  else if (index === 30) formattedTithi = "Amavasya";
+  else if (!name.startsWith("Shukla") && !name.startsWith("Krishna")) {
+    formattedTithi = `${index <= 15 ? "Shukla" : "Krishna"}-${name}`;
+  }
+
+  return {
+    panchang, vedicCalendar, masa: vedicCalendar.masa, formattedTithi, varjyam,
+    durmuhurthas, planets, city, date, weekday, jd, epoch, ayanamsha,
   };
 }
 

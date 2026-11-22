@@ -9,18 +9,9 @@
 
 import * as engine from "@engine";
 
-export type AyanamshaMode = 0 | 1 | 2 | 3 | 5 | 7 | 8 | 27;
+import type { AyanamshaMode } from "./ayanamsha";
 
-export const AYANAMSHAS: ReadonlyArray<{ value: AyanamshaMode; label: string }> = [
-  { value: 1, label: "Lahiri (Chitrapaksha)" },
-  { value: 3, label: "Raman" },
-  { value: 5, label: "Krishnamurti" },
-  { value: 27, label: "True Chitrapaksha" },
-  { value: 0, label: "Fagan-Bradley" },
-  { value: 2, label: "De Luce" },
-  { value: 7, label: "Yukteshwar" },
-  { value: 8, label: "J.N. Bhasin" },
-];
+export { AYANAMSHAS, type AyanamshaMode } from "./ayanamsha";
 
 export interface PlanetRow {
   id: number;
@@ -78,8 +69,10 @@ function finiteOrUndefined(value: unknown): number | undefined {
 
 // The engine's `planets` payload is a plain array of serde-serialised objects.
 function toPlanetRows(raw: unknown): PlanetRow[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.map((p) => ({
+  if (!Array.isArray(raw) || raw.length !== 9) {
+    throw new Error("Planetary positions are unavailable for this date.");
+  }
+  const rows = raw.map((p) => ({
     id: Number(p.id),
     name: String(p.name),
     longitude: Number(p.longitude),
@@ -90,6 +83,23 @@ function toPlanetRows(raw: unknown): PlanetRow[] {
     isCombust: Boolean(p.is_combust),
     dignity: String(p.dignity),
   }));
+  // The older browser WASM returns a zero-distance row on ephemeris errors.
+  if (rows.some((p) => ![p.longitude, p.latitude, p.distance, p.speed].every(Number.isFinite) || p.distance <= 0)) {
+    throw new Error("Planetary positions are unavailable for this date.");
+  }
+  return rows;
+}
+
+/** Sunrise in epoch milliseconds, using the same calculation as Daily Panchanga. */
+export function computeSunrise(
+  year: number, month: number, day: number, latitude: number, longitude: number, altitude: number,
+): number {
+  const location = new engine.Location(latitude, longitude, altitude);
+  try {
+    return engine.calculate_sunrise(year, month, day, location);
+  } finally {
+    location.free();
+  }
 }
 
 /** Compute the complete daily Panchangam for a date and location. */
@@ -160,6 +170,16 @@ export function computePanchang(
 /** Sidereal planetary positions for a Julian Day. */
 export function computePlanets(jd: number, ayanamsha: AyanamshaMode): PlanetRow[] {
   return toPlanetRows(engine.calculate_planets(jd, ayanamsha));
+}
+
+/** Geocentric ecliptic positions in the equinox of date, distances in AU. */
+export function computeTropicalLuminaries(jd: number) {
+  const [sun, moon] = computePlanets(jd, 1);
+  const ayanamsha = engine.get_ayanamsha(1, jd);
+  return {
+    sun: { ...sun, longitude: sun.longitude + ayanamsha },
+    moon: { ...moon, longitude: moon.longitude + ayanamsha },
+  };
 }
 
 /** Vimshottari Dasha for a birth moment. */
@@ -302,6 +322,7 @@ export interface PlanetBav {
   shortName: string;
   teluguName: string;
   bindus: number[];
+  prastara: number[];
   total: number;
 }
 
@@ -425,7 +446,7 @@ export function computeAshtakavarga(
   const bavList: PlanetBav[] = SHADBALA_PLANETS_META.map((meta) => {
     const prastara = engine.calculate_prastara_ashtakavarga(meta.id, planetInputs, ascendant);
     try {
-      const grid = prastara.grid;
+      const grid = Array.from(prastara.grid);
       const bindus: number[] = [];
       let total = 0;
       for (let s = 0; s < 12; s++) {
@@ -442,6 +463,7 @@ export function computeAshtakavarga(
         shortName: meta.shortName,
         teluguName: meta.teluguName,
         bindus,
+        prastara: grid,
         total,
       };
     } finally {

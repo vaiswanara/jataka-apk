@@ -1,118 +1,17 @@
-﻿import { useMemo, useState } from "react";
+import { useState } from "react";
 import { CITIES, cityByKey, getAllCities, type City } from "../engine/cities";
-import { computeHouses, computePanchang, computePlanets, type PanchangSnapshot } from "../engine/panchangam";
-import { localToUtc, rashiIndex, RASHIS } from "../lib/format";
-import { readAppSettings, type AppSettings } from "../lib/settings";
-import { NAKSHATRAS, PADAS, calculatePersonBala, type BalaPerson, type PersonBalaResult } from "../lib/bala";
+import { readAppSettings } from "../lib/settings";
+import { NAKSHATRAS, PADAS, type BalaPerson } from "../lib/bala";
+import { EVENT_RULES, type EventType } from "../lib/muhurthaFinder";
 import { readEclipseEvents } from "../lib/eclipseCatalog";
+import { type CandidateResult, type TimeWindowOption } from "../lib/muhurthaScan";
+import { useCalculationWorker } from "../lib/useCalculationWorker";
 import MapLocationModal from "./MapLocationModal";
 import { BUILD_INFO } from "../lib/buildInfo";
-import {
-  AYANAMSHA_MODE,
-  calculateMuhurthaDoshas,
-  calculateVarjyamWindows,
-  findSankrantiWindow,
-  evaluatePanchangaShuddhi,
-  type ActiveDosha,
-} from "../lib/doshas";
-
-export type EventType = "marriage" | "gruhapravesha" | "upanayana" | "vahana" | "business" | "general";
-export type TimeWindowOption = "morning" | "daytime" | "fullday";
-
-interface EventRule {
-  id: EventType;
-  title: string;
-  teluguTitle: string;
-  description: string;
-  disallowCombustion: boolean;
-  disallowSankranti: boolean;
-  checkSolarSign?: (sunSign: number) => boolean;
-}
-
-const EVENT_RULES: Record<EventType, EventRule> = {
-  marriage: {
-    id: "marriage",
-    title: "Vivaaha",
-    teluguTitle: "Vivaha Muhurtha",
-    description: "Jupiter/Venus combustion, Solar Sankranti, Panchanga Ashuddhi, and Eclipse doshas prohibited. Bride & Groom Tarabala and Chandrabala essential.",
-    disallowCombustion: true,
-    disallowSankranti: true,
-  },
-  gruhapravesha: {
-    id: "gruhapravesha",
-    title: "Grihapravesha",
-    teluguTitle: "Grihapravesha Muhurtha",
-    description: "Sun transit in fixed or dual signs auspicious. Jupiter/Venus combustion prohibited. Karta Tarabala essential.",
-    disallowCombustion: true,
-    disallowSankranti: true,
-    checkSolarSign: (sign) => [1, 2, 4, 5, 7, 8, 10, 11].includes(sign),
-  },
-  upanayana: {
-    id: "upanayana",
-    title: "Upanayana",
-    teluguTitle: "Upanayana Muhurtha",
-    description: "Uttaranyana period (Makara to Mithuna) preferred. Vatu Tarabala and non-combust benefic days essential.",
-    disallowCombustion: true,
-    disallowSankranti: true,
-    checkSolarSign: (sign) => sign >= 9 || sign <= 2,
-  },
-  vahana: {
-    id: "vahana",
-    title: "Vaahana",
-    teluguTitle: "Vehicle Purchase Muhurtha",
-    description: "Movable and auspicious constellations, Panchanga Shuddhi, Karta Tarabala, and avoidance of Rahu Kalam / Durmuhurtha.",
-    disallowCombustion: false,
-    disallowSankranti: true,
-  },
-  business: {
-    id: "business",
-    title: "Vyapara",
-    teluguTitle: "Business Opening Muhurtha",
-    description: "Fixed or auspicious constellations, Wednesday/Thursday/Friday, Panchanga Shuddhi, and Karta Tarabala.",
-    disallowCombustion: false,
-    disallowSankranti: true,
-  },
-  general: {
-    id: "general",
-    title: "General",
-    teluguTitle: "General Auspicious Muhurtha",
-    description: "Evaluated according to Panchanga Shuddhi (Tithi, Vara, Nakshatra, Yoga, Karana) and active 17 Muhurtha Doshas configured in Settings.",
-    disallowCombustion: false,
-    disallowSankranti: true,
-  },
-};
-
-export interface LagnaSlot {
-  sign: number;
-  nameEn: string;
-  nameTe: string;
-  startMs: number;
-  endMs: number;
-  midMs: number;
-  timeStr24: string;
-  spanLabel: string;
-  activeDoshas: ActiveDosha[];
-  isShuddha: boolean;
-}
-
-interface CandidateResult {
-  date: string;
-  panchang: PanchangSnapshot;
-  masa: string;
-  combustion: string;
-  weekdayName: string;
-  weekdayIndex: number;
-  shuddhi: ReturnType<typeof evaluatePanchangaShuddhi>;
-  lagnasInWindow: LagnaSlot[];
-  shuddhaLagnas: LagnaSlot[];
-  isStrictlyAuspicious: boolean;
-  balaValues?: [PersonBalaResult | null, PersonBalaResult | null];
-}
 
 interface MuhurthaFinderPageProps {
   onBack: () => void;
   onSelectDate: (date: string, cityKey: string, selectedTime?: string) => void;
-  calculateMasa: (panchang: PanchangSnapshot) => { name: string; month: string; isAdhika: boolean };
   balaPeople: [BalaPerson, BalaPerson];
   onBalaPeopleChange: (people: [BalaPerson, BalaPerson]) => void;
 }
@@ -130,22 +29,6 @@ function formatClockShort(ms: number, timeZone: string): string {
   }
 }
 
-function formatTime24(ms: number, timeZone: string): string {
-  try {
-    const parts = new Intl.DateTimeFormat("en-GB", {
-      timeZone,
-      hour12: false,
-      hour: "2-digit",
-      minute: "2-digit",
-    }).formatToParts(new Date(ms));
-    const h = parts.find((p) => p.type === "hour")?.value ?? "10";
-    const m = parts.find((p) => p.type === "minute")?.value ?? "00";
-    return `${h}:${m}`;
-  } catch {
-    return "10:00";
-  }
-}
-
 function dateLabel(value: string) {
   const [year, month, day] = value.split("-").map(Number);
   return new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(year, month - 1, day)));
@@ -154,12 +37,10 @@ function dateLabel(value: string) {
 export default function MuhurthaFinderPage({
   onBack,
   onSelectDate,
-  calculateMasa,
   balaPeople,
   onBalaPeopleChange,
 }: MuhurthaFinderPageProps) {
-  const [settings, setSettings] = useState<AppSettings>(readAppSettings);
-  const [cityKey, setCityKey] = useState(settings.defaultCityKey);
+  const [cityKey, setCityKey] = useState(() => readAppSettings().defaultCityKey);
   const [showMapModal, setShowMapModal] = useState(false);
   const [allCities, setAllCities] = useState<City[]>(getAllCities);
   const city = cityByKey(cityKey);
@@ -183,199 +64,38 @@ export default function MuhurthaFinderPage({
   const [statusMessage, setStatusMessage] = useState("");
   const [showPersonBala, setShowPersonBala] = useState(false);
 
-  const eclipseEvents = useMemo(() => readEclipseEvents(), []);
+  const worker = useCalculationWorker();
+
+  const cancelScanner = () => {
+    worker.cancel();
+    setIsScanning(false);
+    setStatusMessage("Search cancelled.");
+  };
 
   const runScanner = () => {
+    const currentSettings = readAppSettings();
     setIsScanning(true);
-    setStatusMessage("Scanning dates and evaluating Lagnas for Shuddhi...");
-
-    setTimeout(() => {
-      try {
-        const currentSettings = readAppSettings();
-        setSettings(currentSettings);
-
-        const results: CandidateResult[] = [];
-        const start = new Date(`${fromDate}T00:00:00Z`);
-        const end = new Date(`${toDate}T00:00:00Z`);
-        const rule = EVENT_RULES[eventType];
-
-        const daysCount = Math.round((end.getTime() - start.getTime()) / (86400 * 1000)) + 1;
-        if (daysCount < 1 || daysCount > 180) {
-          setStatusMessage("Please select a date range between 1 and 180 days.");
-          setIsScanning(false);
-          return;
-        }
-
-        const current = new Date(start);
-        while (current <= end) {
-          const isoDate = current.toISOString().slice(0, 10);
-          const [year, month, day] = isoDate.split("-").map(Number);
-
-          // 1. Panchanga at Sunrise
-          const panchang = computePanchang(year, month, day, city.latitude, city.longitude, city.altitude, AYANAMSHA_MODE);
-          const masaObj = calculateMasa(panchang);
-          const masaName = masaObj.name;
-
-          const weekdayIndex = current.getUTCDay();
-          const weekdayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-          const weekdayName = weekdayNames[weekdayIndex];
-
-          // 2. Panchanga Shuddhi check based strictly on Settings > Panchanga
-          const shuddhi = evaluatePanchangaShuddhi(panchang, masaName, weekdayIndex, currentSettings);
-
-          // 3. Determine the Time Window for Lagna Scanning
-          let windowStartMs = panchang.sunrise;
-          let windowEndMs = panchang.sunset;
-
-          if (timeWindow === "morning") {
-            const cutoff13 = localToUtc(isoDate, "13:00", city.timeZone).epochMs;
-            windowEndMs = Math.max(windowStartMs + 60 * 60_000, cutoff13);
-          } else if (timeWindow === "daytime") {
-            windowEndMs = panchang.sunset;
-          } else if (timeWindow === "fullday") {
-            windowEndMs = panchang.sunrise + 86_400_000;
-          }
-
-          // 4. Scan Lagnas in this time window (sampling every 6 minutes)
-          const stepMs = 6 * 60_000;
-          let prevSign = -1;
-          let currentLagnaStart = windowStartMs;
-          const rawSegments: { sign: number; startMs: number; endMs: number }[] = [];
-
-          for (let t = windowStartMs; t <= windowEndMs; t += stepMs) {
-            const jd = t / 86_400_000 + 2440587.5;
-            const asc = computeHouses(jd, city.latitude, city.longitude, "P", AYANAMSHA_MODE).ascendant;
-            const sign = rashiIndex(asc);
-            if (prevSign === -1) {
-              prevSign = sign;
-              currentLagnaStart = t;
-            } else if (sign !== prevSign) {
-              rawSegments.push({ sign: prevSign, startMs: currentLagnaStart, endMs: t });
-              prevSign = sign;
-              currentLagnaStart = t;
-            }
-          }
-          if (prevSign !== -1) {
-            rawSegments.push({ sign: prevSign, startMs: currentLagnaStart, endMs: windowEndMs });
-          }
-
-          // 5. Evaluate each Lagna slot for all active 17 doshas
-          const lagnasInWindow: LagnaSlot[] = [];
-
-          for (const seg of rawSegments) {
-            const midMs = (seg.startMs + seg.endMs) / 2;
-            const midJd = midMs / 86_400_000 + 2440587.5;
-            const midPlanets = computePlanets(midJd, AYANAMSHA_MODE);
-            const midHouses = computeHouses(midJd, city.latitude, city.longitude, "P", AYANAMSHA_MODE);
-            const midAsc = midHouses.ascendant;
-            const lagnaSign = rashiIndex(midAsc);
-
-            const moon = midPlanets.find((p) => p.name === "Moon");
-            const sun = midPlanets.find((p) => p.name === "Sun");
-            const varjyamWindows = moon ? calculateVarjyamWindows(midJd, midMs, moon.longitude) : [];
-            const sankrantiWindow = sun ? findSankrantiWindow(midJd, midMs, sun.longitude) : null;
-
-            // Calculate all 17 doshas at this Lagna midpoint
-            const allDoshas = calculateMuhurthaDoshas(
-              midPlanets,
-              midAsc,
-              isoDate,
-              midMs,
-              panchang.sunrise,
-              panchang.sunset,
-              panchang.muhurats,
-              varjyamWindows,
-              sankrantiWindow,
-              null,
-              city.timeZone,
-              city.key,
-              eclipseEvents,
-            );
-
-            // Filter by user's checked conditions in Settings > Muhurtha
-            const activeDoshas = allDoshas.filter((d) => currentSettings.muhurtha[d.key]);
-            const isShuddha = activeDoshas.length === 0;
-
-            lagnasInWindow.push({
-              sign: lagnaSign,
-              nameEn: RASHIS[lagnaSign].english,
-              nameTe: RASHIS[lagnaSign].telugu,
-              startMs: seg.startMs,
-              endMs: seg.endMs,
-              midMs,
-              timeStr24: formatTime24(midMs, city.timeZone),
-              spanLabel: `${formatClockShort(seg.startMs, city.timeZone)} – ${formatClockShort(seg.endMs, city.timeZone)}`,
-              activeDoshas,
-              isShuddha,
-            });
-          }
-
-          const shuddhaLagnas = lagnasInWindow.filter((l) => l.isShuddha);
-
-          // Combustion & Solar sign checks
-          const midDayPlanets = computePlanets((windowStartMs + windowEndMs) / 2 / 86_400_000 + 2440587.5, AYANAMSHA_MODE);
-          const combustBenefics = midDayPlanets.filter((p) => ["Jupiter", "Venus"].includes(p.name) && p.isCombust);
-          const combustion = combustBenefics.length ? combustBenefics.map((p) => `${p.name} Combust`).join(", ") : "—";
-          const sun = midDayPlanets.find((p) => p.name === "Sun");
-          const sunSign = sun ? Math.floor((((sun.longitude % 360) + 360) % 360) / 30) : 0;
-          const eventSolarSignOk = !rule.checkSolarSign || rule.checkSolarSign(sunSign);
-          const eventCombustionOk = !rule.disallowCombustion || combustion === "—";
-
-          // Person Bala: Evaluate 1st Person, and only evaluate 2nd Person if enableSecondPerson is checked!
-          let balaValues: [PersonBalaResult | null, PersonBalaResult | null] | undefined;
-          let balaOk = true;
-          const hasBala1 = Boolean(balaPeople[0].nakshatra && balaPeople[0].pada);
-          const hasBala2 = Boolean(enableSecondPerson && balaPeople[1]?.nakshatra && balaPeople[1]?.pada);
-
-          if (hasBala1 || hasBala2) {
-            const moon = midDayPlanets.find((p) => p.name === "Moon");
-            const moonSign = rashiIndex(moon?.longitude ?? 0);
-            const b1 = hasBala1 ? calculatePersonBala(balaPeople[0], panchang.nakshatra.index, moonSign) : null;
-            const b2 = hasBala2 ? calculatePersonBala(balaPeople[1], panchang.nakshatra.index, moonSign) : null;
-            balaValues = [b1, b2];
-
-            if (b1 && (!b1.taraGood || !b1.chandraGood)) balaOk = false;
-            if (hasBala2 && b2 && (!b2.taraGood || !b2.chandraGood)) balaOk = false;
-          }
-
-          const isStrictlyAuspicious =
-            shuddhi.isAllGood &&
-            shuddhaLagnas.length > 0 &&
-            eventSolarSignOk &&
-            eventCombustionOk &&
-            balaOk;
-
-          results.push({
-            date: isoDate,
-            panchang,
-            masa: masaName,
-            combustion,
-            weekdayName,
-            weekdayIndex,
-            shuddhi,
-            lagnasInWindow,
-            shuddhaLagnas,
-            isStrictlyAuspicious,
-            balaValues,
-          });
-
-          current.setUTCDate(current.getUTCDate() + 1);
-        }
-
+    setStatusMessage("Preparing Muhurtha search...");
+    worker.start({
+      type: "muhurtha",
+      request: { fromDate, toDate, city, eventType, timeWindow, balaPeople, enableSecondPerson,
+        settings: currentSettings, eclipseEvents: readEclipseEvents() },
+    }, {
+      onProgress: (completed, total) => setStatusMessage(`Scanned ${completed} of ${total} days...`),
+      onResult: (reply) => {
+        if (reply.type !== "muhurtha") return;
+        const results = reply.results;
         setCandidates(results);
-        const strictlyGood = results.filter((r) => r.isStrictlyAuspicious);
-        const firstGood = strictlyGood[0] ?? results[0];
-        if (firstGood) setSelectedDateStr(firstGood.date);
-
-        setStatusMessage(
-          `Scanned ${results.length} days: Found ${strictlyGood.length} days with 100% Panchanga Shuddhi & Shuddha Lagnas in chosen window.`
-        );
-      } catch (err) {
-        setStatusMessage(err instanceof Error ? `Error scanning: ${err.message}` : "Failed to scan dates.");
-      } finally {
+        const strictlyGood = results.filter((result) => result.isStrictlyAuspicious);
+        setSelectedDateStr((strictlyGood[0] ?? results[0])?.date ?? "");
+        setStatusMessage(`Scanned ${results.length} days. Found ${strictlyGood.length} days with 100% Panchanga Shuddhi and Shuddha Lagnas in the chosen window.`);
         setIsScanning(false);
-      }
-    }, 50);
+      },
+      onError: (message) => {
+        setStatusMessage(`Error scanning: ${message}`);
+        setIsScanning(false);
+      },
+    });
   };
 
   const filteredCandidates = candidates.filter((item) => {
@@ -459,6 +179,7 @@ export default function MuhurthaFinderPage({
               <span style={{ color: "var(--gold)" }}>Event Type:</span>
               <select
                 value={eventType}
+                disabled={isScanning}
                 style={{
                   minHeight: "38px",
                   padding: "6px 12px",
@@ -489,6 +210,7 @@ export default function MuhurthaFinderPage({
               <span style={{ color: "var(--gold)" }}>Time Window:</span>
               <select
                 value={timeWindow}
+                disabled={isScanning}
                 style={{
                   minHeight: "38px",
                   padding: "6px 12px",
@@ -511,6 +233,7 @@ export default function MuhurthaFinderPage({
               <input
                 type="date"
                 value={fromDate}
+                disabled={isScanning}
                 style={{ minHeight: "38px", padding: "6px 10px", borderRadius: "8px", background: "var(--bg-2)", color: "var(--text)", border: "1px solid var(--border)", font: "inherit" }}
                 onChange={(e) => setFromDate(e.target.value)}
               />
@@ -521,6 +244,7 @@ export default function MuhurthaFinderPage({
               <input
                 type="date"
                 value={toDate}
+                disabled={isScanning}
                 style={{ minHeight: "38px", padding: "6px 10px", borderRadius: "8px", background: "var(--bg-2)", color: "var(--text)", border: "1px solid var(--border)", font: "inherit" }}
                 onChange={(e) => setToDate(e.target.value)}
               />
@@ -532,6 +256,7 @@ export default function MuhurthaFinderPage({
                 <button
                   type="button"
                   onClick={() => setShowMapModal(true)}
+                  disabled={isScanning}
                   style={{
                     background: "none",
                     border: "none",
@@ -547,6 +272,7 @@ export default function MuhurthaFinderPage({
               </span>
               <select
                 value={cityKey}
+                disabled={isScanning}
                 style={{ minHeight: "38px", padding: "6px 10px", borderRadius: "8px", background: "var(--bg-2)", color: "var(--text)", border: "1px solid var(--border)", font: "inherit" }}
                 onChange={(e) => {
                   if (e.target.value === "__open_map__") {
@@ -589,6 +315,9 @@ export default function MuhurthaFinderPage({
               >
                 {isScanning ? "Scanning..." : "✨ Find"}
               </button>
+              {isScanning && (
+                <button type="button" className="panchanga-table-action" onClick={cancelScanner}>Cancel search</button>
+              )}
 
               <button
                 type="button"
@@ -613,6 +342,7 @@ export default function MuhurthaFinderPage({
                   <input
                     type="checkbox"
                     checked={enableSecondPerson}
+                    disabled={isScanning}
                     onChange={(e) => setEnableSecondPerson(e.target.checked)}
                   />
                   <span>Include 2nd Person (for Marriage Muhurtha)</span>
@@ -627,6 +357,7 @@ export default function MuhurthaFinderPage({
                   </span>
                   <select
                     value={balaPeople[0].nakshatra}
+                    disabled={isScanning}
                     style={{ padding: "4px 8px", borderRadius: "6px", background: "var(--bg-2)", color: "var(--text)", border: "1px solid var(--border)", fontSize: "12px" }}
                     onChange={(e) => {
                       const updated: [BalaPerson, BalaPerson] = [...balaPeople];
@@ -642,6 +373,7 @@ export default function MuhurthaFinderPage({
 
                   <select
                     value={balaPeople[0].pada ?? ""}
+                    disabled={isScanning}
                     style={{ padding: "4px 8px", borderRadius: "6px", background: "var(--bg-2)", color: "var(--text)", border: "1px solid var(--border)", fontSize: "12px" }}
                     onChange={(e) => {
                       const updated: [BalaPerson, BalaPerson] = [...balaPeople];
@@ -662,6 +394,7 @@ export default function MuhurthaFinderPage({
                     <span style={{ fontSize: "12px", color: "var(--muted)", fontWeight: 600 }}>2nd Person (Groom):</span>
                     <select
                       value={balaPeople[1]?.nakshatra ?? ""}
+                      disabled={isScanning}
                       style={{ padding: "4px 8px", borderRadius: "6px", background: "var(--bg-2)", color: "var(--text)", border: "1px solid var(--border)", fontSize: "12px" }}
                       onChange={(e) => {
                         const updated: [BalaPerson, BalaPerson] = [...balaPeople];
@@ -677,6 +410,7 @@ export default function MuhurthaFinderPage({
 
                     <select
                       value={balaPeople[1]?.pada ?? ""}
+                      disabled={isScanning}
                       style={{ padding: "4px 8px", borderRadius: "6px", background: "var(--bg-2)", color: "var(--text)", border: "1px solid var(--border)", fontSize: "12px" }}
                       onChange={(e) => {
                         const updated: [BalaPerson, BalaPerson] = [...balaPeople];
@@ -698,7 +432,7 @@ export default function MuhurthaFinderPage({
       </div>
 
       {statusMessage && (
-        <div style={{ padding: "12px 18px", borderRadius: "8px", background: "rgba(200, 148, 50, 0.1)", border: "1px solid var(--gold)", color: "var(--gold)", marginBottom: "16px", fontWeight: 600 }}>
+        <div role="status" style={{ padding: "12px 18px", borderRadius: "8px", background: "rgba(200, 148, 50, 0.1)", border: "1px solid var(--gold)", color: "var(--gold)", marginBottom: "16px", fontWeight: 600 }}>
           {statusMessage}
         </div>
       )}

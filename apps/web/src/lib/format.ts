@@ -83,15 +83,10 @@ export function utcOffsetHours(timeZone: string, at: Date): number {
   for (const part of parts) {
     if (part.type !== "literal") map[part.type] = Number(part.value);
   }
-  const asUtc = Date.UTC(
-    map.year,
-    map.month - 1,
-    map.day,
-    map.hour % 24,
-    map.minute,
-    map.second,
-  );
-  return (asUtc - at.getTime()) / 3_600_000;
+  const asUtc = new Date(0);
+  asUtc.setUTCFullYear(map.year, map.month - 1, map.day);
+  asUtc.setUTCHours(map.hour % 24, map.minute, map.second, at.getUTCMilliseconds());
+  return (asUtc.getTime() - at.getTime()) / 3_600_000;
 }
 
 /** Today's date as { year, month, day } in a given time zone. */
@@ -154,4 +149,44 @@ export function localToUtc(
   const hourUt = hh + mm / 60 - offset;
   const epochMs = approx.getTime() - offset * 3_600_000;
   return { year, month, day, hourUt, epochMs };
+}
+
+/** Resolve a birth time using the city's historical offset or an explicit offset. */
+export function birthUtcOffsetHours(
+  date: string,
+  time: string,
+  timeZone: string,
+  manualOffset?: number,
+): number {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}(?::\d{2})?$/.test(time)) {
+    throw new Error("Enter a valid birth date and time.");
+  }
+  const iso = date + "T" + (time.length === 5 ? time + ":00" : time);
+  const wallClock = new Date(iso + "Z");
+  if (!Number.isFinite(wallClock.getTime()) || wallClock.toISOString().slice(0, 19) !== iso) {
+    throw new Error("Enter a valid birth date and time.");
+  }
+  if (manualOffset !== undefined) {
+    if (!Number.isFinite(manualOffset) || Math.abs(manualOffset) > 24) {
+      throw new Error("Enter a valid UTC offset.");
+    }
+    return manualOffset;
+  }
+
+  // Check the offsets on both sides of a possible clock change.
+  const dayMs = 86_400_000;
+  const wallMs = wallClock.getTime();
+  const offsets = new Set([-dayMs, 0, dayMs].map((delta) =>
+    utcOffsetHours(timeZone, new Date(wallMs + delta))
+  ));
+  const valid = [...offsets].filter((offset) => {
+    const instant = new Date(wallMs - Math.round(offset * 3_600_000));
+    return utcOffsetHours(timeZone, instant) === offset;
+  });
+  if (valid.length !== 1) {
+    throw new Error(valid.length
+      ? "This birth time occurs twice. Enter the known UTC offset manually."
+      : "This local birth time does not exist because of a clock change. Check the time or enter the known UTC offset manually.");
+  }
+  return valid[0];
 }

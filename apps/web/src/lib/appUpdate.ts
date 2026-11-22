@@ -178,27 +178,24 @@ export async function applyAppUpdate(): Promise<void> {
   notify();
 
   try {
-    // 1. Tell waiting ServiceWorker to take over immediately
     if ("serviceWorker" in navigator) {
       const reg = await navigator.serviceWorker.getRegistration();
       if (reg?.waiting) {
+        const reload = () => {
+          clearTimeout(fallback);
+          navigator.serviceWorker.removeEventListener("controllerchange", reload);
+          window.location.reload();
+        };
+        const fallback = setTimeout(reload, 2000);
+        navigator.serviceWorker.addEventListener("controllerchange", reload);
         reg.waiting.postMessage({ type: "SKIP_WAITING" });
+        return;
       }
     }
-
-    // 2. Clear all browser cache storage
-    if ("caches" in window) {
-      const cacheNames = await caches.keys();
-      await Promise.all(cacheNames.map((name) => caches.delete(name)));
-    }
   } catch (err) {
-    console.warn("Update cache cleanup note:", err);
+    console.warn("Service worker update failed:", err);
   }
-
-  // 3. Reload page to fetch latest assets
-  setTimeout(() => {
-    window.location.reload();
-  }, 120);
+  window.location.reload();
 }
 
 // Start auto-checking on load and periodically

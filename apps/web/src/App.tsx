@@ -1,18 +1,9 @@
-import { useState, useEffect } from "react";
-import JatakaPage from "./components/JatakaPage";
-import MarriageMatchingPage from "./components/MarriageMatchingPage";
-import DailyPanchangaPage from "./components/DailyPanchangaPage";
-import AstroClockPage from "./components/AstroClockPage";
-import MuhurthaView from "./components/MuhurthaView";
+import { lazy, Suspense, useState, useEffect } from "react";
 import AboutMePage from "./components/AboutMePage";
 import SupportPage from "./components/SupportPage";
 import PrivacyPolicyPage from "./components/PrivacyPolicyPage";
-import ProfilesPage from "./components/ProfilesPage";
 import HomePage from "./components/HomePage";
 import MessagesPage from "./components/MessagesPage";
-import EpataPage from "./components/EpataPage";
-import PrashnaPage from "./components/PrashnaPage";
-import AstroTerminal from "./components/AstroTerminal";
 import AnnouncementModal from "./components/AnnouncementModal";
 import Sidebar, { type AppPageId } from "./components/Sidebar";
 import BottomStatusBar from "./components/BottomStatusBar";
@@ -21,9 +12,24 @@ import SplashScreen from "./components/SplashScreen";
 import { readAppSettings } from "./lib/settings";
 import { syncBroadcastMessages, markPopupDismissed, type BroadcastMessage } from "./lib/messages";
 import { logger } from "./lib/logger";
+import { getPageSection, type NavigationSection } from "./lib/navigationSections";
 import "./styles/jataka.css";
 import "./styles/navigation.css";
 import "./styles/dailyPanchanga.css";
+
+const JatakaPage = lazy(() => import("./components/JatakaPage"));
+const MarriageMatchingPage = lazy(() => import("./components/MarriageMatchingPage"));
+const DailyPanchangaPage = lazy(() => import("./components/DailyPanchangaPage"));
+const AstroClockPage = lazy(() => import("./components/AstroClockPage"));
+const MuhurthaView = lazy(() => import("./components/MuhurthaView"));
+const ProfilesPage = lazy(() => import("./components/ProfilesPage"));
+const EpataPage = lazy(() => import("./components/EpataPage"));
+const LiveClassesPage = lazy(() => import("./components/LiveClassesPage"));
+const ToolsPage = lazy(() => import("./components/ToolsPage"));
+const PrashnaPage = lazy(() => import("./components/PrashnaPage"));
+const AstroTerminal = lazy(() => import("./components/AstroTerminal"));
+const StudentLearningPage = lazy(() => import("./components/StudentLearningPage"));
+const NAVIGATION_SECTION_KEY = "ejataka-navigation-section";
 
 function getInitialActivePage(): AppPageId {
   try {
@@ -46,8 +52,12 @@ function getInitialActivePage(): AppPageId {
       p === "support" ||
       p === "messages" ||
       p === "epata" ||
+      p === "live-classes" ||
+      p === "tools" ||
       p === "prashna" ||
       p === "terminal" ||
+      p === "student-learning" ||
+      p === "chart-practice" ||
       p === "jataka"
     ) {
       if (p === "clock") return "astroclock";
@@ -79,8 +89,23 @@ function getInitialActivePage(): AppPageId {
 
 export default function App() {
   const [activePage, setActivePage] = useState<AppPageId>(getInitialActivePage);
+  const [navigationSection, setNavigationSection] = useState<NavigationSection>(() => {
+    const initialSection = getPageSection(activePage);
+    if (initialSection !== "shared") return initialSection;
+    try {
+      return localStorage.getItem(NAVIGATION_SECTION_KEY) === "epata" ? "epata" : "jataka";
+    } catch {
+      return "jataka";
+    }
+  });
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [activeAnnouncement, setActiveAnnouncement] = useState<BroadcastMessage | null>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(NAVIGATION_SECTION_KEY, navigationSection);
+    } catch {}
+  }, [navigationSection]);
 
   // Sync broadcast messages and check for new announcements on mount & when coming online
   useEffect(() => {
@@ -100,21 +125,25 @@ export default function App() {
     };
 
     window.addEventListener("online", handleOnline);
+    return () => window.removeEventListener("online", handleOnline);
+  }, []);
 
-    // Global keyboard shortcut to toggle Terminal: Ctrl + ` or F2
+  // Global keyboard shortcut to toggle Terminal: Ctrl + ` or F2
+  useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey && e.key === "`") || e.key === "F2") {
         e.preventDefault();
-        setActivePage((curr) => (curr === "terminal" ? "home" : "terminal"));
+        if (activePage === "terminal") {
+          setActivePage("home");
+        } else {
+          setNavigationSection("jataka");
+          setActivePage("terminal");
+        }
       }
     };
     window.addEventListener("keydown", handleGlobalKeyDown);
-
-    return () => {
-      window.removeEventListener("online", handleOnline);
-      window.removeEventListener("keydown", handleGlobalKeyDown);
-    };
-  }, []);
+    return () => window.removeEventListener("keydown", handleGlobalKeyDown);
+  }, [activePage]);
 
   const handleDismissAnnouncement = () => {
     if (activeAnnouncement) {
@@ -154,6 +183,8 @@ export default function App() {
   };
 
   const handleSelectPage = (pageId: AppPageId) => {
+    const pageSection = getPageSection(pageId);
+    if (pageSection !== "shared") setNavigationSection(pageSection);
     setActivePage(pageId);
     window.scrollTo({ top: 0, behavior: "smooth" });
     logger.activity("Navigation", `Navigated to ${pageId}`);
@@ -179,17 +210,22 @@ export default function App() {
         onClose={handleCloseSidebar}
         activePage={activePage}
         onSelectPage={handleSelectPage}
+        navigationSection={navigationSection}
+        onSelectSection={setNavigationSection}
         theme={theme}
         onToggleTheme={toggleTheme}
       />
 
       {/* Main Page Content with clearance for Bottom Status Bar */}
       <div className="app-content-wrapper">
+        <Suspense fallback={<p role="status">Loading?</p>}>
         {activePage === "home" && (
           <HomePage
             theme={theme}
             onNavigatePage={handleSelectPage}
             onOpenSidebar={handleOpenSidebar}
+            navigationSection={navigationSection}
+            onSelectSection={setNavigationSection}
           />
         )}
 
@@ -208,6 +244,8 @@ export default function App() {
             onOpenSidebar={handleOpenSidebar}
           />
         )}
+        {activePage === "live-classes" && <LiveClassesPage />}
+        {activePage === "tools" && <ToolsPage />}
 
         {activePage === "matching" && (
           <MarriageMatchingPage
@@ -321,6 +359,11 @@ export default function App() {
           />
         )}
 
+        {activePage === "student-learning" && <StudentLearningPage />}
+        {activePage === "chart-practice" && <StudentLearningPage practice />}
+
+        </Suspense>
+
         {/* Global Footer placed at bottom of page content */}
         <footer className="app-global-footer">
           <div className="app-global-footer-inner">
@@ -328,7 +371,7 @@ export default function App() {
               <img src="./logo.png" alt="e-Jataka" className="app-footer-logo" />
               <span>e-Jataka 1.0</span>
               <span className="app-footer-dot">•</span>
-              <span>100% Client-Side & Offline</span>
+              <span>Calculations run on your device</span>
             </div>
             <div className="app-footer-links">
               <button
@@ -360,14 +403,12 @@ export default function App() {
         </footer>
       </div>
 
-      {/* Andamaina Status Bar (Bottom bar) */}
       <BottomStatusBar
         activePage={activePage}
+        navigationSection={navigationSection}
         onSelectPage={handleSelectPage}
         onToggleSidebar={handleToggleSidebar}
         isSidebarOpen={isSidebarOpen}
-        theme={theme}
-        onToggleTheme={toggleTheme}
       />
 
       {/* PWA Install Prompt for Android & iOS */}

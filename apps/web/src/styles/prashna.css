@@ -51,14 +51,6 @@
   }
 }
 
-@keyframes divineAuraPulse {
-  0%, 100% {
-    box-shadow: 0 0 25px rgba(245, 176, 65, 0.3), 0 10px 30px rgba(0, 0, 0, 0.15);
-  }
-  50% {
-    box-shadow: 0 0 50px rgba(245, 176, 65, 0.55), 0 14px 38px rgba(115, 45, 145, 0.25);
-  }
-}
 
 .prashna-card {
   background: var(--jk-bg-card, #ffffff);
@@ -342,16 +334,28 @@
   color: #962d22;
 }
 
-/* Step 2 Chakra Container */
+/* Step 2 Chakra Stage & Wheel */
+.prashna-step2-stage {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: prashnaFadeInUp 0.35s ease-out;
+}
+
 .prashna-instruction-box {
   background: var(--jk-bg-subtle, #f8fafc);
   border: 1px solid var(--jk-border, #e2e8f0);
-  border-radius: 10px;
-  padding: 14px 16px;
-  font-size: 0.95rem;
-  line-height: 1.55;
+  border-radius: 12px;
+  padding: 12px 16px;
+  font-size: 0.92rem;
+  line-height: 1.5;
   color: var(--jk-text-primary, #334155);
-  margin-bottom: 22px;
+  margin-bottom: 16px;
+  width: 100%;
+  max-width: 480px;
+  box-sizing: border-box;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 }
 
 .prashna-instruction-row {
@@ -365,18 +369,20 @@
   margin-bottom: 0;
 }
 
-/* Chakra Outer Wrapper with Pulsing Divine Aura */
+/* Chakra Outer Wrapper - completely borderless, fits screen width & height */
 .prashna-chakra-wrapper {
   position: relative;
   width: 100%;
-  max-width: 440px;
+  max-width: min(calc(100vw - 24px), 72vh, 480px);
   margin: 0 auto;
   aspect-ratio: 1 / 1;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  animation: divineAuraPulse 3.5s ease-in-out infinite;
+  background: transparent;
+  border: none;
+  box-shadow: none;
   box-sizing: border-box;
 }
 
@@ -819,4 +825,21 @@
 
 [data-theme="dark"] .prashna-result-q-vedic {
   color: #94a3b8;
+}
+
+/* Mobile Screen Fitting */
+@media (max-width: 480px) {
+  .prashna-main-container {
+    padding: 8px 8px 80px 8px;
+  }
+
+  .prashna-instruction-box {
+    padding: 10px 12px;
+    font-size: 0.88rem;
+    margin-bottom: 12px;
+  }
+
+  .prashna-chakra-wrapper {
+    max-width: min(calc(100vw - 16px), 72vh);
+  }
 }

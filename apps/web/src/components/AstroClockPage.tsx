@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
-  computeClockData,
+  createClockCalculator,
   RASI_NAMES,
   NAKSHATRAS,
   BENEFIC_POSITIONS,
@@ -50,10 +50,12 @@ export default function AstroClockPage({
   const [isCustomModalOpen, setIsCustomModalOpen] = useState<boolean>(false);
   const [customDate, setCustomDate] = useState<string>("");
   const [customTime, setCustomTime] = useState<string>("12:00:00");
+  const [calculateClock] = useState(createClockCalculator);
+  const [isVisible, setIsVisible] = useState(() => !document.hidden);
 
   // React state for fully reactive Panchanga & clock data
   const [clockData, setClockData] = useState<ClockCalculatedAngles>(() =>
-    computeClockData(Date.now(), defaultCity, ayanamsha)
+    calculateClock(Date.now(), defaultCity, ayanamsha)
   );
 
   // Canvas and animation refs
@@ -79,22 +81,30 @@ export default function AstroClockPage({
 
   // Recalculate celestial angles from timestamp
   const calculateNow = useCallback(() => {
-    const simTime =
-      fixedTimeMsRef.current !== null ? fixedTimeMsRef.current : Date.now();
-    const data = computeClockData(simTime, selectedCity, ayanamsha);
+    const data = calculateClock(fixedTimeMs ?? Date.now(), selectedCity, ayanamsha);
     targetAnglesRef.current = data;
     setClockData(data);
     if (!currentAnglesRef.current) {
       currentAnglesRef.current = JSON.parse(JSON.stringify(data));
     }
-  }, [selectedCity, ayanamsha]);
+  }, [calculateClock, fixedTimeMs, selectedCity, ayanamsha]);
 
-  // Initial calculation and 1s heartbeat
   useEffect(() => {
+    const updateVisibility = () => setIsVisible(!document.hidden);
+    document.addEventListener("visibilitychange", updateVisibility);
+    return () => document.removeEventListener("visibilitychange", updateVisibility);
+  }, []);
+
+  // A fixed clock only changes when the time, location or ayanamsha changes.
+  useEffect(() => {
+    if (!isVisible) return;
     calculateNow();
-    const interval = setInterval(calculateNow, 1000);
+    if (fixedTimeMs !== null) return;
+    const interval = setInterval(() => {
+      if (!document.hidden) calculateNow();
+    }, 1000);
     return () => clearInterval(interval);
-  }, [calculateNow]);
+  }, [calculateNow, fixedTimeMs, isVisible]);
 
   // Lerp angle helper
   const lerpAngle = (a: number, b: number, t: number) => {
@@ -1211,6 +1221,7 @@ export default function AstroClockPage({
 
   // Animation Loop with angle lerping
   useEffect(() => {
+    if (!isVisible) return;
     let animationId: number;
     const animate = () => {
       if (currentAnglesRef.current && targetAnglesRef.current) {
@@ -1245,7 +1256,7 @@ export default function AstroClockPage({
     };
     animationId = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(animationId);
-  }, [drawClock]);
+  }, [drawClock, isVisible]);
 
   // Adjust time by offset (+/- 1 min, 1 hour, 1 day, etc.)
   const adjustTime = (offsetMs: number) => {
@@ -1253,9 +1264,6 @@ export default function AstroClockPage({
     const next = cur + offsetMs;
     setFixedTimeMs(next);
     setIsTimeTravel(true);
-    const data = computeClockData(next, selectedCity, ayanamsha);
-    targetAnglesRef.current = data;
-    setClockData(data);
   };
 
   // Center click handler for fullscreen
@@ -1553,9 +1561,6 @@ export default function AstroClockPage({
                   onClick={() => {
                     setFixedTimeMs(null);
                     setIsTimeTravel(false);
-                    const data = computeClockData(Date.now(), selectedCity, ayanamsha);
-                    targetAnglesRef.current = data;
-                    setClockData(data);
                   }}
                   className={`astroclock-time-state-btn ${
                     !isTimeTravel ? "live" : "live-idle"
@@ -1933,9 +1938,6 @@ export default function AstroClockPage({
                     setFixedTimeMs(targetLocalMs);
                     setIsTimeTravel(true);
                     setIsCustomModalOpen(false);
-                    const data = computeClockData(targetLocalMs, selectedCity, ayanamsha);
-                    targetAnglesRef.current = data;
-                    setClockData(data);
                   }}
                   style={{
                     padding: "9px 22px",

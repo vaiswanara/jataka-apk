@@ -144,48 +144,42 @@ export interface VedhaResult {
   text: string;
 }
 
+export type TransitRashiMap = Readonly<Partial<Record<PlanetId, number>>>;
+
+export function traceVedha(
+  planetId: PlanetId,
+  transitHouseFromMoon: number,
+  transitPlanetsMap: TransitRashiMap,
+  natalMoonRasiIndex: number,
+) {
+  const forwardHouse = VEDHA_MAP[planetId]?.[transitHouseFromMoon];
+  const pairedHouse = forwardHouse ?? VAMA_VEDHA_MAP[planetId]?.[transitHouseFromMoon];
+  const isVamaPair = forwardHouse === undefined && pairedHouse !== undefined;
+  const pairedRashi = pairedHouse === undefined ? undefined : (natalMoonRasiIndex + pairedHouse - 1) % 12;
+  const exceptions = VEDHA_EXCEPTIONS[planetId] || [];
+  const eligible: PlanetId[] = [];
+  const excluded: PlanetId[] = [];
+  for (const [p, rasi] of Object.entries(transitPlanetsMap) as [PlanetId, number][]) {
+    if (pairedRashi === undefined || rasi !== pairedRashi || p === planetId) continue;
+    (exceptions.includes(p) ? excluded : eligible).push(p);
+  }
+  const obstructingPlanets = eligible.map((id) => PLANET_DISPLAY_NAMES[id].sanskrit);
+  const hasVedha = obstructingPlanets.length > 0;
+  const isVama = hasVedha && isVamaPair;
+  const result: VedhaResult = {
+    hasVedha, isVama, obstructingPlanets,
+    text: hasVedha ? `${isVama ? "Vama Vedha" : "Vedha"} by ${obstructingPlanets.join(", ")}` : "-",
+  };
+  return { pairedHouse, pairedRashi, isVamaPair, eligible, excluded, result };
+}
+
 export function calculateVedha(
   planetId: PlanetId,
   transitHouseFromMoon: number,
-  transitPlanetsMap: Record<PlanetId, number>, // 0-based rasi for each planet
+  transitPlanetsMap: TransitRashiMap,
   natalMoonRasiIndex: number,
 ): VedhaResult {
-  let vHouse = VEDHA_MAP[planetId]?.[transitHouseFromMoon];
-  let isVama = false;
-
-  if (!vHouse) {
-    vHouse = VAMA_VEDHA_MAP[planetId]?.[transitHouseFromMoon];
-    if (vHouse) isVama = true;
-  }
-
-  if (!vHouse) {
-    return { hasVedha: false, isVama: false, obstructingPlanets: [], text: "-" };
-  }
-
-  // The rasi index that corresponds to the vedha house from natal moon
-  const vedhaRasiIndex = (natalMoonRasiIndex + vHouse - 1) % 12;
-  const exceptions = VEDHA_EXCEPTIONS[planetId] || [];
-  const obstructingPlanets: string[] = [];
-
-  for (const [p, rasi] of Object.entries(transitPlanetsMap) as [PlanetId, number][]) {
-    if (rasi === vedhaRasiIndex && p !== planetId && !exceptions.includes(p)) {
-      obstructingPlanets.push(PLANET_DISPLAY_NAMES[p]?.sanskrit || p);
-    }
-  }
-
-  if (obstructingPlanets.length > 0) {
-    const listStr = obstructingPlanets.join(", ");
-    return {
-      hasVedha: true,
-      isVama,
-      obstructingPlanets,
-      text: isVama
-        ? `Vama Vedha by ${listStr}`
-        : `Vedha by ${listStr}`,
-    };
-  }
-
-  return { hasVedha: false, isVama: false, obstructingPlanets: [], text: "-" };
+  return traceVedha(planetId, transitHouseFromMoon, transitPlanetsMap, natalMoonRasiIndex).result;
 }
 
 export function getPhalaDescription(planetId: PlanetId, houseFromMoon: number): string {

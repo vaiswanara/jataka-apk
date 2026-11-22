@@ -1038,6 +1038,66 @@
   border-radius: 10px;
 }
 
+.jataka-mobile-planet {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .jataka-desktop-planet-table {
+    display: none;
+  }
+
+  .jataka-mobile-planet {
+    display: grid;
+    gap: 0.8rem;
+    padding: 0.9rem;
+    border: 1px solid var(--jk-border);
+    border-radius: 12px;
+    background: var(--jk-bg-subtle);
+  }
+
+  .jataka-mobile-planet label {
+    display: grid;
+    gap: 0.35rem;
+    font-weight: 650;
+  }
+
+  .jataka-mobile-planet select {
+    min-width: 0;
+    min-height: 44px;
+    padding: 0.5rem 0.65rem;
+    border: 1px solid var(--jk-border);
+    border-radius: 8px;
+    background: var(--jk-bg-card);
+    color: var(--jk-text-primary);
+    font: inherit;
+  }
+
+  .jataka-mobile-planet select:focus-visible {
+    outline: 2px solid var(--jk-accent-text);
+    outline-offset: 2px;
+  }
+
+  .jataka-mobile-planet dl {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.5rem 0.75rem;
+    margin: 0;
+    font-size: 0.875rem;
+  }
+
+  .jataka-mobile-planet dt {
+    color: var(--jk-text-secondary);
+  }
+
+  .jataka-mobile-planet dd {
+    margin: 0;
+    text-align: end;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+  }
+}
+
 .jataka-table {
   width: 100%;
   border-collapse: collapse;
@@ -1389,6 +1449,11 @@
   border-left-style: dashed;
 }
 
+.tree-pratyantar-more {
+  margin-block: 4px 8px;
+  min-height: 36px;
+}
+
 /* Footer */
 .jataka-footer {
   text-align: center;
@@ -1602,7 +1667,65 @@
   margin-bottom: 24px;
 }
 
-.shadbala-subtitle,
+.shadbala-heading {
+  margin: 0;
+}
+
+.shadbala-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.65rem 0.85rem;
+  border: 0;
+  background: transparent;
+  color: var(--jk-text-primary);
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 750;
+  text-align: start;
+  cursor: pointer;
+}
+
+.shadbala-toggle:hover {
+  background: var(--jk-bg-subtle);
+}
+
+.shadbala-toggle:focus-visible {
+  outline: 2px solid var(--jk-accent-text);
+  outline-offset: -2px;
+}
+
+.shadbala-toggle svg {
+  flex: none;
+  color: var(--jk-accent-text);
+}
+
+.shadbala-chevron {
+  margin-inline-start: auto;
+}
+
+.shadbala-toggle[aria-expanded="true"] .shadbala-chevron {
+  transform: rotate(180deg);
+}
+
+.shadbala-subtitle {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--jk-text-muted);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+@media (max-width: 640px) {
+  .shadbala-subtitle {
+    display: none;
+  }
+}
+
 .ashtakavarga-subtitle {
   display: block;
   font-size: 0.82rem;

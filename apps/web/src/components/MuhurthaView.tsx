@@ -1,4 +1,4 @@
-﻿import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   computeHouses,
   computePanchang,
@@ -15,6 +15,7 @@ import MuhurthaFinderPage from "./MuhurthaFinderPage";
 import MapLocationModal from "./MapLocationModal";
 import { BUILD_INFO } from "../lib/buildInfo";
 import { readAppSettings, saveAppSettings, PANCHANGA_OPTIONS, type AppSettings, type MuhurthaConditionKey } from "../lib/settings";
+import { calculateLunarMasa } from "../lib/muhurthaFinder";
 import { readEclipseEvents, saveEclipseEvents, type EclipseEvent } from "../lib/eclipseCatalog";
 import { NAKSHATRAS, PADAS, calculatePersonBala, emptyBalaPerson, type BalaPerson, type PersonBalaResult } from "../lib/bala";
 import {
@@ -714,7 +715,6 @@ export default function MuhurthaView({
           setSelectedPanchangaDate("");
           setShowFinder(false);
         }}
-        calculateMasa={calculateLunarMasa}
         balaPeople={balaPeople}
         onBalaPeopleChange={setBalaPeople}
       />
@@ -1000,11 +1000,6 @@ export default function MuhurthaView({
   );
 }
 
-const LUNAR_MONTHS_BY_INGRESS = [
-  "Chaitra", "Vaishakha", "Jyeshtha", "Ashadha", "Shravana", "Bhadrapada",
-  "Ashwayuja", "Kartika", "Margashira", "Pausha", "Magha", "Phalguna",
-];
-
 function getCurrentMuhurtha(
   panchang: PanchangSnapshot,
   selectedMs: number,
@@ -1104,65 +1099,9 @@ function offsetIsoDate(dateStr: string, offset: number): string {
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
 }
 
-function calculateLunarMasa(panchang: PanchangSnapshot): { name: string; month: string; isAdhika: boolean } {
-  const sunriseJd = panchang.sunrise / 86_400_000 + 2440587.5;
-  const sun = panchang.planets.find((planet) => planet.name === "Sun");
-  const moon = panchang.planets.find((planet) => planet.name === "Moon");
-  if (!sun || !moon) throw new Error("Sun and Moon positions are required to determine Maasa.");
-  const phase = ((moon.longitude - sun.longitude) % 360 + 360) % 360;
-  const previousNewMoon = findNewMoonJd(sunriseJd, phase, true);
-  const nextNewMoon = findNewMoonJd(sunriseJd, phase, false);
-  const solarSignAt = (jd: number) => {
-    const sunPosition = computePlanets(jd, AYANAMSHA_MODE).find((planet) => planet.name === "Sun");
-    if (!sunPosition) throw new Error("Sun position unavailable.");
-    return Math.floor((((sunPosition.longitude % 360) + 360) % 360) / 30);
-  };
-  const previousSign = solarSignAt(previousNewMoon);
-  const nextSign = solarSignAt(nextNewMoon);
-  const isAdhika = previousSign === nextSign;
-  const monthIndex = isAdhika ? (nextSign + 1) % 12 : nextSign;
-  const month = LUNAR_MONTHS_BY_INGRESS[monthIndex];
-  return { name: isAdhika ? `Adhika ${month}` : month, month, isAdhika };
-}
-
 function PanchangaStatus({ auspicious }: { auspicious: boolean }) {
   const label = auspicious ? "Auspicious" : "Inauspicious";
   return <span className={`panchanga-mark ${auspicious ? "" : "inauspicious"}`} role="img" aria-label={label} title={label}>{auspicious ? "✓" : "✕"}</span>;
-}
-
-function findNewMoonJd(anchorJd: number, anchorPhase: number, previous: boolean): number {
-  const synodicRate = 360 / 29.530588853;
-  const target = previous ? 0 : 360;
-  const estimatedOffset = previous ? -anchorPhase / synodicRate : (360 - anchorPhase) / synodicRate;
-  const samples = Array.from({ length: 17 }, (_, index) => {
-    const offset = estimatedOffset - 2 + index * 0.25;
-    const jd = anchorJd + offset;
-    const planets = offset === 0 ? null : computePlanets(jd, AYANAMSHA_MODE);
-    const rawPhase = planets
-      ? ((planets.find((planet) => planet.name === "Moon")!.longitude - planets.find((planet) => planet.name === "Sun")!.longitude) % 360 + 360) % 360
-      : anchorPhase;
-    const expectedPhase = anchorPhase + offset * synodicRate;
-    const unwrappedPhase = rawPhase + 360 * Math.round((expectedPhase - rawPhase) / 360);
-    return { jd, phase: unwrappedPhase };
-  });
-  const bracket = samples.findIndex((sample, index) =>
-    index < samples.length - 1 && sample.phase <= target && samples[index + 1].phase >= target,
-  );
-  if (bracket < 0) throw new Error("Could not locate a new moon around the selected date.");
-
-  let low = samples[bracket].jd;
-  let high = samples[bracket + 1].jd;
-  for (let iteration = 0; iteration < 26; iteration++) {
-    const middle = (low + high) / 2;
-    const planets = computePlanets(middle, AYANAMSHA_MODE);
-    const moonLongitude = planets.find((planet) => planet.name === "Moon")!.longitude;
-    const sunLongitude = planets.find((planet) => planet.name === "Sun")!.longitude;
-    const rawPhase = ((moonLongitude - sunLongitude) % 360 + 360) % 360;
-    const phase = rawPhase + 360 * Math.round((target - rawPhase) / 360);
-    if (phase < target) low = middle;
-    else high = middle;
-  }
-  return (low + high) / 2;
 }
 
 function findAscendantSignSpan(

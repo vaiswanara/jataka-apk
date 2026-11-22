@@ -800,7 +800,7 @@ export default function ProfilesPage({
                             borderRadius: "10px",
                           }}
                         >
-                          <div className="profile-form-field" style={{ gridColumn: "span 2" }}>
+                          <div className="profile-form-field full">
                             <label>Place Name</label>
                             <input
                               type="text"
@@ -830,7 +830,7 @@ export default function ProfilesPage({
                               onChange={(e) => setFormLongitude(Number(e.target.value))}
                             />
                           </div>
-                          <div className="profile-form-field" style={{ gridColumn: "span 2" }}>
+                          <div className="profile-form-field full">
                             <label>Timezone Offset (UTC Hours, e.g. 5.5 for IST)</label>
                             <input
                               type="number"

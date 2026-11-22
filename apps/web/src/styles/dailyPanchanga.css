@@ -19,6 +19,15 @@
   gap: 1.25rem;
 }
 
+.daily-panchanga-content-container .panchanga-learning-tool {
+  margin-block: 0;
+  padding: 1rem;
+  border: 1px solid var(--jk-border);
+  border-radius: 1rem;
+  background: var(--jk-bg-card);
+  color: var(--jk-text-primary);
+}
+
 /* Error Banner */
 .daily-panchanga-error-banner {
   background: #fef2f2;
