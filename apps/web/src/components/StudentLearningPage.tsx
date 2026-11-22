@@ -4,14 +4,14 @@ import { AYANAMSHAS, type AyanamshaMode } from "../engine/ayanamsha";
 import { bhavaFromLagna, getBhavaDetails, getGrahaDetails, type ExplorerChart } from "../lib/bhavaExplorer";
 import { BIRTH_PROFILES_STORAGE_KEY, displayBirthDate, PROFILES_CHANGE_EVENT, readBirthProfiles } from "../lib/profiles";
 import { formatPlanetName, formatRashiName, readAppSettings } from "../lib/settings";
-import { buildManualLearningChart, calculateProfileLearningChart } from "../lib/studentLearningChart";
+import { buildManualLearningChart, calculateProfileLearningChart, PRACTICE_PLANETS } from "../lib/studentLearningChart";
 import { getTopicStrength } from "../lib/topicStrength";
 import SouthIndianKundali from "./SouthIndianKundali";
 import ChartPractice from "./ChartPractice";
 import TopicStrengthSection, { type StrengthSelection } from "./TopicStrengthSection";
 import "../styles/studentLearning.css";
 
-const MANUAL_EXAMPLE = "2 11 8 6 10 7 10 6 3 9";
+const MANUAL_EXAMPLE = "3 12 9 7 11 8 11 7 4 10";
 
 export default function StudentLearningPage({ practice = false }: { practice?: boolean }) {
   const [settings] = useState(readAppSettings);
@@ -52,7 +52,7 @@ export default function StudentLearningPage({ practice = false }: { practice?: b
   function applyManualChart(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     try {
-      setManualApplied({ input: manualInput, chart: buildManualLearningChart(manualInput) });
+      setManualApplied({ input: manualInput, chart: buildManualLearningChart(manualInput, { allowOmittedPlanets: !practice }) });
       setManualError("");
     } catch (error) {
       setManualError(error instanceof Error ? error.message : "Check the Rashi numbers and try again.");
@@ -127,8 +127,9 @@ export default function StudentLearningPage({ practice = false }: { practice?: b
             ) : (
               <>
                 <p id="student-manual-guide">
-                  Enter 10 numbers in this order: <strong>La, Su, Ch, Ku, Bu, Gu, Sk, Sa, Ra, Ke</strong>.
-                  Use spaces or commas. Count from Mesha (1) to Meena (12).
+                  Enter 10 entries in this order: <strong>La, Su, Ch, Ku, Bu, Gu, Sk, Sa, Ra, Ke</strong>.
+                  Use spaces or commas. Lagna requires a Rashi number from Mesha (1) to Meena (12).
+                  Enter a Rashi number for each planet you want to study, or use <code>-</code> or <code>0</code> to omit it.
                 </p>
                 <div className="student-learning-manual-entry">
                   <textarea {...manualField} rows={2} />
@@ -139,12 +140,12 @@ export default function StudentLearningPage({ practice = false }: { practice?: b
             {practice && <p id="student-manual-guide">Enter Rashi numbers from Mesha (1) to Meena (12), separated by spaces or commas.</p>}
             {manualError && <p id="student-manual-error" className="student-learning-source-error" role="alert">{manualError}</p>}
             <div className="student-learning-example">
-              {!practice && <p>Example <code>{MANUAL_EXAMPLE}</code><br />Lagna in Vrishabha and Surya in Kumbha.</p>}
+              {!practice && <p>Partial example <code>2 - 0 6 - 7 0 6 - 0</code></p>}
               <button className="student-learning-detail-link" type="button" onClick={() => {
                 setManualInput(MANUAL_EXAMPLE);
                 setManualError("");
                 if (practice) setManualApplied({ input: MANUAL_EXAMPLE, chart: buildManualLearningChart(MANUAL_EXAMPLE) });
-              }}>Use example</button>
+              }}>{practice ? "Use example" : "Use full example"}</button>
             </div>
             {manualApplied && (
               <p role="status">{manualInput === manualApplied.input
@@ -162,16 +163,22 @@ export default function StudentLearningPage({ practice = false }: { practice?: b
           source={source}
         />
       ) : (
-        <LearningChartStudy chart={chart} settings={settings} ayanamshaMode={calculatedProfile?.chart.ayanamshaMode} />
+        <LearningChartStudy
+          chart={chart}
+          settings={settings}
+          ayanamshaMode={calculatedProfile?.chart.ayanamshaMode}
+          partial={source === "manual" && chart.planets.length < PRACTICE_PLANETS.length}
+        />
       ))}
     </main>
   );
 }
 
-function LearningChartStudy({ chart, settings, ayanamshaMode }: {
+function LearningChartStudy({ chart, settings, ayanamshaMode, partial }: {
   chart: ExplorerChart;
   settings: ReturnType<typeof readAppSettings>;
   ayanamshaMode?: AyanamshaMode;
+  partial: boolean;
 }) {
   const [selection, setSelection] = useState<StrengthSelection>({ bhava: 7, karaka: "Venus" });
   const [showEvidence, setShowEvidence] = useState(false);
@@ -180,6 +187,7 @@ function LearningChartStudy({ chart, settings, ayanamshaMode }: {
 
   return (
     <>
+      {partial && <p role="status">This partial chart shows placements, aspects and relationships for the planets you entered.</p>}
       <ChartExplorers
         chart={chart}
         settings={settings}
@@ -233,7 +241,7 @@ function ChartExplorers({
   const [explorer, setExplorer] = useState<"bhava" | "graha">("bhava");
   const detailsHeading = useRef<HTMLHeadingElement>(null);
   const details = evidence?.house ?? getBhavaDetails(chart, selectedRasi);
-  const planet = chart.planets.find((position) => position.name === selectedPlanet);
+  const planet = chart.planets.find((position) => position.name === selectedPlanet) ?? chart.planets[0];
   const graha = planet && getGrahaDetails(chart, planet);
   const showingGraha = !evidence && explorer === "graha";
   const rashiName = (index: number) => formatRashiName(index, settings.rashiNaming);
@@ -289,7 +297,7 @@ function ChartExplorers({
         <button type="button" aria-pressed={!evidence && !showingGraha} onClick={() => showBhava(selectedRasi)}>
           <Grid2X2 size={18} aria-hidden="true" /> Bhava Explorer
         </button>
-        <button type="button" aria-pressed={showingGraha} onClick={() => showGraha(selectedPlanet)}>
+        <button type="button" aria-pressed={showingGraha} onClick={() => showGraha(planet?.name ?? selectedPlanet)}>
           <Compass size={18} aria-hidden="true" /> Graha Explorer
         </button>
       </div>
@@ -306,10 +314,10 @@ function ChartExplorers({
             <p>Select a Rashi. Count clockwise from {rashiName(lagna)} (Lagna), starting at 1.</p>
           )}
         </div>
-        {showingGraha && (
+        {showingGraha && planet && (
           <label className="student-learning-planet-picker">
             Planet
-            <select value={selectedPlanet} onChange={(event) => setSelectedPlanet(event.target.value)}>
+            <select value={planet.name} onChange={(event) => setSelectedPlanet(event.target.value)}>
               {chart.planets.map(({ name }) => <option key={name} value={name}>{planetName(name)}</option>)}
             </select>
           </label>
@@ -390,9 +398,9 @@ function ChartExplorers({
         </figure>
         <section className="student-learning-details" aria-live="polite" aria-atomic="true">
           <h3 ref={detailsHeading} tabIndex={-1}>
-            {showingGraha ? planetName(selectedPlanet) : `Bhava ${details.bhava}`}
+            {showingGraha ? (planet ? planetName(planet.name) : "Graha details") : `Bhava ${details.bhava}`}
           </h3>
-          {showingGraha ? (planet && graha && (
+          {showingGraha ? (planet && graha ? (
             <dl>
               <div><dt>Rashi and Bhava</dt><dd>{bhavaButton(graha.rasiIndex, graha.bhava)}</dd></div>
               {planet.degMin && <div><dt>Degree within Rashi</dt><dd>{planet.degMin}</dd></div>}
@@ -422,36 +430,36 @@ function ChartExplorers({
                 ) : "Aspect rules unavailable for this planet."}</dd>
               </div>
             </dl>
-          )) : (
-          <dl>
-            <div><dt>Rashi</dt><dd>{rashiName(selectedRasi)}</dd></div>
-            <div><dt>Rashi lord</dt><dd>{planetButton(details.lordName)}</dd></div>
-            <div>
-              <dt>Lord’s location</dt>
-              <dd>{details.lordRasiIndex === undefined || details.lordBhava === undefined
-                ? "Unavailable"
-                : bhavaButton(details.lordRasiIndex, details.lordBhava)}</dd>
-            </div>
-            <div>
-              <dt>Planets in this Bhava</dt>
-              <dd>{details.occupants.length ? (
-                <ul>{details.occupants.map(({ name }) => <li key={name}>{planetButton(name)}</li>)}</ul>
-              ) : "No planets"}</dd>
-            </div>
-            <div>
-              <dt>Graha Drishtis</dt>
-              <dd>
-                {details.aspects.length > 0 ? (
-                  <ul>
-                    {details.aspects.map(({ planet, number }) => (
-                      <li key={planet}>{planetButton(planet)} · Aspect {number}</li>
-                    ))}
-                  </ul>
-                ) : "No full aspects from Sun through Saturn."}
-                <small>Rahu and Ketu aspects unavailable · rule pending</small>
-              </dd>
-            </div>
-          </dl>
+          ) : <p>Enter a planet’s Rashi number to see its details here.</p>) : (
+            <dl>
+              <div><dt>Rashi</dt><dd>{rashiName(selectedRasi)}</dd></div>
+              <div><dt>Rashi lord</dt><dd>{details.lordRasiIndex === undefined ? planetName(details.lordName) : planetButton(details.lordName)}</dd></div>
+              <div>
+                <dt>Lord’s location</dt>
+                <dd>{details.lordRasiIndex === undefined || details.lordBhava === undefined
+                  ? "Placement not entered"
+                  : bhavaButton(details.lordRasiIndex, details.lordBhava)}</dd>
+              </div>
+              <div>
+                <dt>Planets in this Bhava</dt>
+                <dd>{details.occupants.length ? (
+                  <ul>{details.occupants.map(({ name }) => <li key={name}>{planetButton(name)}</li>)}</ul>
+                ) : "No planets"}</dd>
+              </div>
+              <div>
+                <dt>Graha Drishtis</dt>
+                <dd>
+                  {details.aspects.length > 0 ? (
+                    <ul>
+                      {details.aspects.map(({ planet, number }) => (
+                        <li key={planet}>{planetButton(planet)} · Aspect {number}</li>
+                      ))}
+                    </ul>
+                  ) : "No full aspects from Sun through Saturn."}
+                  <small>Rahu and Ketu aspects unavailable · rule pending</small>
+                </dd>
+              </div>
+            </dl>
           )}
         </section>
       </div>

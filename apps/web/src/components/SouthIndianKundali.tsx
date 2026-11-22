@@ -27,6 +27,7 @@ interface SouthIndianKundaliProps {
   gearTitle?: string;
   highlightBadge?: ChartHighlightBadge | null;
   getPlanetClassName?: (name: string) => string | undefined;
+  getPlanetShortName?: (name: string) => string | undefined;
   signSelection?: {
     selectedRasiIndex: number;
     onSelect: (rasiIndex: number) => void;
@@ -87,6 +88,7 @@ export default function SouthIndianKundali({
   gearTitle,
   highlightBadge,
   getPlanetClassName,
+  getPlanetShortName,
   signSelection,
 }: SouthIndianKundaliProps) {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -241,7 +243,7 @@ export default function SouthIndianKundali({
               <div className="cell-occupants">
                 {occupants.map((occ, idx) => {
                   const isLagna = occ.name === "Lagna";
-                  const shortName = isLagna ? "La" : formatPlanetShortName(occ.name);
+                  const shortName = getPlanetShortName?.(occ.name) ?? (isLagna ? "La" : formatPlanetShortName(occ.name));
                   const fullName = isLagna ? "Lagna" : formatPlanetName(occ.name);
                   const degree = occ.degInRasi === undefined ? "" : `${Math.floor(occ.degInRasi)}°`;
 

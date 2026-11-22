@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Calculator, CalendarDays, ClipboardCheck, GraduationCap, Grid2X2 } from "lucide-react";
+import { Calculator, CalendarDays, ClipboardCheck, GraduationCap, Grid2X2, Telescope } from "lucide-react";
 import type { AppPageId } from "./Sidebar";
 import NavigationSectionSwitch, { type NavigationSectionProps } from "./NavigationSectionSwitch";
 import { subscribeToAppUpdate, applyAppUpdate, checkForAppUpdate } from "../lib/appUpdate";
@@ -21,14 +21,15 @@ const HOME_ITEMS = [
   { id: "panchanga", title: "Daily Panchanga", icon: "🗓️" },
   { id: "finder", title: "Muhurtha", icon: "⏳" },
   { id: "prashna", title: "Prashna", icon: "☸️" },
-  { id: "messages", title: "Messages", icon: "✉️" },
+  { id: "messages", title: "Messages", icon: "🖂" },
   { id: "epata", title: "Lessons", icon: <GraduationCap size="1em" /> },
   { id: "live-classes", title: "Live Classes", icon: <CalendarDays size="1em" /> },
   { id: "student-learning", title: "Bhava Explorer", icon: <Grid2X2 size="1em" /> },
   { id: "chart-practice", title: "Chart Practice", icon: <ClipboardCheck size="1em" /> },
   { id: "tools", title: "Tools", icon: <Calculator size="1em" /> },
+  { id: "research", title: "Research", icon: "🔭" },
   { id: "astroclock", title: "Clock", icon: "🕒" },
-  { id: "terminal", title: "Terminal", icon: "💻" },
+  { id: "terminal", title: "Terminal", icon: "⌘" },
   { id: "settings", title: "Settings", icon: "⚙️" },
   { id: "about", title: "About Me", icon: "👤" },
   { id: "support", title: "Support", icon: "🤝" },

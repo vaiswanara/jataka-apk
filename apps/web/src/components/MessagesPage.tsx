@@ -82,7 +82,7 @@ export default function MessagesPage(_props: MessagesPageProps = {}) {
       {/* Action Header Card */}
       <div className="messages-header-wrap">
         <div className="messages-title-area">
-          <div className="messages-icon-badge">✉️</div>
+          <div className="messages-icon-badge">🖂</div>
           <div>
             <h1>Announcements ({messages.length})</h1>
             <p>

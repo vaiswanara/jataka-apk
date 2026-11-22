@@ -185,7 +185,7 @@ export default function ChartPractice({ chart, settings, source }: {
       <AnalysisTable heading="Planet Analysis" mobileView={selectedEntry && (
         <div className="chart-practice-analysis-mobile">
           <label className="student-learning-planet-picker">
-            Planet
+            Choose Planet
             <select value={selectedEntry.name} onChange={(event) => setSelectedPlanet(event.target.value)}>
               {planets.map((entry) => <option key={entry.name} value={entry.name}>{name(entry.name)}</option>)}
             </select>
@@ -195,7 +195,7 @@ export default function ChartPractice({ chart, settings, source }: {
       )}>
         {planets.map((entry) => analysisRow(entry.name, <abbr title={name(entry.name)}>{short(entry.name)}</abbr>, planetFields(entry)))}
       </AnalysisTable>
-      <AnalysisTable heading="Primary Analysis" mobileView={(
+      <AnalysisTable heading="Phala Sadhana Sutram" mobileView={(
         <div className="chart-practice-analysis-mobile">
           <label className="student-learning-planet-picker">
             Analysis

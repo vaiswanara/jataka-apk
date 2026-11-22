@@ -23,9 +23,10 @@ const input = {
 };
 const chart = calculateJataka(input);
 const getTopic = (id) => STRENGTH_TOPICS.find((topic) => topic.id === id);
+const VRISHABHA_PRACTICE_CHART = "2 11 8 6 10 7 10 6 3 9";
 
 test("manual entries use fixed Rashi numbers and drive the strength analysis", () => {
-  const chart = buildManualLearningChart("2 11 8 6 10 7 10 6 3 9");
+  const chart = buildManualLearningChart(VRISHABHA_PRACTICE_CHART);
   assert.deepEqual(buildManualLearningChart(" 2, 11, 8 6,10, 7, 10, 6, 3, 9 "), chart);
   assert.equal(chart.ascendant.rasiIndex, 1);
   assert.deepEqual(chart.d1RasiMap[10], [{ name: "Sun", rasiIndex: 10 }]);
@@ -40,8 +41,34 @@ test("manual entries use fixed Rashi numbers and drive the strength analysis", (
   }
 });
 
+test("partial Bhava Explorer entries keep planet slots and use only the entered placements", () => {
+  const options = { allowOmittedPlanets: true };
+  const chart = buildManualLearningChart("2, -, 0, 6, -, 7, 0, 6, -, 0", options);
+  assert.deepEqual(chart, buildManualLearningChart("2 - - 6 - 7 - 6 - -", options));
+  assert.deepEqual(chart.planets.map(({ name }) => name), ["Mars", "Jupiter", "Saturn"]);
+  assert.deepEqual(chart.d1RasiMap[5].map(({ name }) => name), ["Mars", "Saturn"]);
+  assert.deepEqual(Object.keys(chart.d1RasiMap), ["1", "5", "6"]);
+
+  const analysis = getTopicStrength(chart, { primaryBhavas: [4, 5, 10], karakas: ["Sun"] });
+  assert.equal(analysis.houses[0].lordName, "Sun");
+  assert.equal(analysis.houses[0].lordRasiIndex, undefined);
+  assert.deepEqual(analysis.houses[0].aspects, []);
+  assert.deepEqual(analysis.houses[1].occupants.map(({ name }) => name), ["Mars", "Saturn"]);
+  assert.deepEqual(analysis.houses[2].aspects, [{ planet: "Jupiter", number: 5 }]);
+  assert.equal(analysis.planets.get("Sun").strength, undefined);
+  assert.ok(analysis.lordConnections.every(({ relation }) => relation === "Placement unavailable"));
+
+  const lagnaOnly = buildManualLearningChart("2 0 - - 0 - 0 - 0 -", options);
+  assert.deepEqual(lagnaOnly.planets, []);
+  assert.deepEqual(lagnaOnly.d1RasiMap, { 1: [lagnaOnly.ascendant] });
+  for (const invalid of ["0 - - 6 - 7 - 6 - -", "- - - 6 - 7 - 6 - -", "2 - - 13 - 7 - 6 - -", "2 - - 6 - 7 - 6 -"]) {
+    assert.throws(() => buildManualLearningChart(invalid, options), /Lagna/);
+  }
+  assert.throws(() => buildManualLearningChart("2 - 0 6 - 7 - 6 - -"), /exactly 10 Rashi numbers/);
+});
+
 test("terminal student commands use the same chart and accept Sanskrit graha aliases", () => {
-  const chart = buildManualLearningChart("2 11 8 6 10 7 10 6 3 9");
+  const chart = buildManualLearningChart(VRISHABHA_PRACTICE_CHART);
   assert.match(formatTerminalLearning(chart, "bhava", ["10"]), /Kumbha[\s\S]*Surya/);
   assert.match(formatTerminalLearning(chart, "graha", ["sk"]), /Sukra.*Makara.*Bhava 9/);
   const summary = formatTerminalLearning(chart, "strength", ["10", "Su"]);
@@ -52,7 +79,7 @@ test("terminal student commands use the same chart and accept Sanskrit graha ali
 });
 
 test("chart practice finds the selected house, lord, Karaka placements and Maitri on a manual chart", () => {
-  const chart = buildManualLearningChart("2 11 8 6 10 7 10 6 3 9");
+  const chart = buildManualLearningChart(VRISHABHA_PRACTICE_CHART);
   const { house, planets } = getChartPracticeAnalysis(chart, 4);
   assert.deepEqual([house.bhava, house.rasiIndex, house.lordName, house.lordBhava], [4, 4, "Sun", 10]);
   assert.deepEqual(house.aspects, [{ planet: "Sun", number: 7 }]);
@@ -76,7 +103,7 @@ test("chart practice uses the saved chart's degree-based dignities, Rashi and La
 });
 
 test("practice markers prioritize debilitation, combustion and malefic influences", () => {
-  const chart = buildManualLearningChart("2 11 8 6 10 7 10 6 3 9");
+  const chart = buildManualLearningChart(VRISHABHA_PRACTICE_CHART);
   const { house, planets } = getChartPracticeAnalysis(chart, 4);
   const moon = planets.find(({ name }) => name === "Moon");
   assert.equal(moon.strength.symbol, "-");

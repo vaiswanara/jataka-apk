@@ -78,7 +78,7 @@ export default function TopicStrengthSection({
             </div>
             <div><dt>Sign exchange</dt><dd>{strength.exchange ? planetName(strength.exchange) : "None found"}</dd></div>
           </dl>
-        ) : <p>Planetary position unavailable.</p>}
+        ) : <p>Planetary position not entered.</p>}
       </article>
     );
   }
@@ -143,7 +143,7 @@ export default function TopicStrengthSection({
             <div>
               <dt>Bhava lord</dt>
               <dd>{planetName(house.lordName)} · {house.lordRasiIndex === undefined
-                ? "Placement unavailable"
+                ? "Placement not entered"
                 : `${rashiName(house.lordRasiIndex)} · Bhava ${house.lordBhava}`}</dd>
             </div>
           </dl>

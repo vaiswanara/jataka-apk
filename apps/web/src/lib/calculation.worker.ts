@@ -1,6 +1,7 @@
 import type { CalculationMessage, CalculationRequest } from "./calculationWorkerProtocol";
 import { calculateLocalEclipses } from "./localEclipses";
 import { scanMuhurtha } from "./muhurthaScan";
+import { analyzePlanetPlacements } from "./planetPlacementSearch";
 
 const worker = globalThis as unknown as {
   onmessage: (event: MessageEvent<CalculationRequest>) => void;
@@ -14,6 +15,11 @@ worker.onmessage = ({ data }) => {
         worker.postMessage({ type: "progress", completed, total });
       });
       worker.postMessage({ type: "muhurtha", results });
+    } else if (data.type === "planet-placement") {
+      const result = analyzePlanetPlacements(data.request, (completed, total) => {
+        worker.postMessage({ type: "progress", completed, total });
+      });
+      worker.postMessage({ type: "planet-placement", ...result });
     } else {
       worker.postMessage({ type: "eclipse", result: calculateLocalEclipses(data.date, data.city) });
     }

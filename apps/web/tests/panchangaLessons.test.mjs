@@ -18,6 +18,7 @@ const { cityByKey } = await vite.ssrLoadModule("/src/engine/cities.ts");
 const { calculatePanchangaDay, formatEndDateTime } =
   await vite.ssrLoadModule("/src/lib/panchangaMath.ts");
 const { default: ToolsPage } = await vite.ssrLoadModule("/src/components/ToolsPage.tsx");
+const { default: ResearchPage } = await vite.ssrLoadModule("/src/components/ResearchPage.tsx");
 const { default: HomePage } = await vite.ssrLoadModule("/src/components/HomePage.tsx");
 const { default: Sidebar } = await vite.ssrLoadModule("/src/components/Sidebar.tsx");
 const { PanchangaToolInputs } = await vite.ssrLoadModule("/src/components/PanchangaLearningTool.tsx");
@@ -40,10 +41,10 @@ function contextAt(localTime) {
   return calculatePanchangaDay(date, localTime, city, ayanamsha);
 }
 
-test("both tabs retain the original home icon order and an ungrouped sidebar", () => {
+test("Research appears only in e-Jataka and both tabs have an ungrouped sidebar", () => {
   const noop = () => {};
   const tabItems = [
-    ["jataka", ["Jataka", "Match", "Profiles", "Sankalpa", "Daily Panchanga", "Muhurtha", "Prashna", "Clock", "Terminal"]],
+    ["jataka", ["Jataka", "Match", "Profiles", "Sankalpa", "Daily Panchanga", "Muhurtha", "Prashna", "Research", "Clock", "Terminal"]],
     ["epata", ["Lessons", "Live Classes", "Bhava Explorer", "Chart Practice", "Tools"]],
   ];
   for (const [navigationSection, expected] of tabItems) {
@@ -58,10 +59,11 @@ test("both tabs retain the original home icon order and an ungrouped sidebar", (
     assert.doesNotMatch(home, /<h2/);
     assert.doesNotMatch(sidebar, /<h3/);
     assert.equal(sidebar.includes(">Chart Practice</span>"), navigationSection === "epata");
+    assert.equal(sidebar.includes('href="./?page=research"'), navigationSection === "jataka");
   }
 });
 
-test("Tools gives all sixteen tools a category and exposes category jump links", () => {
+test("Tools gives each tool a category and exposes category jump links", () => {
   const page = renderToStaticMarkup(createElement(ToolsPage));
   const groups = [
     ["converters", ["Ghati-Phala Converter", "Rashi-Longitude Converter", "Nakshatra-Pada Finder"]],
@@ -76,6 +78,15 @@ test("Tools gives all sixteen tools a category and exposes category jump links",
     assert.equal((group.match(/<summary>/g) ?? []).length, titles.length);
   }
   assert.match(page, />Dasha &amp; Gochara<\/h2>/);
+  assert.doesNotMatch(page, /Planet Placement Finder/);
+  const research = renderToStaticMarkup(createElement(ResearchPage));
+  assert.match(research, />Planet Placement Finder<\/h2>/);
+  assert.match(research, /aria-label="Janma Nakshatra and Pada"/);
+  assert.match(research, /<option value="0">Ashwini<\/option>/);
+  assert.match(research, /<option value="26">Revati<\/option>/);
+  assert.match(research, /<select disabled=""><option value="" selected="">Any Pada<\/option>/);
+  assert.equal((research.match(/<select\b/g) ?? []).length, 3);
+  assert.match(research, /<h2>D1 Placement Chart<\/h2>.*<h2 id="research-results-title">Matching Periods<\/h2>/);
 });
 
 test("Masa tools distinguish an Adhika month, a Kshaya month, and an ordinary month", () => {

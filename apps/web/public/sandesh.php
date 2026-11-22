@@ -221,6 +221,7 @@ function readServerConfig(): array {
     $defaults = [
         'broadcastFeedUrl' => 'https://vaiswanara.com/jataka/broadcast.json',
         'lessonsFeedUrl' => 'https://vaiswanara.com/jataka/lessons.json',
+        'liveClassesFeedUrl' => 'https://vaiswanara.com/jataka/live-classes.json',
     ];
     if (file_exists(CONFIG_FILE)) {
         $raw = (string)@file_get_contents(CONFIG_FILE);
@@ -232,11 +233,12 @@ function readServerConfig(): array {
     return $defaults;
 }
 
-function saveServerConfig(string $broadcastUrl, string $lessonsUrl): bool {
+function saveServerConfig(string $broadcastUrl, string $lessonsUrl, string $liveClassesUrl = ''): bool {
+    $current = readServerConfig();
     $data = [
         'broadcastFeedUrl' => trim($broadcastUrl) ?: 'https://vaiswanara.com/jataka/broadcast.json',
         'lessonsFeedUrl' => trim($lessonsUrl) ?: 'https://vaiswanara.com/jataka/lessons.json',
-        'liveClassesFeedUrl' => readServerConfig()['liveClassesFeedUrl'] ?? 'https://vaiswanara.com/jataka/live-classes.json',
+        'liveClassesFeedUrl' => trim($liveClassesUrl) ?: ($current['liveClassesFeedUrl'] ?? 'https://vaiswanara.com/jataka/live-classes.json'),
         '_comment' => 'Runtime feed URLs for e-Jataka student application. Modify here or in sandesh.php.',
     ];
     $json = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
@@ -265,6 +267,16 @@ function formatLiveClassTime(int $time): string {
         ->setTimezone(new DateTimeZone('Asia/Kolkata'))->format('Y-m-d\TH:i');
 }
 
+function formatLiveClassDate(int $time): string {
+    return (new DateTimeImmutable('@' . intdiv($time, 1000)))
+        ->setTimezone(new DateTimeZone('Asia/Kolkata'))->format('Y-m-d');
+}
+
+function formatLiveClassClock(int $time): string {
+    return (new DateTimeImmutable('@' . intdiv($time, 1000)))
+        ->setTimezone(new DateTimeZone('Asia/Kolkata'))->format('H:i');
+}
+
 function updateLiveClasses(string $id, ?array $entry): void {
     $lock = fopen(LIVE_CLASSES_FILE . '.lock', 'c');
     if (!$lock) throw new RuntimeException('Could not open the class schedule for editing.');
@@ -290,6 +302,254 @@ function updateLiveClasses(string $id, ?array $entry): void {
         if ($temp !== false && is_file($temp)) unlink($temp);
         fclose($lock);
     }
+}
+
+function parseLiveClassTimestamp(mixed $val): int {
+    if (is_numeric($val)) {
+        $num = (float)$val;
+        if ($num > 1e11) {
+            return (int)$num;
+        }
+        if ($num > 1e8) {
+            return (int)($num * 1000);
+        }
+    }
+    $str = trim((string)$val);
+    if ($str === '') return 0;
+
+    $cleanStr = trim(str_replace(['T', '/'], [' ', '-'], $str));
+    $tz = new DateTimeZone('Asia/Kolkata');
+    $formats = [
+        'Y-m-d H:i:s',
+        'Y-m-d H:i',
+        'd-m-Y H:i:s',
+        'd-m-Y H:i',
+        'Y-m-d',
+        'd-m-Y',
+    ];
+    foreach ($formats as $fmt) {
+        $dt = DateTimeImmutable::createFromFormat('!' . $fmt, $cleanStr, $tz);
+        if ($dt !== false) {
+            return $dt->getTimestamp() * 1000;
+        }
+    }
+    try {
+        $dt = new DateTimeImmutable($cleanStr, $tz);
+        return $dt->getTimestamp() * 1000;
+    } catch (\Throwable $e) {
+        $ts = strtotime($str);
+        if ($ts !== false && $ts > 0) {
+            return $ts * 1000;
+        }
+    }
+    return 0;
+}
+
+function saveLiveClasses(array $classes): bool {
+    usort($classes, static fn($a, $b) => ($a['start'] ?? 0) <=> ($b['start'] ?? 0));
+    $json = json_encode(array_values($classes), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    $temp = tempnam(__DIR__, '.live-classes-');
+    if ($temp === false || file_put_contents($temp, $json) !== strlen($json)
+        || !chmod($temp, 0644) || !rename($temp, LIVE_CLASSES_FILE)) {
+        if ($temp !== false && is_file($temp)) @unlink($temp);
+        return false;
+    }
+    return true;
+}
+
+/**
+ * Universal Live Classes Parser
+ * Supports: JSON (.json) and CSV (.csv with UTF-8 BOM or standard)
+ * Flawlessly preserves Kannada (ಕನ್ನಡ) & Telugu (తెలుగు) scripts.
+ */
+function parseLiveClassesFromFile(string $filePath, string $originalName = ''): array {
+    if (!file_exists($filePath) || filesize($filePath) === 0) {
+        return [];
+    }
+    $raw = (string)@file_get_contents($filePath);
+    if (str_starts_with($raw, "\xEF\xBB\xBF")) {
+        $raw = substr($raw, 3);
+    }
+    $trimmed = trim($raw);
+
+    // 1. JSON Format Check
+    if (str_starts_with($trimmed, '{') || str_starts_with($trimmed, '[')) {
+        $decoded = json_decode($trimmed, true);
+        if (is_array($decoded)) {
+            $list = [];
+            if (isset($decoded['classes']) && is_array($decoded['classes'])) {
+                $list = $decoded['classes'];
+            } elseif (isset($decoded['liveClasses']) && is_array($decoded['liveClasses'])) {
+                $list = $decoded['liveClasses'];
+            } elseif (array_is_list($decoded)) {
+                $list = $decoded;
+            }
+            $parsed = [];
+            foreach ($list as $item) {
+                if (!is_array($item)) continue;
+                $title = trim((string)($item['title'] ?? ''));
+                if ($title === '') continue;
+
+                $dateRaw = trim((string)($item['date'] ?? $item['classDate'] ?? ''));
+                $startRaw = $item['start'] ?? ($item['startTime'] ?? 0);
+                $endRaw = $item['end'] ?? ($item['endTime'] ?? 0);
+
+                if ($dateRaw !== '' && is_string($startRaw)) {
+                    $startStr = (stripos($startRaw, '-') === false && stripos($startRaw, '/') === false)
+                        ? "{$dateRaw} {$startRaw}"
+                        : $startRaw;
+                    $endStr = (is_string($endRaw) && stripos($endRaw, '-') === false && stripos($endRaw, '/') === false)
+                        ? "{$dateRaw} {$endRaw}"
+                        : (string)$endRaw;
+                    $start = parseLiveClassTimestamp($startStr);
+                    $end = parseLiveClassTimestamp($endStr);
+                } else {
+                    $start = parseLiveClassTimestamp($startRaw);
+                    $end = parseLiveClassTimestamp($endRaw);
+                }
+
+                if ($start <= 0) continue;
+                if ($end <= $start) {
+                    $end = $start + (60 * 60 * 1000);
+                }
+
+                $meetUrl = trim((string)($item['meetUrl'] ?? $item['url'] ?? $item['link'] ?? ''));
+                if ($meetUrl !== '' && !str_starts_with($meetUrl, 'http://') && !str_starts_with($meetUrl, 'https://')) {
+                    $meetUrl = 'https://' . $meetUrl;
+                }
+
+                $id = trim((string)($item['id'] ?? ''));
+                if ($id === '') {
+                    $id = bin2hex(random_bytes(12));
+                }
+
+                $parsed[] = [
+                    'id' => $id,
+                    'title' => $title,
+                    'start' => $start,
+                    'end' => $end,
+                    'meetUrl' => $meetUrl,
+                ];
+            }
+            if (!empty($parsed)) {
+                return $parsed;
+            }
+        }
+    }
+
+    // 2. CSV Format Check
+    $handle = fopen($filePath, 'r');
+    if ($handle !== false) {
+        $firstLine = fgets($handle);
+        if ($firstLine !== false) {
+            if (str_starts_with($firstLine, "\xEF\xBB\xBF")) {
+                $firstLine = substr($firstLine, 3);
+            }
+            $delimiter = (substr_count($firstLine, ';') > substr_count($firstLine, ',')) ? ';' : ',';
+
+            $tempFile = tmpfile();
+            fwrite($tempFile, $firstLine);
+            while (!feof($handle)) {
+                $buf = fread($handle, 8192);
+                if ($buf !== false) fwrite($tempFile, $buf);
+            }
+            fclose($handle);
+            rewind($tempFile);
+
+            $headerMap = [];
+            $isFirst = true;
+            $parsed = [];
+
+            while (($data = fgetcsv($tempFile, 0, $delimiter)) !== false) {
+                if (empty($data) || (count($data) === 1 && $data[0] === null)) continue;
+
+                if ($isFirst) {
+                    $isFirst = false;
+                    $hasKeyword = false;
+                    foreach ($data as $colIdx => $colVal) {
+                        $clean = mb_strtolower(trim((string)$colVal));
+                        if (str_contains($clean, 'title') || str_contains($clean, 'class name') || str_contains($clean, 'పాఠం') || str_contains($clean, 'తరగతి') || str_contains($clean, 'ಶೀರ್ಷಿಕೆ')) {
+                            $headerMap['title'] = $colIdx;
+                            $hasKeyword = true;
+                        } elseif (str_contains($clean, 'date') || str_contains($clean, 'తేదీ') || str_contains($clean, 'దినాంక') || str_contains($clean, 'ದಿನಾಂಕ') || str_contains($clean, 'day')) {
+                            $headerMap['date'] = $colIdx;
+                            $hasKeyword = true;
+                        } elseif (str_contains($clean, 'start') || str_contains($clean, 'from') || str_contains($clean, 'ప్రారంభం') || str_contains($clean, 'ಆರಂಭ')) {
+                            $headerMap['start'] = $colIdx;
+                            $hasKeyword = true;
+                        } elseif (str_contains($clean, 'end') || str_contains($clean, 'to') || str_contains($clean, 'ముగింపు') || str_contains($clean, 'ಅಂತ್ಯ')) {
+                            $headerMap['end'] = $colIdx;
+                            $hasKeyword = true;
+                        } elseif (str_contains($clean, 'meet') || str_contains($clean, 'url') || str_contains($clean, 'link')) {
+                            $headerMap['meetUrl'] = $colIdx;
+                            $hasKeyword = true;
+                        } elseif ($clean === 'id' || str_contains($clean, 'identifier')) {
+                            $headerMap['id'] = $colIdx;
+                            $hasKeyword = true;
+                        }
+                    }
+                    if ($hasKeyword) {
+                        continue;
+                    } else {
+                        if (count($data) >= 6) {
+                            $headerMap = ['title' => 0, 'date' => 1, 'start' => 2, 'end' => 3, 'meetUrl' => 4, 'id' => 5];
+                        } else {
+                            $headerMap = ['title' => 0, 'start' => 1, 'end' => 2, 'meetUrl' => 3, 'id' => 4];
+                        }
+                    }
+                }
+
+                $title = trim((string)($data[$headerMap['title'] ?? 0] ?? ''));
+                if ($title === '') continue;
+
+                $dateRaw = isset($headerMap['date']) ? trim((string)($data[$headerMap['date']] ?? '')) : '';
+                $startRaw = trim((string)($data[$headerMap['start'] ?? 1] ?? ''));
+                $endRaw = trim((string)($data[$headerMap['end'] ?? 2] ?? ''));
+                $meetUrl = trim((string)($data[$headerMap['meetUrl'] ?? (isset($headerMap['date']) ? 4 : 3)] ?? ''));
+                $id = trim((string)($data[$headerMap['id'] ?? (isset($headerMap['date']) ? 5 : 4)] ?? ''));
+
+                if ($dateRaw !== '') {
+                    $startStr = (stripos($startRaw, '-') === false && stripos($startRaw, '/') === false)
+                        ? "{$dateRaw} {$startRaw}"
+                        : $startRaw;
+                    $endStr = (stripos($endRaw, '-') === false && stripos($endRaw, '/') === false)
+                        ? "{$dateRaw} {$endRaw}"
+                        : $endRaw;
+
+                    $start = parseLiveClassTimestamp($startStr);
+                    $end = parseLiveClassTimestamp($endStr);
+                } else {
+                    $start = parseLiveClassTimestamp($startRaw);
+                    $end = parseLiveClassTimestamp($endRaw);
+                }
+
+                if ($start <= 0) continue;
+                if ($end <= $start) {
+                    $end = $start + (60 * 60 * 1000);
+                }
+
+                if ($meetUrl !== '' && !str_starts_with($meetUrl, 'http://') && !str_starts_with($meetUrl, 'https://')) {
+                    $meetUrl = 'https://' . $meetUrl;
+                }
+
+                if ($id === '') {
+                    $id = bin2hex(random_bytes(12));
+                }
+
+                $parsed[] = [
+                    'id' => $id,
+                    'title' => $title,
+                    'start' => $start,
+                    'end' => $end,
+                    'meetUrl' => $meetUrl,
+                ];
+            }
+            fclose($tempFile);
+            return $parsed;
+        }
+        fclose($handle);
+    }
+    return [];
 }
 
 /**
@@ -538,6 +798,48 @@ if (isset($_GET['action'])) {
         }
     }
 
+    if ($_GET['action'] === 'download_live_classes') {
+        if (empty($_SESSION['logged_in'])) die('Unauthorized');
+        if (file_exists(LIVE_CLASSES_FILE)) {
+            header('Content-Type: application/json; charset=utf-8');
+            header('Content-Disposition: attachment; filename="live_classes_backup_' . date('Y-m-d') . '.json"');
+            readfile(LIVE_CLASSES_FILE);
+            exit;
+        }
+    }
+
+    if ($_GET['action'] === 'export_live_classes_csv') {
+        if (empty($_SESSION['logged_in'])) die('Unauthorized');
+        $classes = readLiveClasses();
+        $filename = 'live_classes_' . date('Y-m-d') . '.csv';
+
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
+        header('Cache-Control: max-age=0, no-cache, no-store, must-revalidate');
+        header('Pragma: public');
+
+        // Output UTF-8 BOM so Microsoft Excel & Google Sheets cleanly render Kannada & Telugu scripts
+        echo "\xEF\xBB\xBF";
+        $out = fopen('php://output', 'w');
+        fputcsv($out, ['Class Title', 'Class Date (IST)', 'Start Time (IST)', 'End Time (IST)', 'Google Meet URL', 'ID']);
+
+        foreach ($classes as $c) {
+            $dateStr = formatLiveClassDate((int)($c['start'] ?? 0));
+            $startTimeStr = formatLiveClassClock((int)($c['start'] ?? 0));
+            $endTimeStr = formatLiveClassClock((int)($c['end'] ?? 0));
+            fputcsv($out, [
+                $c['title'] ?? '',
+                $dateStr,
+                $startTimeStr,
+                $endTimeStr,
+                $c['meetUrl'] ?? '',
+                $c['id'] ?? '',
+            ]);
+        }
+        fclose($out);
+        exit;
+    }
+
     if ($_GET['action'] === 'download_lessons') {
         if (empty($_SESSION['logged_in'])) die('Unauthorized');
         if (file_exists(LESSONS_FILE)) {
@@ -713,6 +1015,58 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['save_live_class']) |
     } catch (JsonException $error) {
         $alert = 'Could not encode the class schedule.';
         $alertType = 'danger';
+    }
+}
+
+// 3b. Import Live Classes Schedule from CSV / JSON
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['import_live_classes_tab_submit'])) {
+    $activeTab = 'live-classes';
+    if (empty($_SESSION['logged_in'])) die('Unauthorized');
+
+    if (!verifyCsrfToken($_POST['csrf_token'] ?? null)) {
+        $alert = "Security token validation failed (CSRF). Please retry.";
+        $alertType = 'danger';
+    } elseif (empty($_FILES['classes_file']) || $_FILES['classes_file']['error'] !== UPLOAD_ERR_OK) {
+        $alert = "Please choose a valid CSV or JSON file to upload.";
+        $alertType = 'danger';
+    } else {
+        $tmp = $_FILES['classes_file']['tmp_name'];
+        $origName = $_FILES['classes_file']['name'] ?? '';
+        $importMode = $_POST['import_mode'] ?? 'merge';
+
+        $imported = parseLiveClassesFromFile($tmp, $origName);
+        if (empty($imported)) {
+            $alert = "Could not parse any valid live classes from the uploaded file. Please ensure your CSV or JSON includes Class Title, Start Time, and Google Meet URL.";
+            $alertType = 'danger';
+        } else {
+            $currentClasses = readLiveClasses();
+            // Save automatic safety backup before importing
+            @file_put_contents(__DIR__ . '/live_classes_backup_before_import.json', json_encode($currentClasses, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), LOCK_EX);
+
+            if ($importMode === 'replace') {
+                $finalClasses = $imported;
+            } else {
+                $mergedMap = [];
+                foreach ($currentClasses as $c) {
+                    $key = !empty($c['id']) ? $c['id'] : ($c['title'] . '_' . ($c['start'] ?? 0));
+                    $mergedMap[$key] = $c;
+                }
+                foreach ($imported as $c) {
+                    $key = !empty($c['id']) ? $c['id'] : ($c['title'] . '_' . ($c['start'] ?? 0));
+                    $mergedMap[$key] = $c;
+                }
+                $finalClasses = array_values($mergedMap);
+            }
+
+            if (saveLiveClasses($finalClasses)) {
+                $modeText = ($importMode === 'replace') ? "Replaced schedule with" : "Merged & loaded";
+                $alert = "✓ Successfully {$modeText} " . count($imported) . " live classes! Total scheduled: " . count($finalClasses) . ". (Auto-backup saved before import).";
+                $alertType = 'success';
+            } else {
+                $alert = "Failed to save live classes schedule. Check server folder write permissions.";
+                $alertType = 'danger';
+            }
+        }
     }
 }
 
@@ -1133,6 +1487,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['import_notices_submit
     }
 }
 
+// 11b. Restore / Import Live Classes Schedule (CSV / JSON)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['import_live_classes_submit'])) {
+    $activeTab = 'backup';
+    if (empty($_SESSION['logged_in'])) die('Unauthorized');
+
+    if (!verifyCsrfToken($_POST['csrf_token'] ?? null)) {
+        $alert = "Security token validation failed (CSRF). Please retry.";
+        $alertType = 'danger';
+    } elseif (empty($_FILES['live_classes_file']) || $_FILES['live_classes_file']['error'] !== UPLOAD_ERR_OK) {
+        $alert = "Please choose a valid CSV or JSON file to restore.";
+        $alertType = 'danger';
+    } else {
+        $tmp = $_FILES['live_classes_file']['tmp_name'];
+        $origName = $_FILES['live_classes_file']['name'] ?? '';
+        $decoded = parseLiveClassesFromFile($tmp, $origName);
+
+        if (empty($decoded)) {
+            $alert = "Uploaded file does not contain valid live classes (CSV or JSON).";
+            $alertType = 'danger';
+        } else {
+            // Safety backup
+            if (file_exists(LIVE_CLASSES_FILE)) {
+                @copy(LIVE_CLASSES_FILE, __DIR__ . '/live_classes_backup_before_restore.json');
+            }
+            if (saveLiveClasses($decoded)) {
+                $alert = "✓ Live classes restored successfully! (" . count($decoded) . " classes loaded, safety backup created).";
+                $alertType = 'success';
+            } else {
+                $alert = "Failed to write to live-classes.json.";
+                $alertType = 'danger';
+            }
+        }
+    }
+}
+
 // 12. Save Server config.json Runtime Feed Settings
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_server_config'])) {
     $activeTab = 'backup';
@@ -1144,7 +1533,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_server_config'])
     } else {
         $bUrl = trim($_POST['broadcast_feed_url'] ?? '');
         $lUrl = trim($_POST['lessons_feed_url'] ?? '');
-        if (saveServerConfig($bUrl, $lUrl)) {
+        $cUrl = trim($_POST['live_classes_feed_url'] ?? '');
+        if (saveServerConfig($bUrl, $lUrl, $cUrl)) {
             $alert = "✓ Server config.json updated successfully! Student applications will pull from these URLs.";
             $alertType = 'success';
         } else {
@@ -1160,6 +1550,15 @@ if (!empty($_SESSION['logged_in']) && file_exists(BROADCAST_FILE)) {
     $raw = (string)file_get_contents(BROADCAST_FILE);
     $decoded = json_decode($raw, true);
     if (is_array($decoded)) $currentNotices = $decoded;
+}
+
+$currentLiveClasses = [];
+if (!empty($_SESSION['logged_in'])) {
+    try {
+        $currentLiveClasses = readLiveClasses();
+    } catch (\Throwable $e) {
+        $currentLiveClasses = [];
+    }
 }
 
 $serverConfig = readServerConfig();
@@ -1648,15 +2047,30 @@ if (isset($_GET['msg'])) {
         $classToEdit = $classes[(string)($_GET['class_id'] ?? '')] ?? null;
       ?>
       <div class="card">
-        <h2 class="card-title"><?= $classToEdit ? 'Edit Live Class' : 'Schedule a Live Class' ?></h2>
-        <p>Enter the start and end times in India Standard Time (IST). The joining link is visible to anyone who can access the class schedule.</p>
+        <h2 class="card-title">
+          <span><?= $classToEdit ? '✏️ Edit Live Class' : '📅 Schedule a Live Class' ?></span>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <?php if ($classToEdit): ?>
+              <a href="?tab=live-classes" class="btn btn-outline" style="font-size: 12px; padding: 4px 10px;">Cancel Edit</a>
+            <?php endif; ?>
+            <a href="?action=export_live_classes_csv" class="btn btn-gold" style="font-size: 12.5px; padding: 6px 14px;" title="Export Live Classes to CSV with Telugu & Kannada support">
+              📄 Export CSV
+            </a>
+            <a href="?action=download_live_classes" class="btn btn-outline" style="font-size: 12.5px; padding: 6px 14px; border-color: #38bdf8; color: #38bdf8;" title="Download raw JSON Schedule">
+              📦 Download JSON
+            </a>
+          </div>
+        </h2>
+        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
+          Enter the start and end times in India Standard Time (IST). The joining link is visible to anyone who can access the class schedule.
+        </p>
         <form method="POST" action="">
           <input type="hidden" name="csrf_token" value="<?= getCsrfToken() ?>">
           <input type="hidden" name="active_tab" value="live-classes">
           <input type="hidden" name="class_id" value="<?= sanitize($classToEdit['id'] ?? '') ?>">
           <div class="form-group">
             <label for="class-title">Class title</label>
-            <input type="text" name="class_title" id="class-title" required value="<?= sanitize($classToEdit['title'] ?? '') ?>">
+            <input type="text" name="class_title" id="class-title" required value="<?= sanitize($classToEdit['title'] ?? '') ?>" placeholder="e.g. జ్యోతిష్య తరగతి - పాఠం 1 or Jyotisha Kannada 2026">
           </div>
           <div class="row">
             <div class="form-group">
@@ -1670,24 +2084,125 @@ if (isset($_GET['msg'])) {
           </div>
           <div class="form-group">
             <label for="meet-url">Google Meet URL</label>
-            <input type="url" name="meet_url" id="meet-url" required value="<?= sanitize($classToEdit['meetUrl'] ?? '') ?>">
+            <input type="url" name="meet_url" id="meet-url" required value="<?= sanitize($classToEdit['meetUrl'] ?? '') ?>" placeholder="https://meet.google.com/xxx-yyyy-zzz">
           </div>
-          <button type="submit" name="save_live_class" class="btn btn-primary">Save Class</button>
-          <?php if ($classToEdit): ?><a href="?tab=live-classes" class="btn">Cancel</a><?php endif; ?>
+          <div style="display: flex; gap: 10px; align-items: center; margin-top: 10px;">
+            <button type="submit" name="save_live_class" class="btn btn-primary" style="padding: 9px 20px;">
+              💾 <?= $classToEdit ? 'Update Class' : 'Save Class' ?>
+            </button>
+            <?php if ($classToEdit): ?>
+              <a href="?tab=live-classes" class="btn btn-outline">Cancel</a>
+            <?php endif; ?>
+          </div>
         </form>
       </div>
+
+      <!-- Bulk Import & Export Live Classes -->
+      <div class="card" style="background: linear-gradient(180deg, #1e293b 0%, #111a29 100%);">
+        <h2 class="card-title">
+          <span>⚡ Bulk Import &amp; Export Schedule (CSV / JSON)</span>
+          <span style="font-size: 12px; color: var(--gold); font-weight: normal;">Supports Telugu (తెలుగు) &amp; Kannada (ಕನ್ನಡ)</span>
+        </h2>
+
+        <div class="row" style="gap: 18px; margin-top: 10px;">
+          <!-- Export Section -->
+          <div style="background: rgba(11, 17, 32, 0.7); padding: 18px; border-radius: 10px; border: 1px solid var(--card-border); display: flex; flex-direction: column; justify-content: space-between;">
+            <div>
+              <h4 style="font-size: 15px; color: #fff; margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
+                <span>📤</span> Export Live Classes
+              </h4>
+              <p style="font-size: 12.5px; color: var(--text-muted); line-height: 1.5; margin-bottom: 16px;">
+                Download your complete live classes schedule. The exported CSV includes a <strong>UTF-8 BOM</strong>, ensuring Telugu (తెలుగు) and Kannada (ಕನ್ನಡ) titles open flawlessly in Microsoft Excel and Google Sheets without garbled text.
+              </p>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <a href="?action=export_live_classes_csv" class="btn btn-gold" style="font-size: 13px; padding: 9px 15px;" title="Export to Excel / Sheets compatible CSV">
+                📄 Export CSV (.csv)
+              </a>
+              <a href="?action=download_live_classes" class="btn btn-outline" style="font-size: 13px; padding: 9px 15px; border-color: #38bdf8; color: #38bdf8;" title="Download raw JSON feed file">
+                📦 Download JSON (.json)
+              </a>
+            </div>
+          </div>
+
+          <!-- Import Section -->
+          <div style="background: rgba(11, 17, 32, 0.7); padding: 18px; border-radius: 10px; border: 1px solid var(--card-border);">
+            <h4 style="font-size: 15px; color: #fff; margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
+              <span>📥</span> Import Live Classes (CSV / JSON)
+            </h4>
+            <p style="font-size: 12.5px; color: var(--text-muted); line-height: 1.5; margin-bottom: 12px;">
+              Upload a <code>.csv</code> or <code>.json</code> file to schedule multiple classes at once. Columns supported: <code>Class Title</code>, <code>Class Date (IST)</code>, <code>Start Time (IST)</code>, <code>End Time (IST)</code>, <code>Google Meet URL</code> (Combined Start/End column formats are also supported).
+            </p>
+
+            <form method="POST" action="" enctype="multipart/form-data">
+              <input type="hidden" name="csrf_token" value="<?= getCsrfToken() ?>">
+              <input type="hidden" name="active_tab" value="live-classes">
+
+              <div style="margin-bottom: 12px;">
+                <label style="font-size: 12px; margin-bottom: 4px;">Choose File (.csv, .json) *</label>
+                <input type="file" name="classes_file" accept=".csv,.json,.txt" required style="font-size: 12px; padding: 8px; background: #0b1120;">
+              </div>
+
+              <div style="display: flex; gap: 18px; align-items: center; margin-bottom: 14px; font-size: 12.5px;">
+                <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer; color: var(--text);">
+                  <input type="radio" name="import_mode" value="merge" checked style="width: auto; margin: 0;">
+                  <span><strong>Merge</strong> (Append &amp; Update)</span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer; color: var(--text);">
+                  <input type="radio" name="import_mode" value="replace" style="width: auto; margin: 0;">
+                  <span style="color: #f87171;"><strong>Replace</strong> (Overwrite Schedule)</span>
+                </label>
+              </div>
+
+              <button type="submit" name="import_live_classes_tab_submit" class="btn btn-primary" style="width: 100%; font-size: 13.5px;" onclick="return confirmLiveClassesImport(this.form)">
+                🚀 Upload &amp; Import Classes
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+
       <div class="card">
-        <h2 class="card-title">Scheduled Classes</h2>
-        <?php if (!$classes): ?><p>No classes have been scheduled.</p><?php endif; ?>
+        <h2 class="card-title">
+          <span>📋 Scheduled Classes (<?= count($classes) ?>)</span>
+          <div style="display: flex; gap: 8px;">
+            <a href="?action=export_live_classes_csv" class="btn btn-outline" style="font-size: 12px; padding: 5px 10px; border-color: #38bdf8; color: #38bdf8;">📄 Export CSV</a>
+            <a href="?action=download_live_classes" class="btn btn-outline" style="font-size: 12px; padding: 5px 10px;">📦 Download JSON</a>
+          </div>
+        </h2>
+        <?php if (!$classes): ?>
+          <p style="font-size: 14px; color: var(--text-muted); text-align: center; padding: 20px 0;">
+            No classes have been scheduled yet. Create one above or import a CSV/JSON file!
+          </p>
+        <?php endif; ?>
         <?php foreach ($classes as $item): ?>
-          <p><strong><?= sanitize($item['title']) ?></strong> · <?= str_replace('T', ' ', formatLiveClassTime($item['start'])) ?> IST</p>
-          <form method="POST" action="" onsubmit="return confirm('Remove this class from the schedule?')">
-            <input type="hidden" name="csrf_token" value="<?= getCsrfToken() ?>">
-            <input type="hidden" name="active_tab" value="live-classes">
-            <input type="hidden" name="class_id" value="<?= sanitize($item['id']) ?>">
-            <a href="?tab=live-classes&amp;class_id=<?= rawurlencode($item['id']) ?>" class="btn">Edit</a>
-            <button type="submit" name="delete_live_class" class="btn btn-danger">Remove</button>
-          </form>
+          <div class="lesson-item" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+            <div style="flex: 1; min-width: 250px;">
+              <strong style="font-size: 15px; color: #fff;"><?= sanitize($item['title']) ?></strong>
+              <div style="font-size: 12.5px; color: var(--text-muted); margin-top: 4px;">
+                <span>🕒 <?= str_replace('T', ' ', formatLiveClassTime($item['start'])) ?> IST</span>
+                <?php if (!empty($item['end'])): ?>
+                  <span> → <?= str_replace('T', ' ', formatLiveClassTime($item['end'])) ?> IST</span>
+                <?php endif; ?>
+              </div>
+              <?php if (!empty($item['meetUrl'])): ?>
+                <div style="margin-top: 6px;">
+                  <a href="<?= sanitize($item['meetUrl']) ?>" target="_blank" rel="noopener noreferrer" style="color: #60a5fa; font-size: 12.5px; text-decoration: none;">
+                    🎥 <?= sanitize($item['meetUrl']) ?>
+                  </a>
+                </div>
+              <?php endif; ?>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center;">
+              <a href="?tab=live-classes&amp;class_id=<?= rawurlencode($item['id']) ?>" class="btn btn-outline" style="font-size: 12px; padding: 6px 12px;">✏️ Edit</a>
+              <form method="POST" action="" onsubmit="return confirm('Remove this class from the schedule?')" style="margin: 0;">
+                <input type="hidden" name="csrf_token" value="<?= getCsrfToken() ?>">
+                <input type="hidden" name="active_tab" value="live-classes">
+                <input type="hidden" name="class_id" value="<?= sanitize($item['id']) ?>">
+                <button type="submit" name="delete_live_class" class="btn btn-danger">🗑️ Remove</button>
+              </form>
+            </div>
+          </div>
         <?php endforeach; ?>
       </div>
     <?php elseif ($activeTab === 'epata'): ?>
@@ -2113,22 +2628,76 @@ if (isset($_GET['msg'])) {
         </div>
       </div>
 
-      <!-- Card 3: Server config.json Runtime Feed Settings -->
+      <!-- Card 3: Live Classes Schedule Backup & Restore -->
+      <div class="card" style="background: linear-gradient(180deg, #1e293b 0%, #111a29 100%);">
+        <h2 class="card-title">
+          <span>📅 Live Classes Schedule (<?= count($currentLiveClasses) ?> Active)</span>
+          <span style="font-size: 12px; color: var(--text-muted); font-weight: normal;">live-classes.json Feed</span>
+        </h2>
+
+        <div class="row" style="gap: 18px; margin-top: 10px;">
+          <!-- Export Live Classes -->
+          <div style="background: rgba(11, 17, 32, 0.7); padding: 18px; border-radius: 10px; border: 1px solid var(--card-border); display: flex; flex-direction: column; justify-content: space-between;">
+            <div>
+              <h4 style="font-size: 15px; color: #fff; margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
+                <span>📤</span> Export Live Classes Feed
+              </h4>
+              <p style="font-size: 12.5px; color: var(--text-muted); line-height: 1.5; margin-bottom: 18px;">
+                Download your current live classes schedule. The exported CSV includes a UTF-8 BOM, ensuring Telugu (తెలుగు) and Kannada (ಕನ್ನಡ) titles display cleanly in Excel and Google Sheets.
+              </p>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <a href="?action=export_live_classes_csv" class="btn btn-gold" style="font-size: 13px; padding: 9px 15px;" title="Export CSV with Telugu & Kannada support">
+                📄 Export CSV (.csv)
+              </a>
+              <a href="?action=download_live_classes" class="btn btn-outline" style="font-size: 13px; padding: 9px 15px; border-color: #38bdf8; color: #38bdf8;">
+                📥 Download JSON Backup
+              </a>
+            </div>
+          </div>
+
+          <!-- Restore Live Classes -->
+          <div style="background: rgba(11, 17, 32, 0.7); padding: 18px; border-radius: 10px; border: 1px solid var(--card-border);">
+            <h4 style="font-size: 15px; color: #fff; margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
+              <span>📥</span> Restore Live Classes (CSV / JSON)
+            </h4>
+            <p style="font-size: 12.5px; color: var(--text-muted); line-height: 1.5; margin-bottom: 14px;">
+              Upload a previously saved <code>.csv</code> or <code>.json</code> file to restore class schedules to students.
+            </p>
+
+            <form method="POST" action="" enctype="multipart/form-data">
+              <input type="hidden" name="csrf_token" value="<?= getCsrfToken() ?>">
+              <input type="hidden" name="active_tab" value="backup">
+
+              <div style="margin-bottom: 12px;">
+                <label style="font-size: 12px; margin-bottom: 4px;">Choose File (.csv, .json) *</label>
+                <input type="file" name="live_classes_file" accept=".csv,.json,.txt" required style="font-size: 12px; padding: 8px; background: #0b1120;">
+              </div>
+
+              <button type="submit" name="import_live_classes_submit" class="btn btn-primary" style="width: 100%; font-size: 13.5px;" onclick="return confirm('Restore live classes from this file? (Current schedule will be replaced; safety backup is created automatically).');">
+                🔄 Restore Live Classes
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 4: Server config.json Runtime Feed Settings -->
       <div class="card" style="border: 1px solid rgba(59, 130, 246, 0.4); background: linear-gradient(180deg, #1e293b 0%, #111a29 100%);">
         <h2 class="card-title">
           <span>🌐 Server Live Feed Endpoints (config.json)</span>
           <span style="font-size: 12px; color: #60a5fa; font-weight: normal;">Public Feed URLs for Students</span>
         </h2>
         <p style="font-size: 13px; color: var(--text-muted); line-height: 1.5; margin-bottom: 16px;">
-          These URLs determine where the student applications worldwide fetch <strong>broadcast notices</strong> and <strong>e-PATA recorded classes</strong>.
-          You can point them to your central live domain (<code>https://vaiswanara.com/...</code>) or local relative files (<code>./lessons.json</code>, <code>./broadcast.json</code>).
+          These URLs determine where the student applications worldwide fetch <strong>broadcast notices</strong>, <strong>e-PATA recorded classes</strong>, and <strong>live classes schedule</strong>.
+          You can point them to your central live domain (<code>https://vaiswanara.com/...</code>) or local relative files (<code>./lessons.json</code>, <code>./broadcast.json</code>, <code>./live-classes.json</code>).
         </p>
 
         <form method="POST" action="">
           <input type="hidden" name="csrf_token" value="<?= getCsrfToken() ?>">
           <input type="hidden" name="active_tab" value="backup">
 
-          <div class="row">
+          <div class="row" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px;">
             <div class="form-group">
               <label for="lessons_feed_url">e-PATA Video Lessons Feed URL</label>
               <input type="text" id="lessons_feed_url" name="lessons_feed_url" value="<?= sanitize($serverConfig['lessonsFeedUrl'] ?? '') ?>" placeholder="https://vaiswanara.com/jataka/lessons.json">
@@ -2138,17 +2707,22 @@ if (isset($_GET['msg'])) {
               <label for="broadcast_feed_url">Broadcast Notices Feed URL</label>
               <input type="text" id="broadcast_feed_url" name="broadcast_feed_url" value="<?= sanitize($serverConfig['broadcastFeedUrl'] ?? '') ?>" placeholder="https://vaiswanara.com/jataka/broadcast.json">
             </div>
+
+            <div class="form-group">
+              <label for="live_classes_feed_url">Live Classes Schedule Feed URL</label>
+              <input type="text" id="live_classes_feed_url" name="live_classes_feed_url" value="<?= sanitize($serverConfig['liveClassesFeedUrl'] ?? '') ?>" placeholder="https://vaiswanara.com/jataka/live-classes.json">
+            </div>
           </div>
 
-          <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; align-items: center;">
+          <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; align-items: center;">
             <button type="submit" name="save_server_config" class="btn btn-primary" style="padding: 9px 18px;">
               💾 Save config.json
             </button>
-            <button type="button" class="btn btn-outline" onclick="document.getElementById('lessons_feed_url').value = 'https://vaiswanara.com/jataka/lessons.json'; document.getElementById('broadcast_feed_url').value = 'https://vaiswanara.com/jataka/broadcast.json';">
+            <button type="button" class="btn btn-outline" onclick="document.getElementById('lessons_feed_url').value = 'https://vaiswanara.com/jataka/lessons.json'; document.getElementById('broadcast_feed_url').value = 'https://vaiswanara.com/jataka/broadcast.json'; document.getElementById('live_classes_feed_url').value = 'https://vaiswanara.com/jataka/live-classes.json';">
               🌐 Set to vaiswanara.com
             </button>
-            <button type="button" class="btn btn-outline" onclick="document.getElementById('lessons_feed_url').value = './lessons.json'; document.getElementById('broadcast_feed_url').value = './broadcast.json';">
-              💻 Set to Local Files (./...)
+            <button type="button" class="btn btn-outline" onclick="document.getElementById('lessons_feed_url').value = './lessons.json'; document.getElementById('broadcast_feed_url').value = './broadcast.json'; document.getElementById('live_classes_feed_url').value = './live-classes.json';">
+              ⌘ Set to Local Files (./...)
             </button>
           </div>
         </form>
@@ -2192,6 +2766,14 @@ if (isset($_GET['msg'])) {
           const mode = form.querySelector('input[name="import_mode"]:checked').value;
           if (mode === 'replace') {
             return confirm("⚠️ WARNING: 'Replace' will overwrite all current lessons in the catalog with the uploaded file.\n\n(A safety backup of the current catalog will be automatically created before overwriting).\n\nAre you sure you want to proceed?");
+          }
+          return true;
+        }
+
+        function confirmLiveClassesImport(form) {
+          const mode = form.querySelector('input[name="import_mode"]:checked').value;
+          if (mode === 'replace') {
+            return confirm("⚠️ WARNING: 'Replace' will overwrite all currently scheduled classes with the uploaded file.\n\n(A safety backup of the current schedule will be automatically created before overwriting).\n\nAre you sure you want to proceed?");
           }
           return true;
         }

@@ -26,6 +26,7 @@ const ProfilesPage = lazy(() => import("./components/ProfilesPage"));
 const EpataPage = lazy(() => import("./components/EpataPage"));
 const LiveClassesPage = lazy(() => import("./components/LiveClassesPage"));
 const ToolsPage = lazy(() => import("./components/ToolsPage"));
+const ResearchPage = lazy(() => import("./components/ResearchPage"));
 const PrashnaPage = lazy(() => import("./components/PrashnaPage"));
 const AstroTerminal = lazy(() => import("./components/AstroTerminal"));
 const StudentLearningPage = lazy(() => import("./components/StudentLearningPage"));
@@ -54,6 +55,7 @@ function getInitialActivePage(): AppPageId {
       p === "epata" ||
       p === "live-classes" ||
       p === "tools" ||
+      p === "research" ||
       p === "prashna" ||
       p === "terminal" ||
       p === "student-learning" ||
@@ -249,6 +251,7 @@ export default function App() {
         )}
         {activePage === "live-classes" && <LiveClassesPage />}
         {activePage === "tools" && <ToolsPage />}
+        {activePage === "research" && <ResearchPage />}
 
         {activePage === "matching" && (
           <MarriageMatchingPage

@@ -139,8 +139,8 @@ export function getTopicStrength(
   const lordConnections = lords.flatMap((lord) => {
     const from = planets.get(lord)?.strength;
     return karakas.flatMap((karaka) => {
-      if (lord === karaka) return [{ lord, karaka, relation: "Same planet in both roles" }];
       const to = planets.get(karaka)?.strength;
+      if (from && lord === karaka) return [{ lord, karaka, relation: "Same planet in both roles" }];
       const relations: string[] = [];
       if (!from || !to) relations.push("Placement unavailable");
       else {

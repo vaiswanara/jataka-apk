@@ -46,7 +46,7 @@ const STUDENT_COMMAND_HELP = `Student practice
     Show the student commands and examples.
   practice <La Su Ch Ku Bu Gu Sk Sa Ra Ke>
     Create a practice chart with ten Rashi numbers (Mesha 1 through Meena 12), separated by spaces or commas.
-    Example: practice 2 11 8 6 10 7 10 6 3 9
+    Example: practice 3 12 9 7 11 8 11 7 4 10
   bhava <1–12>
     Show occupants, incoming full aspects and the Bhava lord. Example: bhava 7
   graha <planet>
@@ -651,9 +651,9 @@ export default function AstroTerminal({
       const filter = args[0]?.toLowerCase();
       const filtered = filter
         ? all.filter(
-            (c) =>
-              c.name.toLowerCase().includes(filter) || c.key.includes(filter)
-          )
+          (c) =>
+            c.name.toLowerCase().includes(filter) || c.key.includes(filter)
+        )
         : all.slice(0, 30);
       let out = `🌍 Preset Cities (${filtered.length}${filter ? "" : " of " + all.length}):\n`;
       out += `─────────────────────────────────────────────────────────────\n`;
@@ -1865,8 +1865,8 @@ export default function AstroTerminal({
                                   k.score === k.max
                                     ? "#00e676"
                                     : k.score > 0
-                                    ? "#ffd700"
-                                    : "#ff5252",
+                                      ? "#ffd700"
+                                      : "#ff5252",
                               }}
                             >
                               {k.score}
@@ -1878,21 +1878,20 @@ export default function AstroTerminal({
                     </table>
 
                     <div
-                      className={`term-match-verdict ${
-                        out.matchData.calculation.totalScore >= 24
+                      className={`term-match-verdict ${out.matchData.calculation.totalScore >= 24
                           ? "good"
                           : out.matchData.calculation.totalScore >= 18
-                          ? "average"
-                          : "poor"
-                      }`}
+                            ? "average"
+                            : "poor"
+                        }`}
                     >
                       <span>Verdict: {out.matchData.calculation.verdict}</span>
                       <span>
                         {out.matchData.calculation.totalScore >= 24
                           ? "✅ Highly Favorable Match"
                           : out.matchData.calculation.totalScore >= 18
-                          ? "⚠️ Average / Acceptable Match"
-                          : "❌ Inauspicious Match (Remedies required)"}
+                            ? "⚠️ Average / Acceptable Match"
+                            : "❌ Inauspicious Match (Remedies required)"}
                       </span>
                     </div>
                   </div>

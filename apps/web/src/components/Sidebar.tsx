@@ -1,11 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Calculator, CalendarDays, ClipboardCheck, Grid2X2 } from "lucide-react";
+import { Calculator, CalendarDays, ClipboardCheck, Grid2X2, Telescope } from "lucide-react";
 import { BUILD_INFO } from "../lib/buildInfo";
 import { getUnreadMessagesCount, MESSAGES_CHANGED_EVENT } from "../lib/messages";
 import { getPageSection } from "../lib/navigationSections";
 import NavigationSectionSwitch, { type NavigationSectionProps } from "./NavigationSectionSwitch";
 
-export type AppPageId = "home" | "jataka" | "epata" | "live-classes" | "tools" | "matching" | "profiles" | "panchanga" | "sankalpa" | "astroclock" | "muhurtha" | "finder" | "settings" | "about" | "support" | "privacy" | "messages" | "prashna" | "terminal" | "student-learning" | "chart-practice";
+export type AppPageId = "home" | "jataka" | "epata" | "live-classes" | "tools" | "research" | "matching" | "profiles" | "panchanga" | "sankalpa" | "astroclock" | "muhurtha" | "finder" | "settings" | "about" | "support" | "privacy" | "messages" | "prashna" | "terminal" | "student-learning" | "chart-practice";
 
 export interface PageMenuItem {
   id: AppPageId;
@@ -96,7 +96,7 @@ export const SettingsIcon = () => (
 
 export const MessageIcon = () => (
   <span className="nav-emoji-icon" role="img" aria-label="Messages">
-    ✉️
+    🖂
   </span>
 );
 
@@ -108,7 +108,7 @@ export const PrashnaIcon = () => (
 
 export const TerminalIcon = () => (
   <span className="nav-emoji-icon" role="img" aria-label="Terminal CLI">
-    💻
+    ⌘
   </span>
 );
 
@@ -277,6 +277,13 @@ export const APP_PAGES: PageMenuItem[] = [
     description: "Ghati-Phala conversion and calculation practice",
     icon: <Calculator size={20} aria-hidden="true" />,
     href: "./?page=tools",
+  },
+  {
+    id: "research",
+    title: "Research",
+    description: "Find matching planetary placements",
+    icon: <Telescope size={20} aria-hidden="true" />,
+    href: "./?page=research",
   },
   {
     id: "astroclock",

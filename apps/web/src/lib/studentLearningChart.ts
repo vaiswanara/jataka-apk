@@ -6,15 +6,23 @@ import { type BirthProfile } from "./profiles";
 
 export const PRACTICE_PLANETS = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu"] as const;
 
-export function buildManualLearningChart(input: string): ExplorerChart {
+const RASHI_NUMBER = /^(?:[1-9]|1[0-2])$/;
+const isOmitted = (entry: string) => entry === "-" || entry === "0";
+
+export function buildManualLearningChart(input: string, { allowOmittedPlanets = false } = {}): ExplorerChart {
   const entries = input.trim().split(/\s*,\s*|\s+/);
-  if (entries.length !== PRACTICE_PLANETS.length + 1 || entries.some((entry) => !/^(?:[1-9]|1[0-2])$/.test(entry))) {
-    throw new Error("Enter exactly 10 Rashi numbers from 1 to 12, separated by spaces or commas.");
+  const [lagna, ...placements] = entries;
+  if (placements.length !== PRACTICE_PLANETS.length || !RASHI_NUMBER.test(lagna) ||
+    placements.some((entry) => !RASHI_NUMBER.test(entry) && !(allowOmittedPlanets && isOmitted(entry)))) {
+    throw new Error(allowOmittedPlanets
+      ? "Enter 10 entries in order. Use a Rashi number (1 to 12) for Lagna and each entered planet. Use - or 0 for omitted planets."
+      : "Enter exactly 10 Rashi numbers from 1 to 12, separated by spaces or commas.");
   }
 
-  const [lagna, ...placements] = entries.map((entry) => Number(entry) - 1);
-  const ascendant = { name: "Lagna", rasiIndex: lagna };
-  const planets = PRACTICE_PLANETS.map((name, index) => ({ name, rasiIndex: placements[index] }));
+  const ascendant = { name: "Lagna", rasiIndex: Number(lagna) - 1 };
+  const planets = PRACTICE_PLANETS.flatMap((name, index) =>
+    isOmitted(placements[index]) ? [] : [{ name, rasiIndex: Number(placements[index]) - 1 }],
+  );
   const d1RasiMap: ExplorerChart["d1RasiMap"] = {};
   for (const position of [ascendant, ...planets]) {
     (d1RasiMap[position.rasiIndex] ??= []).push(position);
