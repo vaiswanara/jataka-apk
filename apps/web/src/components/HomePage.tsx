@@ -21,7 +21,7 @@ const HOME_ITEMS = [
   { id: "panchanga", title: "Daily Panchanga", icon: "🗓️" },
   { id: "finder", title: "Muhurtha", icon: "⏳" },
   { id: "prashna", title: "Prashna", icon: "☸️" },
-  { id: "messages", title: "Messages", icon: "🖂" },
+  { id: "messages", title: "Messages", icon: "✉️" },
   { id: "epata", title: "Lessons", icon: <GraduationCap size="1em" /> },
   { id: "live-classes", title: "Live Classes", icon: <CalendarDays size="1em" /> },
   { id: "student-learning", title: "Bhava Explorer", icon: <Grid2X2 size="1em" /> },

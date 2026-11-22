@@ -96,7 +96,7 @@ export const SettingsIcon = () => (
 
 export const MessageIcon = () => (
   <span className="nav-emoji-icon" role="img" aria-label="Messages">
-    🖂
+    ✉️
   </span>
 );
 

@@ -82,7 +82,7 @@ export default function MessagesPage(_props: MessagesPageProps = {}) {
       {/* Action Header Card */}
       <div className="messages-header-wrap">
         <div className="messages-title-area">
-          <div className="messages-icon-badge">🖂</div>
+          <div className="messages-icon-badge">✉️</div>
           <div>
             <h1>Announcements ({messages.length})</h1>
             <p>
@@ -163,18 +163,16 @@ export default function MessagesPage(_props: MessagesPageProps = {}) {
             return (
               <article
                 key={msg.id}
-                className={`message-card ${!msg.read ? "unread" : ""} ${
-                  isUrgent ? "priority-urgent" : isImportant ? "priority-important" : ""
-                }`}
+                className={`message-card ${!msg.read ? "unread" : ""} ${isUrgent ? "priority-urgent" : isImportant ? "priority-important" : ""
+                  }`}
                 style={{ opacity: isExpired ? 0.75 : 1 }}
               >
                 <div className="message-card-top">
                   <div className="message-meta-left">
                     {!msg.read && <span className="message-unread-indicator" title="Unread notice" />}
                     <span
-                      className={`announcement-badge ${
-                        isUrgent ? "urgent" : ""
-                      }`}
+                      className={`announcement-badge ${isUrgent ? "urgent" : ""
+                        }`}
                     >
                       {isUrgent ? "Urgent" : isImportant ? "Important" : "Notice"}
                     </span>
