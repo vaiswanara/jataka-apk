@@ -387,7 +387,13 @@ export default function App() {
         <footer className="app-global-footer">
           <div className="app-global-footer-inner">
             <div className="app-footer-brand">
-              <img src="./logo.png" alt="e-Jataka" className="app-footer-logo" />
+              <img
+                src="./logo.png"
+                alt="e-Jataka"
+                className="app-footer-logo"
+                width={18}
+                height={18}
+              />
               <span>e-Jataka 1.0</span>
               <span className="app-footer-dot">•</span>
               <span>Calculations run on your device</span>

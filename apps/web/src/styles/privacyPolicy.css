@@ -295,80 +295,6 @@
   line-height: 1.6;
 }
 
-/* Global Footer Styles for bottom of all pages */
-.app-global-footer {
-  width: 100%;
-  padding: 16px 20px 80px 20px;
-  box-sizing: border-box;
-  display: flex;
-  justify-content: center;
-  background: transparent;
-}
-
-.app-global-footer-inner {
-  max-width: 900px;
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding-top: 14px;
-  border-top: 1px solid var(--jk-border, rgba(226, 232, 240, 0.8));
-  font-size: 0.82rem;
-  color: var(--jk-text-secondary, #64748b);
-}
-
-.app-footer-brand {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 500;
-}
-
-.app-footer-logo {
-  width: 18px;
-  height: 18px;
-  object-fit: contain;
-  border-radius: 4px;
-}
-
-.app-footer-dot {
-  color: var(--jk-border, #cbd5e1);
-  font-weight: bold;
-}
-
-.app-footer-links {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.app-footer-link-btn {
-  background: none;
-  border: none;
-  padding: 0;
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--jk-text-secondary, #64748b);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  transition: color 0.15s ease;
-}
-
-.app-footer-link-btn:hover {
-  color: #0284c7;
-}
-
-[data-theme="dark"] .app-footer-link-btn:hover {
-  color: #38bdf8;
-}
-
 /* Responsive adjustments */
 @media (max-width: 640px) {
   .privacy-card {
@@ -386,10 +312,5 @@
   }
   .privacy-top-bar {
     justify-content: center;
-  }
-  .app-global-footer-inner {
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
   }
 }
