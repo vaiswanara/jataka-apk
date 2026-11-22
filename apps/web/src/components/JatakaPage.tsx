@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { lazy, Suspense, useState, useMemo, useEffect } from "react";
 import {
   cityByKey,
   getAllCities,
@@ -21,8 +21,9 @@ import VimshottariDashaTable from "./VimshottariDashaTable";
 import ShadbalaTable from "./ShadbalaTable";
 import AshtakavargaChart from "./AshtakavargaChart";
 import MapLocationModal from "./MapLocationModal";
-import JatakaPrintModal from "./JatakaPrintModal";
 import TransitView from "./TransitView";
+
+const JatakaPrintModal = lazy(() => import("./JatakaPrintModal"));
 
 function getInitialParamsFromUrl() {
   try {
@@ -1102,32 +1103,34 @@ export default function JatakaPage({
       />
 
       {/* A4 Print & PDF Report Modal */}
-      {calculationResult && (
-        <JatakaPrintModal
-          isOpen={isPrintModalOpen}
-          onClose={() => setIsPrintModalOpen(false)}
-          personName={personName}
-          gender={gender}
-          dateStr={dateStr}
-          timeStr={timeStr}
-          cityName={displayPlace}
-          latitude={showManualCoords ? Number(manualLatitude) : currentCity.latitude}
-          longitude={showManualCoords ? Number(manualLongitude) : currentCity.longitude}
-          timezoneOffset={calculatedOffset}
-          result={calculationResult}
-          shareUrl={buildShareUrl({
-            name: personName,
-            gender,
-            dob: dateStr,
-            tob: timeStr,
-            cityKey: selectedCityKey,
-            manualCoords: showManualCoords,
-            placeName: displayPlace,
-            lat: showManualCoords ? Number(manualLatitude) : currentCity.latitude,
-            lon: showManualCoords ? Number(manualLongitude) : currentCity.longitude,
-            tz: calculatedOffset,
-          })}
-        />
+      {calculationResult && isPrintModalOpen && (
+        <Suspense fallback={<p role="status">Loading print preview…</p>}>
+          <JatakaPrintModal
+            isOpen={isPrintModalOpen}
+            onClose={() => setIsPrintModalOpen(false)}
+            personName={personName}
+            gender={gender}
+            dateStr={dateStr}
+            timeStr={timeStr}
+            cityName={displayPlace}
+            latitude={showManualCoords ? Number(manualLatitude) : currentCity.latitude}
+            longitude={showManualCoords ? Number(manualLongitude) : currentCity.longitude}
+            timezoneOffset={calculatedOffset}
+            result={calculationResult}
+            shareUrl={buildShareUrl({
+              name: personName,
+              gender,
+              dob: dateStr,
+              tob: timeStr,
+              cityKey: selectedCityKey,
+              manualCoords: showManualCoords,
+              placeName: displayPlace,
+              lat: showManualCoords ? Number(manualLatitude) : currentCity.latitude,
+              lon: showManualCoords ? Number(manualLongitude) : currentCity.longitude,
+              tz: calculatedOffset,
+            })}
+          />
+        </Suspense>
       )}
 
       {/* Footer */}

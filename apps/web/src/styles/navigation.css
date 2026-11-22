@@ -2152,3 +2152,6 @@ details.santana-wrapper-card summary.santana-header-row:hover .santana-toggle-ic
   flex-direction: column;
   gap: 4px;
 }
+.app-page-loading {
+  padding: 1rem;
+}

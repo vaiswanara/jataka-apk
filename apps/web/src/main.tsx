@@ -1,8 +1,38 @@
-import { Component, StrictMode, Suspense, type ErrorInfo, type ReactNode } from "react";
+import { Component, StrictMode, type ErrorInfo, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { logger } from "./lib/logger";
 import App from "./App";
 import "./styles.css";
+
+if ("serviceWorker" in navigator) {
+  const workerUrl = new URL("./sw.js", window.location.href).href;
+  if (import.meta.env.PROD) {
+    const register = () => {
+      void navigator.serviceWorker.register(workerUrl).catch(() => {});
+    };
+    if (document.readyState === "complete") register();
+    else window.addEventListener("load", register, { once: true });
+  } else {
+    // Remove only this app's old development registration.
+    void navigator.serviceWorker.getRegistration().then((registration) => {
+      if (registration?.active?.scriptURL === workerUrl || registration?.waiting?.scriptURL === workerUrl
+        || registration?.installing?.scriptURL === workerUrl) return registration.unregister();
+    }).catch(() => {});
+  }
+}
+
+window.addEventListener("vite:preloadError", (event) => {
+  if (!import.meta.env.PROD || navigator.onLine === false) return;
+  const retryKey = "ejataka-chunk-retry:" + window.location.pathname + window.location.search;
+  try {
+    if (Date.now() - Number(sessionStorage.getItem(retryKey)) < 30_000) return;
+    sessionStorage.setItem(retryKey, String(Date.now()));
+  } catch {
+    return;
+  }
+  event.preventDefault();
+  window.location.reload();
+});
 
 interface Props {
   children: ReactNode;
@@ -25,20 +55,6 @@ class ErrorBoundary extends Component<Props, State> {
     logger.error("Crash", error.message, errorInfo.componentStack || undefined);
   }
 
-  handleReset = () => {
-    try {
-      localStorage.clear();
-      if ("serviceWorker" in navigator) {
-        navigator.serviceWorker.getRegistrations().then((regs) => {
-          regs.forEach((r) => r.unregister());
-          window.location.reload();
-        });
-        return;
-      }
-    } catch {}
-    window.location.reload();
-  };
-
   render() {
     if (this.state.hasError) {
       return (
@@ -53,10 +69,10 @@ class ErrorBoundary extends Component<Props, State> {
             </div>
             <button
               type="button"
-              onClick={this.handleReset}
+              onClick={() => window.location.reload()}
               style={{ padding: "10px 24px", borderRadius: "8px", border: "none", background: "#d97706", color: "#ffffff", fontWeight: 700, cursor: "pointer", fontSize: "13px" }}
             >
-              Reset Cache &amp; Reload
+              Reload e-Jataka
             </button>
           </div>
         </div>
@@ -87,52 +103,7 @@ if (!container) throw new Error("Root container #root not found");
 createRoot(container).render(
   <StrictMode>
     <ErrorBoundary>
-      <Suspense
-        fallback={
-          <div
-            style={{
-              position: "fixed",
-              inset: 0,
-              width: "100vw",
-              height: "100vh",
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              justifyContent: "center",
-              background: "#ffffff",
-              color: "#1e293b",
-              fontFamily:
-                "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-              zIndex: 999999,
-            }}
-          >
-            <img
-              src="./logo.png"
-              alt="e-Jataka"
-              style={{
-                width: "125px",
-                height: "125px",
-                objectFit: "contain",
-                marginBottom: "20px",
-              }}
-            />
-            <div
-              style={{
-                fontSize: "1.85rem",
-                fontWeight: 800,
-                letterSpacing: "0.22em",
-                textTransform: "uppercase",
-                color: "#1e293b",
-                marginLeft: "0.22em",
-              }}
-            >
-              e-JATAKA
-            </div>
-          </div>
-        }
-      >
-        <App />
-      </Suspense>
+      <App />
     </ErrorBoundary>
   </StrictMode>,
 );

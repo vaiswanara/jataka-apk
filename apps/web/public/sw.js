@@ -1,6 +1,7 @@
 const CACHE_PREFIX = "e-jataka-";
 const CACHE_NAME = CACHE_PREFIX + (/* build revision */ "dev");
 const BUILD_ASSETS = /* build assets */ [];
+const BUILD_URLS = new Set(BUILD_ASSETS.map((path) => new URL(path, self.registration.scope).href));
 const PRECACHE_ASSETS = [
   "./", "./index.html", "./jataka.html", "./lessons.json",
   "./html2canvas.min.js", "./jspdf.umd.min.js",
@@ -11,6 +12,10 @@ const PRECACHE_ASSETS = [
 ];
 
 self.addEventListener("install", (event) => {
+  if (!BUILD_URLS.size) {
+    event.waitUntil(self.skipWaiting());
+    return;
+  }
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
       cache.addAll(PRECACHE_ASSETS.map((url) => new Request(
@@ -28,34 +33,69 @@ self.addEventListener("message", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
+    if (!BUILD_URLS.size) {
+      await caches.delete(CACHE_NAME);
+      await self.registration.unregister();
+      return;
+    }
     const keys = await caches.keys();
-    await Promise.all(keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
-      .map((key) => caches.delete(key)));
+    // A tab from the previous build may still open a lazy-loaded page after an update.
+    const previous = keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME);
+    await Promise.all(previous.slice(0, -1).map((key) => caches.delete(key)));
     await self.clients.claim();
   })());
 });
 
+async function serveNavigation(request) {
+  const cache = await caches.open(CACHE_NAME);
+  const saved = await cache.match(request, { ignoreSearch: true })
+    ?? await cache.match(new URL("index.html", self.registration.scope));
+  const controller = new AbortController();
+  const timeout = saved ? setTimeout(() => controller.abort(), 4000) : undefined;
+  try {
+    const response = await fetch(request, { cache: "no-cache", signal: controller.signal });
+    return response.status >= 500 && saved ? saved : response;
+  } catch {
+    return saved ?? Response.error();
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function serveBuildAsset(request) {
+  const cache = await caches.open(CACHE_NAME);
+  const cached = await cache.match(request);
+  if (cached) return cached;
+  if (!BUILD_URLS.has(request.url)) {
+    // Only a matching, hashed URL can be recovered from an earlier build.
+    const previous = (await caches.keys()).filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME);
+    for (const key of previous.reverse()) {
+      const oldAsset = await (await caches.open(key)).match(request);
+      if (oldAsset) return oldAsset;
+    }
+  }
+  return fetch(request);
+}
+
 self.addEventListener("fetch", (event) => {
+  if (!BUILD_URLS.size) return;
   const { request } = event;
   const url = new URL(request.url);
   if (request.method !== "GET" || !url.href.startsWith(self.registration.scope)) return;
   if (url.pathname.endsWith("/version.json") || url.pathname.endsWith("/live-classes.json")) return;
 
   if (request.mode === "navigate") {
-    event.respondWith(fetch(request).catch(async () => {
-      const cache = await caches.open(CACHE_NAME);
-      const entry = await cache.match(request, { ignoreSearch: true });
-      return entry ?? (await cache.match(new URL("index.html", self.registration.scope))) ?? Response.error();
-    }));
+    event.respondWith(serveNavigation(request));
+    return;
+  }
+  if (url.href.startsWith(new URL("assets/", self.registration.scope).href)) {
+    event.respondWith(serveBuildAsset(request));
     return;
   }
 
   const cacheAccess = (async () => {
     const cache = await caches.open(CACHE_NAME);
     const cached = await cache.match(request);
-    if (cached && BUILD_ASSETS.includes("./" + url.href.slice(self.registration.scope.length))) {
-      return { cached, refresh: Promise.resolve(cached) };
-    }
     const refresh = fetch(request).then(async (response) => {
       if (response.ok && response.type === "basic") {
         await cache.put(request, response.clone()).catch(() => {});

@@ -23,10 +23,6 @@
   <link rel="apple-touch-icon" sizes="512x512" href="./icon-512.png" />
   <link rel="manifest" href="./manifest.webmanifest" />
 
-  <!-- Client-Side High-DPI PDF & Printing Engine -->
-  <script src="./html2canvas.min.js" defer></script>
-  <script src="./jspdf.umd.min.js" defer></script>
-
   <title>e-Jataka 1.0 &mdash; Vedic Horoscope &amp; Astrology Suite</title>
 
   <script>
@@ -38,14 +34,6 @@
       } catch (e) { }
     })();
 
-    // Force service worker registration & update
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").then((reg) => {
-          reg.update();
-        }).catch(() => { });
-      });
-    }
   </script>
 </head>
 
@@ -57,9 +45,29 @@
       <div
         style="font-size:1.85rem;font-weight:800;letter-spacing:0.22em;text-transform:uppercase;color:#1e293b;margin-left:0.22em;">
         e-JATAKA</div>
+        <p id="startup-status" role="status">Loading e-Jataka…</p>
+        <button id="startup-retry" type="button" hidden>Reload e-Jataka</button>
     </div>
   </div>
-  <script type="module" src="/src/main.tsx"></script>
+    <script>
+      (() => {
+        const status = document.getElementById("startup-status");
+        const retry = document.getElementById("startup-retry");
+        const showRetry = (message) => {
+          if (!status.isConnected) return;
+          status.textContent = message;
+          retry.hidden = false;
+        };
+        retry.addEventListener("click", () => window.location.reload());
+        window.addEventListener("error", (event) => {
+          if (event.target instanceof HTMLScriptElement && event.target.type === "module") {
+            showRetry("e-Jataka could not finish loading.");
+          }
+        }, true);
+        setTimeout(() => showRetry("e-Jataka is taking longer than expected."), 8000);
+      })();
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
 </body>
 
 </html>

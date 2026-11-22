@@ -1,14 +1,9 @@
 import { lazy, Suspense, useState, useEffect } from "react";
-import AboutMePage from "./components/AboutMePage";
-import SupportPage from "./components/SupportPage";
-import PrivacyPolicyPage from "./components/PrivacyPolicyPage";
 import HomePage from "./components/HomePage";
-import MessagesPage from "./components/MessagesPage";
 import AnnouncementModal from "./components/AnnouncementModal";
 import Sidebar, { type AppPageId } from "./components/Sidebar";
 import BottomStatusBar from "./components/BottomStatusBar";
 import PWAInstallPrompt from "./components/PWAInstallPrompt";
-import SplashScreen from "./components/SplashScreen";
 import { readAppSettings } from "./lib/settings";
 import { syncBroadcastMessages, markPopupDismissed, type BroadcastMessage } from "./lib/messages";
 import { logger } from "./lib/logger";
@@ -30,7 +25,25 @@ const ResearchPage = lazy(() => import("./components/ResearchPage"));
 const PrashnaPage = lazy(() => import("./components/PrashnaPage"));
 const AstroTerminal = lazy(() => import("./components/AstroTerminal"));
 const StudentLearningPage = lazy(() => import("./components/StudentLearningPage"));
+const AboutMePage = lazy(() => import("./components/AboutMePage"));
+const SupportPage = lazy(() => import("./components/SupportPage"));
+const PrivacyPolicyPage = lazy(() => import("./components/PrivacyPolicyPage"));
+const MessagesPage = lazy(() => import("./components/MessagesPage"));
 const NAVIGATION_SECTION_KEY = "ejataka-navigation-section";
+
+function PageLoading() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timeout = setTimeout(() => setSlow(true), 8000);
+    return () => clearTimeout(timeout);
+  }, []);
+  return (
+    <div className="app-page-loading">
+      <p role="status">{slow ? "This page is taking longer than expected." : "Loading page..."}</p>
+      {slow && <button type="button" onClick={() => window.location.reload()}>Reload e-Jataka</button>}
+    </div>
+  );
+}
 
 function getInitialActivePage(): AppPageId {
   try {
@@ -223,7 +236,7 @@ export default function App() {
 
       {/* Main Page Content with clearance for Bottom Status Bar */}
       <div className="app-content-wrapper">
-        <Suspense fallback={<p role="status">Loading?</p>}>
+        <Suspense fallback={<PageLoading />}>
         {activePage === "home" && (
           <HomePage
             theme={theme}
@@ -419,9 +432,6 @@ export default function App() {
 
       {/* PWA Install Prompt for Android & iOS */}
       <PWAInstallPrompt />
-
-      {/* 3-Second App Splash Screen */}
-      <SplashScreen duration={3000} />
 
       {/* Broadcast Announcement Popup Modal */}
       <AnnouncementModal

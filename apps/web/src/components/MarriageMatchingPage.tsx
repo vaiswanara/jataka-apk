@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { lazy, Suspense, useState, useMemo, useEffect } from "react";
 import { cityByKey, getAllCities, saveCustomCity, type City } from "../engine/cities";
 import { calculateJataka, type DetailedPlanetPosition } from "../lib/jataka";
 import { readAppSettings, formatRashiName } from "../lib/settings";
@@ -13,12 +13,13 @@ import {
 import { AYANAMSHAS } from "../engine/panchangam";
 import MapLocationModal from "./MapLocationModal";
 import SouthIndianKundali from "./SouthIndianKundali";
-import MatchingPrintModal from "./MatchingPrintModal";
 import {
   calculateBeejaSphutaData,
   calculateKshetraSphutaData,
   formatSphutaDMS,
 } from "../lib/santana";
+
+const MatchingPrintModal = lazy(() => import("./MatchingPrintModal"));
 
 // South Indian Chart SVG Icon for Card Top-Right Corner
 function SouthIndianChartIcon() {
@@ -1677,47 +1678,51 @@ export default function MarriageMatchingPage({
       )}
 
       {/* A4 Print & PDF Report Modal */}
-      {hasResults && <MatchingPrintModal
-        isOpen={isPrintModalOpen}
-        onClose={() => setIsPrintModalOpen(false)}
-        boy={{
-          name: groom.name || "Groom",
-          date: groom.date,
-          time: groom.time,
-          cityName: groom.manualCoords ? groom.placeName : cityByKey(groom.cityKey).name,
-          latitude: groom.latitude,
-          longitude: groom.longitude,
-          timezoneOffset: groomCalc.timezoneOffset,
-          nakshatraName: groomCalc.nakshatraName,
-          pada: groomCalc.pada,
-          rashiIndex: groomCalc.rashiIndex,
-          d1RasiMap: groomCalc.d1RasiMap,
-          ascendantRasiIndex: groomCalc.ascendantRasiIndex,
-          d9NavamshaMap: groomCalc.d9NavamshaMap,
-          ascendantNavamshaRasiIndex: groomCalc.ascendantNavamshaRasiIndex,
-        }}
-        girl={{
-          name: bride.name || "Bride",
-          date: bride.date,
-          time: bride.time,
-          cityName: bride.manualCoords ? bride.placeName : cityByKey(bride.cityKey).name,
-          latitude: bride.latitude,
-          longitude: bride.longitude,
-          timezoneOffset: brideCalc.timezoneOffset,
-          nakshatraName: brideCalc.nakshatraName,
-          pada: brideCalc.pada,
-          rashiIndex: brideCalc.rashiIndex,
-          d1RasiMap: brideCalc.d1RasiMap,
-          ascendantRasiIndex: brideCalc.ascendantRasiIndex,
-          d9NavamshaMap: brideCalc.d9NavamshaMap,
-          ascendantNavamshaRasiIndex: brideCalc.ascendantNavamshaRasiIndex,
-        }}
-        ashtakuta={ashtakuta}
-        ayanamshaLabel={
-          AYANAMSHAS.find((a) => a.value === (readAppSettings().ayanamsha ?? 1))?.label ??
-          "Lahiri (Chitrapaksha)"
-        }
-      />}
+      {hasResults && isPrintModalOpen && (
+        <Suspense fallback={<p role="status">Loading print preview…</p>}>
+          <MatchingPrintModal
+            isOpen={isPrintModalOpen}
+            onClose={() => setIsPrintModalOpen(false)}
+            boy={{
+              name: groom.name || "Groom",
+              date: groom.date,
+              time: groom.time,
+              cityName: groom.manualCoords ? groom.placeName : cityByKey(groom.cityKey).name,
+              latitude: groom.latitude,
+              longitude: groom.longitude,
+              timezoneOffset: groomCalc.timezoneOffset,
+              nakshatraName: groomCalc.nakshatraName,
+              pada: groomCalc.pada,
+              rashiIndex: groomCalc.rashiIndex,
+              d1RasiMap: groomCalc.d1RasiMap,
+              ascendantRasiIndex: groomCalc.ascendantRasiIndex,
+              d9NavamshaMap: groomCalc.d9NavamshaMap,
+              ascendantNavamshaRasiIndex: groomCalc.ascendantNavamshaRasiIndex,
+            }}
+            girl={{
+              name: bride.name || "Bride",
+              date: bride.date,
+              time: bride.time,
+              cityName: bride.manualCoords ? bride.placeName : cityByKey(bride.cityKey).name,
+              latitude: bride.latitude,
+              longitude: bride.longitude,
+              timezoneOffset: brideCalc.timezoneOffset,
+              nakshatraName: brideCalc.nakshatraName,
+              pada: brideCalc.pada,
+              rashiIndex: brideCalc.rashiIndex,
+              d1RasiMap: brideCalc.d1RasiMap,
+              ascendantRasiIndex: brideCalc.ascendantRasiIndex,
+              d9NavamshaMap: brideCalc.d9NavamshaMap,
+              ascendantNavamshaRasiIndex: brideCalc.ascendantNavamshaRasiIndex,
+            }}
+            ashtakuta={ashtakuta}
+            ayanamshaLabel={
+              AYANAMSHAS.find((a) => a.value === (readAppSettings().ayanamsha ?? 1))?.label ??
+              "Lahiri (Chitrapaksha)"
+            }
+          />
+        </Suspense>
+      )}
     </div>
   );
 }
