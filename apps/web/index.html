@@ -34,6 +34,14 @@
       } catch (e) { }
     })();
 
+    // Force service worker registration & update
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("./sw.js").then(function (reg) {
+          reg.update().catch(function () {});
+        }).catch(function () {});
+      });
+    }
   </script>
 </head>
 

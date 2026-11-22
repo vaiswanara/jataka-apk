@@ -6,19 +6,13 @@ import "./styles.css";
 
 if ("serviceWorker" in navigator) {
   const workerUrl = new URL("./sw.js", window.location.href).href;
-  if (import.meta.env.PROD) {
-    const register = () => {
-      void navigator.serviceWorker.register(workerUrl).catch(() => {});
-    };
-    if (document.readyState === "complete") register();
-    else window.addEventListener("load", register, { once: true });
-  } else {
-    // Remove only this app's old development registration.
-    void navigator.serviceWorker.getRegistration().then((registration) => {
-      if (registration?.active?.scriptURL === workerUrl || registration?.waiting?.scriptURL === workerUrl
-        || registration?.installing?.scriptURL === workerUrl) return registration.unregister();
+  const register = () => {
+    void navigator.serviceWorker.register(workerUrl).then((reg) => {
+      reg.update().catch(() => {});
     }).catch(() => {});
-  }
+  };
+  if (document.readyState === "complete") register();
+  else window.addEventListener("load", register, { once: true });
 }
 
 window.addEventListener("vite:preloadError", (event) => {

@@ -17,11 +17,22 @@ self.addEventListener("install", (event) => {
     return;
   }
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) =>
-      cache.addAll(PRECACHE_ASSETS.map((url) => new Request(
-        new URL(url, self.registration.scope), { cache: "reload" }
-      )))
-    )
+    caches.open(CACHE_NAME).then(async (cache) => {
+      await Promise.allSettled(
+        PRECACHE_ASSETS.map(async (url) => {
+          try {
+            const req = new Request(
+              new URL(url, self.registration.scope), { cache: "reload" }
+            );
+            const res = await fetch(req);
+            if (res.ok) {
+              await cache.put(req, res);
+            }
+          } catch {}
+        })
+      );
+      await self.skipWaiting();
+    })
   );
 });
 
@@ -34,8 +45,7 @@ self.addEventListener("message", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     if (!BUILD_URLS.size) {
-      await caches.delete(CACHE_NAME);
-      await self.registration.unregister();
+      await self.clients.claim();
       return;
     }
     const keys = await caches.keys();
@@ -48,8 +58,27 @@ self.addEventListener("activate", (event) => {
 
 async function serveNavigation(request) {
   const cache = await caches.open(CACHE_NAME);
-  const saved = await cache.match(request, { ignoreSearch: true })
-    ?? await cache.match(new URL("index.html", self.registration.scope));
+  const scope = self.registration.scope;
+  let saved = await cache.match(request, { ignoreSearch: true })
+    ?? await cache.match(new URL("index.html", scope))
+    ?? await cache.match(new URL("./index.html", scope))
+    ?? await cache.match(new URL("jataka.html", scope))
+    ?? await cache.match(new URL("./", scope));
+
+  if (!saved) {
+    const keys = await caches.keys();
+    for (const key of keys) {
+      if (key.startsWith(CACHE_PREFIX)) {
+        const c = await caches.open(key);
+        saved = await c.match(request, { ignoreSearch: true })
+          ?? await c.match(new URL("index.html", scope))
+          ?? await c.match(new URL("./index.html", scope))
+          ?? await c.match(new URL("./", scope));
+        if (saved) break;
+      }
+    }
+  }
+
   const controller = new AbortController();
   const timeout = saved ? setTimeout(() => controller.abort(), 4000) : undefined;
   try {
