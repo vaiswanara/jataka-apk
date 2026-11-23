@@ -15,6 +15,8 @@ export interface FinderReport {
   includeSecondPerson?: boolean;
   from: string;
   to: string;
+  fromTime?: string;
+  toTime?: string;
   person: BalaPerson;
   secondPerson: BalaPerson;
   conditions: FinderConditions;
@@ -110,6 +112,8 @@ function isReport(value: unknown): value is FinderReport {
     || (value.eventLabel !== undefined && (typeof value.eventLabel !== "string" || value.eventLabel.length > 80))
     || (value.includeSecondPerson !== undefined && typeof value.includeSecondPerson !== "boolean")
     || !isPlace(value.place) || !isDateKey(value.from) || !isDateKey(value.to) || value.from > value.to
+    || (value.fromTime !== undefined && (typeof value.fromTime !== "string" || (value.fromTime !== "" && !/^\d{2}:\d{2}$/.test(value.fromTime))))
+    || (value.toTime !== undefined && (typeof value.toTime !== "string" || (value.toTime !== "" && !/^\d{2}:\d{2}$/.test(value.toTime))))
     || !isBirth(value.person) || !isBirth(value.secondPerson) || !Array.isArray(value.dates)
     || !value.dates.length || !value.dates.every(isResult) || !isRecord(value.conditions)) return false;
   const { conditions } = value;

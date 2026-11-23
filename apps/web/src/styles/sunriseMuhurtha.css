@@ -150,7 +150,14 @@
 .finder-form-row + .finder-form-row { margin-block-start: 1rem; }
 .finder-second-birth { display: grid; grid-column: span 2; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: inherit; }
 
-.finder-form-row label, .finder-event-field { display: grid; gap: .35rem; font-weight: 600; min-width: 0; }
+.finder-form-row label, .finder-event-field, .finder-datetime-field { display: grid; gap: .35rem; font-weight: 600; min-width: 0; }
+.finder-field-label { font-weight: 600; color: inherit; }
+.finder-datetime-inputs {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: .5rem;
+  align-items: center;
+}
 .finder-form-row :is(input, select, button), .finder-event-field select {
   width: 100%;
   min-width: 0;
@@ -360,6 +367,7 @@
 
 @media (max-width: 30rem) {
   .sunrise-finder { width: calc(100% - 1rem); padding-block-start: 1.25rem; }
+  .finder-date-row { grid-template-columns: 1fr; }
   .finder-date dl div { grid-template-columns: 1fr auto; }
   .finder-date dl div dd:first-of-type { grid-row: 2; }
   .finder-date summary span:first-child { overflow-wrap: anywhere; }

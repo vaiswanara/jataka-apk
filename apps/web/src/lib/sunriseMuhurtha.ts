@@ -136,12 +136,16 @@ export async function searchSunriseDates(
   onProgress: (completed: number, total: number) => void,
   event: SunriseEvent = "general", secondPerson?: BalaPerson, overrides?: FinderConditionOverrides,
   includeSecondPerson = finderEventIncludesSecondPerson(event),
+  fromTime?: string, toTime?: string,
 ) {
   const start = parseDate(from);
   const end = parseDate(to);
   const days = (end - start) / DAY_MS + 1;
   if (days < 1 || days > MAX_SUNRISE_SEARCH_DAYS) {
     throw new Error(`Choose a date range of 1 to ${MAX_SUNRISE_SEARCH_DAYS} days, with the end date on or after the start date.`);
+  }
+  if (fromTime && toTime && fromTime >= toTime) {
+    throw new Error("The end time must follow the start time.");
   }
   const settings = readAppSettings();
   const conditions = resolveFinderConditions(settings.muhurtha, overrides, settings.panchanga.masa, event);
@@ -171,7 +175,7 @@ export async function searchSunriseDates(
     const passed = checks.every((check) => !check.enabled || check.passed);
     const exclusions = passed && scanTimes ? getDaytimeExclusions(dateKey, panchanga, conditions) : [];
     const candidates = passed && scanTimes
-      ? scanDaytimeLagnas(place, dateKey, panchanga, conditions, eclipses, exclusions, timeRules, values) : [];
+      ? scanDaytimeLagnas(place, dateKey, panchanga, conditions, eclipses, exclusions, timeRules, values, fromTime, toTime) : [];
     results.push({
       dateKey, sunrise: panchanga.sunrise, checks, candidates, exclusions, scanTimes, timeConditions,
       passed: passed && (!scanTimes || candidates.some(({ issues }) => issues.length === 0)),

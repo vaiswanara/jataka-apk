@@ -13,6 +13,7 @@ after(() => server.close());
 const { cityByKey } = await server.ssrLoadModule("/src/engine/cities.ts");
 const { computeHouses, computePanchang, computePlanets } = await server.ssrLoadModule("/src/engine/panchangam.ts");
 const { calculatePersonBala, NAKSHATRAS } = await server.ssrLoadModule("/src/lib/bala.ts");
+const { formatClock } = await server.ssrLoadModule("/src/lib/format.ts");
 const { searchSunriseDates, previewFinderCustomRule } = await server.ssrLoadModule("/src/lib/sunriseMuhurtha.ts");
 const { isCustomRuleList, readCustomRules, writeCustomRules } = await server.ssrLoadModule("/src/lib/sunriseCustomRules.ts");
 const { calculateLunarMasa } = await server.ssrLoadModule("/src/lib/muhurthaFinder.ts");
@@ -502,4 +503,39 @@ test("all events expose and apply common daylight exclusions without requiring m
   }
   assert.deepEqual(getDaytimeExclusions(date, panchanga, { ...keys, gulikaKalam: false }).map(({ name }) => name),
     ["Rahu Kalam", "Yamagandam", "Durmuhurtham"]);
+});
+
+test("Muhurtha finder restricts candidate Lagnas within user-specified time range", async () => {
+  const city = cityByKey("bengaluru");
+  const person = { nakshatra: "Ashwini", pada: 1 };
+  const range = await searchSunriseDates("2026-11-25", "2026-12-24", city, person, () => {}, "grihaPravesha");
+  const matchingDate = range.find(({ candidates }) => candidates.length > 0)?.dateKey ?? "2026-12-03";
+
+  // Full day search (no time filter)
+  const [fullDay] = await searchSunriseDates(matchingDate, matchingDate, city, person, () => {}, "grihaPravesha");
+  assert.ok(fullDay.candidates.length > 0);
+
+  // Time-restricted search: 09:00 to 11:30
+  const [restricted] = await searchSunriseDates(matchingDate, matchingDate, city, person, () => {}, "grihaPravesha", undefined, undefined, false, "09:00", "11:30");
+  assert.ok(restricted.candidates.length > 0);
+  assert.ok(restricted.candidates.length < fullDay.candidates.length);
+
+  // Every candidate must be between 09:00 and 11:30 (local time)
+  for (const { time } of restricted.candidates) {
+    const clock = formatClock(time, city.timeZone);
+    const [hStr, mStr] = clock.split(":");
+    const isPm = clock.toLowerCase().includes("pm");
+    let h = parseInt(hStr, 10);
+    if (isPm && h !== 12) h += 12;
+    if (!isPm && h === 12) h = 0;
+    const m = parseInt(mStr, 10);
+    const totalMinutes = h * 60 + m;
+    assert.ok(totalMinutes >= 9 * 60 && totalMinutes <= 11 * 60 + 30, `Candidate time ${clock} outside 09:00 - 11:30`);
+  }
+
+  // Invalid time range should throw error
+  await assert.rejects(
+    async () => searchSunriseDates(matchingDate, matchingDate, city, person, () => {}, "general", undefined, undefined, false, "12:00", "09:00"),
+    /The end time must follow the start time/
+  );
 });

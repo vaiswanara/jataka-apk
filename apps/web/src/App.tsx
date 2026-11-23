@@ -19,9 +19,7 @@ const DailyPanchangaPage = lazy(() => import("./components/DailyPanchangaPage"))
 const AstroClockPage = lazy(() => import("./components/AstroClockPage"));
 const MuhurthaView = lazy(() => import("./components/MuhurthaView"));
 const SunriseMuhurthaFinder = lazy(() => import("./components/SunriseMuhurthaFinder"));
-const BirthDeathPage = import.meta.env.DEV
-  ? lazy(() => import("./components/BirthDeathPage"))
-  : null;
+const BirthDeathPage = lazy(() => import("./components/BirthDeathPage"));
 const ProfilesPage = lazy(() => import("./components/ProfilesPage"));
 const EpataPage = lazy(() => import("./components/EpataPage"));
 const LiveClassesPage = lazy(() => import("./components/LiveClassesPage"));
@@ -60,8 +58,7 @@ function getInitialActivePage(): AppPageId {
   try {
     const params = new URLSearchParams(window.location.search);
     const p = params.get("page");
-    if (import.meta.env.DEV && p === "birth-death"
-      && ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname)) return "birth-death";
+    if (p === "birth-death") return "birth-death";
     if (getHomeLinkSection(p)) return "home";
     if (p === "advanced-muhurtha") return "finder";
     if (
@@ -285,7 +282,7 @@ export default function App() {
         {activePage === "tools" && <ToolsPage />}
         {activePage === "research" && <ResearchPage />}
         {activePage === "muhurtha-finder" && <SunriseMuhurthaFinder embedded />}
-        {import.meta.env.DEV && activePage === "birth-death" && BirthDeathPage && <BirthDeathPage />}
+        {activePage === "birth-death" && <BirthDeathPage />}
 
         {activePage === "matching" && (
           <MarriageMatchingPage

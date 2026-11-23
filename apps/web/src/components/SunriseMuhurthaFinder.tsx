@@ -4,15 +4,19 @@ import { getAllCities, type City } from "../engine/cities";
 import { emptyBalaPerson, NAKSHATRAS, PADAS, type BalaPerson } from "../lib/bala";
 import { bhavaRuleConflict } from "../lib/sunriseBhavaRules";
 import { readCustomRules, writeCustomRules, type FinderCustomRule } from "../lib/sunriseCustomRules";
-import { finderEventIncludesSecondPerson, getFinderEventLabel, groupMatchingTimes, readFinderEvents, writeFinderEvents,
-  type FinderEvent, type SunriseEvent } from "../lib/sunriseEventRules";
+import {
+  finderEventIncludesSecondPerson, getFinderEventLabel, groupMatchingTimes, readFinderEvents, writeFinderEvents,
+  type FinderEvent, type SunriseEvent
+} from "../lib/sunriseEventRules";
 import {
   getFinderConditionGroups, readFinderOverrides,
   resolveFinderConditions, saveFinderOverrides, type FinderConditionOverrides,
 } from "../lib/sunriseFinderConditions";
 import { readAppSettings } from "../lib/settings";
-import { addCustomFinderEvent, exportFinderDates, getFinderDefaultDates, getFinderEndDate, groupFinderDatesByMasa, withFinderDateMasa,
-  type FinderReport } from "../lib/sunriseSavedSearches";
+import {
+  addCustomFinderEvent, exportFinderDates, getFinderDefaultDates, getFinderEndDate, groupFinderDatesByMasa, withFinderDateMasa,
+  type FinderReport
+} from "../lib/sunriseSavedSearches";
 import FinderBhavaSettings from "./FinderBhavaSettings";
 import FinderConditionGroups from "./FinderConditionGroups";
 import FinderCustomRuleSettings from "./FinderCustomRuleSettings";
@@ -77,6 +81,8 @@ export default function SunriseMuhurthaFinder({ embedded = false }: { embedded?:
   const [initialDates] = useState(getFinderDefaultDates);
   const [from, setFrom] = useState(initialDates.from);
   const [to, setTo] = useState(initialDates.to);
+  const [fromTime, setFromTime] = useState("");
+  const [toTime, setToTime] = useState("");
   const [events, setEvents] = useState(readFinderEvents);
   const [eventType, setEventType] = useState<SunriseEvent>(() => events.find(({ id }) => id === "general")?.id ?? events[0].id);
   const [person, setPerson] = useState<BalaPerson>({ nakshatra: "", pada: "" });
@@ -158,6 +164,8 @@ export default function SunriseMuhurthaFinder({ embedded = false }: { embedded?:
     setEventType(saved.eventType);
     setFrom(saved.from);
     setTo(saved.to);
+    setFromTime(saved.fromTime ?? "");
+    setToTime(saved.toTime ?? "");
     setPerson(saved.person);
     setSecondPerson(saved.secondPerson);
     setEventOverrides((current) => ({ ...current, [saved.eventType]: saved.conditions }));
@@ -198,6 +206,8 @@ export default function SunriseMuhurthaFinder({ embedded = false }: { embedded?:
     const dates = getFinderDefaultDates();
     setFrom(dates.from);
     setTo(dates.to);
+    setFromTime("");
+    setToTime("");
     setPerson(emptyBalaPerson());
     setSecondPerson(emptyBalaPerson());
     setReport(undefined);
@@ -214,6 +224,10 @@ export default function SunriseMuhurthaFinder({ embedded = false }: { embedded?:
       setError(conflict);
       return;
     }
+    if (fromTime && toTime && fromTime >= toTime) {
+      setError("The end time must follow the start time.");
+      return;
+    }
     setBusy(true);
     setError("");
     setProgress("Loading calculations...");
@@ -224,8 +238,11 @@ export default function SunriseMuhurthaFinder({ embedded = false }: { embedded?:
       const secondBirth = includeSecondPerson ? secondPerson : emptyBalaPerson();
       const dates = await searchSunriseDates(from, to, place, person, (completed, total) => {
         setProgress(`Checked ${completed} of ${total} days.`);
-      }, eventType, secondBirth, conditions, includeSecondPerson);
-      setReport({ place, eventType, eventLabel, from, to, person, secondPerson: secondBirth, includeSecondPerson, conditions, dates });
+      }, eventType, secondBirth, conditions, includeSecondPerson, fromTime || undefined, toTime || undefined);
+      setReport({
+        place, eventType, eventLabel, from, to, fromTime: fromTime || undefined, toTime: toTime || undefined,
+        person, secondPerson: secondBirth, includeSecondPerson, conditions, dates,
+      });
     } catch (problem) {
       console.error(problem);
       setError(problem instanceof Error ? problem.message : "Could not complete the search. Please try again.");
@@ -302,8 +319,8 @@ export default function SunriseMuhurthaFinder({ embedded = false }: { embedded?:
           <p>Choose the values to allow for this event. Turn off a filter to skip it.</p>
           {saveFailed && <p role="status">Browser storage is unavailable. Changes apply until this page is closed.</p>}
           {conflict && <p className="finder-error" role="alert">{conflict}</p>}
-          <FinderConditionGroups key={eventType} groups={conditionGroups} conditions={conditions} onChange={changeConditions} />
-          <FinderBhavaSettings key={eventType} selections={conditions.bhavaRules}
+          <FinderConditionGroups key={`groups-${eventType}`} groups={conditionGroups} conditions={conditions} onChange={changeConditions} />
+          <FinderBhavaSettings key={`bhava-${eventType}`} selections={conditions.bhavaRules}
             onChange={(key, selection) => changeConditions({ bhavaRules: { ...overrides?.bhavaRules, [key]: selection } })} />
           {overrides?.customRules && <p className="finder-custom-snapshot">
             This search uses its saved custom conditions.{" "}
@@ -341,21 +358,52 @@ export default function SunriseMuhurthaFinder({ embedded = false }: { embedded?:
             <BirthFields person={secondPerson} prefix="Person 2 " onChange={setSecondPerson} />
           </div>}
         </fieldset>
-        <fieldset className="finder-form-row finder-date-row" aria-label="Date range" disabled={busy}>
-          <label>
-            From Date
-            <input type="date" required value={from} onChange={(event) => {
-              const nextFrom = event.target.value;
-              const nextLimit = getFinderEndDate(nextFrom);
-              if (nextLimit && (to === endLimit || to < nextFrom || to > nextLimit)) setTo(nextLimit);
-              setFrom(nextFrom);
-            }} />
-          </label>
-          <label>
-            To Date
-            <input type="date" required min={from || undefined} max={endLimit || undefined} value={to}
-              onChange={(event) => setTo(event.target.value)} />
-          </label>
+        <fieldset className="finder-form-row finder-date-row" aria-label="Date and time range" disabled={busy}>
+          <div className="finder-datetime-field">
+            <span className="finder-field-label">From Date & Time</span>
+            <div className="finder-datetime-inputs">
+              <input
+                type="date"
+                required
+                aria-label="From Date"
+                value={from}
+                onChange={(event) => {
+                  const nextFrom = event.target.value;
+                  const nextLimit = getFinderEndDate(nextFrom);
+                  if (nextLimit && (to === endLimit || to < nextFrom || to > nextLimit)) setTo(nextLimit);
+                  setFrom(nextFrom);
+                }}
+              />
+              <input
+                type="time"
+                aria-label="From Time"
+                value={fromTime}
+                onChange={(event) => setFromTime(event.target.value)}
+                title="Earliest time (optional, defaults to sunrise)"
+              />
+            </div>
+          </div>
+          <div className="finder-datetime-field">
+            <span className="finder-field-label">To Date & Time</span>
+            <div className="finder-datetime-inputs">
+              <input
+                type="date"
+                required
+                aria-label="To Date"
+                min={from || undefined}
+                max={endLimit || undefined}
+                value={to}
+                onChange={(event) => setTo(event.target.value)}
+              />
+              <input
+                type="time"
+                aria-label="To Time"
+                value={toTime}
+                onChange={(event) => setToTime(event.target.value)}
+                title="Latest time (optional, defaults to sunset)"
+              />
+            </div>
+          </div>
           <button type="submit">{busy ? "Checking Dates..." : "Find Dates"}</button>
         </fieldset>
         {error && <p className="finder-error" role="alert">{error}</p>}

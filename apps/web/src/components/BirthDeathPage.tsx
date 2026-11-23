@@ -134,7 +134,7 @@ function BirthResults({ matches, city }: { matches: BirthTimeWindow[]; city: Cit
             <th scope="row">{displayDate.format(Date.parse(`${date}T00:00:00Z`))}</th>
             <td>{clock.format(start)}</td>
             <td>{clock.format(end)}{localDate(end, city) !== date && " (+1 day)"}</td>
-            <td>{formatRashiName(lagna, "english")}</td><td>{nakshatra}</td><td>{pada}</td>
+            <td>{formatRashiName(lagna, "sanskrit")}</td><td>{nakshatra}</td><td>{pada}</td>
           </tr>)}</tbody>
       </table>
     </div>}
@@ -237,7 +237,7 @@ function DeathTimeResult({ result, city }: { result: ReturnType<typeof checkDeat
       <div><dt>Quarter (Pada)</dt><dd>{result.pada}</dd></div>
       <div><dt>Yoga</dt><dd>{result.yoga}</dd></div>
       <div><dt>Karana</dt><dd>{result.karana}</dd></div>
-      <div><dt>Ascendant (Lagna)</dt><dd>{formatRashiName(result.lagna, "english")}</dd></div>
+      <div><dt>Ascendant (Lagna)</dt><dd>{formatRashiName(result.lagna, "sanskrit")}</dd></div>
     </dl>
 
     {/* Combined Dosha Summary Card */}
@@ -270,7 +270,7 @@ function DeathTimeResult({ result, city }: { result: ReturnType<typeof checkDeat
           </span>
         </div>
         <p className="death-dosha-desc">
-          Combination of Sun/Mars/Saturn weekday + Bhadra Tithi (2, 7, 12) + Tripada Nakshatra.
+          Combination of Surya / Kuja / Shani weekday (Ravivara, Mangalavara, Shanivara) + Bhadra Tithi (2, 7, 12) + Tripada Nakshatra.
           {result.triPushkara && " Events occurring in this yoga tend to repeat 3 times if proper shanti is not performed."}
         </p>
         {result.triPushkara && (
@@ -288,7 +288,7 @@ function DeathTimeResult({ result, city }: { result: ReturnType<typeof checkDeat
           </span>
         </div>
         <p className="death-dosha-desc">
-          Combination of Sun/Mars/Saturn weekday + Bhadra Tithi (2, 7, 12) + Dwipada Nakshatra.
+          Combination of Surya / Kuja / Shani weekday (Ravivara, Mangalavara, Shanivara) + Bhadra Tithi (2, 7, 12) + Dwipada Nakshatra.
           {result.dwiPushkara && " Events occurring in this yoga tend to repeat twice if proper shanti is not performed."}
         </p>
         {result.dwiPushkara && (
@@ -379,7 +379,7 @@ function DeathTimeResult({ result, city }: { result: ReturnType<typeof checkDeat
           </span>
         </div>
         <p className="death-dosha-desc">
-          Sunday (Ravivara), Tuesday (Mangalavara), and Saturday (Shanivara) are classified as Krura Varas for death.
+          Ravivara (Surya), Mangalavara (Kuja), and Shanivara (Shani) are classified as Krura Varas for death.
         </p>
         {result.varaDosha && (
           <div className="death-dosha-shanti">

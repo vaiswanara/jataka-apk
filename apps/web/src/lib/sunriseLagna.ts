@@ -4,7 +4,7 @@ import {
   AYANAMSHA_MODE, beneficCombustionDetail, calculateMuhurthaDoshas, calculatePanchaka,
 } from "./doshas";
 import type { EclipseEvent } from "./eclipseCatalog";
-import { formatClock, rashiIndex } from "./format";
+import { birthUtcOffsetHours, formatClock, rashiIndex } from "./format";
 import { formatRashiName } from "./settings";
 import { CANDIDATE_STEP_MINUTES } from "./sunriseEventRules";
 import { ADDITIONAL_DOSHAS, COMMON_TIME_CONDITIONS, isCommonTimeCondition, type FinderConditions } from "./sunriseFinderConditions";
@@ -30,9 +30,30 @@ export function scanDaytimeLagnas(
   preferences: FinderConditions, eclipses: EclipseEvent[],
   exclusions = getDaytimeExclusions(date, panchanga, preferences),
   timeRules: FinderCustomRule[] = [], sunriseValues: CustomSunriseValues = {},
+  fromTime?: string, toTime?: string,
 ): LagnaCandidate[] {
   const { sunrise, sunset } = panchanga;
   if (!(sunset > sunrise)) throw new Error(`Sunset is unavailable for ${date} at the selected location.`);
+
+  let windowStart = sunrise;
+  if (fromTime && /^\d{2}:\d{2}$/.test(fromTime)) {
+    try {
+      const offset = birthUtcOffsetHours(date, fromTime, place.timeZone);
+      const userStart = Date.parse(`${date}T${fromTime}:00Z`) - Math.round(offset * 3_600_000);
+      windowStart = Math.max(sunrise, userStart);
+    } catch { /* Fall back to sunrise */ }
+  }
+
+  let windowEnd = sunset;
+  if (toTime && /^\d{2}:\d{2}$/.test(toTime)) {
+    try {
+      const offset = birthUtcOffsetHours(date, toTime, place.timeZone);
+      const userEnd = Date.parse(`${date}T${toTime}:00Z`) - Math.round(offset * 3_600_000);
+      windowEnd = Math.min(sunset, userEnd);
+    } catch { /* Fall back to sunset */ }
+  }
+
+  if (windowStart >= windowEnd) return [];
 
   const checkBhavas = compileBhavaRules(preferences.bhavaRules);
   const scanDoshas = ADDITIONAL_DOSHAS.some(({ key }) => key !== "dagdhaTithi" && key !== "badPanchakam" && preferences[key]);
@@ -49,7 +70,7 @@ export function scanDaytimeLagnas(
 
   const step = CANDIDATE_STEP_MINUTES * 60_000;
   const candidates: LagnaCandidate[] = [];
-  for (let time = Math.ceil(sunrise / step) * step; time < sunset; time += step) {
+  for (let time = Math.ceil(windowStart / step) * step; time <= windowEnd; time += step) {
     const jd = asJulianDay(time);
     const planets = computePlanets(jd, AYANAMSHA_MODE);
     const { ascendant } = computeHouses(jd, place.latitude, place.longitude, "P", AYANAMSHA_MODE);

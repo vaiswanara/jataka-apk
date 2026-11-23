@@ -28,7 +28,8 @@ export default function SavedFinderSearchesDialog({ dialog, report, eventLabel, 
 
   function save() {
     if (!report) return;
-    const label = name.trim() || `${eventLabel} · ${report.place.name} · ${report.from}`;
+    const timeRange = report.fromTime || report.toTime ? ` (${report.fromTime || "Sunrise"} - ${report.toTime || "Sunset"})` : "";
+    const label = name.trim() || `${eventLabel} · ${report.place.name} · ${report.from}${timeRange}`;
     if (updateSearches((current) => [{ id: newFinderSearchId(), name: label, report: { ...report, eventLabel } }, ...current],
       "Search saved.")) setName("");
   }
@@ -44,17 +45,20 @@ export default function SavedFinderSearchesDialog({ dialog, report, eventLabel, 
       </form>}
       {error ? <p role="alert" className="finder-error">{error}</p> : <p role="status">{status}</p>}
       {searches.length === 0 ? <p>No saved searches yet.</p> : <ul className="finder-saved-list">
-        {searches.map(({ id, name: label, report: saved }) => <li key={id}>
-          <div><strong>{label}</strong><span>{saved.place.name} · {saved.from} to {saved.to}</span></div>
-          <div className="finder-save-toolbar">
-            <button type="button" onClick={() => { onLoad(saved); dialog.current?.close(); }}>Load</button>
-            <button type="button" onClick={() => {
-              if (window.confirm(`Delete the saved search "${label}"?`)) {
-                updateSearches((current) => current.filter((item) => item.id !== id), "Search deleted.");
-              }
-            }}>Delete</button>
-          </div>
-        </li>)}
+        {searches.map(({ id, name: label, report: saved }) => {
+          const timeRange = saved.fromTime || saved.toTime ? ` (${saved.fromTime || "Sunrise"} - ${saved.toTime || "Sunset"})` : "";
+          return <li key={id}>
+            <div><strong>{label}</strong><span>{saved.place.name} · {saved.from} to {saved.to}{timeRange}</span></div>
+            <div className="finder-save-toolbar">
+              <button type="button" onClick={() => { onLoad(saved); dialog.current?.close(); }}>Load</button>
+              <button type="button" onClick={() => {
+                if (window.confirm(`Delete the saved search "${label}"?`)) {
+                  updateSearches((current) => current.filter((item) => item.id !== id), "Search deleted.");
+                }
+              }}>Delete</button>
+            </div>
+          </li>;
+        })}
       </ul>}
     </div>
     <form method="dialog" className="finder-condition-footer"><button type="submit">Done</button></form>
