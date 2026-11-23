@@ -546,10 +546,6 @@ export default function PrashnaPage({ theme = "light" }: PrashnaPageProps) {
                   <img
                     src="./icons/chakra.webp"
                     alt="Sri Prashna Chakra"
-                    onError={(e) => {
-                      e.currentTarget.onerror = null;
-                      e.currentTarget.src = "./chakra.webp";
-                    }}
                     className="prashna-chakra-img"
                   />
 

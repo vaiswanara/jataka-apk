@@ -6,8 +6,8 @@ const PRECACHE_ASSETS = [
   "./", "./index.html", "./jataka.html", "./lessons.json",
   "./html2canvas.min.js", "./jspdf.umd.min.js",
   "./manifest.webmanifest", "./manifest.json", "./logo.png",
-  "./icon-192.png", "./icon-512.png", "./icon-maskable-192.png",
-  "./icon-maskable-512.png", "./favicon.ico", "./icons/chakra.webp", "./chakra.webp",
+  "./icon-192.png?v=4", "./icon-512.png?v=4", "./icon-maskable-192.png?v=4",
+  "./icon-maskable-512.png?v=4", "./icons/chakra.webp",
   ...BUILD_ASSETS,
 ];
 
