@@ -1,0 +1,62 @@
+import { useState, type RefObject } from "react";
+import {
+  newFinderSearchId, readSavedFinderSearches, writeSavedFinderSearches,
+  type FinderReport, type SavedFinderSearch,
+} from "../lib/sunriseSavedSearches";
+
+export default function SavedFinderSearchesDialog({ dialog, report, eventLabel, onLoad }: {
+  dialog: RefObject<HTMLDialogElement | null>; report?: FinderReport; eventLabel: string; onLoad: (report: FinderReport) => void;
+}) {
+  const [searches, setSearches] = useState(readSavedFinderSearches);
+  const [name, setName] = useState("");
+  const [status, setStatus] = useState("");
+  const [error, setError] = useState("");
+
+  function updateSearches(update: (current: SavedFinderSearch[]) => SavedFinderSearch[], message: string) {
+    try {
+      const next = update(readSavedFinderSearches());
+      writeSavedFinderSearches(next);
+      setSearches(next);
+      setError("");
+      setStatus(message);
+      return true;
+    } catch {
+      setError("Could not update saved searches. Browser storage may be full or unavailable.");
+      return false;
+    }
+  }
+
+  function save() {
+    if (!report) return;
+    const label = name.trim() || `${eventLabel} · ${report.place.name} · ${report.from}`;
+    if (updateSearches((current) => [{ id: newFinderSearchId(), name: label, report: { ...report, eventLabel } }, ...current],
+      "Search saved.")) setName("");
+  }
+
+  return <dialog ref={dialog} className="finder-condition-dialog finder-saved-dialog" aria-labelledby="finder-saved-title"
+    onClose={() => { setName(""); setError(""); setStatus(""); }}>
+    <div className="finder-condition-content">
+      <h2 id="finder-saved-title">Manage Search Results</h2>
+      {report && <form className="finder-save-current" onSubmit={(event) => { event.preventDefault(); save(); }}>
+        <label>Search name<input value={name} onChange={(event) => setName(event.target.value)}
+          placeholder="Optional name" maxLength={120} /></label>
+        <button type="submit">Save Current Search</button>
+      </form>}
+      {error ? <p role="alert" className="finder-error">{error}</p> : <p role="status">{status}</p>}
+      {searches.length === 0 ? <p>No saved searches yet.</p> : <ul className="finder-saved-list">
+        {searches.map(({ id, name: label, report: saved }) => <li key={id}>
+          <div><strong>{label}</strong><span>{saved.place.name} · {saved.from} to {saved.to}</span></div>
+          <div className="finder-save-toolbar">
+            <button type="button" onClick={() => { onLoad(saved); dialog.current?.close(); }}>Load</button>
+            <button type="button" onClick={() => {
+              if (window.confirm(`Delete the saved search "${label}"?`)) {
+                updateSearches((current) => current.filter((item) => item.id !== id), "Search deleted.");
+              }
+            }}>Delete</button>
+          </div>
+        </li>)}
+      </ul>}
+    </div>
+    <form method="dialog" className="finder-condition-footer"><button type="submit">Done</button></form>
+  </dialog>;
+}

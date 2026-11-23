@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="./logo.png" />
+    <title>Muhurtha Finder | e-Jataka</title>
+  </head>
+  <body class="finder-standalone-page">
+    <div id="root">
+      <main>
+        <h1>Muhurtha Finder</h1>
+        <p id="startup-status" role="status">Loading the date finder...</p>
+        <noscript><p>Enable JavaScript to use the date finder.</p></noscript>
+      </main>
+    </div>
+    <script>
+      (() => {
+        const status = document.getElementById("startup-status");
+        const showError = () => {
+          if (status.isConnected) {
+            status.textContent = "The date finder could not start. Reload the page to try again.";
+          }
+        };
+        window.addEventListener("error", (event) => {
+          if (event instanceof ErrorEvent || event.target instanceof HTMLScriptElement) showError();
+        }, true);
+        setTimeout(showError, 10000);
+      })();
+    </script>
+    <script type="module" src="./src/muhurtha-finder.tsx"></script>
+  </body>
+</html>

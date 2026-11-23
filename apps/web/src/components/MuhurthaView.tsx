@@ -733,7 +733,7 @@ export default function MuhurthaView({
             <img src="./logo.png" alt="e-Muhurtha" style={{ height: "42px", width: "42px", borderRadius: "8px", objectFit: "contain" }} />
             <div>
               <span className="eyebrow">Astrology Dashboard</span>
-              <h1>e-Muhurtha</h1>
+              <h1>Advanced Muhurtha</h1>
             </div>
           </div>
           <div className="muhurtha-nav-buttons">
@@ -969,7 +969,7 @@ export default function MuhurthaView({
       >
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           <img src="./logo.png" alt="e-Muhurtha" style={{ height: "18px", width: "18px", objectFit: "contain", borderRadius: "4px" }} />
-          <strong style={{ color: "var(--text)" }}>e-Muhurtha</strong>
+          <strong style={{ color: "var(--text)" }}>Advanced Muhurtha</strong>
           <span>• Vedic Astrology &amp; Panchangam Suite</span>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>

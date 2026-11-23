@@ -162,7 +162,7 @@ export default function MuhurthaFinderPage({
             <img src="./logo.png" alt="e-Muhurtha" style={{ height: "42px", width: "42px", borderRadius: "8px", objectFit: "contain" }} />
             <div>
               <span className="eyebrow">Interactive Master-Detail Scan</span>
-              <h1>🔍 Muhurtha Finder</h1>
+              <h1>Advanced Muhurtha</h1>
             </div>
           </div>
           <button className="panchanga-nav-button" type="button" onClick={onBack}>
@@ -740,7 +740,7 @@ export default function MuhurthaFinderPage({
       >
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           <img src="./logo.png" alt="e-Muhurtha" style={{ height: "18px", width: "18px", objectFit: "contain", borderRadius: "4px" }} />
-          <strong style={{ color: "var(--text)" }}>e-Muhurtha Finder</strong>
+          <strong style={{ color: "var(--text)" }}>Advanced Muhurtha</strong>
           <span>• Vedic Astrology Suite</span>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>

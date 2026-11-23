@@ -1,0 +1,279 @@
+.birth-death-page form > h2 + p,
+.birth-death-page form > p + p {
+  margin-block-start: .45rem;
+}
+
+.birth-death-page .birth-date-row {
+  margin-block-start: 1rem;
+}
+
+.birth-death-page :is(.birth-date-row, .birth-hours-row) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.birth-death-page #birth-hours-note {
+  color: var(--mf-muted);
+  font-size: .875rem;
+  margin-block-start: .5rem;
+}
+
+.birth-results-table {
+  overflow-x: auto;
+  margin-block-start: .75rem;
+}
+
+.birth-results-table table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+  font-variant-numeric: tabular-nums;
+}
+
+.birth-results-table :is(th, td) {
+  padding: .55rem .7rem;
+  border-block-end: 1px solid var(--mf-divider);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.birth-results-table thead {
+  background: var(--mf-subtle);
+}
+
+.birth-results-table tbody th {
+  font-weight: 500;
+}
+
+.birth-death-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block-end: .75rem;
+}
+
+.death-time-checker {
+  margin-block-start: 1rem;
+}
+
+.death-time-checker > summary {
+  font-size: 1.15rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.death-time-checker .birth-death-section-header {
+  margin-block: .75rem;
+}
+
+.death-time-result {
+  border-top: 1px solid var(--mf-divider);
+  margin-block-start: 1rem;
+  padding-block-start: .75rem;
+}
+
+.death-time-result dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1.5rem;
+  margin-block-end: 0;
+}
+
+.death-time-result dt { font-weight: 600; }
+.death-time-result dd { margin: 0; }
+.death-time-result h3,
+.death-time-result .death-section-title {
+  margin: 1.25rem 0 .5rem;
+  color: #b91c1c; /* Section Title color Red */
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+.death-time-result h3:first-child { margin-block-start: 0; }
+.death-time-result .finder-condition-group { margin-block-start: .75rem; }
+.death-time-result .death-time-note {
+  color: #334155;
+  font-size: .875rem;
+  margin-block-start: .75rem;
+}
+
+/* Combined Dosha Analysis Box */
+.death-combined-box {
+  margin-block: 1rem;
+  padding: .9rem 1.1rem;
+  border-radius: 8px;
+  border: 1.5px solid #fde047;
+  background: #fefce8; /* Light yellow background */
+  color: #0f172a; /* Dark text color */
+}
+
+.death-combined-box.severity-high {
+  border-color: #ef4444;
+  background: #fef2f2;
+}
+
+.death-combined-box.severity-moderate {
+  border-color: #f59e0b;
+  background: #fffbeb;
+}
+
+.death-combined-box.severity-none {
+  border-color: #86efac;
+  background: #f0fdf4;
+}
+
+.death-combined-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.death-combined-header h4 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #b91c1c; /* Title color Red */
+}
+
+.death-severity-badge {
+  font-size: .8rem;
+  font-weight: 700;
+  padding: .2rem .6rem;
+  border-radius: 9999px;
+  text-transform: uppercase;
+  letter-spacing: .03em;
+}
+
+.death-severity-badge.severity-high {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.death-severity-badge.severity-moderate {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.death-severity-badge.severity-none {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.death-active-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin-top: .6rem;
+}
+
+.death-tag {
+  font-size: .8rem;
+  font-weight: 700;
+  padding: .25rem .6rem;
+  border-radius: 4px;
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid rgba(153, 27, 27, 0.25);
+}
+
+.death-no-dosha {
+  margin: .4rem 0 0;
+  font-size: .92rem;
+  color: #065f46;
+  font-weight: 600;
+}
+
+/* Doshas Grid & Cards */
+.death-doshas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: .95rem;
+  margin-block-start: .6rem;
+}
+
+.death-dosha-card {
+  border: 1.5px solid #fde047;
+  border-radius: 8px;
+  padding: .9rem 1rem;
+  background: #fffdf0; /* Card color Light Yellow */
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.death-dosha-card.has-dosha {
+  border-left: 5px solid #dc2626;
+  background: #fffbeb; /* Card color Light Yellow */
+}
+
+.death-dosha-card.no-dosha {
+  border-left: 5px solid #16a34a;
+  background: #fffdf0; /* Card color Light Yellow */
+}
+
+.death-dosha-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+.death-dosha-card-header strong {
+  color: #b91c1c; /* Title color Red */
+  font-size: .95rem;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.death-status-badge {
+  font-size: .75rem;
+  font-weight: 700;
+  padding: .2rem .55rem;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.death-status-badge.status-applies {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.death-status-badge.status-none {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.death-dosha-desc {
+  margin: 0;
+  font-size: .88rem;
+  color: #0f172a; /* Text color Dark */
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.death-dosha-shanti {
+  margin-top: auto;
+  padding-top: .5rem;
+  border-top: 1px dashed #f59e0b;
+  font-size: .85rem;
+  color: #0f172a; /* Text color Dark */
+  line-height: 1.4;
+  font-weight: 500;
+}
+
+.death-dosha-shanti strong {
+  color: #b91c1c; /* Title color Red */
+  font-weight: 700;
+}
+
+@media (max-width: 38rem) {
+  .birth-death-page :is(.birth-date-row, .birth-hours-row) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .birth-death-page :is(.birth-date-row label:last-child, .birth-date-row button, .birth-hours-row button) {
+    grid-column: 1 / -1;
+  }
+}

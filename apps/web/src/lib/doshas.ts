@@ -172,6 +172,11 @@ export interface ActiveDosha {
   detail: string;
 }
 
+export function beneficCombustionDetail(planets: readonly Pick<PlanetRow, "name" | "isCombust">[]) {
+  const combust = planets.filter(({ name, isCombust }) => isCombust && (name === "Jupiter" || name === "Venus"));
+  return combust.length ? `${combust.map(({ name }) => name).join(", ")} combust` : "";
+}
+
 export function calculateMuhurthaDoshas(
   planets: PlanetRow[],
   ascendant: number,
@@ -245,7 +250,7 @@ export function calculateMuhurthaDoshas(
       detail: `${dayEclipses.map((event) => `${event.type} eclipse at ${formatClock(eventTime(event), timeZone)}`).join("; ")} on this local date`,
     });
   }
-  if (moon) {
+  if (moon && enabledEclipses.length) {
     const currentNakshatraIndex = Math.floor(((((moon.longitude % 360) + 360) % 360)) / (360 / 27));
     const currentNakshatraName = PANCHANGA_OPTIONS.nakshatra[currentNakshatraIndex].label;
     const sixMonthTarget = new Date(Date.UTC(year, month - 7, 1));
@@ -280,14 +285,8 @@ export function calculateMuhurthaDoshas(
   if (mars && (signOf(mars) - lagnaSign + 12) % 12 + 1 === 8) {
     doshas.push({ key: "ashtamasthaKuja", name: "Ashtamastha Kuja", detail: "Mars is in the 8th house from Lagna" });
   }
-  const combustBenefics = planets.filter((planet) => ["Jupiter", "Venus"].includes(planet.name) && planet.isCombust);
-  if (combustBenefics.length) {
-    doshas.push({
-      key: "asthangatha",
-      name: "Asthangatha (Combustion)",
-      detail: `${combustBenefics.map((planet) => planet.name).join(", ")} combust`,
-    });
-  }
+  const combustion = beneficCombustionDetail(planets);
+  if (combustion) doshas.push({ key: "asthangatha", name: "Asthangatha (Combustion)", detail: combustion });
 
   if (sankrantiWindow && selectedTimeMs >= sankrantiWindow.start && selectedTimeMs < sankrantiWindow.end) {
     doshas.push({

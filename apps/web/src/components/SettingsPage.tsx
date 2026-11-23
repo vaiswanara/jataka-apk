@@ -5,6 +5,7 @@ import { MUHURTHA_CONDITIONS, PANCHANGA_OPTIONS, DEFAULT_SETTINGS, LANDING_PAGE_
 import { downloadEclipseCatalog, parseEclipseCatalog, type EclipseEvent } from "../lib/eclipseCatalog";
 import { BUILD_INFO } from "../lib/buildInfo";
 import { logger, type UserLogEntry } from "../lib/logger";
+import { createFinderBackup, restoreFinderBackup } from "../lib/sunriseSavedSearches";
 import {
   getActiveBroadcastFeedUrl,
   getActiveLessonsFeedUrl,
@@ -42,6 +43,7 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
   const eclipseFileRef = useRef<HTMLInputElement>(null);
   const profileInputRef = useRef<HTMLInputElement>(null);
   const tablesInputRef = useRef<HTMLInputElement>(null);
+  const finderInputRef = useRef<HTMLInputElement>(null);
   const notesInputRef = useRef<HTMLInputElement>(null);
   const settingsInputRef = useRef<HTMLInputElement>(null);
   const epataInputRef = useRef<HTMLInputElement>(null);
@@ -495,6 +497,7 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
           settings: localStorage.getItem("ejataka-settings"),
           birthProfiles: localStorage.getItem("ejataka-birth-profiles"),
           panchangaTables: localStorage.getItem("ejataka-panchanga-tables"),
+          muhurthaFinder: createFinderBackup(),
           globalNotes: localStorage.getItem("ejataka-global-notes"),
           eclipseEvents: localStorage.getItem("ejataka-eclipse-events"),
           chartOptions: localStorage.getItem("ejataka-chart-options"),
@@ -522,6 +525,7 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
         throw new Error("Invalid master backup format: Missing data container.");
       }
       const data = parsed.data;
+      if (Object.hasOwn(data, "muhurthaFinder")) restoreFinderBackup(data.muhurthaFinder);
       if (typeof data.settings === "string") {
         localStorage.setItem("ejataka-settings", data.settings);
         try {
@@ -805,6 +809,35 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
                 </div>
               </div>
 
+              <div className="backup-subcard">
+                <div className="subcard-info">
+                  <h3 className="subcard-title-row">Muhurtha Finder</h3>
+                  <p className="subcard-desc">Saved searches, results, and event filters.</p>
+                </div>
+                <div className="subcard-actions">
+                  <div className="subcard-btn-row">
+                    <button type="button" className="backup-btn backup-btn-blue" onClick={() => {
+                      downloadJsonFile(`ejataka-muhurtha-finder-${getTodayDateStr()}.json`, createFinderBackup());
+                      showStatus("Muhurtha Finder backup downloaded.", "success");
+                    }}>Backup JSON</button>
+                    <button type="button" className="backup-btn backup-btn-orange"
+                      onClick={() => finderInputRef.current?.click()}>Restore JSON</button>
+                    <input ref={finderInputRef} type="file" accept=".json,application/json" hidden
+                      onChange={async (event) => {
+                        const file = event.target.files?.[0];
+                        event.target.value = "";
+                        if (!file) return;
+                        try {
+                          const count = restoreFinderBackup(await file.text());
+                          showStatus(`Muhurtha Finder restored. ${count} saved searches in the backup.`, "success");
+                        } catch (error) {
+                          showStatus(error instanceof Error ? error.message : "Could not restore Muhurtha Finder.", "error");
+                        }
+                      }} />
+                  </div>
+                </div>
+              </div>
+
               {/* Card 3: Global Notes (with red left accent) */}
               <div className="backup-subcard accent-red">
                 <div className="subcard-info">
@@ -925,7 +958,7 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
                 <span>🔮</span> Master Backup &amp; Restore
               </h2>
               <p className="backup-master-subtitle">
-                Backup or restore everything at once: Settings, Profiles, Tables, Notes, and e-PATA data.
+                Back up or restore Settings, Profiles, Tables, Muhurtha Finder, Notes, and e-PATA data together.
               </p>
             </div>
             <div className="backup-master-actions">

@@ -1,0 +1,455 @@
+import { lazy, Suspense, useRef, useState, type FormEvent } from "react";
+import { Save, Settings, SlidersHorizontal } from "lucide-react";
+import { getAllCities, type City } from "../engine/cities";
+import { emptyBalaPerson, NAKSHATRAS, PADAS, type BalaPerson } from "../lib/bala";
+import { bhavaRuleConflict } from "../lib/sunriseBhavaRules";
+import { readCustomRules, writeCustomRules, type FinderCustomRule } from "../lib/sunriseCustomRules";
+import { finderEventIncludesSecondPerson, getFinderEventLabel, groupMatchingTimes, readFinderEvents, writeFinderEvents,
+  type FinderEvent, type SunriseEvent } from "../lib/sunriseEventRules";
+import {
+  getFinderConditionGroups, readFinderOverrides,
+  resolveFinderConditions, saveFinderOverrides, type FinderConditionOverrides,
+} from "../lib/sunriseFinderConditions";
+import { readAppSettings } from "../lib/settings";
+import { addCustomFinderEvent, exportFinderDates, getFinderDefaultDates, getFinderEndDate, groupFinderDatesByMasa, withFinderDateMasa,
+  type FinderReport } from "../lib/sunriseSavedSearches";
+import FinderBhavaSettings from "./FinderBhavaSettings";
+import FinderConditionGroups from "./FinderConditionGroups";
+import FinderCustomRuleSettings from "./FinderCustomRuleSettings";
+import FinderEventManager from "./FinderEventManager";
+import SavedFinderSearchesDialog from "./SavedFinderSearchesDialog";
+import "../styles/sunriseMuhurtha.css";
+
+const displayDate = new Intl.DateTimeFormat("en-IN", { dateStyle: "long", timeZone: "UTC" });
+const SunriseChartPreview = lazy(() => import("./SunriseChartPreview"));
+
+function BirthFields({ person, prefix = "", onChange }: {
+  person: BalaPerson; prefix?: string; onChange: (person: BalaPerson) => void;
+}) {
+  return <>
+    <label>
+      {prefix}Birth Nakshatra
+      <select value={person.nakshatra}
+        onChange={(event) => onChange({ ...person, nakshatra: event.target.value })}>
+        <option value="">Select a Nakshatra</option>
+        {NAKSHATRAS.map((name) => <option key={name} value={name}>{name}</option>)}
+      </select>
+    </label>
+    <label>
+      {prefix}Pada
+      <select value={person.pada}
+        onChange={(event) => onChange({ ...person, pada: Number(event.target.value) || "" })}>
+        <option value="">Select</option>
+        {PADAS.map((pada) => <option key={pada} value={pada}>{pada}</option>)}
+      </select>
+    </label>
+  </>;
+}
+
+function RejectionDetails({ dates }: { dates: FinderReport["dates"] }) {
+  const counts = new Map<string, { days: number; slots: number }>();
+  function add(label: string, unit: "days" | "slots") {
+    const count = counts.get(label) ?? { days: 0, slots: 0 };
+    count[unit] += 1;
+    counts.set(label, count);
+  }
+  for (const { checks, candidates } of dates) {
+    for (const { label, enabled, passed } of checks) {
+      if (enabled && !passed) add(label, "days");
+    }
+    for (const { issues } of candidates) {
+      for (const label of new Set(issues.map((issue) => issue.split(":")[0]))) add(label, "slots");
+    }
+  }
+  if (!counts.size) return null;
+  return <details className="finder-condition-group">
+    <summary>Why dates or times did not match</summary>
+    <p>Several rules can reject the same date or time. Time rules are checked only after the sunrise checks pass.</p>
+    <ul>{[...counts].sort(([, a], [, b]) => b.days - a.days || b.slots - a.slots).map(([label, { days, slots }]) => (
+      <li key={label}>{label} · {days ? `${days} ${days === 1 ? "date" : "dates"}` : `${slots} ${slots === 1 ? "time slot" : "time slots"}`}</li>
+    ))}</ul>
+  </details>;
+}
+
+export default function SunriseMuhurthaFinder({ embedded = false }: { embedded?: boolean }) {
+  const [cities, setCities] = useState(getAllCities);
+  const [placeKey, setPlaceKey] = useState("bengaluru");
+  const [initialDates] = useState(getFinderDefaultDates);
+  const [from, setFrom] = useState(initialDates.from);
+  const [to, setTo] = useState(initialDates.to);
+  const [events, setEvents] = useState(readFinderEvents);
+  const [eventType, setEventType] = useState<SunriseEvent>(() => events.find(({ id }) => id === "general")?.id ?? events[0].id);
+  const [person, setPerson] = useState<BalaPerson>({ nakshatra: "", pada: "" });
+  const [secondPerson, setSecondPerson] = useState<BalaPerson>({ nakshatra: "", pada: "" });
+  const [report, setReport] = useState<FinderReport>();
+  const [showAll, setShowAll] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState("");
+  const [error, setError] = useState("");
+  const settingsDialog = useRef<HTMLDialogElement>(null);
+  const eventManager = useRef<HTMLDialogElement>(null);
+  const savedDialog = useRef<HTMLDialogElement>(null);
+  const searchForm = useRef<HTMLFormElement>(null);
+  const chartDialog = useRef<HTMLDialogElement>(null);
+  const [chartPreview, setChartPreview] = useState<{ place: City; time: number }>();
+  const [finderDefaults, setFinderDefaults] = useState(readAppSettings);
+  const [customRules, setCustomRules] = useState(readCustomRules);
+  const [eventOverrides, setEventOverrides] = useState(() => Object.fromEntries(
+    events.map(({ id }) => [id, readFinderOverrides(id)]),
+  ));
+  const [saveFailed, setSaveFailed] = useState(false);
+  const overrides = eventOverrides[eventType];
+  const conditions = resolveFinderConditions(finderDefaults.muhurtha, {
+    ...overrides,
+    customRules: overrides?.customRules ?? customRules.filter(({ events }) => events.includes(eventType)),
+  }, finderDefaults.panchanga.masa, eventType);
+  const conditionGroups = getFinderConditionGroups();
+  const conflict = bhavaRuleConflict(conditions.bhavaRules);
+  const endLimit = getFinderEndDate(from);
+  const eventLabel = getFinderEventLabel(events, eventType, report?.eventLabel);
+  const reportEventLabel = report ? getFinderEventLabel(events, report.eventType, report.eventLabel) : eventLabel;
+  const activeEvent = events.find(({ id }) => id === eventType);
+  const eventIncludesSecondPerson = finderEventIncludesSecondPerson(eventType, activeEvent?.includeSecondPerson);
+  const includeSecondPerson = report
+    ? finderEventIncludesSecondPerson(report.eventType, report.includeSecondPerson)
+    : eventIncludesSecondPerson;
+
+  function selectEvent(id: SunriseEvent) {
+    setEventType(id);
+    setReport(undefined);
+    setError("");
+  }
+
+  function updateEvents(next: FinderEvent[]) {
+    writeFinderEvents(next);
+    setEvents(next);
+    const updatedEvent = next.find(({ id }) => id === eventType);
+    if (activeEvent && !updatedEvent) {
+      selectEvent(next.find(({ id }) => id === "general")?.id ?? next[0].id);
+    } else if (updatedEvent && finderEventIncludesSecondPerson(eventType, updatedEvent.includeSecondPerson) !== eventIncludesSecondPerson) {
+      setReport(undefined);
+    }
+  }
+
+  function addEvent(label: string, useSecondPerson: boolean) {
+    const created = addCustomFinderEvent(events, label, useSecondPerson);
+    setEvents(created.events);
+    setEventOverrides((current) => ({ ...current, [created.event.id]: created.conditions }));
+    selectEvent(created.event.id);
+  }
+
+  async function loadSearch(saved: FinderReport) {
+    setBusy(true);
+    setReport(undefined);
+    setError("");
+    let dates = saved.dates;
+    try {
+      dates = await withFinderDateMasa(dates, saved.place);
+    } catch {
+      setError("Could not calculate the missing lunar months for this saved search.");
+    } finally {
+      setBusy(false);
+    }
+    setCities((current) => {
+      const index = current.findIndex(({ key }) => key === saved.place.key);
+      return index < 0 ? [...current, saved.place] : current.map((city, i) => i === index ? saved.place : city);
+    });
+    setPlaceKey(saved.place.key);
+    setEventType(saved.eventType);
+    setFrom(saved.from);
+    setTo(saved.to);
+    setPerson(saved.person);
+    setSecondPerson(saved.secondPerson);
+    setEventOverrides((current) => ({ ...current, [saved.eventType]: saved.conditions }));
+    setShowAll(false);
+    setReport({ ...saved, dates });
+  }
+
+  function changeConditions(changes: FinderConditionOverrides) {
+    const next = { ...overrides, ...changes, options: { ...overrides?.options, ...changes.options } };
+    setEventOverrides((current) => ({ ...current, [eventType]: next }));
+    const { customRules: _snapshot, ...stored } = next;
+    setSaveFailed(!saveFinderOverrides(eventType, stored));
+    if (report?.eventType === eventType) setReport(undefined);
+  }
+
+  function useCurrentCustomRules() {
+    setEventOverrides((current) => {
+      const { customRules: _snapshot, ...next } = current[eventType] ?? {};
+      return { ...current, [eventType]: next };
+    });
+    setReport(undefined);
+  }
+
+  function updateCustomRules(next: FinderCustomRule[]) {
+    writeCustomRules(next);
+    setCustomRules(next);
+    useCurrentCustomRules();
+  }
+
+  async function previewCustomRule(rule: FinderCustomRule, date: string, time: string) {
+    const place = cities.find(({ key }) => key === placeKey);
+    if (!place) throw new Error("Select the event location first.");
+    const { previewFinderCustomRule } = await import("../lib/sunriseMuhurtha");
+    return previewFinderCustomRule(rule, date, time, place, person, includeSecondPerson ? secondPerson : undefined);
+  }
+
+  function startNewSearch() {
+    const dates = getFinderDefaultDates();
+    setFrom(dates.from);
+    setTo(dates.to);
+    setPerson(emptyBalaPerson());
+    setSecondPerson(emptyBalaPerson());
+    setReport(undefined);
+    setShowAll(false);
+    setError("");
+    searchForm.current?.querySelector("select")?.focus();
+  }
+
+  async function search(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const place = cities.find(({ key }) => key === placeKey);
+    if (!place || busy) return;
+    if (conflict) {
+      setError(conflict);
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setProgress("Loading calculations...");
+    setReport(undefined);
+    setShowAll(false);
+    try {
+      const { searchSunriseDates } = await import("../lib/sunriseMuhurtha");
+      const secondBirth = includeSecondPerson ? secondPerson : emptyBalaPerson();
+      const dates = await searchSunriseDates(from, to, place, person, (completed, total) => {
+        setProgress(`Checked ${completed} of ${total} days.`);
+      }, eventType, secondBirth, conditions, includeSecondPerson);
+      setReport({ place, eventType, eventLabel, from, to, person, secondPerson: secondBirth, includeSecondPerson, conditions, dates });
+    } catch (problem) {
+      console.error(problem);
+      setError(problem instanceof Error ? problem.message : "Could not complete the search. Please try again.");
+    } finally {
+      setBusy(false);
+      setProgress("");
+    }
+  }
+
+  const matchingDates = report?.dates.filter(({ passed }) => passed) ?? [];
+  const visibleDates = showAll && report ? report.dates : matchingDates;
+  const masaGroups = groupFinderDatesByMasa(visibleDates);
+
+  async function downloadDates() {
+    if (!report || !visibleDates.length) return;
+    setError("");
+    try {
+      const csv = await exportFinderDates(visibleDates, report.place);
+      const url = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "muhurtha-finder-dates.csv";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      setError("Could not export the displayed dates.");
+    }
+  }
+
+  const displayTime = report && new Intl.DateTimeFormat("en-IN", {
+    timeStyle: "short", timeZone: report.place.timeZone,
+  });
+  return (
+    <main className={`sunrise-finder${embedded ? " is-embedded" : ""}`}>
+      <header className="finder-header">
+        <h1>Muhurtha Finder</h1>
+        <div className="finder-header-controls">
+          <label className="finder-event-field">
+            Event Type
+            <select value={eventType} disabled={busy} onChange={(event) => {
+              const value = event.target.value;
+              if (value === "manage-events") eventManager.current?.showModal();
+              else selectEvent(value as SunriseEvent);
+            }}>
+              {events.map(({ id, label }) => (
+                <option key={id} value={id}>{label}</option>
+              ))}
+              {!events.some(({ id }) => id === eventType) && <option value={eventType}>{eventLabel}</option>}
+              <option value="manage-events">+ Add</option>
+            </select>
+          </label>
+          <button className="finder-gear" type="button" aria-label="Search conditions" title="Search conditions"
+            aria-haspopup="dialog" disabled={busy} onClick={() => {
+              setFinderDefaults(readAppSettings());
+              setCustomRules(readCustomRules());
+              settingsDialog.current?.showModal();
+            }}>
+            <Settings size={22} aria-hidden="true" />
+          </button>
+          <a className="finder-advanced" href="./index.html?page=advanced-muhurtha"
+            aria-label="Advanced Muhurtha" title="Advanced Muhurtha">
+            <SlidersHorizontal size={16} aria-hidden="true" />
+          </a>
+        </div>
+      </header>
+
+      <FinderEventManager dialog={eventManager} events={events} onAdd={addEvent} onUpdate={updateEvents} />
+      <SavedFinderSearchesDialog dialog={savedDialog} report={report} eventLabel={reportEventLabel} onLoad={loadSearch} />
+
+      <dialog ref={settingsDialog} className="finder-condition-dialog" aria-labelledby="finder-conditions-title">
+        <div className="finder-condition-content">
+          <h2 id="finder-conditions-title">Search Conditions</h2>
+          <p>{eventLabel}</p>
+          <p>Choose the values to allow for this event. Turn off a filter to skip it.</p>
+          {saveFailed && <p role="status">Browser storage is unavailable. Changes apply until this page is closed.</p>}
+          {conflict && <p className="finder-error" role="alert">{conflict}</p>}
+          <FinderConditionGroups key={eventType} groups={conditionGroups} conditions={conditions} onChange={changeConditions} />
+          <FinderBhavaSettings key={eventType} selections={conditions.bhavaRules}
+            onChange={(key, selection) => changeConditions({ bhavaRules: { ...overrides?.bhavaRules, [key]: selection } })} />
+          {overrides?.customRules && <p className="finder-custom-snapshot">
+            This search uses its saved custom conditions.{" "}
+            <button type="button" className="finder-save-button" onClick={useCurrentCustomRules}>Use current conditions</button>
+          </p>}
+          <FinderCustomRuleSettings key={`custom-${eventType}`} rules={customRules} event={eventType} date={from}
+            placeLabel={cities.find(({ key }) => key === placeKey)?.name ?? "event location"}
+            onSave={updateCustomRules} onPreview={previewCustomRule} />
+        </div>
+        <form method="dialog" className="finder-condition-footer">
+          <button type="submit">Done</button>
+        </form>
+      </dialog>
+
+      <dialog ref={chartDialog} className="finder-chart-dialog" aria-labelledby="finder-chart-title"
+        onClose={() => setChartPreview(undefined)}>
+        {chartPreview && <Suspense fallback={<header className="finder-chart-header">
+          <p id="finder-chart-title" role="status">Loading chart…</p>
+          <form method="dialog"><button type="submit" aria-label="Close chart">X</button></form>
+        </header>}>
+          <SunriseChartPreview place={chartPreview.place} initialTime={chartPreview.time} />
+        </Suspense>}
+      </dialog>
+
+      <form ref={searchForm} className="finder-panel" onSubmit={search}>
+        <fieldset className="finder-form-row finder-birth-row" aria-label="Birth details and location" disabled={busy}>
+          <BirthFields person={person} prefix={includeSecondPerson ? "Person 1 " : ""} onChange={setPerson} />
+          <label className="finder-location-field">
+            Event Location
+            <select required value={placeKey} onChange={(event) => setPlaceKey(event.target.value)}>
+              {cities.map((city) => <option key={city.key} value={city.key}>{city.name}</option>)}
+            </select>
+          </label>
+          {includeSecondPerson && <div className="finder-second-birth">
+            <BirthFields person={secondPerson} prefix="Person 2 " onChange={setSecondPerson} />
+          </div>}
+        </fieldset>
+        <fieldset className="finder-form-row finder-date-row" aria-label="Date range" disabled={busy}>
+          <label>
+            From Date
+            <input type="date" required value={from} onChange={(event) => {
+              const nextFrom = event.target.value;
+              const nextLimit = getFinderEndDate(nextFrom);
+              if (nextLimit && (to === endLimit || to < nextFrom || to > nextLimit)) setTo(nextLimit);
+              setFrom(nextFrom);
+            }} />
+          </label>
+          <label>
+            To Date
+            <input type="date" required min={from || undefined} max={endLimit || undefined} value={to}
+              onChange={(event) => setTo(event.target.value)} />
+          </label>
+          <button type="submit">{busy ? "Checking Dates..." : "Find Dates"}</button>
+        </fieldset>
+        {error && <p className="finder-error" role="alert">{error}</p>}
+        <p className="finder-progress" role="status">{progress}</p>
+        <button type="button" className="finder-save-button finder-open-saved" disabled={busy}
+          aria-haspopup="dialog" onClick={() => savedDialog.current?.showModal()}>Saved Searches</button>
+      </form>
+
+      {report && <section aria-labelledby="results-heading" className="finder-panel">
+        <div className="results-heading">
+          <div>
+            <h2 id="results-heading">Search Results</h2>
+            <p role="status">{reportEventLabel} · {report.place.name} · {matchingDates.length} of {report.dates.length} dates matched.</p>
+          </div>
+          <div className="finder-results-controls">
+            <button type="button" className="finder-save-button" onClick={startNewSearch}>New</button>
+            <button type="button" className="finder-save-button" aria-haspopup="dialog"
+              onClick={() => savedDialog.current?.showModal()}>
+              <Save size={15} aria-hidden="true" /> Save
+            </button>
+            <button type="button" className="finder-save-button" disabled={!visibleDates.length}
+              onClick={() => void downloadDates()}>CSV</button>
+            <label className="all-dates">
+              <input type="checkbox" checked={showAll} onChange={(event) => setShowAll(event.target.checked)} />
+              Show All Dates
+            </label>
+          </div>
+        </div>
+        {matchingDates.length === 0 && <>
+          {!showAll && <p>No dates in this range matched the selected criteria.</p>}
+          <RejectionDetails dates={report.dates} />
+        </>}
+        {[...masaGroups].map(([masa, dates]) => (
+          <div key={masa} className="finder-masa-group">
+            <h3 className="finder-masa-heading">{masa ? `${masa} Maasa` : "Lunar Month Unavailable"}</h3>
+            {dates.map((result) => {
+              const sunrise = displayTime?.format(result.sunrise);
+              const ranges = groupMatchingTimes(result.candidates, result.exclusions);
+              return <div key={result.dateKey} className="finder-date">
+                <details className="finder-day-details">
+                  <summary>
+                    <span>{displayDate.format(new Date(result.dateKey))} · Sunrise {sunrise}</span>
+                    <span className={result.passed ? "passed" : "failed"}>{result.passed ? "Matched" : "Did Not Match"}</span>
+                  </summary>
+                  <dl>{result.checks.map(({ label, value, enabled, passed }) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>{value}</dd>
+                      <dd className={enabled ? (passed ? "passed" : "failed") : "ignored"}>{enabled ? (passed ? "Pass" : "Fail") : "Ignored"}</dd>
+                    </div>
+                  ))}</dl>
+                  {result.scanTimes && <div className="candidate-times">
+                    <h4>Matching Time Ranges</h4>
+                    {result.candidates.length === 0
+                      ? <p>Daytime search is available after the sunrise checks pass.</p>
+                      : ranges.length > 0
+                        ? <table role="table" aria-label="Matching time ranges">
+                          <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Lagna</th><th role="columnheader" scope="col">From Time</th><th role="columnheader" scope="col">To Time</th><th role="columnheader" scope="col">Matched Conditions</th></tr></thead>
+                          <tbody role="rowgroup">{ranges.map(({ from, to, lagna }) => (
+                            <tr role="row" key={from}>
+                              <td role="cell"><span className="finder-mobile-label" aria-hidden="true">Lagna</span>{lagna}</td>
+                              <td role="cell"><span className="finder-mobile-label" aria-hidden="true">From Time</span>{displayTime?.format(from)}</td>
+                              <td role="cell"><span className="finder-mobile-label" aria-hidden="true">To Time</span>{displayTime?.format(to)}</td>
+                              <td role="cell" className="finder-conditions-cell">
+                                <span className="finder-mobile-label" aria-hidden="true">Matched Conditions</span>
+                                {result.timeConditions.houseRules.length > 0 && <ul>
+                                  {result.timeConditions.houseRules.map((rule) => <li key={rule}>{rule}</li>)}
+                                </ul>}
+                                {result.timeConditions.houseRules.length === 0 && result.timeConditions.doshaChecks.length === 0
+                                  && "No time conditions enabled"}
+                                {result.timeConditions.doshaChecks.length > 0 && <details className="time-checks">
+                                  <summary>{result.timeConditions.doshaChecks.length} dosha checks passed</summary>
+                                  <ul>{result.timeConditions.doshaChecks.map((label) => <li key={label}>{label} clear</li>)}</ul>
+                                </details>}
+                              </td>
+                            </tr>
+                          ))}</tbody>
+                        </table>
+                        : <p>No sampled times met the event rules.</p>}
+                  </div>}
+                </details>
+                <button type="button" className="finder-open-chart" aria-haspopup="dialog"
+                  aria-label={`Chart for ${displayDate.format(new Date(result.dateKey))}`} onClick={() => {
+                    setChartPreview({ place: report.place, time: ranges[0]?.from ?? Math.ceil(result.sunrise / 1000) * 1000 });
+                    chartDialog.current?.showModal();
+                  }}>
+                  Chart
+                </button>
+              </div>;
+            })}
+          </div>
+        ))}
+      </section>}
+    </main>
+  );
+}
+

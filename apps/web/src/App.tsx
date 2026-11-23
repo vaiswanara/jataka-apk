@@ -18,6 +18,10 @@ const MarriageMatchingPage = lazy(() => import("./components/MarriageMatchingPag
 const DailyPanchangaPage = lazy(() => import("./components/DailyPanchangaPage"));
 const AstroClockPage = lazy(() => import("./components/AstroClockPage"));
 const MuhurthaView = lazy(() => import("./components/MuhurthaView"));
+const SunriseMuhurthaFinder = lazy(() => import("./components/SunriseMuhurthaFinder"));
+const BirthDeathPage = import.meta.env.DEV
+  ? lazy(() => import("./components/BirthDeathPage"))
+  : null;
 const ProfilesPage = lazy(() => import("./components/ProfilesPage"));
 const EpataPage = lazy(() => import("./components/EpataPage"));
 const LiveClassesPage = lazy(() => import("./components/LiveClassesPage"));
@@ -56,7 +60,10 @@ function getInitialActivePage(): AppPageId {
   try {
     const params = new URLSearchParams(window.location.search);
     const p = params.get("page");
+    if (import.meta.env.DEV && p === "birth-death"
+      && ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname)) return "birth-death";
     if (getHomeLinkSection(p)) return "home";
+    if (p === "advanced-muhurtha") return "finder";
     if (
       p === "home" ||
       p === "matching" ||
@@ -68,6 +75,7 @@ function getInitialActivePage(): AppPageId {
       p === "clock" ||
       p === "muhurtha" ||
       p === "finder" ||
+      p === "muhurtha-finder" ||
       p === "settings" ||
       p === "about" ||
       p === "privacy" ||
@@ -246,7 +254,7 @@ export default function App() {
       />
 
       {/* Main Page Content with clearance for Bottom Status Bar */}
-      <div className="app-content-wrapper">
+      <div className={`app-content-wrapper${activePage === "muhurtha-finder" ? " finder-app-content" : ""}`}>
         <Suspense fallback={<PageLoading />}>
         {activePage === "home" && (
           <HomePage
@@ -276,6 +284,8 @@ export default function App() {
         {activePage === "live-classes" && <LiveClassesPage />}
         {activePage === "tools" && <ToolsPage />}
         {activePage === "research" && <ResearchPage />}
+        {activePage === "muhurtha-finder" && <SunriseMuhurthaFinder embedded />}
+        {import.meta.env.DEV && activePage === "birth-death" && BirthDeathPage && <BirthDeathPage />}
 
         {activePage === "matching" && (
           <MarriageMatchingPage
