@@ -41,7 +41,7 @@ function contextAt(localTime) {
   return calculatePanchangaDay(date, localTime, city, ayanamsha);
 }
 
-test("Planet Placement Finder appears only on e-PATA Home and both tabs have an ungrouped sidebar", () => {
+test("Planet Placement Finder appears only in e-PATA Home and sidebar", () => {
   const noop = () => {};
   const tabItems = [
     ["jataka", ["Jataka", "Match", "Profiles", "Sankalpa", "Daily Panchanga", "Muhurtha", "Prashna", "Clock", "Terminal"]],
@@ -60,7 +60,7 @@ test("Planet Placement Finder appears only on e-PATA Home and both tabs have an 
     assert.doesNotMatch(sidebar, /<h3/);
     assert.equal(sidebar.includes(">Chart Practice</span>"), navigationSection === "epata");
     assert.equal(sidebar.includes('href="./?page=dasha-gochara-lab"'), navigationSection === "epata");
-    assert.match(sidebar, /href="\.\/\?page=research"[^>]*>.*?>Planet Placement Finder<\/span>/);
+    assert.equal(/href="\.\/\?page=research"[^>]*>.*?>Planet Placement Finder<\/span>/.test(sidebar), navigationSection === "epata");
     assert.equal(sidebar.includes(">Dasha &amp; Gochara Finder</span>"), navigationSection === "epata");
   }
 });

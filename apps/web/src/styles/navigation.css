@@ -10,7 +10,7 @@
    -------------------------------------------------------------------------- */
 .app-root {
   --bottom-status-bar-height: 78px;
-  --sidebar-width: min(240px, 64.5vw);
+  --sidebar-width: min(264px, 70.95vw);
 }
 
 .app-content-wrapper {
@@ -492,7 +492,7 @@
    ========================================================================== */
 @media (min-width: 1024px) {
   .app-root {
-    --sidebar-width: 206.25px;
+    --sidebar-width: 226.875px;
   }
 
   /* Hide Bottom Status Bar completely on Desktop */

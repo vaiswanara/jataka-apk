@@ -158,11 +158,11 @@ export default function HomePage({
           className={`home-icons-grid ${isLearningSection ? "home-learning-grid" : ""}`}
           aria-label={isLearningSection ? "Learning modules" : "Astrology modules"}
         >
-          {HOME_ITEMS.filter(({ id }) => id !== "refresh" && (id === "research" ? isLearningSection : getPageSection(id) === navigationSection)).map(renderIcon)}
+          {HOME_ITEMS.filter(({ id }) => id !== "refresh" && getPageSection(id) === navigationSection).map(renderIcon)}
         </section>
 
         <section className="home-icons-grid home-shared-grid" aria-label="Shared app tools">
-          {HOME_ITEMS.filter(({ id }) => id === "refresh" || (id !== "research" && getPageSection(id) === "shared")).map(renderIcon)}
+          {HOME_ITEMS.filter(({ id }) => id === "refresh" || getPageSection(id) === "shared").map(renderIcon)}
         </section>
 
         {/* Footer Disclaimer */}
