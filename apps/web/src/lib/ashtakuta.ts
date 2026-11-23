@@ -5,7 +5,7 @@
 // 4. Maitri (5 pts)  5. Yoni (4 pts)  6. Tara (3 pts)  7. Vashya (2 pts)  8. Varna (1 pt)
 // ============================================================================
 
-import { formatPlanetName, formatRashiName } from "./settings";
+import { formatPlanetName, formatRashiName, type NamingLanguageMode } from "./settings";
 
 export interface KutaResult {
   name: string;
@@ -336,6 +336,7 @@ export function calculateAshtakuta(
   groomPada: number = 1,
   brideNavamshaRashi: number = 0,
   groomNavamshaRashi: number = 0,
+  naming?: NamingLanguageMode,
 ): AshtakutaCalculation {
   // 1. Nadi Kuta (Max 8)
   const brideNadi = NAKSHATRA_NADIS[brideNakshatra % 27] ?? "Madhya";
@@ -469,8 +470,8 @@ export function calculateAshtakuta(
     },
     {
       name: "Rashi",
-      brideVal: formatRashiName(brideRashi),
-      groomVal: formatRashiName(groomRashi),
+      brideVal: formatRashiName(brideRashi, naming),
+      groomVal: formatRashiName(groomRashi, naming),
       max: 7,
       score: rashiScore,
     },
@@ -483,8 +484,8 @@ export function calculateAshtakuta(
     },
     {
       name: "Maitri",
-      brideVal: formatPlanetName(brideLord),
-      groomVal: formatPlanetName(groomLord),
+      brideVal: formatPlanetName(brideLord, naming),
+      groomVal: formatPlanetName(groomLord, naming),
       max: 5,
       score: maitriScore,
     },
@@ -559,8 +560,8 @@ export function calculateAshtakuta(
     if (navMaitriScore >= 3) {
       amshaMaitriException = {
         exist: true,
-        bride: formatPlanetName(brideNavLord),
-        groom: formatPlanetName(groomNavLord),
+        bride: formatPlanetName(brideNavLord, naming),
+        groom: formatPlanetName(groomNavLord, naming),
       };
     }
   }

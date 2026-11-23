@@ -557,9 +557,13 @@
 .matching-cards-container {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: 6px 12px;
   width: 100%;
   margin-bottom: 20px;
+}
+
+.matching-cards-container .birth-summary-hint {
+  grid-column: 1 / -1;
 }
 
 .matching-cards-container .birth-summary-card,
@@ -892,7 +896,7 @@
 /* Mobile responsive adjustments for Ashtakuta Table and Matching Cards */
 @media (max-width: 640px) {
   .matching-cards-container {
-    gap: 8px;
+    column-gap: 8px;
     margin-bottom: 14px;
   }
 

@@ -14,9 +14,56 @@ const { PLACEMENT_ORDER, PLACEMENT_POINTS, searchPlanetPlacements, analyzePlanet
 const { createPlacementLink, readPlacementLink } = await server.ssrLoadModule("/src/lib/planetPlacementLink.ts");
 const { cityByKey } = await server.ssrLoadModule("/src/engine/cities.ts");
 const { computeTransitChart } = await server.ssrLoadModule("/src/lib/jataka.ts");
+const { findBhavaTimingMatches, findDoubleTransitMatches, getSupportedDashaWindows, mergeBhavaTimingRanges } = await server.ssrLoadModule("/src/lib/bhavaTiming.ts");
+const { getGuruBala, getShaniBala } = await server.ssrLoadModule("/src/lib/gocharaBala.ts");
 const ayanamsha = 1;
 const time = (value) => Date.parse(value);
 const coordinates = { latitude: 12.9716, longitude: 77.5946 };
+
+test("Guru and Shani Bala classify all twelve houses from Janma Rashi", () => {
+  const houses = Array.from({ length: 12 }, (_, index) => index + 1);
+  assert.deepEqual(houses.filter((house) => getGuruBala(house) === "Stable"), [2, 5, 7, 9, 11]);
+  assert.deepEqual(houses.filter((house) => getGuruBala(house) === "Partial"), [1, 10]);
+  assert.deepEqual(houses.filter((house) => getShaniBala(house) === "Sade Sati"), [1, 2, 12]);
+  assert.deepEqual(houses.filter((house) => getShaniBala(house) === "Ashtama Shani"), [8]);
+  assert.deepEqual(houses.filter((house) => getShaniBala(house) === "Ardhashtama Shani"), [4]);
+  assert.deepEqual(houses.filter((house) => getShaniBala(house) === "Favourable"), [3, 6, 11]);
+  assert.deepEqual(houses.filter((house) => getShaniBala(house) === "Neutral"), [5, 7, 9, 10]);
+});
+
+test("Bhava timing summary merges touching and overlapping periods while keeping gaps", () => {
+  const matches = [{ start: 30, end: 40 }, { start: 10, end: 20 }, { start: 18, end: 22 }, { start: 40, end: 50 }];
+  assert.deepEqual(mergeBhavaTimingRanges(matches), [{ start: 10, end: 22 }, { start: 30, end: 50 }]);
+  assert.deepEqual(matches[0], { start: 30, end: 40 });
+  assert.deepEqual(mergeBhavaTimingRanges([]), []);
+});
+
+test("Bhava timing clips supported Dasha periods and requires both transit planets", () => {
+  const start = time("2026-11-23T00:00:00Z");
+  const end = time("2026-11-24T00:00:00Z");
+  const boundary = time("2026-11-23T06:00:00Z");
+  const antardasha = { lord: "Sun", startDate: new Date(start - 1000), endDate: new Date(end + 1000), pratyantardashas: [
+    { lord: "Mercury", startDate: new Date(start - 1000), endDate: new Date(boundary) },
+    { lord: "Rahu", startDate: new Date(boundary), endDate: new Date(end + 1000) },
+  ] };
+  const intervals = [{ ...antardasha, lord: "Moon", antardashas: [antardasha] }];
+  const range = { start, end };
+  const periods = getSupportedDashaWindows(intervals, new Set(["Rahu"]), range);
+  assert.deepEqual(periods, [{ start: boundary, end, path: ["Moon", "Sun", "Rahu"] }]);
+  assert.equal(getSupportedDashaWindows(intervals, new Set(["Sun"]), range).length, 2);
+  assert.equal(getSupportedDashaWindows(intervals, new Set(["Moon"]), range).length, 2);
+  const request = { start, end, ayanamsha, periods };
+  const [match] = findBhavaTimingMatches({ ...request, targetRashi: 8 });
+  assert.equal(match.start, boundary);
+  assert.equal(match.end, end);
+  assert.deepEqual(match.transits, [
+    { planet: "Jupiter", rashi: 4, relation: 5 },
+    { planet: "Saturn", rashi: 11, relation: 10 },
+  ]);
+  assert.deepEqual(findBhavaTimingMatches({ ...request, targetRashi: 0 }), []);
+  assert.deepEqual(findDoubleTransitMatches({ ...request, targetRashis: [0, 8, 8] }), [{ ...match, targetRashi: 8 }]);
+  assert.deepEqual(findDoubleTransitMatches({ ...request, targetRashis: [8], periods: [] }), []);
+});
 
 function matchesAt(ms, placements, place = coordinates) {
   const chart = computeTransitChart({ date: new Date(ms), ...place, ayanamsha });

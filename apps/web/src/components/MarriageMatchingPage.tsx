@@ -763,6 +763,7 @@ export default function MarriageMatchingPage({
               }
             }}
             aria-label="Change Bride birth details"
+            aria-describedby="match-birth-summary-hint"
           >
             {/* South Indian Chart Icon Button in Top-Right Corner */}
             <button
@@ -807,6 +808,7 @@ export default function MarriageMatchingPage({
               }
             }}
             aria-label="Change Groom birth details"
+            aria-describedby="match-birth-summary-hint"
           >
             {/* South Indian Chart Icon Button in Top-Right Corner */}
             <button
@@ -837,6 +839,7 @@ export default function MarriageMatchingPage({
               <span>{groomCalc.nakshatraPada} ({groomCalc.rashiName})</span>
             </span>
           </div>
+          <p id="match-birth-summary-hint" className="birth-summary-hint">Select either birth details card to make changes.</p>
         </div>
 
         {/* Theme-compatible & Mobile-responsive Ashtakuta Table */}

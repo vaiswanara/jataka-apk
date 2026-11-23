@@ -1,10 +1,4 @@
-export const HELP_LANGUAGES = [
-  { code: "en", label: "English" },
-  { code: "kn", label: "Kannada" },
-  { code: "te", label: "Telugu" },
-] as const;
-
-export type HelpLanguage = (typeof HELP_LANGUAGES)[number]["code"];
+import type { HelpDialogCopy, HelpLanguage } from "./HelpDialog";
 
 export const HELP_FEATURES = {
   periods: "Matching Periods",
@@ -14,10 +8,7 @@ export const HELP_FEATURES = {
   link: "Copy search link",
 };
 
-interface HelpCopy {
-  title: string;
-  close: string;
-  languages: string;
+interface HelpCopy extends HelpDialogCopy {
   intro: string;
   searchTitle: string;
   steps: string[];

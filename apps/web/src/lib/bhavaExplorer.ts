@@ -26,6 +26,10 @@ const FULL_ASPECTS: Readonly<Record<string, readonly number[]>> = {
   Saturn: [3, 7, 10],
 };
 
+export function getFullGrahaAspects(name: string): readonly number[] | undefined {
+  return FULL_ASPECTS[name];
+}
+
 export function getBhavaDetails(
   chart: ExplorerChart,
   rasiIndex: number,
@@ -35,7 +39,7 @@ export function getBhavaDetails(
   const lord = chart.planets.find((planet) => planet.name === lordName);
   const aspects = chart.planets.flatMap((planet) => {
     const number = bhavaFromLagna(rasiIndex, planet.rasiIndex);
-    return FULL_ASPECTS[planet.name]?.includes(number) ? [{ planet: planet.name, number }] : [];
+    return getFullGrahaAspects(planet.name)?.includes(number) ? [{ planet: planet.name, number }] : [];
   });
 
   return {
@@ -58,7 +62,7 @@ export function getGrahaDetails(chart: ExplorerChart, planet: RashiChartPosition
       (occupant) => occupant.name !== "Lagna" && occupant.name !== planet.name,
     ),
     ruled: RASHI_NAMES.flatMap((rashi, index) => rashi.lord === planet.name ? [placement(index)] : []),
-    aspects: FULL_ASPECTS[planet.name]?.map((number) => ({
+    aspects: getFullGrahaAspects(planet.name)?.map((number) => ({
       number,
       ...placement((planet.rasiIndex + number - 1) % 12),
     })),

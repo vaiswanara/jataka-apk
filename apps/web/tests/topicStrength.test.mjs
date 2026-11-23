@@ -135,6 +135,8 @@ test("saved profiles use their birth time, city or manual coordinates, and the c
   const profile = { date: "2000-07-01", time: "14:00:25", cityKey: "london" };
   const london = calculateProfileLearningChart(profile, 3);
   assert.equal(london.placeName, "London");
+  assert.equal(london.timeZone, "Europe/London");
+  assert.equal(london.fixedOffset, undefined);
   assert.equal(london.chart.birthTimeUtc.toISOString(), "2000-07-01T13:00:25.000Z");
   assert.equal(london.chart.ayanamshaMode, 3);
   const manual = calculateProfileLearningChart({
@@ -142,6 +144,8 @@ test("saved profiles use their birth time, city or manual coordinates, and the c
     latitude: input.latitude, longitude: input.longitude, timezoneOffset: 0,
   }, 3);
   assert.equal(manual.placeName, "Practice location");
+  assert.equal(manual.fixedOffset, 0);
+  assert.deepEqual([manual.latitude, manual.longitude], [input.latitude, input.longitude]);
   assert.equal(manual.chart.birthTimeUtc.toISOString(), "2000-07-01T14:00:25.000Z");
   const expected = calculateJataka({ ...input, month: 7, second: 25, tzOffsetHours: 0, ayanamsha: 3 });
   assert.equal(manual.chart.ascendant.fullLongitude, expected.ascendant.fullLongitude);

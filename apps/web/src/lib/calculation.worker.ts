@@ -2,6 +2,7 @@ import type { CalculationMessage, CalculationRequest } from "./calculationWorker
 import { calculateLocalEclipses } from "./localEclipses";
 import { scanMuhurtha } from "./muhurthaScan";
 import { analyzePlanetPlacements } from "./planetPlacementSearch";
+import { findBhavaTimingMatches, findDoubleTransitMatches } from "./bhavaTiming";
 
 const worker = globalThis as unknown as {
   onmessage: (event: MessageEvent<CalculationRequest>) => void;
@@ -20,6 +21,16 @@ worker.onmessage = ({ data }) => {
         worker.postMessage({ type: "progress", completed, total });
       });
       worker.postMessage({ type: "planet-placement", ...result });
+    } else if (data.type === "bhava-timing") {
+      const matches = findBhavaTimingMatches(data.request, (completed, total) => {
+        worker.postMessage({ type: "progress", completed, total });
+      });
+      worker.postMessage({ type: "bhava-timing", matches });
+    } else if (data.type === "double-transit") {
+      const matches = findDoubleTransitMatches(data.request, (completed, total) => {
+        worker.postMessage({ type: "progress", completed, total });
+      });
+      worker.postMessage({ type: "double-transit", matches });
     } else {
       worker.postMessage({ type: "eclipse", result: calculateLocalEclipses(data.date, data.city) });
     }

@@ -266,7 +266,9 @@
 .home-learning-grid [data-module="live-classes"] { --module-start: #d03d58; --module-end: #a91949; }
 .home-learning-grid [data-module="student-learning"] { --module-start: #0d8a78; --module-end: #0c615b; }
 .home-learning-grid [data-module="chart-practice"] { --module-start: #3375dd; --module-end: #1f4ba9; }
+.home-learning-grid [data-module="dasha-gochara-lab"] { --module-start: #4338a0; --module-end: #252052; }
 .home-learning-grid [data-module="tools"] { --module-start: #bf6818; --module-end: #974008; }
+.home-learning-grid [data-module="research"] { --module-start: #0e7490; --module-end: #155e75; }
 
 .home-learning-grid .home-icon-glyph {
   border-radius: 28%;

@@ -4,11 +4,11 @@ import { cityByKey, getAllCities, type City } from "../engine/cities";
 import { AYANAMSHAS } from "../engine/ayanamsha";
 import { NAKSHATRAS } from "../lib/bala";
 import { DAY_MS, localMidnight } from "../lib/calendarToolMath";
-import { formatClock, formatDate, todayIso } from "../lib/format";
+import { formatClock, formatDate, oppositeRashiIndex, todayIso } from "../lib/format";
 import { computeTransitChart, RASHI_NAMES } from "../lib/jataka";
 import { createPlacementLink, readPlacementLink, type PlacementLinkSettings } from "../lib/planetPlacementLink";
 import {
-  janmaNakshatraMatchesRashi,
+  janmaNakshatraMatchesRashi, PLACEMENT_ORDER, PLACEMENT_POINTS,
   type JanmaNakshatraFilter, type PlacementPoint, type PlacementWindow, type PlanetPlacementSearchRequest, type PlanetPlacementResult,
 } from "../lib/planetPlacementSearch";
 import { formatPlanetName, formatRashiName, readAppSettings } from "../lib/settings";
@@ -18,6 +18,7 @@ import { formatPlacementDuration, PlacementFilterStages, PlacementTimeline } fro
 import PlacementSampleChart, { PlacementChartComparison, type PlacementSample } from "./PlacementSampleChart";
 
 const EXAMPLE_PLACEMENTS = { Jupiter: 1, Saturn: 10, Moon: 3 };
+const RESEARCH_CHART_POINTS = [...PLACEMENT_ORDER, "Ketu"] as const;
 const PAGE_SIZE = 25;
 
 export default function PlanetPlacementTool() {
@@ -120,8 +121,8 @@ export default function PlanetPlacementTool() {
     resultsRef.current?.focus();
   }
 
-  function changeRashi(point: PlacementPoint, rashi?: number) {
-    if (placements[point] === rashi) return;
+  function changeRashi(point: PlacementPoint | "Ketu", rashi?: number) {
+    if (point === "Ketu" || placements[point] === rashi) return;
     clearSearch();
     setPlacements((current) => {
       const next = { ...current };
@@ -176,7 +177,7 @@ export default function PlanetPlacementTool() {
   const clock = (ms: number) => `${formatDate(ms, city.timeZone)} · ${formatClock(ms, city.timeZone)}`;
 
   const rashiName = (index: number) => formatRashiName(index, settings.rashiNaming);
-  const pointName = (point: PlacementPoint) => formatPlanetName(point, settings.planetNaming);
+  const pointName = (point: PlacementPoint | "Ketu") => formatPlanetName(point, settings.planetNaming);
   const nakshatraRashis = janmaNakshatra ? RASHI_NAMES.flatMap((_, index) =>
     janmaNakshatraMatchesRashi(janmaNakshatra, index) ? [rashiName(index)] : [],
   ) : [];
@@ -233,7 +234,13 @@ export default function PlanetPlacementTool() {
 
       <div className="research-workspace">
         <section className="research-panel research-chart-panel" aria-label="Chart placements">
-          <PlanetPlacementGraph placements={placements} onChange={changeRashi} rashiName={rashiName} pointName={pointName} />
+          <PlanetPlacementGraph
+            points={RESEARCH_CHART_POINTS} editablePoints={PLACEMENT_ORDER} initialPoint="Saturn"
+            placements={{ ...placements, Ketu: oppositeRashiIndex(placements.Rahu) }} onChange={changeRashi}
+            rashiName={rashiName} pointName={pointName} shortName={(point) => point === "Ketu" ? "Ke" : PLACEMENT_POINTS[point]}
+            hint="Choose a planet or Lagna, then select a Rashi. Set Lagna to number the houses. Ketu appears opposite Rahu."
+            centerTitle="Search placements" unplacedLabel="Any Rashi"
+          />
           <div className="research-actions">
             <button className="student-learning-apply" type="submit" disabled={progress !== undefined}>
               <Search size={16} aria-hidden="true" /> Find matching times

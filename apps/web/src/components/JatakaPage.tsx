@@ -758,40 +758,44 @@ export default function JatakaPage({
       )}
 
       <main className="jataka-main-content">
-        <button
-          type="button"
-          className="birth-summary-card"
-          onClick={() => {
-            setProfileMessage("");
-            setProfileTab("manual");
-            setIsBirthModalOpen(true);
-          }}
-          aria-label="Change birth details"
-        >
-          <span className="birth-summary-row birth-summary-name">
-            <span aria-hidden="true">👤</span>
-            <strong>
-              {personName.trim() || "Birth Details"}
-              {birthAge !== null && birthAge > 0 && (
-                <span className="birth-summary-age"> ({birthAge})</span>
-              )}
-            </strong>
-          </span>
-          <span className="birth-summary-row birth-summary-inline-info">
-            <span className="birth-summary-detail">
-              <span aria-hidden="true">📅</span>
-              <strong>{displayBirthDate(dateStr)}</strong>
+        <div className="birth-summary-group">
+          <button
+            type="button"
+            className="birth-summary-card"
+            onClick={() => {
+              setProfileMessage("");
+              setProfileTab("manual");
+              setIsBirthModalOpen(true);
+            }}
+            aria-label="Change birth details"
+            aria-describedby="jataka-birth-summary-hint"
+          >
+            <span className="birth-summary-row birth-summary-name">
+              <span aria-hidden="true">👤</span>
+              <strong>
+                {personName.trim() || "Birth Details"}
+                {birthAge !== null && birthAge > 0 && (
+                  <span className="birth-summary-age"> ({birthAge})</span>
+                )}
+              </strong>
             </span>
-            <span className="birth-summary-detail">
-              <span aria-hidden="true">⏰</span>
-              <strong>{timeStr || "--:--"}</strong>
+            <span className="birth-summary-row birth-summary-inline-info">
+              <span className="birth-summary-detail">
+                <span aria-hidden="true">📅</span>
+                <strong>{displayBirthDate(dateStr)}</strong>
+              </span>
+              <span className="birth-summary-detail">
+                <span aria-hidden="true">⏰</span>
+                <strong>{timeStr || "--:--"}</strong>
+              </span>
+              <span className="birth-summary-detail">
+                <span aria-hidden="true">📍</span>
+                <strong>{displayPlace}</strong>
+              </span>
             </span>
-            <span className="birth-summary-detail">
-              <span aria-hidden="true">📍</span>
-              <strong>{displayPlace}</strong>
-            </span>
-          </span>
-        </button>
+          </button>
+          <p id="jataka-birth-summary-hint" className="birth-summary-hint">Select the birth details card to make changes.</p>
+        </div>
 
         {isBirthModalOpen && (
           <div

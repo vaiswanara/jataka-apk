@@ -1,10 +1,10 @@
 import { useState, useEffect } from "react";
-import { Calculator, CalendarDays, ClipboardCheck, GraduationCap, Grid2X2, Telescope } from "lucide-react";
+import { Calculator, CalendarDays, ClipboardCheck, GraduationCap, Grid2X2, Orbit, Telescope } from "lucide-react";
 import type { AppPageId } from "./Sidebar";
 import NavigationSectionSwitch, { type NavigationSectionProps } from "./NavigationSectionSwitch";
 import { subscribeToAppUpdate, applyAppUpdate, checkForAppUpdate } from "../lib/appUpdate";
 import { logger } from "../lib/logger";
-import { getPageSection } from "../lib/navigationSections";
+import { DASHA_GOCHARA_FINDER_TITLE, getPageSection, PLANET_PLACEMENT_FINDER_TITLE } from "../lib/navigationSections";
 import "../styles/homePage.css";
 
 interface HomePageProps extends NavigationSectionProps {
@@ -26,8 +26,9 @@ const HOME_ITEMS = [
   { id: "live-classes", title: "Live Classes", icon: <CalendarDays size="1em" /> },
   { id: "student-learning", title: "Bhava Explorer", icon: <Grid2X2 size="1em" /> },
   { id: "chart-practice", title: "Chart Practice", icon: <ClipboardCheck size="1em" /> },
+  { id: "dasha-gochara-lab", title: DASHA_GOCHARA_FINDER_TITLE, icon: <Orbit size="1em" /> },
   { id: "tools", title: "Tools", icon: <Calculator size="1em" /> },
-  { id: "research", title: "Research", icon: "🔭" },
+  { id: "research", title: PLANET_PLACEMENT_FINDER_TITLE, icon: <Telescope size="1em" /> },
   { id: "astroclock", title: "Clock", icon: "🕒" },
   { id: "terminal", title: "Terminal", icon: "⌘" },
   { id: "settings", title: "Settings", icon: "⚙️" },
@@ -157,11 +158,11 @@ export default function HomePage({
           className={`home-icons-grid ${isLearningSection ? "home-learning-grid" : ""}`}
           aria-label={isLearningSection ? "Learning modules" : "Astrology modules"}
         >
-          {HOME_ITEMS.filter(({ id }) => id !== "refresh" && getPageSection(id) === navigationSection).map(renderIcon)}
+          {HOME_ITEMS.filter(({ id }) => id !== "refresh" && (id === "research" ? isLearningSection : getPageSection(id) === navigationSection)).map(renderIcon)}
         </section>
 
         <section className="home-icons-grid home-shared-grid" aria-label="Shared app tools">
-          {HOME_ITEMS.filter(({ id }) => id === "refresh" || getPageSection(id) === "shared").map(renderIcon)}
+          {HOME_ITEMS.filter(({ id }) => id === "refresh" || (id !== "research" && getPageSection(id) === "shared")).map(renderIcon)}
         </section>
 
         {/* Footer Disclaimer */}

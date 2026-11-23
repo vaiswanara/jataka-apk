@@ -141,7 +141,7 @@ export default function ChartPractice({ chart, settings, source }: {
     );
   }
 
-  const karakaEntry = planets.find(({ name }) => name === karaka);
+  const karakaEntry = planets.find(({ name }) => name === karaka) ?? planets[0];
   const lordEntry = planets.find(({ name }) => name === house.lordName);
   const selectedEntry = planets.find(({ name }) => name === selectedPlanet) ?? planets[0];
   const bhavaPicker = (
@@ -150,7 +150,7 @@ export default function ChartPractice({ chart, settings, source }: {
     </select>
   );
   const karakaPicker = (
-    <select aria-label="Karaka to analyze" value={karaka} onChange={(event) => setKaraka(event.target.value)}>
+    <select aria-label="Karaka to analyze" value={karakaEntry?.name ?? ""} onChange={(event) => setKaraka(event.target.value)}>
       {planets.map((entry) => <option key={entry.name} value={entry.name}>{name(entry.name)}</option>)}
     </select>
   );
@@ -169,11 +169,11 @@ export default function ChartPractice({ chart, settings, source }: {
 
   return (
     <>
-      <section className="chart-practice-section">
+      {source === "profile" && <section className="chart-practice-section">
         <h2>Rashi Chakra</h2>
         <div className="chart-practice-chart">
           <SouthIndianKundali
-            title={source === "profile" ? "Saved profile Rashi Chakra" : "Manual practice Rashi Chakra"}
+            title="Saved profile Rashi Chakra"
             divisionLabel="D1"
             centerTitle="Rashi Chakra"
             rasiMap={chart.d1RasiMap}
@@ -181,8 +181,8 @@ export default function ChartPractice({ chart, settings, source }: {
             showDegrees={false}
           />
         </div>
-      </section>
-      <AnalysisTable heading="Planet Analysis" mobileView={selectedEntry && (
+      </section>}
+      {selectedEntry && <AnalysisTable heading="Planet Analysis" mobileView={(
         <div className="chart-practice-analysis-mobile">
           <label className="student-learning-planet-picker">
             Choose Planet
@@ -194,7 +194,7 @@ export default function ChartPractice({ chart, settings, source }: {
         </div>
       )}>
         {planets.map((entry) => analysisRow(entry.name, <abbr title={name(entry.name)}>{short(entry.name)}</abbr>, planetFields(entry)))}
-      </AnalysisTable>
+      </AnalysisTable>}
       <AnalysisTable heading="Phala Sadhana Sutram" mobileView={(
         <div className="chart-practice-analysis-mobile">
           <label className="student-learning-planet-picker">

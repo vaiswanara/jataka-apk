@@ -2,6 +2,7 @@ import React, { useState, useLayoutEffect, useRef } from "react";
 import { ArrowDown, Copy, Maximize2, Minimize2, Play, Settings2, Terminal, Trash2, X } from "lucide-react";
 import { type AppPageId } from "./Sidebar";
 import MapLocationModal from "./MapLocationModal";
+import AstroTerminalHelp from "./AstroTerminalHelp";
 import { deleteBirthProfile, readBirthProfiles, saveBirthProfile, type BirthProfile } from "../lib/profiles";
 import { type ExplorerChart } from "../lib/bhavaExplorer";
 import {
@@ -16,15 +17,15 @@ import {
 import { CITIES, cityByKey, getAllCities, type City } from "../engine/cities";
 import { calculateAshtakuta, type AshtakutaCalculation } from "../lib/ashtakuta";
 import {
+  buildPlanetPosition,
   calculateJataka,
-  RASHI_NAMES,
   VIMSHOTTARI_LORDS,
 } from "../lib/jataka";
 import { birthUtcOffsetHours, formatClock, todayIso } from "../lib/format";
 import { EVENT_RULES, MAX_MUHURTHA_SEARCH_DAYS, scanPanchangaDates, type EventType } from "../lib/muhurthaFinder";
-import { formatRashiName, readAppSettings, SANSKRIT_PLANET_SHORT } from "../lib/settings";
+import { formatPlanetName, formatPlanetShortName, formatRashiName, readAppSettings, SANSKRIT_PLANET_SHORT } from "../lib/settings";
 import { buildManualLearningChart, calculateProfileLearningChart } from "../lib/studentLearningChart";
-import { formatTerminalLearning } from "../lib/terminalLearning";
+import { formatTerminalLearning, resolveTerminalGraha } from "../lib/terminalLearning";
 import "../styles/astroTerminal.css";
 
 export type TerminalTheme = "matrix" | "amber" | "cyber" | "classic";
@@ -104,9 +105,9 @@ Other astrology commands
     Show planetary positions, retrogression, speeds and dignities.
   dasha
     Show the Vimshottari Mahadasha schedule.
-  MD <Planet> [- AD <Planet>] [- PD <Planet>]
-    Query Dasha levels. Use Su, Mo, Ma, Me, Ju, Ve, Sa, Ra or Ke.
-    Examples: MD Ju · MD Ju - AD Sa · MD Ju - AD Sa - PD Me
+  MD <Graha>
+    Show the Antardashas of a Mahadasha. Use Su, Ch, Ku, Bu, Gu, Sk, Sa, Ra or Ke.
+    Examples: MD Guru · MD Gu
 
 Terminal controls
   help                       Show this command reference.
@@ -131,11 +132,8 @@ interface CommandOutput {
     date: string;
     time: string;
     city: string;
-    lagnaRasi: number;
-    lagnaDeg: number;
     cells: Array<{
       rasiIndex: number;
-      nameEn: string;
       planets: Array<{
         name: string;
         deg: string;
@@ -146,7 +144,6 @@ interface CommandOutput {
     }>;
     navamshaCells?: Array<{
       rasiIndex: number;
-      nameEn: string;
       planets: Array<{ name: string; deg: string; isLagna?: boolean }>;
     }>;
     dashaSummary?: string;
@@ -747,7 +744,6 @@ export default function AstroTerminal({
 
         // Cells for 12 Rashis (0 = Mesha to 11 = Meena)
         const cells = Array.from({ length: 12 }, (_, rasiIdx) => {
-          const rInfo = RASHI_NAMES[rasiIdx];
           const planetsInRasi: Array<{
             name: string;
             deg: string;
@@ -766,7 +762,7 @@ export default function AstroTerminal({
           const isLagnaHere = result.ascendant.rasiIndex === rasiIdx;
           if (isLagnaHere) {
             planetsInRasi.unshift({
-              name: "🚩 Lagna [ASC]",
+              name: "Lagna",
               deg: `${result.ascendant.degInRasi.toFixed(1)}°`,
               isLagna: true,
             });
@@ -774,15 +770,13 @@ export default function AstroTerminal({
 
           return {
             rasiIndex: rasiIdx,
-            nameEn: rInfo.english,
             planets: planetsInRasi,
           };
         });
 
-        let navamshaCells: any = undefined;
+        let navamshaCells: NonNullable<CommandOutput["chartData"]>["navamshaCells"];
         if (showNavamsha) {
           navamshaCells = Array.from({ length: 12 }, (_, rasiIdx) => {
-            const rInfo = RASHI_NAMES[rasiIdx];
             const planetsInNav: Array<{
               name: string;
               deg: string;
@@ -796,7 +790,7 @@ export default function AstroTerminal({
 
             if (result.ascendant.navamshaRasiIndex === rasiIdx) {
               planetsInNav.unshift({
-                name: "🚩 Lagna [ASC]",
+                name: "Lagna",
                 deg: "",
                 isLagna: true,
               });
@@ -804,7 +798,6 @@ export default function AstroTerminal({
 
             return {
               rasiIndex: rasiIdx,
-              nameEn: rInfo.english,
               planets: planetsInNav,
             };
           });
@@ -812,7 +805,7 @@ export default function AstroTerminal({
 
         const curDasha = result.currentDasha;
         const dashaSummary = curDasha
-          ? `Current Running Dasha: ${curDasha.mahadasha} MD - ${curDasha.antardasha} AD`
+          ? `Current Running Dasha: ${formatPlanetShortName(curDasha.mahadasha, "sanskrit")} MD - ${formatPlanetShortName(curDasha.antardasha, "sanskrit")} AD`
           : undefined;
 
         setOutputs((prev) => [
@@ -827,8 +820,6 @@ export default function AstroTerminal({
               date: targetDate,
               time: targetTime,
               city: placeName,
-              lagnaRasi: result.ascendant.rasiIndex,
-              lagnaDeg: result.ascendant.degInRasi,
               cells,
               navamshaCells,
               dashaSummary,
@@ -853,163 +844,34 @@ export default function AstroTerminal({
     // 9. MARRIAGE MATCHING (`match` / `vivaha` / `guna`)
     if (action === "match" || action === "vivaha" || action === "guna") {
       const profiles = readBirthProfiles();
-      let boyMoonLong = 0;
-      let girlMoonLong = 0;
-      let boyAscLong = 0;
-      let girlAscLong = 0;
-      let boyMarsLong = 0;
-      let girlMarsLong = 0;
-      let boyName = "Groom";
-      let girlName = "Bride";
+      const indices = args.slice(0, 2).map((arg) => parseInt(arg, 10) - 1);
+      const hasIndices = indices.length === 2 && indices.every(Number.isInteger);
+      const [groom, bride] = hasIndices ? indices.map((index) => profiles[index]) : profiles;
+      if (hasIndices && (!groom || !bride)) {
+        report("Profile index out of bounds. Type 'profiles' to see list.", "error");
+        return;
+      }
 
-      // Case A: Index numbers provided e.g. "match 1 2"
-      if (
-        args.length >= 2 &&
-        !isNaN(parseInt(args[0], 10)) &&
-        !isNaN(parseInt(args[1], 10))
-      ) {
-        const i1 = parseInt(args[0], 10) - 1;
-        const i2 = parseInt(args[1], 10) - 1;
-        if (
-          i1 >= 0 &&
-          i1 < profiles.length &&
-          i2 >= 0 &&
-          i2 < profiles.length
-        ) {
-          const p1 = profiles[i1];
-          const p2 = profiles[i2];
-          boyName = p1.name;
-          girlName = p2.name;
-
-          const c1 = resolveCity(p1.placeName || p1.cityKey);
-          const c2 = resolveCity(p2.placeName || p2.cityKey);
-          const dt1 = parseDateTimeParts(p1.date, p1.time);
-          const dt2 = parseDateTimeParts(p2.date, p2.time);
-
-          const j1 = calculateJataka({
-            year: dt1.year,
-            month: dt1.month,
-            day: dt1.day,
-            hour: dt1.hour,
-            minute: dt1.minute,
-            second: dt1.second,
-            tzOffsetHours: 5.5,
-            latitude: c1.latitude,
-            longitude: c1.longitude,
-          });
-          const j2 = calculateJataka({
-            year: dt2.year,
-            month: dt2.month,
-            day: dt2.day,
-            hour: dt2.hour,
-            minute: dt2.minute,
-            second: dt2.second,
-            tzOffsetHours: 5.5,
-            latitude: c2.latitude,
-            longitude: c2.longitude,
-          });
-
-          const bMoon = j1.planets.find(
-            (p) => p.name.toLowerCase() === "moon"
-          );
-          const gMoon = j2.planets.find(
-            (p) => p.name.toLowerCase() === "moon"
-          );
-          const bMars = j1.planets.find(
-            (p) => p.name.toLowerCase() === "mars"
-          );
-          const gMars = j2.planets.find(
-            (p) => p.name.toLowerCase() === "mars"
-          );
-
-          boyMoonLong = bMoon?.fullLongitude || 0;
-          girlMoonLong = gMoon?.fullLongitude || 0;
-          boyAscLong = j1.ascendant.fullLongitude;
-          girlAscLong = j2.ascendant.fullLongitude;
-          boyMarsLong = bMars?.fullLongitude || 0;
-          girlMarsLong = gMars?.fullLongitude || 0;
-        } else {
-          setOutputs((prev) => [
-            ...prev,
-            {
-              id: String(Date.now()),
-              command: trimmed,
-              timestamp: nowTime(),
-              type: "error",
-              content: `Profile index out of bounds. Type 'profiles' to see list.`,
-            },
-          ]);
+      const settings = readAppSettings();
+      let brideMoon = buildPlanetPosition("Moon", 185.2);
+      let groomMoon = buildPlanetPosition("Moon", 45.5);
+      let girlName = "Demo Bride (Chitra)";
+      let boyName = "Demo Groom (Rohini)";
+      if (groom && bride) {
+        try {
+          brideMoon = calculateProfileLearningChart(bride, settings.ayanamsha).chart.moonPosition;
+          groomMoon = calculateProfileLearningChart(groom, settings.ayanamsha).chart.moonPosition;
+          girlName = bride.name;
+          boyName = groom.name;
+        } catch (error) {
+          report(error instanceof Error ? error.message : "Could not calculate the selected charts.", "error");
           return;
-        }
-      } else {
-        if (profiles.length >= 2) {
-          const p1 = profiles[0];
-          const p2 = profiles[1];
-          boyName = p1.name;
-          girlName = p2.name;
-
-          const c1 = resolveCity(p1.placeName || p1.cityKey);
-          const c2 = resolveCity(p2.placeName || p2.cityKey);
-          const dt1 = parseDateTimeParts(p1.date, p1.time);
-          const dt2 = parseDateTimeParts(p2.date, p2.time);
-
-          const j1 = calculateJataka({
-            year: dt1.year,
-            month: dt1.month,
-            day: dt1.day,
-            hour: dt1.hour,
-            minute: dt1.minute,
-            second: dt1.second,
-            tzOffsetHours: 5.5,
-            latitude: c1.latitude,
-            longitude: c1.longitude,
-          });
-          const j2 = calculateJataka({
-            year: dt2.year,
-            month: dt2.month,
-            day: dt2.day,
-            hour: dt2.hour,
-            minute: dt2.minute,
-            second: dt2.second,
-            tzOffsetHours: 5.5,
-            latitude: c2.latitude,
-            longitude: c2.longitude,
-          });
-
-          const bMoon = j1.planets.find(
-            (p) => p.name.toLowerCase() === "moon"
-          );
-          const gMoon = j2.planets.find(
-            (p) => p.name.toLowerCase() === "moon"
-          );
-          const bMars = j1.planets.find(
-            (p) => p.name.toLowerCase() === "mars"
-          );
-          const gMars = j2.planets.find(
-            (p) => p.name.toLowerCase() === "mars"
-          );
-
-          boyMoonLong = bMoon?.fullLongitude || 0;
-          girlMoonLong = gMoon?.fullLongitude || 0;
-          boyAscLong = j1.ascendant.fullLongitude;
-          girlAscLong = j2.ascendant.fullLongitude;
-          boyMarsLong = bMars?.fullLongitude || 0;
-          girlMarsLong = gMars?.fullLongitude || 0;
-        } else {
-          boyMoonLong = 45.5; // Rohini
-          girlMoonLong = 185.2; // Chitra
-          boyName = "Demo Groom (Rohini)";
-          girlName = "Demo Bride (Chitra)";
         }
       }
 
       const matchCalc = calculateAshtakuta(
-        girlMoonLong,
-        boyMoonLong,
-        girlAscLong,
-        boyAscLong,
-        girlMarsLong,
-        boyMarsLong
+        brideMoon.nakshatraIndex, brideMoon.rasiIndex, groomMoon.nakshatraIndex, groomMoon.rasiIndex,
+        brideMoon.pada, groomMoon.pada, brideMoon.navamshaRasiIndex, groomMoon.navamshaRasiIndex, "sanskrit",
       );
 
       setOutputs((prev) => [
@@ -1220,15 +1082,15 @@ export default function AstroTerminal({
 
       let text = `🪐 Planetary Ephemeris Longitudes (${targetDate} ${targetTime} IST):\n`;
       text += `────────────────────────────────────────────────────────────────────────────\n`;
-      text += `Planet      Longitude    Sign (Zodiac)  Deg in Sign   Retrograde  Dignity\n`;
+      text += `Graha       Longitude    Rashi         Deg in Rashi  Retrograde  Dignity\n`;
       text += `────────────────────────────────────────────────────────────────────────────\n`;
       planets.forEach((p) => {
         const rasi = Math.floor(p.longitude / 30);
-        const rName = RASHI_NAMES[rasi]?.english || "";
+        const rName = formatRashiName(rasi, "sanskrit");
         const deg = (p.longitude % 30).toFixed(2);
         const retro = p.speed < 0 ? "YES [R]" : "No";
         const dign = p.dignity || "Neutral";
-        text += `${p.name.padEnd(10, " ")}  ${p.longitude.toFixed(2).padStart(6, " ")}°     ${rName.padEnd(12, " ")}  ${deg.padStart(5, " ")}°       ${retro.padEnd(10, " ")}  ${dign}\n`;
+        text += `${formatPlanetName(p.name, "sanskrit").padEnd(10, " ")}  ${p.longitude.toFixed(2).padStart(6, " ")}°     ${rName.padEnd(12, " ")}  ${deg.padStart(5, " ")}°       ${retro.padEnd(10, " ")}  ${dign}\n`;
       });
       text += `────────────────────────────────────────────────────────────────────────────`;
 
@@ -1291,22 +1153,22 @@ export default function AstroTerminal({
       if (action.startsWith("md")) {
         let text = `⏱️ Vimshottari Dasha Query Result for '${trimmed}':\n`;
         text += `──────────────────────────────────────────────────────────────────\n`;
-        const queryPlanet = args[0] ? args[0].toUpperCase() : "";
-        const mdFound = mahadashas.find(
-          (p) =>
-            p.lord.toUpperCase().startsWith(queryPlanet) ||
-            p.lord.toUpperCase() === queryPlanet
-        );
+        const queryPlanet = args[0] ?? "";
+        const canonical = resolveTerminalGraha(queryPlanet);
+        const mdFound = mahadashas.find(({ lord }) => canonical
+          ? lord === canonical
+          : lord.toLowerCase().startsWith(queryPlanet.toLowerCase()));
 
         if (mdFound) {
-          text += `Mahadasha: ${mdFound.lord} (${mdFound.startDate.toLocaleDateString()} to ${mdFound.endDate.toLocaleDateString()})\n`;
+          const mahaName = formatPlanetName(mdFound.lord, "sanskrit");
+          text += `Mahadasha: ${mahaName} (${mdFound.startDate.toLocaleDateString()} to ${mdFound.endDate.toLocaleDateString()})\n`;
           text += `Antardashas (${mdFound.antardashas.length}):\n`;
           mdFound.antardashas.forEach((ad) => {
-            text += `  • ${mdFound.lord} - ${ad.lord.padEnd(10, " ")} : ${ad.startDate.toLocaleDateString()} ➔ ${ad.endDate.toLocaleDateString()}\n`;
+            text += `  • ${mahaName} - ${formatPlanetName(ad.lord, "sanskrit").padEnd(10, " ")} : ${ad.startDate.toLocaleDateString()} ➔ ${ad.endDate.toLocaleDateString()}\n`;
           });
         } else {
           text += `No Mahadasha found matching '${queryPlanet}'. Available lords:\n`;
-          text += VIMSHOTTARI_LORDS.map((l) => l.name).join(", ");
+          text += VIMSHOTTARI_LORDS.map(({ name }) => formatPlanetName(name, "sanskrit")).join(", ");
         }
         setOutputs((prev) => [
           ...prev,
@@ -1321,15 +1183,16 @@ export default function AstroTerminal({
         return;
       }
 
-      let text = `⏳ Vimshottari 120-Year Mahadasha Schedule (${j.dashaBalance ? "Birth Balance: " + (j.dashaBalance.text || j.dashaBalance.lord + " " + j.dashaBalance.years + "y") : ""}):\n`;
+      const { lord, years, months, days } = j.dashaBalance;
+      let text = `⏳ Vimshottari 120-Year Mahadasha Schedule (Birth Balance: ${formatPlanetName(lord, "sanskrit")} Mahadasha: ${years}y ${months}m ${days}d remaining at birth):\n`;
       text += `──────────────────────────────────────────────────────────────────\n`;
       mahadashas.forEach((p) => {
         const isRunning = j.currentDasha?.mahadasha === p.lord;
         const marker = isRunning ? " ➔ [RUNNING]" : "";
-        text += `• ${p.lord.padEnd(10, " ")} : ${p.startDate.toLocaleDateString()}  to  ${p.endDate.toLocaleDateString()}${marker}\n`;
+        text += `• ${formatPlanetName(p.lord, "sanskrit").padEnd(10, " ")} : ${p.startDate.toLocaleDateString()}  to  ${p.endDate.toLocaleDateString()}${marker}\n`;
       });
       text += `──────────────────────────────────────────────────────────────────\n`;
-      text += `Tip: Run 'MD <Planet>' (e.g. 'MD Ju' or 'MD Sa') to expand Antardashas!`;
+      text += `Tip: Run 'MD <Graha>' (e.g. 'MD Gu' or 'MD Sa') to see Antardashas.`;
 
       setOutputs((prev) => [
         ...prev,
@@ -1463,6 +1326,7 @@ export default function AstroTerminal({
             </div>
           </div>
           <div className="astro-terminal-actions">
+            <AstroTerminalHelp />
             <details className="astro-terminal-settings">
               <summary className="astro-term-btn" aria-label="Terminal settings"><Settings2 size={18} aria-hidden="true" /> <span>Settings</span></summary>
               <div className="astro-terminal-settings-panel">
@@ -1579,234 +1443,24 @@ export default function AstroTerminal({
                     </div>
 
                     <div className="term-kundali-grid">
-                      {/* Top row: 11, 0, 1, 2 */}
-                      {[11, 0, 1, 2].map((rIdx) => {
-                        const cell = out.chartData?.cells[rIdx];
-                        const hasLagna = cell?.planets.some(
-                          (p) => p.isLagna
-                        );
+                      <div className="term-kundali-center">
+                        <div className="center-title">Rashi Chart (D1)</div>
+                        {out.chartData.dashaSummary && (
+                          <div className="term-kundali-dasha">{out.chartData.dashaSummary}</div>
+                        )}
+                      </div>
+                      {[11, 0, 1, 2, 10, 3, 9, 4, 8, 7, 6, 5].map((rashi) => {
+                        const planets = out.chartData?.cells[rashi]?.planets ?? [];
                         return (
-                          <div
-                            key={rIdx}
-                            className={`term-rasi-cell ${hasLagna ? "has-lagna" : ""}`}
-                          >
-                            <div className="term-rasi-title">
-                              {cell?.nameEn}
-                            </div>
+                          <div key={rashi}
+                            className={`term-rasi-cell${planets.some((planet) => planet.isLagna) ? " has-lagna" : ""}`}>
                             <div className="term-rasi-planets">
-                              {cell?.planets.map((p, pIdx) => (
-                                <span
-                                  key={pIdx}
-                                  className={`term-planet-tag ${getPlanetColorClass(p.name)}`}
-                                >
-                                  <span className="name">{p.name}</span>
-                                  <span className="deg">{p.deg}</span>
-                                  {p.dignity && p.dignity !== "Neutral" && (
-                                    <span
-                                      className={`dignity-badge ${p.dignity.toLowerCase()}`}
-                                    >
-                                      {p.dignity}
-                                    </span>
-                                  )}
-                                </span>
-                              ))}
-                            </div>
-                          </div>
-                        );
-                      })}
-
-                      {/* Middle row 1: 10, CENTER, 3 */}
-                      {(() => {
-                        const cell10 = out.chartData?.cells[10];
-                        const hasLagna10 = cell10?.planets.some(
-                          (p) => p.isLagna
-                        );
-                        const cell3 = out.chartData?.cells[3];
-                        const hasLagna3 = cell3?.planets.some(
-                          (p) => p.isLagna
-                        );
-
-                        return (
-                          <>
-                            <div
-                              className={`term-rasi-cell ${hasLagna10 ? "has-lagna" : ""}`}
-                            >
-                              <div className="term-rasi-title">
-                                {cell10?.nameEn}
-                              </div>
-                              <div className="term-rasi-planets">
-                                {cell10?.planets.map((p, pIdx) => (
-                                  <span
-                                    key={pIdx}
-                                    className={`term-planet-tag ${getPlanetColorClass(p.name)}`}
-                                  >
-                                    <span className="name">{p.name}</span>
-                                    <span className="deg">{p.deg}</span>
-                                    {p.dignity && p.dignity !== "Neutral" && (
-                                      <span
-                                        className={`dignity-badge ${p.dignity.toLowerCase()}`}
-                                      >
-                                        {p.dignity}
-                                      </span>
-                                    )}
-                                  </span>
-                                ))}
-                              </div>
-                            </div>
-
-                            <div className="term-kundali-center">
-                              <div className="center-title">
-                                Rashi Chart (D1)
-                              </div>
-                              <div className="center-subtitle">
-                                Lagna:{" "}
-                                <span style={{ color: "#ff1744", fontWeight: "bold" }}>
-                                  {
-                                    RASHI_NAMES[
-                                      out.chartData?.lagnaRasi || 0
-                                    ]?.english
-                                  }{" "}
-                                  ({out.chartData?.lagnaDeg?.toFixed(1)}°)
-                                </span>
-                              </div>
-                              {out.chartData?.dashaSummary && (
-                                <div
-                                  style={{
-                                    fontSize: "11px",
-                                    marginTop: "6px",
-                                    color: "#ffd700",
-                                    fontWeight: "600",
-                                  }}
-                                >
-                                  {out.chartData.dashaSummary}
-                                </div>
-                              )}
-                            </div>
-
-                            <div
-                              className={`term-rasi-cell ${hasLagna3 ? "has-lagna" : ""}`}
-                            >
-                              <div className="term-rasi-title">
-                                {cell3?.nameEn}
-                              </div>
-                              <div className="term-rasi-planets">
-                                {cell3?.planets.map((p, pIdx) => (
-                                  <span
-                                    key={pIdx}
-                                    className={`term-planet-tag ${getPlanetColorClass(p.name)}`}
-                                  >
-                                    <span className="name">{p.name}</span>
-                                    <span className="deg">{p.deg}</span>
-                                    {p.dignity && p.dignity !== "Neutral" && (
-                                      <span
-                                        className={`dignity-badge ${p.dignity.toLowerCase()}`}
-                                      >
-                                        {p.dignity}
-                                      </span>
-                                    )}
-                                  </span>
-                                ))}
-                              </div>
-                            </div>
-                          </>
-                        );
-                      })()}
-
-                      {/* Middle row 2: 9, [Center spans], 4 */}
-                      {(() => {
-                        const cell9 = out.chartData?.cells[9];
-                        const hasLagna9 = cell9?.planets.some(
-                          (p) => p.isLagna
-                        );
-                        const cell4 = out.chartData?.cells[4];
-                        const hasLagna4 = cell4?.planets.some(
-                          (p) => p.isLagna
-                        );
-                        return (
-                          <>
-                            <div
-                              className={`term-rasi-cell ${hasLagna9 ? "has-lagna" : ""}`}
-                            >
-                              <div className="term-rasi-title">
-                                {cell9?.nameEn}
-                              </div>
-                              <div className="term-rasi-planets">
-                                {cell9?.planets.map((p, pIdx) => (
-                                  <span
-                                    key={pIdx}
-                                    className={`term-planet-tag ${getPlanetColorClass(p.name)}`}
-                                  >
-                                    <span className="name">{p.name}</span>
-                                    <span className="deg">{p.deg}</span>
-                                    {p.dignity && p.dignity !== "Neutral" && (
-                                      <span
-                                        className={`dignity-badge ${p.dignity.toLowerCase()}`}
-                                      >
-                                        {p.dignity}
-                                      </span>
-                                    )}
-                                  </span>
-                                ))}
-                              </div>
-                            </div>
-
-                            <div
-                              className={`term-rasi-cell ${hasLagna4 ? "has-lagna" : ""}`}
-                            >
-                              <div className="term-rasi-title">
-                                {cell4?.nameEn}
-                              </div>
-                              <div className="term-rasi-planets">
-                                {cell4?.planets.map((p, pIdx) => (
-                                  <span
-                                    key={pIdx}
-                                    className={`term-planet-tag ${getPlanetColorClass(p.name)}`}
-                                  >
-                                    <span className="name">{p.name}</span>
-                                    <span className="deg">{p.deg}</span>
-                                    {p.dignity && p.dignity !== "Neutral" && (
-                                      <span
-                                        className={`dignity-badge ${p.dignity.toLowerCase()}`}
-                                      >
-                                        {p.dignity}
-                                      </span>
-                                    )}
-                                  </span>
-                                ))}
-                              </div>
-                            </div>
-                          </>
-                        );
-                      })()}
-
-                      {/* Bottom row: 8, 7, 6, 5 */}
-                      {[8, 7, 6, 5].map((rIdx) => {
-                        const cell = out.chartData?.cells[rIdx];
-                        const hasLagna = cell?.planets.some(
-                          (p) => p.isLagna
-                        );
-                        return (
-                          <div
-                            key={rIdx}
-                            className={`term-rasi-cell ${hasLagna ? "has-lagna" : ""}`}
-                          >
-                            <div className="term-rasi-title">
-                              {cell?.nameEn}
-                            </div>
-                            <div className="term-rasi-planets">
-                              {cell?.planets.map((p, pIdx) => (
-                                <span
-                                  key={pIdx}
-                                  className={`term-planet-tag ${getPlanetColorClass(p.name)}`}
-                                >
-                                  <span className="name">{p.name}</span>
-                                  <span className="deg">{p.deg}</span>
-                                  {p.dignity && p.dignity !== "Neutral" && (
-                                    <span
-                                      className={`dignity-badge ${p.dignity.toLowerCase()}`}
-                                    >
-                                      {p.dignity}
-                                    </span>
+                              {planets.map(({ name, deg, dignity }) => (
+                                <span key={name} className={`term-planet-tag ${getPlanetColorClass(name)}`}>
+                                  <span className="name">{formatPlanetShortName(name, "sanskrit")}</span>
+                                  <span className="deg">{deg}</span>
+                                  {dignity && dignity !== "Neutral" && (
+                                    <span className={`dignity-badge ${dignity.toLowerCase()}`}>{dignity}</span>
                                   )}
                                 </span>
                               ))}
@@ -1989,7 +1643,7 @@ export default function AstroTerminal({
           setInputVal("");
         }}>
           <div className="astro-terminal-prompt-label" aria-hidden="true">
-            <span className="user">vedic@ejataka</span>
+            <span className="user">epata@vaiswanara</span>
             <span className="symbol">$</span>
           </div>
           <input

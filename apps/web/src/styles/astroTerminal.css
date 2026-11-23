@@ -192,6 +192,36 @@
   min-width: 42px;
 }
 
+.astro-terminal-actions .astro-terminal-help-button {
+  border-color: var(--term-accent);
+  color: var(--term-accent);
+}
+
+.astro-terminal-help-guide section {
+  padding: 0.8rem clamp(0.6rem, 3vw, 1rem);
+  border: 1px solid var(--jk-border);
+  border-radius: 0.75rem;
+  background: var(--jk-bg-subtle);
+}
+
+.astro-terminal-help-guide dl {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.astro-terminal-help-guide dl > div + div {
+  padding-block-start: 0.6rem;
+  border-block-start: 1px solid var(--jk-border);
+}
+
+.astro-terminal-help-guide code {
+  border-radius: 0.25rem;
+  padding: 0.1em 0.25em;
+  background: var(--jk-accent-bg);
+  color: var(--jk-accent-text);
+  overflow-wrap: anywhere;
+}
+
 .astro-term-btn:hover,
 .astro-quick-chip:hover,
 .astro-quick-chip[aria-expanded="true"] {
@@ -474,18 +504,6 @@
   border: 1.5px solid var(--term-gold);
 }
 
-.term-rasi-title {
-  font-size: 11px;
-  font-weight: 700;
-  color: #00f0ff;
-  margin-bottom: 4px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  border-bottom: 1px dashed var(--term-table-border);
-  padding-bottom: 2px;
-}
-
 .term-rasi-planets {
   display: flex;
   flex-direction: column;
@@ -561,10 +579,11 @@
   letter-spacing: 1px;
 }
 
-.term-kundali-center .center-subtitle {
+.term-kundali-dasha {
   font-size: 11px;
-  color: var(--term-text-muted);
-  margin-top: 4px;
+  margin-top: 6px;
+  color: #ffd700;
+  font-weight: 600;
 }
 
 /* Ashtakuta Match Scorecard Table */
@@ -795,7 +814,6 @@
     flex-wrap: wrap;
   }
 
-  .term-rasi-title,
   .term-planet-tag .name,
   .term-planet-tag .dignity-badge {
     overflow-wrap: anywhere;
@@ -808,6 +826,10 @@
 }
 
 @media (max-width: 420px) {
+  .astro-terminal-header {
+    flex-wrap: wrap;
+  }
+
   .astro-terminal-icon {
     display: none;
   }

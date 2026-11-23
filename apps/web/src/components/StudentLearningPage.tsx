@@ -1,26 +1,39 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { BookOpen, Compass, Grid2X2, Keyboard, UserRound } from "lucide-react";
 import { AYANAMSHAS, type AyanamshaMode } from "../engine/ayanamsha";
 import { bhavaFromLagna, getBhavaDetails, getGrahaDetails, type ExplorerChart } from "../lib/bhavaExplorer";
+import { oppositeRashiIndex } from "../lib/format";
 import { BIRTH_PROFILES_STORAGE_KEY, displayBirthDate, PROFILES_CHANGE_EVENT, readBirthProfiles } from "../lib/profiles";
-import { formatPlanetName, formatRashiName, readAppSettings } from "../lib/settings";
-import { buildManualLearningChart, calculateProfileLearningChart, PRACTICE_PLANETS } from "../lib/studentLearningChart";
+import { formatPlanetName, formatPlanetShortName, formatRashiName, readAppSettings } from "../lib/settings";
+import {
+  buildLearningChartFromPlacements, calculateProfileLearningChart,
+  PRACTICE_PLANETS, PRACTICE_POINTS, type PracticePlacements,
+} from "../lib/studentLearningChart";
 import { getTopicStrength } from "../lib/topicStrength";
 import SouthIndianKundali from "./SouthIndianKundali";
 import ChartPractice from "./ChartPractice";
+import PlanetPlacementGraph from "./PlanetPlacementGraph";
 import TopicStrengthSection, { type StrengthSelection } from "./TopicStrengthSection";
 import "../styles/studentLearning.css";
 
-const MANUAL_EXAMPLE = "3 12 9 7 11 8 11 7 4 10";
+const EDITABLE_PRACTICE_POINTS = PRACTICE_POINTS.filter((point) => point !== "Ketu");
+type PracticeDraft = Omit<PracticePlacements, "Ketu">;
+const PRACTICE_EXAMPLE: PracticeDraft = {
+  Lagna: 2, Sun: 11, Moon: 8, Mars: 6, Mercury: 10, Jupiter: 7, Venus: 10, Saturn: 6, Rahu: 3,
+};
+const practiceKey = (placements: PracticeDraft) => EDITABLE_PRACTICE_POINTS.map((point) => placements[point]).join(",");
+
+function withKetu(placements: PracticeDraft): PracticePlacements {
+  return { ...placements, Ketu: oppositeRashiIndex(placements.Rahu) };
+}
 
 export default function StudentLearningPage({ practice = false }: { practice?: boolean }) {
   const [settings] = useState(readAppSettings);
   const [profiles, setProfiles] = useState(readBirthProfiles);
   const [source, setSource] = useState<"profile" | "manual">(() => profiles.length ? "profile" : "manual");
   const [profileId, setProfileId] = useState("");
-  const [manualInput, setManualInput] = useState("");
+  const [practicePlacements, setPracticePlacements] = useState<PracticeDraft>({});
   const [manualApplied, setManualApplied] = useState<{ input: string; chart: ExplorerChart }>();
-  const [manualError, setManualError] = useState("");
   const profile = source === "profile" ? profiles.find(({ id }) => id === profileId) : undefined;
 
   useEffect(() => {
@@ -49,28 +62,9 @@ export default function StudentLearningPage({ practice = false }: { practice?: b
   const calculatedProfile = profileResult && "chart" in profileResult ? profileResult : null;
   const chart = source === "profile" ? calculatedProfile?.chart : manualApplied?.chart;
 
-  function applyManualChart(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    try {
-      setManualApplied({ input: manualInput, chart: buildManualLearningChart(manualInput, { allowOmittedPlanets: !practice }) });
-      setManualError("");
-    } catch (error) {
-      setManualError(error instanceof Error ? error.message : "Check the Rashi numbers and try again.");
-    }
+  function applyPracticeChart(placements: PracticeDraft) {
+    setManualApplied({ input: practiceKey(placements), chart: buildLearningChartFromPlacements(withKetu(placements)) });
   }
-
-  const manualField = {
-    id: "student-manual-positions",
-    value: manualInput,
-    placeholder: MANUAL_EXAMPLE,
-    autoComplete: "off",
-    "aria-describedby": manualError ? "student-manual-guide student-manual-error" : "student-manual-guide",
-    "aria-invalid": Boolean(manualError),
-    onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      setManualInput(event.target.value);
-      setManualError("");
-    },
-  };
 
   return (
     <main className={practice ? "student-learning-page chart-practice-page" : "student-learning-page"}>
@@ -85,7 +79,7 @@ export default function StudentLearningPage({ practice = false }: { practice?: b
           </div>
         </header>
       )}
-      <section className="student-learning-source student-learning-details" aria-labelledby="student-chart-source">
+      <section className="student-learning-source student-learning-details" aria-labelledby="student-chart-source" data-source={source}>
         <h2 className={practice ? "student-learning-visually-hidden" : undefined} id="student-chart-source">Chart source</h2>
         <div className="student-learning-modes student-learning-source-modes" role="group" aria-label="Chart source">
           <button type="button" aria-pressed={source === "profile"} onClick={() => setSource("profile")}>
@@ -116,43 +110,38 @@ export default function StudentLearningPage({ practice = false }: { practice?: b
             </div>
           ) : <p>No saved profiles yet. Add one in Profiles or choose Manual Practice.</p>
         ) : (
-          <form className="student-learning-source-fields" onSubmit={applyManualChart}>
-            {!practice && <label htmlFor="student-manual-positions">Rashi numbers</label>}
-            {practice ? (
-              <div className="chart-practice-manual-row">
-                <label htmlFor="student-manual-positions">Planet positions (La, Su, Ch, Ku, Bu, Gu, Sk, Sa, Ra, Ke)</label>
-                <input {...manualField} />
-                <button className="student-learning-apply" type="submit">Apply</button>
-              </div>
-            ) : (
-              <>
-                <p id="student-manual-guide">
-                  Enter 10 entries in this order: <strong>La, Su, Ch, Ku, Bu, Gu, Sk, Sa, Ra, Ke</strong>.
-                  Use spaces or commas. Lagna requires a Rashi number from Mesha (1) to Meena (12).
-                  Enter a Rashi number for each planet you want to study, or use <code>-</code> or <code>0</code> to omit it.
-                </p>
-                <div className="student-learning-manual-entry">
-                  <textarea {...manualField} rows={2} />
-                  <button className="student-learning-apply" type="submit">Apply Chart</button>
-                </div>
-              </>
-            )}
-            {practice && <p id="student-manual-guide">Enter Rashi numbers from Mesha (1) to Meena (12), separated by spaces or commas.</p>}
-            {manualError && <p id="student-manual-error" className="student-learning-source-error" role="alert">{manualError}</p>}
-            <div className="student-learning-example">
-              {!practice && <p>Partial example <code>2 - 0 6 - 7 0 6 - 0</code></p>}
+          <div className="student-learning-source-fields student-learning-placement">
+            <PlanetPlacementGraph
+              points={PRACTICE_POINTS} editablePoints={EDITABLE_PRACTICE_POINTS}
+              initialPoint="Lagna" placements={withKetu(practicePlacements)}
+              onChange={(point, rashi) => setPracticePlacements((current) => ({ ...current, [point]: rashi }))}
+              rashiName={(rashi) => formatRashiName(rashi, settings.rashiNaming)}
+              pointName={(point) => formatPlanetName(point, settings.planetNaming)}
+              shortName={(point) => formatPlanetShortName(point, "sanskrit")}
+              hint="Select Lagna or a graha, then choose its Rashi. Lagna is required. Ketu appears opposite Rahu."
+              centerTitle="Practice placements" unplacedLabel="Unplaced"
+            />
+            <div className="student-learning-placement-actions">
+              <button className="student-learning-apply" type="button" disabled={practicePlacements.Lagna === undefined}
+                onClick={() => applyPracticeChart(practicePlacements)}>
+                Apply Chart
+              </button>
               <button className="student-learning-detail-link" type="button" onClick={() => {
-                setManualInput(MANUAL_EXAMPLE);
-                setManualError("");
-                if (practice) setManualApplied({ input: MANUAL_EXAMPLE, chart: buildManualLearningChart(MANUAL_EXAMPLE) });
-              }}>{practice ? "Use example" : "Use full example"}</button>
+                setPracticePlacements(PRACTICE_EXAMPLE);
+                applyPracticeChart(PRACTICE_EXAMPLE);
+              }}>Use example</button>
+              <button className="student-learning-detail-link" type="button"
+                disabled={!manualApplied && EDITABLE_PRACTICE_POINTS.every((point) => practicePlacements[point] === undefined)}
+                onClick={() => { setPracticePlacements({}); setManualApplied(undefined); }}>
+                Clear chart
+              </button>
             </div>
             {manualApplied && (
-              <p role="status">{manualInput === manualApplied.input
+              <p role="status">{practiceKey(practicePlacements) === manualApplied.input
                 ? "Manual practice chart applied."
-                : `Showing the last applied chart. Select ${practice ? "Apply" : "Apply Chart"} to use the new entries.`}</p>
+                : "The analysis below uses the last applied placements. Select Apply Chart to update it."}</p>
             )}
-          </form>
+          </div>
         )}
       </section>
       {chart && (practice ? (
@@ -430,7 +419,7 @@ function ChartExplorers({
                 ) : "Aspect rules unavailable for this planet."}</dd>
               </div>
             </dl>
-          ) : <p>Enter a planet’s Rashi number to see its details here.</p>) : (
+          ) : <p>Place a planet in the practice chart and select Apply Chart to see its details here.</p>) : (
             <dl>
               <div><dt>Rashi</dt><dd>{rashiName(selectedRasi)}</dd></div>
               <div><dt>Rashi lord</dt><dd>{details.lordRasiIndex === undefined ? planetName(details.lordName) : planetButton(details.lordName)}</dd></div>

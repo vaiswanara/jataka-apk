@@ -3,12 +3,16 @@ import { formatRashiName, ENGLISH_PLANET_SHORT, SANSKRIT_PLANET_NAMES, SANSKRIT_
 import { PRACTICE_PLANETS } from "./studentLearningChart";
 import { getTopicStrength, NATURE_LABELS } from "./topicStrength";
 
-function getPlanetName(input: string) {
+export function resolveTerminalGraha(input: string) {
   const query = input.toLowerCase();
-  const name = PRACTICE_PLANETS.find((planet) =>
+  return PRACTICE_PLANETS.find((planet) =>
     [planet, SANSKRIT_PLANET_NAMES[planet], SANSKRIT_PLANET_SHORT[planet], ENGLISH_PLANET_SHORT[planet]]
       .some((label) => label.toLowerCase() === query),
   );
+}
+
+function getPlanetName(input: string) {
+  const name = resolveTerminalGraha(input);
   if (!name) throw new Error("Enter a planet name or abbreviation, such as Guru or Gu.");
   return name;
 }

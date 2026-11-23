@@ -61,6 +61,10 @@ export function rashiIndex(longitude: number): number {
   return Math.floor((((longitude % 360) + 360) % 360) / 30);
 }
 
+export function oppositeRashiIndex(index: number | undefined): number | undefined {
+  return index === undefined ? undefined : (index + 6) % 12;
+}
+
 export function rashiLabel(longitude: number): string {
   const r = RASHIS[rashiIndex(longitude)];
   return `${r.telugu} (${r.english})`;

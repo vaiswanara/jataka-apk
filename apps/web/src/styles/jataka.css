@@ -2163,6 +2163,19 @@
 }
 
 /* Birth summary card and editable profile dialog */
+.birth-summary-group {
+  display: grid;
+  gap: 6px;
+}
+
+.birth-summary-hint {
+  margin: 0;
+  color: var(--jk-text-secondary);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
 .birth-summary-card {
   display: grid;
   gap: 4px;

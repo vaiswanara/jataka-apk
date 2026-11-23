@@ -1,4 +1,6 @@
 import gocharaDataRaw from "../data/gocharaPhala.json";
+import { getGuruBala, getShaniBala } from "./gocharaBala";
+import { getFullGrahaAspects, type ExplorerChart } from "./bhavaExplorer";
 import { type DetailedPlanetPosition, type JatakaCalculationResult, computeVimshottariDashaTree } from "./jataka";
 
 export interface GocharaPhalaRow {
@@ -235,6 +237,7 @@ export function calculateTransitTableData(params: {
   const saturnTransitRasi = transitPlanetsMap["Saturn"];
   if (saturnTransitRasi !== undefined) {
     const stHouse = ((saturnTransitRasi - natalMoonRasi + 12) % 12) + 1;
+    const shaniBala = getShaniBala(stHouse);
     if (stHouse === 12) {
       alerts.push({
         type: "sade_sati",
@@ -256,14 +259,14 @@ export function calculateTransitTableData(params: {
         title: "Sade Sati Active (Setting Phase)",
         message: `Saturn is transiting the 2nd House from Natal Moon. This is the concluding 2.5-year phase of Sade Sati.`,
       });
-    } else if (stHouse === 8) {
+    } else if (shaniBala === "Ashtama Shani") {
       alerts.push({
         type: "ashtama_shani",
         isPositive: false,
         title: "Ashtama Shani Active",
         message: `Saturn is transiting the 8th House from Natal Moon. Requires extra patience and care with health and finances.`,
       });
-    } else if (stHouse === 4) {
+    } else if (shaniBala === "Ardhashtama Shani") {
       alerts.push({
         type: "ardhastama_shani",
         isPositive: false,
@@ -276,7 +279,7 @@ export function calculateTransitTableData(params: {
   const jupiterTransitRasi = transitPlanetsMap["Jupiter"];
   if (jupiterTransitRasi !== undefined) {
     const gtHouse = ((jupiterTransitRasi - natalMoonRasi + 12) % 12) + 1;
-    if ([2, 5, 7, 9, 11].includes(gtHouse)) {
+    if (getGuruBala(gtHouse) === "Stable") {
       alerts.push({
         type: "guru_balam",
         isPositive: true,
@@ -347,39 +350,45 @@ export interface DoubleTransitRow {
   shani: boolean;
 }
 
+type MarriageNatalChart = Pick<ExplorerChart, "ascendant" | "planets"> & { moonPosition: { rasiIndex: number } };
+
+export function getDoubleTransitTargets(chart: MarriageNatalChart) {
+  const lagna = chart.ascendant.rasiIndex;
+  const seventhHouse = (lagna + 6) % 12;
+  const seventhLord = RASI_LORDS[seventhHouse];
+  const lagnaLord = RASI_LORDS[lagna];
+  const lordRashi = (lord: string) => chart.planets.find(({ name }) => name.toLowerCase() === lord.toLowerCase())?.rasiIndex;
+  return {
+    seventh: { label: "7th House", rashi: seventhHouse },
+    seventhLord: { label: "7th Lord", rashi: lordRashi(seventhLord), lord: seventhLord },
+    lagna: { label: "Lagna", rashi: lagna },
+    lagnaLord: { label: "Lagna Lord", rashi: lordRashi(lagnaLord), lord: lagnaLord },
+    moon: { label: "Janma Rashi", rashi: chart.moonPosition.rasiIndex },
+  };
+}
+
 export function calculateDoubleTransit(params: {
   natalResult: JatakaCalculationResult;
   transitPlanets: DetailedPlanetPosition[];
 }): DoubleTransitRow[] {
   const { natalResult, transitPlanets } = params;
-  const lagna = natalResult.ascendant.rasiIndex;
-  const janmaRashi = natalResult.moonPosition.rasiIndex;
+  const targets = getDoubleTransitTargets(natalResult);
+  const { rashi: lagna } = targets.lagna;
+  const { rashi: janmaRashi } = targets.moon;
 
   const guru = transitPlanets.find((p) => p.name.toLowerCase() === "jupiter")?.rasiIndex;
   const shani = transitPlanets.find((p) => p.name.toLowerCase() === "saturn")?.rasiIndex;
 
   if (guru === undefined || shani === undefined) return [];
 
-  const addSign = (sign: number, step: number) => (sign + step) % 12;
-
-  // Aspect Targets (0-based)
-  // Jupiter aspects 5th (step 4), 7th (step 6), 9th (step 8)
-  const guruAspects = (sign: number) => [addSign(sign, 4), addSign(sign, 6), addSign(sign, 8)];
-  // Saturn aspects 3rd (step 2), 7th (step 6), 10th (step 9)
-  const shaniAspects = (sign: number) => [addSign(sign, 2), addSign(sign, 6), addSign(sign, 9)];
-
   const isPosited = (transitSign: number, targetSign: number) => transitSign === targetSign;
   const isAspecting = (aspectList: number[], targetSign: number) => aspectList.includes(targetSign);
 
-  const seventhHouse = addSign(lagna, 6);
-  const seventhLord = RASI_LORDS[seventhHouse];
-  const seventhLordRasi = natalResult.planets.find((p) => p.name.toLowerCase() === seventhLord.toLowerCase())?.rasiIndex;
-
-  const lagnaLord = RASI_LORDS[lagna];
-  const lagnaLordRasi = natalResult.planets.find((p) => p.name.toLowerCase() === lagnaLord.toLowerCase())?.rasiIndex;
-
-  const gAspects = guruAspects(guru);
-  const sAspects = shaniAspects(shani);
+  const { rashi: seventhHouse } = targets.seventh;
+  const { rashi: seventhLordRasi, lord: seventhLord } = targets.seventhLord;
+  const { rashi: lagnaLordRasi, lord: lagnaLord } = targets.lagnaLord;
+  const gAspects = (getFullGrahaAspects("Jupiter") ?? []).map((house) => (guru + house - 1) % 12);
+  const sAspects = (getFullGrahaAspects("Saturn") ?? []).map((house) => (shani + house - 1) % 12);
 
   return [
     {
@@ -454,6 +463,18 @@ export interface DashaSupportRow {
   praty: boolean;
 }
 
+export function getMarriageDashaFactors(chart: Pick<ExplorerChart, "ascendant" | "planets">): Pick<DashaSupportRow, "label" | "planets">[] {
+  const lagna = chart.ascendant.rasiIndex;
+  const seventhHouse = (lagna + 6) % 12;
+  return [
+    { label: "7th Lord Dasha", planets: [RASI_LORDS[seventhHouse]] },
+    { label: "Planets in Natal 7th House Dasha", planets: chart.planets.filter(({ rasiIndex }) => rasiIndex === seventhHouse).map(({ name }) => name) },
+    { label: "Venus (Shukra - Kalatrakaraka) Dasha", planets: ["Venus"] },
+    { label: "2nd Lord (Kutumba Sthana) Dasha", planets: [RASI_LORDS[(lagna + 1) % 12]] },
+    { label: "11th Lord (Labha & Fulfillment) Dasha", planets: [RASI_LORDS[(lagna + 10) % 12]] },
+  ];
+}
+
 export function calculateDashaSupport(params: {
   natalResult: JatakaCalculationResult;
   transitDate: Date;
@@ -465,7 +486,6 @@ export function calculateDashaSupport(params: {
   rows: DashaSupportRow[];
 } {
   const { natalResult, transitDate } = params;
-  const lagna = natalResult.ascendant.rasiIndex;
   const moon = natalResult.moonPosition;
 
   // Re-compute dasha tree targeting the transit date
@@ -481,59 +501,13 @@ export function calculateDashaSupport(params: {
 
   const currentDashaText = `${activeMD} (MD) → ${activeAD} (AD) → ${activePD} (PD)`;
 
-  const seventhHouse = (lagna + 6) % 12;
-  const seventhLord = RASI_LORDS[seventhHouse];
-
-  const secondHouse = (lagna + 1) % 12;
-  const secondLord = RASI_LORDS[secondHouse];
-
-  const eleventhHouse = (lagna + 10) % 12;
-  const eleventhLord = RASI_LORDS[eleventhHouse];
-
-  const natalSeventhHousePlanets = natalResult.planets
-    .filter((p) => p.rasiIndex === seventhHouse)
-    .map((p) => p.name);
-
   const matchesDasha = (planets: string[], target: string) =>
     planets.some((p) => p.toLowerCase() === target.toLowerCase());
 
-  const rows: DashaSupportRow[] = [
-    {
-      label: "7th Lord Dasha",
-      planets: [seventhLord],
-      maha: matchesDasha([seventhLord], activeMD),
-      antar: matchesDasha([seventhLord], activeAD),
-      praty: matchesDasha([seventhLord], activePD),
-    },
-    {
-      label: "Planets in Natal 7th House Dasha",
-      planets: natalSeventhHousePlanets,
-      maha: matchesDasha(natalSeventhHousePlanets, activeMD),
-      antar: matchesDasha(natalSeventhHousePlanets, activeAD),
-      praty: matchesDasha(natalSeventhHousePlanets, activePD),
-    },
-    {
-      label: "Venus (Shukra - Kalatrakaraka) Dasha",
-      planets: ["Venus"],
-      maha: matchesDasha(["Venus"], activeMD),
-      antar: matchesDasha(["Venus"], activeAD),
-      praty: matchesDasha(["Venus"], activePD),
-    },
-    {
-      label: "2nd Lord (Kutumba Sthana) Dasha",
-      planets: [secondLord],
-      maha: matchesDasha([secondLord], activeMD),
-      antar: matchesDasha([secondLord], activeAD),
-      praty: matchesDasha([secondLord], activePD),
-    },
-    {
-      label: "11th Lord (Labha & Fulfillment) Dasha",
-      planets: [eleventhLord],
-      maha: matchesDasha([eleventhLord], activeMD),
-      antar: matchesDasha([eleventhLord], activeAD),
-      praty: matchesDasha([eleventhLord], activePD),
-    },
-  ];
+  const rows = getMarriageDashaFactors(natalResult).map(({ label, planets }) => ({
+    label, planets, maha: matchesDasha(planets, activeMD), antar: matchesDasha(planets, activeAD),
+    praty: matchesDasha(planets, activePD),
+  }));
 
   return {
     currentDashaText,

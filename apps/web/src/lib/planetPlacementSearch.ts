@@ -91,6 +91,35 @@ function collectWindow(
   else windows.push({ start, end });
 }
 
+export function collectPlanetDay(
+  windows: PlacementWindow[], from: number, to: number, first: PlanetRow, last: PlanetRow,
+  longitude: (ms: number) => number, matches: (degrees: number) => boolean,
+) {
+  const matchesAt = (ms: number) => matches(longitude(ms));
+  // Each daily segment moves less than one sign. Split near a station so
+  // a brief entry and exit between two samples in the same sign is visible.
+  // The engine speed is tropical, so locate the turning point in sidereal longitude.
+  if (Math.sign(first.speed) !== Math.sign(last.speed) ||
+    Math.min(Math.abs(first.speed), Math.abs(last.speed)) < 0.001) {
+    const direction = first.speed > last.speed ? 1 : -1;
+    const distance = (ms: number) => direction * signedDegrees(longitude(ms) - first.longitude);
+    let a = from;
+    let b = to;
+    while (b - a > 500) {
+      const left = a + (b - a) / 3;
+      const right = b - (b - a) / 3;
+      if (distance(left) < distance(right)) a = left;
+      else b = right;
+    }
+    const station = (a + b) / 2;
+    const atStation = matches(longitude(station));
+    collectWindow(windows, from, station, matches(first.longitude), atStation, matchesAt);
+    collectWindow(windows, station, to, atStation, matches(last.longitude), matchesAt);
+  } else {
+    collectWindow(windows, from, to, matches(first.longitude), matches(last.longitude), matchesAt);
+  }
+}
+
 function filterByLagna(
   candidates: PlacementWindow[], rashi: number,
   { latitude, longitude }: NonNullable<PlanetPlacementSearchRequest["coordinates"]>,
@@ -184,30 +213,7 @@ export function analyzePlanetPlacements(
       const last = position(next, name);
       const longitude = (ms: number) => position(at(ms), name).longitude;
       const matches = (degrees: number) => rashiIndex(degrees) === rashi;
-      const matchesAt = (ms: number) => matches(longitude(ms));
-
-      // Each daily segment moves less than one sign. Split near a station so
-      // a brief entry and exit between two samples in the same sign is visible.
-      // The engine speed is tropical, so locate the turning point in sidereal longitude.
-      if (Math.sign(first.speed) !== Math.sign(last.speed) ||
-        Math.min(Math.abs(first.speed), Math.abs(last.speed)) < 0.001) {
-        const direction = first.speed > last.speed ? 1 : -1;
-        const distance = (ms: number) => direction * signedDegrees(longitude(ms) - first.longitude);
-        let a = from;
-        let b = to;
-        while (b - a > 500) {
-          const left = a + (b - a) / 3;
-          const right = b - (b - a) / 3;
-          if (distance(left) < distance(right)) a = left;
-          else b = right;
-        }
-        const station = (a + b) / 2;
-        const atStation = matches(longitude(station));
-        collectWindow(windows, from, station, matches(first.longitude), atStation, matchesAt);
-        collectWindow(windows, station, to, atStation, matches(last.longitude), matchesAt);
-      } else {
-        collectWindow(windows, from, to, matches(first.longitude), matches(last.longitude), matchesAt);
-      }
+      collectPlanetDay(windows, from, to, first, last, longitude, matches);
     }
     if (janmaNakshatra) {
       const moonAt = (ms: number) => position(at(ms), "Moon").longitude;

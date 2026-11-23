@@ -164,14 +164,99 @@
   font-size: 0.9rem;
 }
 
-.student-learning-manual-entry {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
+.student-learning-placement {
+  width: min(100%, 37rem);
+  margin-inline: auto;
+}
+
+.student-learning-placement-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 0.65rem;
 }
 
-.student-learning-source-fields :is(textarea, select),
+.student-learning-placement .student-learning-apply:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (min-width: 1024px) {
+  .student-learning-source {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 0.75rem clamp(1.25rem, 3vw, 2.5rem);
+  }
+
+  .student-learning-source-modes {
+    grid-column: 2;
+    justify-self: end;
+    margin-top: 0;
+  }
+
+  .student-learning-source[data-source="profile"] > :is(.student-learning-source-fields, p) {
+    grid-column: 1 / -1;
+  }
+
+  .student-learning-source[data-source="manual"] {
+    grid-template-areas:
+      "source modes"
+      "title hint"
+      "chart planets"
+      "chart selection"
+      "chart actions"
+      "chart status";
+    grid-template-rows: auto auto auto auto auto 1fr;
+  }
+
+  .student-learning-source[data-source="manual"] > h2 {
+    grid-area: source;
+  }
+
+  .student-learning-source[data-source="manual"] > .student-learning-source-modes {
+    grid-area: modes;
+  }
+
+  .student-learning-placement {
+    display: contents;
+  }
+
+  .student-learning-placement > h2 {
+    grid-area: title;
+  }
+
+  .student-learning-placement .placement-chart-hint {
+    grid-area: hint;
+    align-self: center;
+  }
+
+  .student-learning-placement .placement-edit-chart {
+    grid-area: chart;
+    margin-inline: 0;
+  }
+
+  .student-learning-placement .placement-points {
+    grid-area: planets;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0;
+  }
+
+  .student-learning-placement .placement-selection {
+    grid-area: selection;
+    margin: 0;
+  }
+
+  .student-learning-placement-actions {
+    grid-area: actions;
+  }
+
+  .student-learning-placement > [role="status"] {
+    grid-area: status;
+  }
+}
+
+.student-learning-source-fields select,
 .student-learning-planet-picker select {
   box-sizing: border-box;
   width: 100%;
@@ -196,37 +281,9 @@
   color-scheme: dark;
 }
 
-.student-learning-manual-entry textarea {
-  display: block;
-  resize: vertical;
-  font-variant-numeric: tabular-nums;
-}
-
-.student-learning-manual-entry textarea[aria-invalid="true"] {
-  border-color: var(--jk-badge-combust-text);
-}
-
 .student-learning-source-fields .student-learning-source-error {
   color: var(--jk-badge-combust-text);
   font-weight: 700;
-}
-
-.student-learning-example {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem 1rem;
-  justify-content: space-between;
-  padding: 0.65rem 0.85rem;
-  border-radius: 0.65rem;
-  background: var(--jk-bg-subtle);
-}
-
-.student-learning-example code {
-  margin-inline-start: 0.3ch;
-  color: var(--jk-text-primary);
-  font-size: 0.92em;
-  overflow-wrap: anywhere;
 }
 
 .student-learning-planet-picker {
@@ -528,6 +585,28 @@
   }
 }
 
+@media (max-width: 600px) {
+  .student-learning-placement {
+    width: min(100%, 25rem);
+  }
+
+  .student-learning-placement .placement-points {
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    gap: 2px;
+  }
+
+  .student-learning-placement .placement-points button {
+    padding-inline: 0;
+    font-size: 0.75rem;
+    overflow-wrap: normal;
+  }
+
+  .student-learning-placement .placement-edit-chart .kundali-grid {
+    grid-template-rows: repeat(4, minmax(0, 1fr));
+    min-height: 21rem;
+  }
+}
+
 @media (max-width: 560px) {
   .student-learning-header {
     align-items: start;
@@ -542,10 +621,6 @@
 
   .student-learning-modes button {
     padding-inline: 0.35rem;
-  }
-
-  .student-learning-manual-entry {
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .student-strength-pickers {

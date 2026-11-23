@@ -26,11 +26,17 @@ const ResearchPage = lazy(() => import("./components/ResearchPage"));
 const PrashnaPage = lazy(() => import("./components/PrashnaPage"));
 const AstroTerminal = lazy(() => import("./components/AstroTerminal"));
 const StudentLearningPage = lazy(() => import("./components/StudentLearningPage"));
+const DashaGocharaLab = lazy(() => import("./components/DashaGocharaLab"));
 const AboutMePage = lazy(() => import("./components/AboutMePage"));
 const SupportPage = lazy(() => import("./components/SupportPage"));
 const PrivacyPolicyPage = lazy(() => import("./components/PrivacyPolicyPage"));
 const MessagesPage = lazy(() => import("./components/MessagesPage"));
 const NAVIGATION_SECTION_KEY = "ejataka-navigation-section";
+
+function getHomeLinkSection(page: string | null): NavigationSection | undefined {
+  if (page === "epata-home") return "epata";
+  if (page === "jataka-home") return "jataka";
+}
 
 function PageLoading() {
   const [slow, setSlow] = useState(false);
@@ -50,6 +56,7 @@ function getInitialActivePage(): AppPageId {
   try {
     const params = new URLSearchParams(window.location.search);
     const p = params.get("page");
+    if (getHomeLinkSection(p)) return "home";
     if (
       p === "home" ||
       p === "matching" ||
@@ -74,6 +81,7 @@ function getInitialActivePage(): AppPageId {
       p === "terminal" ||
       p === "student-learning" ||
       p === "chart-practice" ||
+      p === "dasha-gochara-lab" ||
       p === "jataka"
     ) {
       if (p === "clock") return "astroclock";
@@ -109,6 +117,8 @@ export default function App() {
     const initialSection = getPageSection(activePage);
     if (initialSection !== "shared") return initialSection;
     try {
+      const homeLinkSection = getHomeLinkSection(new URLSearchParams(window.location.search).get("page"));
+      if (homeLinkSection) return homeLinkSection;
       return localStorage.getItem(NAVIGATION_SECTION_KEY) === "epata" ? "epata" : "jataka";
     } catch {
       return "jataka";
@@ -381,6 +391,7 @@ export default function App() {
 
         {activePage === "student-learning" && <StudentLearningPage />}
         {activePage === "chart-practice" && <StudentLearningPage practice />}
+        {activePage === "dasha-gochara-lab" && <DashaGocharaLab />}
 
         </Suspense>
 

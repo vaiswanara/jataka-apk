@@ -41,11 +41,11 @@ function contextAt(localTime) {
   return calculatePanchangaDay(date, localTime, city, ayanamsha);
 }
 
-test("Research appears only in e-Jataka and both tabs have an ungrouped sidebar", () => {
+test("Planet Placement Finder appears only on e-PATA Home and both tabs have an ungrouped sidebar", () => {
   const noop = () => {};
   const tabItems = [
-    ["jataka", ["Jataka", "Match", "Profiles", "Sankalpa", "Daily Panchanga", "Muhurtha", "Prashna", "Research", "Clock", "Terminal"]],
-    ["epata", ["Lessons", "Live Classes", "Bhava Explorer", "Chart Practice", "Tools"]],
+    ["jataka", ["Jataka", "Match", "Profiles", "Sankalpa", "Daily Panchanga", "Muhurtha", "Prashna", "Clock", "Terminal"]],
+    ["epata", ["Lessons", "Live Classes", "Bhava Explorer", "Chart Practice", "Dasha &amp; Gochara Finder", "Tools", "Planet Placement Finder"]],
   ];
   for (const [navigationSection, expected] of tabItems) {
     const props = { navigationSection, onSelectSection: noop };
@@ -59,7 +59,9 @@ test("Research appears only in e-Jataka and both tabs have an ungrouped sidebar"
     assert.doesNotMatch(home, /<h2/);
     assert.doesNotMatch(sidebar, /<h3/);
     assert.equal(sidebar.includes(">Chart Practice</span>"), navigationSection === "epata");
-    assert.equal(sidebar.includes('href="./?page=research"'), navigationSection === "jataka");
+    assert.equal(sidebar.includes('href="./?page=dasha-gochara-lab"'), navigationSection === "epata");
+    assert.match(sidebar, /href="\.\/\?page=research"[^>]*>.*?>Planet Placement Finder<\/span>/);
+    assert.equal(sidebar.includes(">Dasha &amp; Gochara Finder</span>"), navigationSection === "epata");
   }
 });
 
@@ -80,7 +82,7 @@ test("Tools gives each tool a category and exposes category jump links", () => {
   assert.match(page, />Dasha &amp; Gochara<\/h2>/);
   assert.doesNotMatch(page, /Planet Placement Finder/);
   const research = renderToStaticMarkup(createElement(ResearchPage));
-  assert.match(research, />Planet Placement Finder<\/h2>/);
+  assert.match(research, />Planet Placement Finder<\/h1>/);
   assert.match(research, /aria-label="Janma Nakshatra and Pada"/);
   assert.match(research, /<option value="0">Ashwini<\/option>/);
   assert.match(research, /<option value="26">Revati<\/option>/);

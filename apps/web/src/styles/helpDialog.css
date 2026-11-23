@@ -1,0 +1,142 @@
+.help-dialog-button,
+.help-dialog-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--jk-border);
+  border-radius: 0.6rem;
+  background: var(--jk-bg-card);
+  color: var(--jk-accent-text);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.help-dialog-button {
+  flex-shrink: 0;
+  margin-inline-start: auto;
+}
+
+.help-dialog {
+  box-sizing: border-box;
+  width: min(calc(100% - 1.5rem), 43rem);
+  max-height: min(88dvh, 50rem);
+  padding: 0;
+  border: 1px solid var(--jk-border);
+  border-radius: 1rem;
+  color: var(--jk-text-primary);
+  background: var(--jk-bg-card);
+  box-shadow: 0 1.25rem 4rem #0004;
+  overscroll-behavior: contain;
+}
+
+.help-dialog::backdrop {
+  background: #0b1324a8;
+}
+
+.help-dialog-content > header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0.65rem clamp(0.85rem, 4vw, 1.5rem);
+  border-bottom: 1px solid var(--jk-border);
+  background: var(--jk-bg-card);
+}
+
+.help-dialog-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.help-dialog-content > header h2 {
+  margin: 0;
+  font-size: clamp(1.08rem, 4vw, 1.4rem);
+}
+
+.help-dialog-languages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-block-start: 0.55rem;
+}
+
+.help-dialog-languages button {
+  min-height: 44px;
+  padding: 0.35rem clamp(0.55rem, 2vw, 0.85rem);
+  border: 1px solid var(--jk-border);
+  border-radius: 0.55rem;
+  background: var(--jk-bg-subtle);
+  color: var(--jk-text-primary);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.help-dialog-languages button[aria-pressed="true"] {
+  border-color: var(--jk-accent-text);
+  background: var(--jk-accent-bg);
+  color: var(--jk-accent-text);
+}
+
+.help-dialog-close {
+  flex: 0 0 44px;
+  padding: 0;
+}
+
+.help-dialog-body {
+  padding: 1rem clamp(0.85rem, 4vw, 1.5rem) 1.5rem;
+  line-height: 1.65;
+  color: var(--jk-text-secondary);
+}
+
+.help-dialog-body :is(p, ol, dl) {
+  margin: 0;
+}
+
+.help-dialog-body section {
+  margin-block-start: 1.05rem;
+}
+
+.help-dialog-body h3 {
+  margin: 0 0 0.4rem;
+  color: var(--jk-text-primary);
+  font-size: 1.02rem;
+}
+
+.help-dialog-body ol {
+  padding-inline-start: 1.45rem;
+}
+
+.help-dialog-body li + li,
+.help-dialog-body dd + dt,
+.help-dialog-exercise p + p {
+  margin-block-start: 0.45rem;
+}
+
+.help-dialog-body dt {
+  color: var(--jk-text-primary);
+  font-weight: 700;
+}
+
+.help-dialog-body dt span {
+  color: var(--jk-text-secondary);
+  font-size: 0.85em;
+  font-weight: 500;
+}
+
+.help-dialog-body dd {
+  margin-inline-start: 0;
+}
+
+.help-dialog-exercise {
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--jk-border);
+  border-radius: 0.75rem;
+  background: var(--jk-bg-subtle);
+}

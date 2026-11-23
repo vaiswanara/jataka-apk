@@ -2,6 +2,7 @@ import type { City } from "../engine/cities";
 import { birthUtcOffsetHours } from "./format";
 
 export const DAY_MS = 86_400_000;
+export const shiftIsoDate = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
 export const toJulianDay = (ms: number) => ms / DAY_MS + 2440587.5;
 export const wrapDegrees = (degrees: number) => (degrees % 360 + 360) % 360;
 export const signedDegrees = (degrees: number) => wrapDegrees(degrees + 180) - 180;
