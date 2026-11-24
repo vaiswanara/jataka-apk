@@ -23,6 +23,7 @@ import FinderBhavaSettings from "./FinderBhavaSettings";
 import FinderConditionGroups from "./FinderConditionGroups";
 import FinderCustomRuleSettings from "./FinderCustomRuleSettings";
 import FinderEventManager from "./FinderEventManager";
+import FinderMasaDialog from "./FinderMasaDialog";
 import FinderProfileManager from "./FinderProfileManager";
 import SavedFinderSearchesDialog from "./SavedFinderSearchesDialog";
 import "../styles/sunriseMuhurtha.css";
@@ -107,6 +108,7 @@ export default function SunriseMuhurthaFinder({ embedded = false }: { embedded?:
   const eventManager = useRef<HTMLDialogElement>(null);
   const profileManager = useRef<HTMLDialogElement>(null);
   const savedDialog = useRef<HTMLDialogElement>(null);
+  const masaDialog = useRef<HTMLDialogElement>(null);
   const searchForm = useRef<HTMLFormElement>(null);
   const chartDialog = useRef<HTMLDialogElement>(null);
   const [baseDates, setBaseDates] = useState<SunriseResult[]>();
@@ -463,6 +465,9 @@ export default function SunriseMuhurthaFinder({ embedded = false }: { embedded?:
         onDelete={deleteProfile}
       />
       <SavedFinderSearchesDialog dialog={savedDialog} report={report} eventLabel={reportEventLabel} onLoad={loadSearch} />
+      <FinderMasaDialog dialog={masaDialog} fromDate={from}
+        place={cities.find(({ key }) => key === placeKey) ?? cities[0]}
+        ayanamsha={finderDefaults.ayanamsha} />
 
       <dialog ref={settingsDialog} className="finder-condition-dialog" aria-labelledby="finder-conditions-title">
         <div className="finder-condition-content">
@@ -560,8 +565,12 @@ export default function SunriseMuhurthaFinder({ embedded = false }: { embedded?:
         </fieldset>
         {error && <p className="finder-error" role="alert">{error}</p>}
         <p className="finder-progress" role="status">{progress}</p>
-        <button type="button" className="finder-save-button finder-open-saved" disabled={busy}
-          aria-haspopup="dialog" onClick={() => savedDialog.current?.showModal()}>Saved Searches</button>
+        <div className="finder-saved-buttons-row">
+          <button type="button" className="finder-save-button finder-open-saved" disabled={busy}
+            aria-haspopup="dialog" onClick={() => savedDialog.current?.showModal()}>Saved Searches</button>
+          <button type="button" className="finder-save-button finder-open-saved" disabled={busy}
+            aria-haspopup="dialog" onClick={() => masaDialog.current?.showModal()}>Maasa</button>
+        </div>
       </form>
 
       {report && <section aria-labelledby="results-heading" className="finder-panel">

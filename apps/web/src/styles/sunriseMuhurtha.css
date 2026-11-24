@@ -304,7 +304,15 @@
 .finder-custom-preview { background: var(--mf-subtle); padding: .6rem; border-radius: .45rem; }
 .finder-custom-preview ul { padding-inline-start: 1.2rem; }
 .sunrise-finder .finder-custom-snapshot { margin-block: .65rem; color: var(--mf-muted); }
+.finder-saved-buttons-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  align-items: center;
+  margin-block-start: .75rem;
+}
 .finder-open-saved { margin-block-start: .75rem; }
+.finder-saved-buttons-row .finder-open-saved { margin-block-start: 0; }
 .finder-save-current { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; margin-block: .75rem; }
 .finder-save-current label { display: grid; flex: 1 1 12rem; gap: .25rem; min-width: 0; }
 .finder-save-current .finder-event-person-toggle { display: flex; flex-basis: 100%; align-items: center; gap: .45rem; }
@@ -329,6 +337,119 @@
 }
 .finder-saved-list li div:first-child { min-width: 0; overflow-wrap: anywhere; }
 .finder-saved-list li span { display: block; color: var(--mf-muted); font-size: .85rem; }
+
+.finder-masa-dialog {
+  width: min(100% - 1.5rem, 38rem);
+  max-height: min(90dvh, 48rem);
+}
+.finder-masa-dialog-header { margin-block-end: .5rem; }
+.finder-masa-dialog-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+.finder-masa-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--mf-border);
+  border-radius: .45rem;
+  background: var(--mf-field);
+  color: var(--mf-ink);
+  cursor: pointer;
+  transition: all .15s ease;
+}
+.finder-masa-close-btn:hover {
+  background: var(--mf-hover);
+}
+.finder-masa-close-btn:focus-visible {
+  outline: 2px solid var(--mf-focus);
+  outline-offset: 2px;
+}
+.finder-masa-date-col {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+.finder-masa-table-container {
+  overflow-x: auto;
+  margin-block: .75rem .5rem;
+  border: 1px solid var(--mf-border);
+  border-radius: .5rem;
+  max-height: min(58dvh, 32rem);
+}
+.finder-masa-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .88rem;
+  text-align: left;
+}
+.finder-masa-table th, .finder-masa-table td {
+  padding: .55rem .75rem;
+  border-bottom: 1px solid var(--mf-divider);
+}
+.finder-masa-table th {
+  background: var(--mf-subtle);
+  font-weight: 700;
+  color: var(--mf-ink);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.finder-masa-table tbody tr:hover {
+  background: var(--mf-hover);
+}
+.finder-masa-table tbody tr:last-child td {
+  border-bottom: none;
+}
+.finder-masa-name-col {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .4rem;
+}
+.finder-masa-badge {
+  display: inline-block;
+  font-size: .75rem;
+  font-weight: 700;
+  padding: .15rem .45rem;
+  border-radius: .25rem;
+}
+.finder-masa-badge-adhika {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fde68a;
+}
+.finder-masa-badge-nija {
+  background: #dbeafe;
+  color: #1e40af;
+  border: 1px solid #bfdbfe;
+}
+[data-theme="dark"] .finder-masa-badge-adhika {
+  background: #78350f44;
+  color: #fde68a;
+  border-color: #b45309;
+}
+[data-theme="dark"] .finder-masa-badge-nija {
+  background: #1e3a8a44;
+  color: #93c5fd;
+  border-color: #2563eb;
+}
+.finder-masa-date-time {
+  display: block;
+  font-size: .78rem;
+  color: var(--mf-muted);
+}
+.finder-masa-note {
+  font-size: .8rem;
+  color: var(--mf-muted);
+  margin-block-start: .65rem;
+  line-height: 1.4;
+}
 
 .finder-masa-group + .finder-masa-group { margin-block-start: 1rem; }
 .finder-masa-heading {

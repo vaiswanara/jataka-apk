@@ -1,7 +1,7 @@
 import type { ToolResult } from "../components/ToolCalculationResult";
 import type { City } from "../engine/cities";
 import { computePlanets, type AyanamshaMode } from "../engine/panchangam";
-import { bisectTime, DAY_MS, signedDegrees, toJulianDay, wrapDegrees } from "./calendarToolMath";
+import { bisectTime, DAY_MS, localDate, signedDegrees, toJulianDay, wrapDegrees } from "./calendarToolMath";
 import { calculateGhatiSunrise } from "./ghatiPhala";
 import { SHORT_RASHI_NAMES } from "./jataka";
 import { calculateLunarMasa, LUNAR_MONTHS_BY_INGRESS } from "./panchangaMath";
@@ -61,4 +61,56 @@ export function calculateMasaLesson(kind: MasaCheck, date: string, city: City, a
       { title: "Decide how the month is named", calculation: classification, explanation },
     ],
   };
+}
+
+export interface MasaScheduleItem {
+  index: number;
+  name: string;
+  month: string;
+  isAdhika: boolean;
+  isNija: boolean;
+  start: number;
+  end: number;
+}
+
+export function calculateOneYearMasaSchedule(
+  fromDateStr: string,
+  city: City,
+  ayanamsha: AyanamshaMode = 1
+): MasaScheduleItem[] {
+  const safeDateStr = /^\d{4}-\d{2}-\d{2}$/.test(fromDateStr)
+    ? fromDateStr
+    : new Date().toISOString().slice(0, 10);
+  const list: MasaScheduleItem[] = [];
+  let curDateStr = safeDateStr;
+  const anchorMs = Date.parse(`${safeDateStr}T00:00:00Z`);
+  const oneYearLaterMs = (Number.isFinite(anchorMs) ? anchorMs : Date.now()) + 365.25 * DAY_MS;
+  let safety = 0;
+
+  while (safety++ < 20) {
+    const { start, end, masa, ingresses } = calculateMasaIngresses(curDateStr, city, ayanamsha);
+    const count = ingresses.length;
+    const skipped = count === 2 ? ingresses[1] : undefined;
+    const name = count === 0 ? masa.name : skipped ? `Kshaya ${skipped.month}` : masa.name;
+
+    if (!list.some((item) => Math.abs(item.start - start) < DAY_MS)) {
+      const prev = list[list.length - 1];
+      const alignedStart = prev && Math.abs(prev.end - start) < 60_000 ? prev.end : start;
+      list.push({
+        index: list.length + 1,
+        name,
+        month: masa.month,
+        isAdhika: masa.isAdhika,
+        isNija: masa.isNija,
+        start: alignedStart,
+        end,
+      });
+    }
+
+    if (end >= oneYearLaterMs) break;
+
+    curDateStr = localDate(end + DAY_MS, city);
+  }
+
+  return list;
 }
