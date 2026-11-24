@@ -14,11 +14,11 @@ const { cityByKey } = await server.ssrLoadModule("/src/engine/cities.ts");
 const { computeHouses, computePanchang, computePlanets } = await server.ssrLoadModule("/src/engine/panchangam.ts");
 const { calculatePersonBala, NAKSHATRAS } = await server.ssrLoadModule("/src/lib/bala.ts");
 const { formatClock } = await server.ssrLoadModule("/src/lib/format.ts");
-const { searchSunriseDates, previewFinderCustomRule } = await server.ssrLoadModule("/src/lib/sunriseMuhurtha.ts");
+const { searchSunriseDates, previewFinderCustomRule, applyBalaToSunriseResults } = await server.ssrLoadModule("/src/lib/sunriseMuhurtha.ts");
 const { isCustomRuleList, readCustomRules, writeCustomRules } = await server.ssrLoadModule("/src/lib/sunriseCustomRules.ts");
 const { calculateLunarMasa } = await server.ssrLoadModule("/src/lib/muhurthaFinder.ts");
 const { getTimeConditions, scanDaytimeLagnas } = await server.ssrLoadModule("/src/lib/sunriseLagna.ts");
-const { bhavaRuleConflict, compileBhavaRules } = await server.ssrLoadModule("/src/lib/sunriseBhavaRules.ts");
+const { bhavaRuleConflict, bhavaRuleLabels, compileBhavaRules, RASHI_NAMES } = await server.ssrLoadModule("/src/lib/sunriseBhavaRules.ts");
 const { finderEventIncludesSecondPerson, getFinderEventLabel, groupMatchingTimes, readFinderEvents, SUNRISE_EVENTS, writeFinderEvents } =
   await server.ssrLoadModule("/src/lib/sunriseEventRules.ts");
 const { getDaytimeExclusions } = await server.ssrLoadModule("/src/lib/sunriseTimeExclusions.ts");
@@ -119,6 +119,61 @@ test("placement uses allowed houses for an individual and requires every selecte
   assert.match(bhavaRuleConflict({ ...selections, empty: selected([1]) }), /Benefics must occupy/);
   assert.match(bhavaRuleConflict({ ...selections, "aspect:Jupiter:exclude": selected([9]) }), /Guru must aspect/);
   assert.equal(bhavaRuleConflict({ ...selections, "placement:Jupiter:exclude": selected([5]) }), "");
+});
+
+test("rashi rules evaluate planet signs, support require/exclude, and format short Sanskrit labels", () => {
+  // Longitudes: Jupiter at 345° (Meena / 12), Sun at 10° (Mesha / 1), Saturn at 280° (Makara / 10), Venus at 25° (Mesha / 1)
+  const planets = [
+    { name: "Jupiter", longitude: 345 },
+    { name: "Sun", longitude: 10 },
+    { name: "Saturn", longitude: 280 },
+    { name: "Venus", longitude: 25 },
+  ];
+  // 1 = Mesha, 10 = Makara, 12 = Meena
+  const validSelections = {
+    "rashi:Jupiter:require": selected([9, 12]), // Dhanus or Meena
+    "rashi:Sun:exclude": selected([7]), // not in Tula
+    "rashi:Malefics:exclude": selected([1]), // Saturn/malefics not in Mesha
+    "rashi:Benefics:require": selected([1, 12]), // Benefics (Jupiter, Venus) occupy both 1 and 12
+  };
+  assert.deepEqual(compileBhavaRules(validSelections)(planets, 0), []);
+
+  // When a required sign is not occupied
+  const invalidRequire = { ...validSelections, "rashi:Jupiter:require": selected([1, 4]) };
+  const requireIssues = compileBhavaRules(invalidRequire)(planets, 0);
+  assert.equal(requireIssues.length, 1);
+  assert.match(requireIssues[0], /Guru must occupy Rashi: One of signs Mesha, Karkataka/);
+
+  // When an excluded sign is occupied
+  const invalidExclude = { ...validSelections, "rashi:Saturn:exclude": selected([10]) };
+  const excludeIssues = compileBhavaRules(invalidExclude)(planets, 0);
+  assert.equal(excludeIssues.length, 1);
+  assert.match(excludeIssues[0], /Shani must not occupy Rashi: Makara sign selection failed/);
+
+  // When a benefic group requirement fails because one selected sign is missing
+  const missingGroupSign = { ...validSelections, "rashi:Benefics:require": selected([1, 12, 4]) };
+  const groupIssues = compileBhavaRules(missingGroupSign)(planets, 0);
+  assert.equal(groupIssues.length, 1);
+  assert.match(groupIssues[0], /Benefics must occupy Rashi: Karkataka sign selection failed/);
+
+  // Labels use Sanskrit full name format: "Mesha", etc.
+  const labels = bhavaRuleLabels({
+    "rashi:Jupiter:require": selected([12]),
+    "rashi:Sun:exclude": selected([7, 8]),
+  });
+  assert.deepEqual(labels, [
+    "Surya must not occupy Rashi: Tula, Vrischika",
+    "Guru must occupy Rashi: Meena",
+  ]);
+
+  // Conflict detection for contradictory Rashi rules
+  assert.match(
+    bhavaRuleConflict({
+      "rashi:Jupiter:require": selected([12]),
+      "rashi:Jupiter:exclude": selected([12]),
+    }),
+    /Guru must occupy Rashi conflicts with a restriction on the selected signs./
+  );
 });
 
 test("additional doshas and custom bhava rules apply to general searches when enabled", async () => {
@@ -539,3 +594,38 @@ test("Muhurtha finder restricts candidate Lagnas within user-specified time rang
     /The end time must follow the start time/
   );
 });
+
+test("applyBalaToSunriseResults applies Tarabala, Chandrabala, and Gurubala without re-scanning", async () => {
+  const city = cityByKey("bengaluru");
+  // Generate dates without Nakshatra / Pada
+  const emptyPerson = { nakshatra: "", pada: "" };
+  const dates = await searchSunriseDates("2026-11-20", "2026-11-30", city, emptyPerson, () => {}, "general");
+  assert.ok(dates.length > 0);
+  const baseMatched = dates.filter(({ passed }) => passed).length;
+  assert.ok(baseMatched > 0);
+
+  // Apply Tarabala only for Ashwini Pada 1
+  const person = { nakshatra: "Ashwini", pada: 1 };
+  const taraOnly = applyBalaToSunriseResults(dates, city, person, { taraBala: true, chandraBala: false, guruBala: false });
+  assert.equal(taraOnly.length, dates.length);
+  // Each date now has a Tara Bala check
+  for (const item of taraOnly) {
+    const taraCheck = item.checks.find(({ label }) => label === "Tara Bala");
+    assert.ok(taraCheck, "Tara Bala check should exist");
+    assert.equal(taraCheck.enabled, true);
+    const chandraCheck = item.checks.find(({ label }) => label === "Chandra Bala");
+    assert.equal(chandraCheck.enabled, false);
+  }
+
+  // Apply All (Tarabala, Chandrabala, Gurubala)
+  const allBala = applyBalaToSunriseResults(dates, city, person, { taraBala: true, chandraBala: true, guruBala: true });
+  for (const item of allBala) {
+    assert.ok(item.checks.find(({ label }) => label === "Tara Bala")?.enabled);
+    assert.ok(item.checks.find(({ label }) => label === "Chandra Bala")?.enabled);
+    assert.ok(item.checks.find(({ label }) => label === "Guru Bala")?.enabled);
+  }
+  const allMatched = allBala.filter(({ passed }) => passed).length;
+  // Applying all balasshould filter or equal base matched
+  assert.ok(allMatched <= baseMatched);
+});
+

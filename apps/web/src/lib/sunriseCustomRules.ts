@@ -1,5 +1,5 @@
 import { TARA_NAMES } from "./bala";
-import { BHAVA_NUMBERS, BHAVA_RULE_GROUPS, type BhavaRule, type createBhavaEvaluator } from "./sunriseBhavaRules";
+import { BHAVA_NUMBERS, BHAVA_RULE_GROUPS, RASHI_NAMES, type BhavaRule, type createBhavaEvaluator } from "./sunriseBhavaRules";
 import { isSunriseEvent, type SunriseEvent } from "./sunriseEventRules";
 import { PANCHANGA_OPTIONS } from "./settings";
 
@@ -28,7 +28,9 @@ export const CUSTOM_FIELD_GROUPS: { title: string; fields: Field[] }[] = [
   ] })),
   ...BHAVA_RULE_GROUPS.map(({ title, rules }) => ({ title: `${title} at Muhurtha time`, fields: rules.map((bhava) => ({
     key: `bhava:${bhava.key}`, label: bhava.label, bhava,
-    options: BHAVA_NUMBERS.map((key) => ({ key, label: `House ${key}` })),
+    options: bhava.kind === "rashi"
+      ? RASHI_NAMES.map(({ index: key, name }) => ({ key, label: name }))
+      : BHAVA_NUMBERS.map((key) => ({ key, label: `House ${key}` })),
   })) })),
 ];
 

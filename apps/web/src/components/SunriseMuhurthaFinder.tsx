@@ -1,5 +1,5 @@
 import { lazy, Suspense, useRef, useState, type FormEvent } from "react";
-import { Save, Settings, SlidersHorizontal } from "lucide-react";
+import { Save, Settings, SlidersHorizontal, Sparkles } from "lucide-react";
 import { getAllCities, type City } from "../engine/cities";
 import { emptyBalaPerson, NAKSHATRAS, PADAS, type BalaPerson } from "../lib/bala";
 import { bhavaRuleConflict } from "../lib/sunriseBhavaRules";
@@ -17,6 +17,7 @@ import {
   addCustomFinderEvent, exportFinderDates, getFinderDefaultDates, getFinderEndDate, groupFinderDatesByMasa, withFinderDateMasa,
   type FinderReport
 } from "../lib/sunriseSavedSearches";
+import { applyBalaToSunriseResults, type SunriseResult } from "../lib/sunriseMuhurtha";
 import FinderBhavaSettings from "./FinderBhavaSettings";
 import FinderConditionGroups from "./FinderConditionGroups";
 import FinderCustomRuleSettings from "./FinderCustomRuleSettings";
@@ -75,14 +76,20 @@ function RejectionDetails({ dates }: { dates: FinderReport["dates"] }) {
   </details>;
 }
 
+export interface AppliedBalaInfo {
+  person: BalaPerson;
+  secondPerson?: BalaPerson;
+  includeSecondPerson: boolean;
+}
+
 export default function SunriseMuhurthaFinder({ embedded = false }: { embedded?: boolean }) {
   const [cities, setCities] = useState(getAllCities);
   const [placeKey, setPlaceKey] = useState("bengaluru");
   const [initialDates] = useState(getFinderDefaultDates);
   const [from, setFrom] = useState(initialDates.from);
   const [to, setTo] = useState(initialDates.to);
-  const [fromTime, setFromTime] = useState("");
-  const [toTime, setToTime] = useState("");
+  const [fromTime, setFromTime] = useState("06:00");
+  const [toTime, setToTime] = useState("12:30");
   const [events, setEvents] = useState(readFinderEvents);
   const [eventType, setEventType] = useState<SunriseEvent>(() => events.find(({ id }) => id === "general")?.id ?? events[0].id);
   const [person, setPerson] = useState<BalaPerson>({ nakshatra: "", pada: "" });
@@ -97,6 +104,8 @@ export default function SunriseMuhurthaFinder({ embedded = false }: { embedded?:
   const savedDialog = useRef<HTMLDialogElement>(null);
   const searchForm = useRef<HTMLFormElement>(null);
   const chartDialog = useRef<HTMLDialogElement>(null);
+  const [baseDates, setBaseDates] = useState<SunriseResult[]>();
+  const [appliedBala, setAppliedBala] = useState<AppliedBalaInfo>();
   const [chartPreview, setChartPreview] = useState<{ place: City; time: number }>();
   const [finderDefaults, setFinderDefaults] = useState(readAppSettings);
   const [customRules, setCustomRules] = useState(readCustomRules);
@@ -171,6 +180,8 @@ export default function SunriseMuhurthaFinder({ embedded = false }: { embedded?:
     setEventOverrides((current) => ({ ...current, [saved.eventType]: saved.conditions }));
     setShowAll(false);
     setReport({ ...saved, dates });
+    setBaseDates(dates);
+    setAppliedBala(undefined);
   }
 
   function changeConditions(changes: FinderConditionOverrides) {
@@ -206,14 +217,68 @@ export default function SunriseMuhurthaFinder({ embedded = false }: { embedded?:
     const dates = getFinderDefaultDates();
     setFrom(dates.from);
     setTo(dates.to);
-    setFromTime("");
-    setToTime("");
+    setFromTime("06:00");
+    setToTime("12:30");
     setPerson(emptyBalaPerson());
     setSecondPerson(emptyBalaPerson());
     setReport(undefined);
+    setBaseDates(undefined);
+    setAppliedBala(undefined);
     setShowAll(false);
     setError("");
     searchForm.current?.querySelector("select")?.focus();
+  }
+
+  function handleApplyInline() {
+    if (!report || !baseDates) {
+      setError("Please search or load Muhurtha dates first before applying Bala.");
+      return;
+    }
+    if (!person.nakshatra || !person.pada) {
+      setError("Please select Birth Nakshatra and Pada above first to apply Bala.");
+      searchForm.current?.querySelector("select")?.focus();
+      return;
+    }
+    if (includeSecondPerson && (!secondPerson.nakshatra || !secondPerson.pada)) {
+      setError("Please select Birth Nakshatra and Pada for Person 2 above.");
+      return;
+    }
+    setError("");
+
+    const updated = applyBalaToSunriseResults(
+      baseDates,
+      report.place,
+      person,
+      undefined,
+      includeSecondPerson ? secondPerson : undefined,
+      includeSecondPerson,
+      report.conditions,
+    );
+
+    const info: AppliedBalaInfo = {
+      person,
+      secondPerson: includeSecondPerson ? secondPerson : undefined,
+      includeSecondPerson,
+    };
+
+    setReport((current) => current ? {
+      ...current,
+      dates: updated,
+      person,
+      secondPerson: includeSecondPerson ? secondPerson : emptyBalaPerson(),
+      includeSecondPerson,
+    } : undefined);
+    setAppliedBala(info);
+  }
+
+  function handleClearBala() {
+    if (!report || !baseDates) return;
+    setReport((current) => current ? {
+      ...current,
+      dates: baseDates,
+    } : undefined);
+    setAppliedBala(undefined);
+    setError("");
   }
 
   async function search(event: FormEvent<HTMLFormElement>) {
@@ -232,6 +297,8 @@ export default function SunriseMuhurthaFinder({ embedded = false }: { embedded?:
     setError("");
     setProgress("Loading calculations...");
     setReport(undefined);
+    setBaseDates(undefined);
+    setAppliedBala(undefined);
     setShowAll(false);
     try {
       const { searchSunriseDates } = await import("../lib/sunriseMuhurtha");
@@ -243,6 +310,8 @@ export default function SunriseMuhurthaFinder({ embedded = false }: { embedded?:
         place, eventType, eventLabel, from, to, fromTime: fromTime || undefined, toTime: toTime || undefined,
         person, secondPerson: secondBirth, includeSecondPerson, conditions, dates,
       });
+      setBaseDates(dates);
+      setAppliedBala(undefined);
     } catch (problem) {
       console.error(problem);
       setError(problem instanceof Error ? problem.message : "Could not complete the search. Please try again.");
@@ -424,6 +493,11 @@ export default function SunriseMuhurthaFinder({ embedded = false }: { embedded?:
               onClick={() => savedDialog.current?.showModal()}>
               <Save size={15} aria-hidden="true" /> Save
             </button>
+            <button type="button" className="finder-save-button finder-apply-btn"
+              onClick={handleApplyInline}
+              title="Apply selected Nakshatra and Pada to current results without re-scanning">
+              <Sparkles size={15} aria-hidden="true" /> Apply Bala
+            </button>
             <button type="button" className="finder-save-button" disabled={!visibleDates.length}
               onClick={() => void downloadDates()}>CSV</button>
             <label className="all-dates">
@@ -432,6 +506,22 @@ export default function SunriseMuhurthaFinder({ embedded = false }: { embedded?:
             </label>
           </div>
         </div>
+        {appliedBala && (
+          <div className="finder-applied-bala-banner">
+            <span className="finder-applied-label">
+              <strong>Birth Bala Applied:</strong> {appliedBala.person.nakshatra} (Pada {appliedBala.person.pada})
+              {appliedBala.includeSecondPerson && appliedBala.secondPerson?.nakshatra ? ` & ${appliedBala.secondPerson.nakshatra} (Pada ${appliedBala.secondPerson.pada})` : ""}
+            </span>
+            <button
+              type="button"
+              className="finder-applied-clear-btn"
+              onClick={handleClearBala}
+              title="Remove Bala filter and restore all matching dates"
+            >
+              Clear
+            </button>
+          </div>
+        )}
         {matchingDates.length === 0 && <>
           {!showAll && <p>No dates in this range matched the selected criteria.</p>}
           <RejectionDetails dates={report.dates} />
@@ -448,7 +538,9 @@ export default function SunriseMuhurthaFinder({ embedded = false }: { embedded?:
                     <span>{displayDate.format(new Date(result.dateKey))} · Sunrise {sunrise}</span>
                     <span className={result.passed ? "passed" : "failed"}>{result.passed ? "Matched" : "Did Not Match"}</span>
                   </summary>
-                  <dl>{result.checks.map(({ label, value, enabled, passed }) => (
+                  <dl>{result.checks
+                    .filter(({ label, enabled }) => enabled || !label.includes("Bala"))
+                    .map(({ label, value, enabled, passed }) => (
                     <div key={label}>
                       <dt>{label}</dt>
                       <dd>{value}</dd>

@@ -331,6 +331,32 @@
 .candidate-times .time-checks summary { padding: .25rem 0; }
 .finder-mobile-label { display: none; }
 
+.finder-applied-bala-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .5rem;
+  padding: .5rem .75rem;
+  margin-block-start: .5rem;
+  border-radius: .5rem;
+  background: var(--mf-subtle);
+  border: 1px solid var(--mf-divider);
+  font-size: .875rem;
+}
+.finder-applied-label { color: var(--mf-ink); }
+.finder-applied-clear-btn {
+  padding: .2rem .5rem;
+  font-size: .8rem;
+  font-weight: 600;
+  border-radius: .35rem;
+  border: 1px solid var(--mf-border);
+  background: var(--mf-card);
+  color: var(--mf-ink);
+  cursor: pointer;
+}
+.finder-applied-clear-btn:hover { background: var(--mf-hover); }
+
 @media (max-width: 44rem) {
   .finder-header { align-items: stretch; flex-direction: column; gap: 1rem; padding-inline-end: 0; }
   .finder-header h1 { min-height: 2rem; padding-inline-end: 2.75rem; }

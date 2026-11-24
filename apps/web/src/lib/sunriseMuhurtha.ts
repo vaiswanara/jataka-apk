@@ -184,3 +184,56 @@ export async function searchSunriseDates(
   onProgress(days, days);
   return results;
 }
+
+export function applyBalaToSunriseResults(
+  dates: SunriseResult[],
+  place: City,
+  person: BalaPerson,
+  balas?: { taraBala: boolean; chandraBala: boolean; guruBala: boolean },
+  secondPerson?: BalaPerson,
+  includeSecondPerson = false,
+  baseConditions?: FinderConditions,
+): SunriseResult[] {
+  const settings = readAppSettings();
+  const conditions: FinderConditions = baseConditions ? {
+    ...baseConditions,
+    ...(balas ? {
+      taraBala: balas.taraBala,
+      chandraBala: balas.chandraBala,
+      guruBala: balas.guruBala,
+    } : {}),
+    options: {
+      ...baseConditions.options,
+    },
+  } : resolveFinderConditions(settings.muhurtha, balas ? {
+    taraBala: balas.taraBala,
+    chandraBala: balas.chandraBala,
+    guruBala: balas.guruBala,
+  } : {});
+
+  const sunriseRules = (conditions.customRules ?? []).filter((rule) => !customRuleNeedsTime(rule));
+
+  return dates.map((result) => {
+    const date = new Date(`${result.dateKey}T00:00:00Z`);
+    const { checks, values } = evaluateSunriseDate(
+      date, place, person, conditions, includeSecondPerson, secondPerson,
+    );
+    for (const rule of sunriseRules) {
+      const { status } = evaluateCustomRule(rule, values);
+      checks.push({
+        label: `Custom · ${rule.name}`,
+        value: status === null ? "Birth details unavailable" : "Sunrise rule",
+        passed: status === true,
+        enabled: true,
+      });
+    }
+    const passedSunrise = checks.every((check) => !check.enabled || check.passed);
+    const passed = passedSunrise && (!result.scanTimes || result.candidates.some(({ issues }) => issues.length === 0));
+    return {
+      ...result,
+      checks,
+      passed,
+    };
+  });
+}
+
