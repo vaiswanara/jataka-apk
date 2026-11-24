@@ -240,7 +240,15 @@ export function bhavaRuleConflict(selections: BhavaSelections) {
     if (rule.kind === "placement") {
       empty.forEach((house) => forbidden.add(house));
     }
-    const impossible = (rule.kind === "placement" || rule.kind === "rashi" || rule.kind === "lord_placement" || rule.kind === "lord_rashi" || rule.kind === "conjunction" || rule.kind === "lord_conjunction") && !isGroup(rule.target)
+    const isPlacementOrRashi = (
+      rule.kind === "placement" ||
+      rule.kind === "rashi" ||
+      rule.kind === "lord_placement" ||
+      rule.kind === "lord_rashi" ||
+      rule.kind === "conjunction" ||
+      rule.kind === "lord_conjunction"
+    );
+    const impossible = isPlacementOrRashi
       ? rule.houses.every((house) => forbidden.has(house))
       : rule.houses.some((house) => forbidden.has(house));
     if (impossible) {

@@ -160,7 +160,7 @@
 .sunrise-finder p { margin: 0; }
 
 .finder-condition-dialog {
-  width: min(100% - 2rem, 34rem);
+  width: min(100% - 2rem, 36rem);
   max-height: 85dvh;
   padding: 0;
   border: 1px solid var(--mf-border);
@@ -170,7 +170,7 @@
 }
 .finder-condition-dialog::backdrop { background: #202d2873; }
 .finder-condition-content { padding: 1.25rem; }
-.finder-condition-content > p + p { color: var(--mf-muted); margin-block: .3rem 1rem; }
+.finder-condition-content > p + p { color: var(--mf-muted); margin-block: .25rem .65rem; font-size: .88rem; }
 .finder-condition-group { border-top: 1px solid var(--mf-divider); }
 .finder-condition-group summary { cursor: pointer; padding: .65rem 0; font-weight: 700; }
 .finder-condition-group summary span { margin-inline-start: .35rem; color: var(--mf-muted); font-size: .85rem; font-weight: 500; }
@@ -179,115 +179,69 @@
 .finder-category-description { margin: .35rem 0 .75rem 0; font-size: .85rem; color: var(--mf-muted); }
 .finder-subgroup-header { margin: .85rem 0 .35rem 0; padding-bottom: .25rem; border-bottom: 1px dashed var(--mf-divider); }
 .finder-subgroup-header h4 { margin: 0; font-size: .92rem; font-weight: 700; color: var(--mf-ink); }
-.finder-condition-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: .75rem;
-  flex-wrap: wrap;
-  margin-block-end: .35rem;
-}
-.finder-condition-header h2 { margin: 0; }
-.finder-condition-subtitle { margin: .2rem 0 0 0; font-size: .95rem; color: var(--mf-ink); }
-.finder-share-actions {
-  display: flex;
-  align-items: center;
-  gap: .5rem;
-  flex-wrap: wrap;
-}
 .finder-share-bar { display: flex; align-items: center; gap: .5rem; margin-block: .4rem .85rem; flex-wrap: wrap; }
 .finder-share-btn { padding: .35rem .75rem; border: 1px solid var(--mf-border); border-radius: .45rem; background: var(--mf-surface, transparent); color: var(--mf-ink); font-size: .85rem; font-weight: 600; cursor: pointer; transition: background-color .15s ease; }
 .finder-share-btn:hover { background: var(--mf-divider); }
 .finder-share-msg { font-size: .82rem; color: #2b8a3e; font-weight: 600; margin-block: .25rem; }
-.finder-condition-help { color: var(--mf-muted); margin-block: .35rem .65rem; font-size: .9rem; }
-.finder-preset-quick-bar {
-  display: flex;
-  align-items: center;
-  gap: .5rem;
-  padding: .45rem .65rem;
-  margin-block: .35rem .65rem;
-  border-radius: .5rem;
+.finder-filter-toolbar {
+  margin-block: .4rem .85rem;
+  padding: .65rem;
   background: var(--mf-subtle);
   border: 1px solid var(--mf-divider);
-  font-size: .85rem;
-}
-.finder-preset-quick-bar span { font-weight: 600; color: var(--mf-ink); white-space: nowrap; font-size: .82rem; }
-.finder-preset-quick-bar select {
-  flex: 1;
-  padding: .25rem .5rem;
-  border: 1px solid var(--mf-border);
-  border-radius: .35rem;
-  background: var(--mf-card);
-  color: var(--mf-ink);
-  font-size: .82rem;
-}
-.finder-classical-presets {
-  margin-block-start: 1.25rem;
-  padding-block-start: .75rem;
-  border-top: 1px solid var(--mf-divider);
-}
-.finder-preset-intro {
-  font-size: .85rem;
-  color: var(--mf-muted);
-  margin-block: .25rem .75rem;
-}
-.finder-preset-cards {
-  display: grid;
-  gap: .75rem;
-}
-.finder-preset-card {
-  padding: .75rem;
-  border: 1px solid var(--mf-border);
-  border-radius: .5rem;
-  background: var(--mf-surface, rgba(0,0,0,0.02));
-}
-.finder-preset-card-header {
+  border-radius: .75rem;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
   gap: .5rem;
-  flex-wrap: wrap;
 }
-.finder-preset-card-header strong { font-size: .92rem; color: var(--mf-ink); }
-.finder-preset-load-btn {
-  padding: .25rem .6rem;
-  border: 1px solid var(--mf-border);
-  border-radius: .35rem;
-  background: var(--mf-card);
-  color: var(--mf-ink);
-  font-size: .8rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all .15s ease;
-}
-.finder-preset-load-btn:hover {
-  background: var(--mf-ink);
-  color: var(--mf-surface, #fff);
-}
-.finder-preset-source {
-  font-size: .8rem;
-  font-weight: 600;
-  color: #b45309;
-  margin-block: .25rem;
-}
-[data-theme="dark"] .finder-preset-source { color: #fde68a; }
-.finder-preset-summary {
-  font-size: .84rem;
-  color: var(--mf-muted);
-  margin: 0;
-  line-height: 1.4;
-}
-.finder-filter-toolbar { margin-block: .5rem .75rem; display: flex; flex-direction: column; gap: .45rem; }
 .finder-search-input-wrapper { position: relative; display: flex; align-items: center; width: 100%; }
 .finder-search-input-wrapper .finder-search-icon { position: absolute; left: .75rem; color: var(--mf-muted); pointer-events: none; }
-.finder-condition-search-input { width: 100%; padding: .5rem .75rem .5rem 2.25rem; border: 1px solid var(--mf-border); border-radius: .5rem; font: inherit; font-size: .9rem; color: var(--mf-ink); background: var(--mf-surface, transparent); outline: none; }
+.finder-condition-search-input {
+  width: 100%;
+  padding: .45rem .75rem .45rem 2.25rem;
+  border: 1px solid var(--mf-border);
+  border-radius: .5rem;
+  font: inherit;
+  font-size: .88rem;
+  color: var(--mf-ink);
+  background: var(--mf-card);
+  outline: none;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
 .finder-condition-search-input:focus { border-color: var(--mf-ink); box-shadow: 0 0 0 2px var(--mf-divider); }
 .finder-search-clear-btn { position: absolute; right: .5rem; background: transparent; border: none; color: var(--mf-muted); cursor: pointer; padding: .25rem; font-size: .85rem; line-height: 1; }
 .finder-search-clear-btn:hover { color: var(--mf-ink); }
-.finder-quick-chips { display: flex; align-items: center; gap: .35rem; flex-wrap: wrap; }
-.finder-chip { padding: .2rem .6rem; border: 1px solid var(--mf-border); border-radius: 1rem; font-size: .8rem; font-weight: 500; background: var(--mf-surface, transparent); color: var(--mf-muted); cursor: pointer; transition: all .15s ease; }
-.finder-chip:hover { border-color: var(--mf-ink); color: var(--mf-ink); }
-.finder-chip.active { background: var(--mf-ink); color: var(--mf-surface, #fff); border-color: var(--mf-ink); font-weight: 600; }
+.finder-quick-chips {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  overflow-x: auto;
+  white-space: nowrap;
+  padding-block: .1rem;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.finder-quick-chips::-webkit-scrollbar { display: none; }
+.finder-chip {
+  flex: 0 0 auto;
+  padding: .22rem .55rem;
+  border: 1px solid var(--mf-border);
+  border-radius: 9999px;
+  font-size: .78rem;
+  font-weight: 500;
+  line-height: 1.35;
+  background: var(--mf-card);
+  color: var(--mf-muted);
+  cursor: pointer;
+  transition: all .15s ease;
+}
+.finder-chip:hover { border-color: var(--mf-ink); color: var(--mf-ink); background: var(--mf-hover); }
+.finder-chip.active {
+  background: var(--mf-ink);
+  color: var(--mf-surface, #fff);
+  border-color: var(--mf-ink);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+}
 .finder-no-results { padding: 1.5rem; text-align: center; color: var(--mf-muted); font-size: .9rem; }
 .finder-student-card { margin-block-start: 1rem; border: 1px solid var(--mf-border); border-radius: .75rem; background: var(--mf-card); padding: .75rem 1rem; }
 .finder-student-card summary { cursor: pointer; font-weight: 700; font-size: .95rem; color: var(--mf-ink); }
@@ -306,6 +260,8 @@
   bottom: 0;
   display: flex;
   justify-content: end;
+  align-items: center;
+  gap: .65rem;
   padding: .7rem 1.25rem;
   border-top: 1px solid var(--mf-divider);
   background: var(--mf-card);
@@ -319,6 +275,19 @@
   font: inherit;
   font-weight: 700;
   cursor: pointer;
+  transition: all .15s ease;
+}
+.finder-condition-footer button.finder-cancel-btn {
+  border: 1px solid var(--mf-border);
+  background: var(--mf-card);
+  color: var(--mf-ink);
+}
+.finder-condition-footer button.finder-cancel-btn:hover {
+  background: var(--mf-hover, rgba(0,0,0,0.05));
+  border-color: var(--mf-ink);
+}
+.finder-condition-footer button.finder-done-btn:hover {
+  filter: brightness(1.08);
 }
 .finder-gear:focus-visible, .finder-advanced:focus-visible, .finder-condition-dialog :focus-visible { outline: 2px solid var(--mf-focus); outline-offset: 3px; }
 

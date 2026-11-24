@@ -9,14 +9,13 @@ import {
   type FinderEvent, type SunriseEvent
 } from "../lib/sunriseEventRules";
 import {
-  CLASSICAL_SHLOKA_PRESETS, getFinderConditionGroups, readActiveProfileId, readEventProfiles, readFinderOverrides,
+  getFinderConditionGroups, readActiveProfileId, readEventProfiles, readFinderOverrides,
   removeFinderProfileOverrides, resolveFinderConditions, saveFinderOverrides, writeActiveProfileId,
-  writeEventProfiles, type ClassicalShlokaPreset, type FinderConditionOverrides, type FinderProfile,
+  writeEventProfiles, type FinderConditionOverrides, type FinderProfile,
 } from "../lib/sunriseFinderConditions";
 import { readAppSettings } from "../lib/settings";
 import {
   addCustomFinderEvent, exportFinderDates, getFinderDefaultDates, getFinderEndDate, groupFinderDatesByMasa, withFinderDateMasa,
-  createSingleProfileBackup, restoreSingleProfileBackup,
   type FinderReport
 } from "../lib/sunriseSavedSearches";
 import { applyBalaToSunriseResults, type SunriseResult } from "../lib/sunriseMuhurtha";
@@ -100,35 +99,10 @@ export default function SunriseMuhurthaFinder({ embedded = false }: { embedded?:
   const [activeProfileId, setActiveProfileId] = useState<string>(() => readActiveProfileId(events.find(({ id }) => id === "general")?.id ?? events[0].id));
   const [conditionSearchQuery, setConditionSearchQuery] = useState("");
   const [conditionActiveOnly, setConditionActiveOnly] = useState(false);
-  const [shareMessage, setShareMessage] = useState("");
-
-  const copyProfileShareCode = async () => {
-    try {
-      const activeProf = profiles.find((p) => p.id === activeProfileId) ?? { id: activeProfileId, label: profileLabel };
-      const backup = createSingleProfileBackup(eventType, activeProf);
-      const code = btoa(unescape(encodeURIComponent(JSON.stringify(backup))));
-      await navigator.clipboard.writeText(code);
-      setShareMessage("Copied profile share code!");
-      setTimeout(() => setShareMessage(""), 4000);
-    } catch {
-      setShareMessage("Failed to copy to clipboard.");
-    }
-  };
-
-  const importProfileShareCode = () => {
-    const raw = prompt("Paste the Profile Share Code (shared by teacher/student):");
-    if (!raw?.trim()) return;
-    try {
-      const json = JSON.parse(decodeURIComponent(escape(atob(raw.trim()))));
-      const restored = restoreSingleProfileBackup(json, eventType);
-      setProfiles(readEventProfiles(eventType));
-      setActiveProfileId(restored.profile.id);
-      setShareMessage(`Imported "${restored.profile.label}"!`);
-      setTimeout(() => setShareMessage(""), 4000);
-    } catch {
-      alert("Invalid or corrupt Profile Share Code.");
-    }
-  };
+  const [dialogSnapshot, setDialogSnapshot] = useState<{
+    overrides: FinderConditionOverrides;
+    customRules: FinderCustomRule[];
+  }>();
   const [person, setPerson] = useState<BalaPerson>({ nakshatra: "", pada: "" });
   const [secondPerson, setSecondPerson] = useState<BalaPerson>({ nakshatra: "", pada: "" });
   const [report, setReport] = useState<FinderReport>();
@@ -201,37 +175,6 @@ export default function SunriseMuhurthaFinder({ embedded = false }: { embedded?:
     setEventOverrides((current) => ({ ...current, [`${eventType}:${newId}`]: sourceConditions }));
   }
 
-  function addProfileFromPreset(preset: ClassicalShlokaPreset) {
-    const newId = `profile-${preset.id}-${Date.now()}`;
-    const newProfile: FinderProfile = { id: newId, label: preset.label };
-    const nextProfiles = [...profiles, newProfile];
-    const sourceConditions: FinderConditionOverrides = {
-      ...preset.defaultConditions,
-      bhavaRules: preset.bhavaRules ? { ...preset.bhavaRules } : undefined,
-    };
-    saveFinderOverrides(eventType, sourceConditions, newId);
-    writeEventProfiles(eventType, nextProfiles);
-    setProfiles(nextProfiles);
-    selectProfile(newId);
-    setEventOverrides((current) => ({ ...current, [`${eventType}:${newId}`]: sourceConditions }));
-  }
-
-  function applyPresetToCurrentProfile(preset: ClassicalShlokaPreset) {
-    const current = overrides ?? {};
-    const updated: FinderConditionOverrides = {
-      ...current,
-      ...preset.defaultConditions,
-      bhavaRules: {
-        ...(current.bhavaRules ?? {}),
-        ...(preset.bhavaRules ?? {}),
-      },
-    };
-    saveFinderOverrides(eventType, updated, activeProfileId);
-    setEventOverrides((prev) => ({ ...prev, [profileKey]: updated }));
-    setShareMessage(`Applied "${preset.label}" rules to profile "${profileLabel}".`);
-    setTimeout(() => setShareMessage(""), 4000);
-  }
-
   function updateProfiles(next: FinderProfile[]) {
     writeEventProfiles(eventType, next);
     setProfiles(next);
@@ -298,6 +241,34 @@ export default function SunriseMuhurthaFinder({ embedded = false }: { embedded?:
     setReport({ ...saved, dates });
     setBaseDates(dates);
     setAppliedBala(undefined);
+  }
+
+  function openSettingsDialog() {
+    setFinderDefaults(readAppSettings());
+    const rules = readCustomRules();
+    setCustomRules(rules);
+    const initialOverrides = readFinderOverrides(eventType, activeProfileId);
+    setDialogSnapshot({
+      overrides: JSON.parse(JSON.stringify(initialOverrides)),
+      customRules: JSON.parse(JSON.stringify(rules)),
+    });
+    settingsDialog.current?.showModal();
+  }
+
+  function cancelSettingsDialog() {
+    if (dialogSnapshot) {
+      const key = `${eventType}:${activeProfileId}`;
+      const { customRules: _snapshot, ...stored } = dialogSnapshot.overrides;
+      saveFinderOverrides(eventType, stored, activeProfileId);
+      setEventOverrides((current) => ({
+        ...current,
+        [key]: dialogSnapshot.overrides,
+        [eventType]: dialogSnapshot.overrides,
+      }));
+      writeCustomRules(dialogSnapshot.customRules);
+      setCustomRules(dialogSnapshot.customRules);
+    }
+    settingsDialog.current?.close();
   }
 
   function changeConditions(changes: FinderConditionOverrides) {
@@ -496,11 +467,7 @@ export default function SunriseMuhurthaFinder({ embedded = false }: { embedded?:
             </select>
           </label>
           <button className="finder-gear" type="button" aria-label="Search conditions" title="Search conditions"
-            aria-haspopup="dialog" disabled={busy} onClick={() => {
-              setFinderDefaults(readAppSettings());
-              setCustomRules(readCustomRules());
-              settingsDialog.current?.showModal();
-            }}>
+            aria-haspopup="dialog" disabled={busy} onClick={openSettingsDialog}>
             <Settings size={22} aria-hidden="true" />
           </button>
           <a className="finder-advanced" href="./index.html?page=muhurtha-analyzer"
@@ -519,7 +486,6 @@ export default function SunriseMuhurthaFinder({ embedded = false }: { embedded?:
         activeProfileId={activeProfileId}
         onSelect={selectProfile}
         onAdd={addProfile}
-        onAddPreset={addProfileFromPreset}
         onImport={(imported) => {
           const updated = readEventProfiles(eventType);
           setProfiles(updated);
@@ -533,45 +499,11 @@ export default function SunriseMuhurthaFinder({ embedded = false }: { embedded?:
         place={cities.find(({ key }) => key === placeKey) ?? cities[0]}
         ayanamsha={finderDefaults.ayanamsha} />
 
-      <dialog ref={settingsDialog} className="finder-condition-dialog" aria-labelledby="finder-conditions-title">
+      <dialog ref={settingsDialog} className="finder-condition-dialog" aria-labelledby="finder-conditions-title" onCancel={cancelSettingsDialog}>
         <div className="finder-condition-content">
-          <div className="finder-condition-header">
-            <div>
-              <h2 id="finder-conditions-title">Search Conditions</h2>
-              <p className="finder-condition-subtitle">{eventLabel} · <strong>{profileLabel}</strong></p>
-            </div>
-            <div className="finder-share-actions">
-              <button type="button" className="finder-share-btn" onClick={copyProfileShareCode} title="Copy profile share code to clipboard for students">
-                📋 Copy Profile Code
-              </button>
-              <button type="button" className="finder-share-btn" onClick={importProfileShareCode} title="Import a profile share code from a teacher or classmate">
-                📥 Import Profile Code
-              </button>
-            </div>
-          </div>
-          {shareMessage && <div className="finder-share-msg" role="status">{shareMessage}</div>}
-          <div className="finder-preset-quick-bar">
-            <span>🎓 Classical Preset:</span>
-            <select
-              defaultValue=""
-              aria-label="Load Classical Preset into current profile"
-              onChange={(e) => {
-                const pid = e.target.value;
-                if (!pid) return;
-                const preset = CLASSICAL_SHLOKA_PRESETS.find((p) => p.id === pid);
-                if (preset && window.confirm(`Apply classical rules from "${preset.label}" to profile "${profileLabel}"?`)) {
-                  applyPresetToCurrentProfile(preset);
-                }
-                e.target.value = "";
-              }}
-            >
-              <option value="" disabled>Apply classical text preset rules...</option>
-              {CLASSICAL_SHLOKA_PRESETS.map((p) => (
-                <option key={p.id} value={p.id}>{p.label} ({p.source})</option>
-              ))}
-            </select>
-          </div>
-          <p className="finder-condition-help">Choose the values to allow for this profile. Turn off a filter to skip it.</p>
+          <h2 id="finder-conditions-title">Search Conditions</h2>
+          <p>{eventLabel} · <strong>{profileLabel}</strong></p>
+          <p>Choose the values to allow for this profile. Turn off a filter to skip it.</p>
           {saveFailed && <p role="status">Browser storage is unavailable. Changes apply until this page is closed.</p>}
           {conflict && <p className="finder-error" role="alert">{conflict}</p>}
           <div className="finder-filter-toolbar">
@@ -609,7 +541,7 @@ export default function SunriseMuhurthaFinder({ embedded = false }: { embedded?:
                 className={`finder-chip ${conditionActiveOnly ? "active" : ""}`}
                 onClick={() => setConditionActiveOnly((prev) => !prev)}
               >
-                Active Only
+                Active
               </button>
               {["Lagna", "Chandra", "Guru", "Aspect", "Conjunction", "Dosha"].map((chip) => (
                 <button
@@ -639,9 +571,14 @@ export default function SunriseMuhurthaFinder({ embedded = false }: { embedded?:
             placeLabel={cities.find(({ key }) => key === placeKey)?.name ?? "event location"}
             onSave={updateCustomRules} onPreview={previewCustomRule} />
         </div>
-        <form method="dialog" className="finder-condition-footer">
-          <button type="submit">Done</button>
-        </form>
+        <div className="finder-condition-footer">
+          <button type="button" className="finder-cancel-btn" onClick={cancelSettingsDialog}>
+            Cancel
+          </button>
+          <button type="button" className="finder-done-btn" onClick={() => settingsDialog.current?.close()}>
+            Done
+          </button>
+        </div>
       </dialog>
 
       <dialog ref={chartDialog} className="finder-chart-dialog" aria-labelledby="finder-chart-title"
