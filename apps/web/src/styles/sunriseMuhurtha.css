@@ -58,8 +58,79 @@
   justify-content: space-between;
   gap: 1.25rem;
 }
-.finder-header-controls { display: flex; flex: 0 1 22rem; align-items: flex-end; gap: .6rem; min-width: 0; }
-.finder-event-field { flex: 1; }
+.finder-header-controls { display: flex; flex: 0 1 34rem; align-items: flex-end; gap: .6rem; min-width: 0; }
+.finder-event-field { flex: 1; min-width: 0; }
+.finder-active-badge {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  background: var(--mf-accent);
+  color: #fff;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  margin-inline-start: 0.4rem;
+}
+.finder-save-current .finder-profile-copy-field {
+  display: flex;
+  flex-direction: row;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 0.6rem;
+  margin-block-start: 0.35rem;
+  font-size: 0.88rem;
+}
+.finder-save-current .finder-profile-copy-field span {
+  font-weight: 500;
+  color: var(--mf-ink);
+  white-space: nowrap;
+}
+.finder-save-current .finder-profile-copy-field select {
+  padding: 0.35rem 0.65rem;
+  border: 1px solid var(--mf-border);
+  border-radius: 0.45rem;
+  background: var(--mf-field);
+  color: var(--mf-ink);
+  font-size: 0.88rem;
+  min-width: 12rem;
+  max-width: 100%;
+  cursor: pointer;
+}
+.finder-save-current .finder-profile-copy-field select:focus {
+  outline: none;
+  border-color: var(--mf-action);
+}
+.finder-profile-top-actions,
+.finder-saved-backup-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block: 0.5rem 0.75rem;
+}
+.finder-profile-import-btn,
+.finder-saved-backup-toolbar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.65rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+  border-radius: 0.45rem;
+  border: 1px solid var(--mf-border);
+  background: var(--mf-card);
+  color: var(--mf-ink);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.finder-profile-import-btn:hover,
+.finder-saved-backup-toolbar button:hover:not(:disabled) {
+  background: var(--mf-border);
+}
+.finder-saved-backup-toolbar button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 .finder-gear {
   display: grid;
   flex: none;

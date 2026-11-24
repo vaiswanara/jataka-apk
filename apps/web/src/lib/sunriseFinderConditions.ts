@@ -73,8 +73,10 @@ export function getFinderConditionGroups(): ConditionGroup[] {
     { title: "Sunrise Panchanga", conditions: PANCHANGA_CHECKS },
     { title: "Birth Bala", conditions: BIRTH_CHECKS },
     { title: "Common Time Exclusions", conditions: COMMON_TIME_CONDITIONS },
-    { title: "Lagna Doshas", conditions: ADDITIONAL_DOSHAS.map((condition) =>
-      condition.key === "gandantaMoon" ? { ...condition, label: "Gandanta (Chandra)" } : condition) },
+    {
+      title: "Lagna Doshas", conditions: ADDITIONAL_DOSHAS.map((condition) =>
+        condition.key === "gandantaMoon" ? { ...condition, label: "Gandanta (Chandra)" } : condition)
+    },
   ];
 }
 
@@ -101,8 +103,73 @@ export function resolveFinderConditions(
   };
 }
 
+export type FinderProfile = {
+  id: string;
+  label: string;
+  isBuiltIn?: boolean;
+};
+
+export const DEFAULT_PROFILE: FinderProfile = {
+  id: "default",
+  label: "Default",
+  isBuiltIn: true,
+};
+
+export const CLASSICAL_SUGGESTED_PROFILES = [
+  "Muhurtha Chintamani",
+  "BPHS (Parashara)",
+  "Brihad Jataka (Varahamihira)",
+  "Kalamrita",
+] as const;
+
 function eventStorageKey(event: SunriseEvent) {
   return `ejataka-muhurtha-finder-conditions:${event}`;
+}
+
+function eventProfilesStorageKey(event: SunriseEvent) {
+  return `ejataka-muhurtha-finder-profiles:${event}`;
+}
+
+function activeProfileStorageKey(event: SunriseEvent) {
+  return `ejataka-muhurtha-finder-active-profile:${event}`;
+}
+
+export function readEventProfiles(event: SunriseEvent, storage?: Pick<Storage, "getItem">): FinderProfile[] {
+  try {
+    const store = storage ?? (typeof localStorage !== "undefined" ? localStorage : undefined);
+    const raw = store?.getItem(eventProfilesStorageKey(event));
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        const valid = parsed.filter((p): p is FinderProfile => Boolean(p && typeof p.id === "string" && typeof p.label === "string" && p.label.trim()));
+        if (valid.length > 0) return valid;
+      }
+    }
+  } catch { /* use default */ }
+  return [DEFAULT_PROFILE];
+}
+
+export function writeEventProfiles(event: SunriseEvent, profiles: FinderProfile[], storage?: Pick<Storage, "setItem">) {
+  try {
+    const store = storage ?? (typeof localStorage !== "undefined" ? localStorage : undefined);
+    store?.setItem(eventProfilesStorageKey(event), JSON.stringify(profiles));
+  } catch { /* storage full */ }
+}
+
+export function readActiveProfileId(event: SunriseEvent, storage?: Pick<Storage, "getItem">): string {
+  try {
+    const store = storage ?? (typeof localStorage !== "undefined" ? localStorage : undefined);
+    const stored = store?.getItem(activeProfileStorageKey(event));
+    if (stored) return stored;
+  } catch { /* fallback */ }
+  return "default";
+}
+
+export function writeActiveProfileId(event: SunriseEvent, profileId: string, storage?: Pick<Storage, "setItem">) {
+  try {
+    const store = storage ?? (typeof localStorage !== "undefined" ? localStorage : undefined);
+    store?.setItem(activeProfileStorageKey(event), profileId);
+  } catch { /* fallback */ }
 }
 
 export function normalizeFinderOverrides(event: SunriseEvent, saved: unknown, bhavaRuleVersion?: unknown): FinderConditionOverrides {
@@ -149,27 +216,73 @@ export function normalizeFinderOverrides(event: SunriseEvent, saved: unknown, bh
   return overrides;
 }
 
-export function readFinderOverrides(event: SunriseEvent, storage?: Pick<Storage, "getItem">): FinderConditionOverrides {
+export function readFinderOverrides(
+  event: SunriseEvent,
+  profileOrStorage?: string | Pick<Storage, "getItem">,
+  maybeStorage?: Pick<Storage, "getItem">
+): FinderConditionOverrides {
+  const profileId = typeof profileOrStorage === "string" ? profileOrStorage : "default";
+  const storage = typeof profileOrStorage === "object" && profileOrStorage !== null ? profileOrStorage : maybeStorage;
   try {
-    return normalizeFinderOverrides(event, JSON.parse((storage ?? localStorage).getItem(eventStorageKey(event)) ?? "null"));
+    const store = storage ?? (typeof localStorage !== "undefined" ? localStorage : undefined);
+    if (!store) return {};
+    if (profileId !== "default") {
+      const profileRaw = store.getItem(`ejataka-muhurtha-finder-conditions:${event}:${profileId}`);
+      if (profileRaw) return normalizeFinderOverrides(event, JSON.parse(profileRaw));
+    }
+    const defaultRaw = store.getItem(`ejataka-muhurtha-finder-conditions:${event}:default`)
+      ?? store.getItem(eventStorageKey(event));
+    return normalizeFinderOverrides(event, JSON.parse(defaultRaw ?? "null"));
   } catch {
     return {};
   }
 }
 
-export function saveFinderOverrides(event: SunriseEvent, overrides: FinderConditionOverrides, storage?: Pick<Storage, "setItem">) {
+export function saveFinderOverrides(
+  event: SunriseEvent,
+  overrides: FinderConditionOverrides,
+  profileOrStorage?: string | Pick<Storage, "setItem">,
+  maybeStorage?: Pick<Storage, "setItem">
+) {
+  const profileId = typeof profileOrStorage === "string" ? profileOrStorage : "default";
+  const storage = typeof profileOrStorage === "object" && profileOrStorage !== null ? profileOrStorage : maybeStorage;
   try {
-    (storage ?? localStorage).setItem(eventStorageKey(event), JSON.stringify({
+    const store = storage ?? (typeof localStorage !== "undefined" ? localStorage : undefined);
+    if (!store) return false;
+    const payload = JSON.stringify({
       bhavaRules: {}, ...normalizeFinderOverrides(event, { bhavaRules: {}, ...overrides }, 2),
       bhavaRuleVersion: 2,
-    }));
+    });
+    if (profileId === "default") {
+      store.setItem(eventStorageKey(event), payload);
+      store.setItem(`ejataka-muhurtha-finder-conditions:${event}:default`, payload);
+    } else {
+      store.setItem(`ejataka-muhurtha-finder-conditions:${event}:${profileId}`, payload);
+    }
     return true;
   } catch {
     return false;
   }
 }
 
-export function removeFinderOverrides(event: SunriseEvent) {
-  localStorage.removeItem(eventStorageKey(event));
+export function removeFinderProfileOverrides(
+  event: SunriseEvent,
+  profileId: string,
+  storage?: Pick<Storage, "removeItem">
+) {
+  try {
+    const store = storage ?? (typeof localStorage !== "undefined" ? localStorage : undefined);
+    store?.removeItem(`ejataka-muhurtha-finder-conditions:${event}:${profileId}`);
+  } catch { /* ignore */ }
+}
+
+export function removeFinderOverrides(event: SunriseEvent, storage?: Pick<Storage, "removeItem">) {
+  try {
+    const store = storage ?? (typeof localStorage !== "undefined" ? localStorage : undefined);
+    store?.removeItem(eventStorageKey(event));
+    store?.removeItem(`ejataka-muhurtha-finder-conditions:${event}:default`);
+    store?.removeItem(eventProfilesStorageKey(event));
+    store?.removeItem(activeProfileStorageKey(event));
+  } catch { /* ignore */ }
 }
 

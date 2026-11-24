@@ -56,8 +56,8 @@ export const LANDING_PAGE_OPTIONS: { value: LandingPageId; label: string }[] = [
   { value: "panchanga", label: "e-Panchanga (Daily Panchanga)" },
   { value: "sankalpa", label: "e-Sankalpa (Sankalpa Popup)" },
   { value: "astroclock", label: "e-Clock (Astro Clock)" },
-  { value: "muhurtha", label: "Advanced Muhurtha Dashboard" },
-  { value: "finder", label: "Advanced Muhurtha" },
+  { value: "muhurtha", label: "Muhurtha Analyzer Dashboard" },
+  { value: "finder", label: "Muhurtha Analyzer" },
   { value: "muhurtha-finder", label: "Muhurtha Finder" },
   { value: "settings", label: "Settings" },
 ];

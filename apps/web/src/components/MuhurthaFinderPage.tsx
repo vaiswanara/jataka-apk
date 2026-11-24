@@ -10,10 +10,11 @@ import MapLocationModal from "./MapLocationModal";
 import { BUILD_INFO } from "../lib/buildInfo";
 
 interface MuhurthaFinderPageProps {
-  onBack: () => void;
+  onBack?: () => void;
   onSelectDate: (date: string, cityKey: string, selectedTime?: string) => void;
   balaPeople: [BalaPerson, BalaPerson];
   onBalaPeopleChange: (people: [BalaPerson, BalaPerson]) => void;
+  embedded?: boolean;
 }
 
 function formatClockShort(ms: number, timeZone: string): string {
@@ -39,6 +40,7 @@ export default function MuhurthaFinderPage({
   onSelectDate,
   balaPeople,
   onBalaPeopleChange,
+  embedded = false,
 }: MuhurthaFinderPageProps) {
   const [cityKey, setCityKey] = useState(() => readAppSettings().defaultCityKey);
   const [showMapModal, setShowMapModal] = useState(false);
@@ -154,23 +156,8 @@ export default function MuhurthaFinderPage({
     URL.revokeObjectURL(url);
   };
 
-  return (
-    <section className="panel muhurtha-shell">
-      <div className="page-header muhurtha-page-header">
-        <div className="muhurtha-title-actions">
-          <div className="muhurtha-title" style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-            <img src="./logo.png" alt="e-Muhurtha" style={{ height: "42px", width: "42px", borderRadius: "8px", objectFit: "contain" }} />
-            <div>
-              <span className="eyebrow">Interactive Master-Detail Scan</span>
-              <h1>Advanced Muhurtha</h1>
-            </div>
-          </div>
-          <button className="panchanga-nav-button" type="button" onClick={onBack}>
-            ← Back to Dashboard
-          </button>
-        </div>
-      </div>
-
+  const content = (
+    <>
       {/* Control Box */}
       <div style={{ display: "grid", gap: "16px", marginBottom: "20px" }}>
         <div className="section-block finder-controls-container" style={{ padding: "18px 22px" }}>
@@ -723,6 +710,41 @@ export default function MuhurthaFinderPage({
         </div>
       )}
 
+      <MapLocationModal
+        isOpen={showMapModal}
+        onClose={() => setShowMapModal(false)}
+        onSelectCity={(newKey) => {
+          setAllCities(getAllCities());
+          setCityKey(newKey);
+        }}
+        currentCity={city}
+      />
+    </>
+  );
+
+  if (embedded) {
+    return <div className="muhurtha-embedded-tab-content">{content}</div>;
+  }
+
+  return (
+    <section className="panel muhurtha-shell">
+      <div className="page-header muhurtha-page-header">
+        <div className="muhurtha-title-actions">
+          <div className="muhurtha-title" style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            <img src="./logo.png" alt="e-Muhurtha" style={{ height: "42px", width: "42px", borderRadius: "8px", objectFit: "contain" }} />
+            <div>
+              <span className="eyebrow">Interactive Master-Detail Scan</span>
+              <h1>Muhurtha Analyzer</h1>
+            </div>
+          </div>
+          {onBack && (
+            <button className="panchanga-nav-button" type="button" onClick={onBack}>
+              ← Back to Dashboard
+            </button>
+          )}
+        </div>
+      </div>
+      {content}
       <footer
         className="app-footer"
         style={{
@@ -740,7 +762,7 @@ export default function MuhurthaFinderPage({
       >
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           <img src="./logo.png" alt="e-Muhurtha" style={{ height: "18px", width: "18px", objectFit: "contain", borderRadius: "4px" }} />
-          <strong style={{ color: "var(--text)" }}>Advanced Muhurtha</strong>
+          <strong style={{ color: "var(--text)" }}>Muhurtha Analyzer</strong>
           <span>• Vedic Astrology Suite</span>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
@@ -757,16 +779,6 @@ export default function MuhurthaFinderPage({
           <span>• {BUILD_INFO.date}</span>
         </div>
       </footer>
-
-      <MapLocationModal
-        isOpen={showMapModal}
-        onClose={() => setShowMapModal(false)}
-        onSelectCity={(newKey) => {
-          setAllCities(getAllCities());
-          setCityKey(newKey);
-        }}
-        currentCity={city}
-      />
     </section>
   );
 }

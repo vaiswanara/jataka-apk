@@ -1,7 +1,16 @@
 import { TARA_NAMES } from "./bala";
-import { BHAVA_NUMBERS, BHAVA_RULE_GROUPS, RASHI_NAMES, type BhavaRule, type createBhavaEvaluator } from "./sunriseBhavaRules";
+import {
+  BHAVA_NUMBERS,
+  BHAVA_RULE_GROUPS,
+  LORD_NUMBERS,
+  PLANETS,
+  RASHI_NAMES,
+  formatLordName,
+  type BhavaRule,
+  type createBhavaEvaluator,
+} from "./sunriseBhavaRules";
 import { isSunriseEvent, type SunriseEvent } from "./sunriseEventRules";
-import { PANCHANGA_OPTIONS } from "./settings";
+import { PANCHANGA_OPTIONS, formatPlanetName } from "./settings";
 
 type Value = string | number;
 type Field = { key: string; label: string; options: readonly { key: Value; label: string }[]; bhava?: BhavaRule };
@@ -28,8 +37,13 @@ export const CUSTOM_FIELD_GROUPS: { title: string; fields: Field[] }[] = [
   ] })),
   ...BHAVA_RULE_GROUPS.map(({ title, rules }) => ({ title: `${title} at Muhurtha time`, fields: rules.map((bhava) => ({
     key: `bhava:${bhava.key}`, label: bhava.label, bhava,
-    options: bhava.kind === "rashi"
+    options: bhava.kind === "rashi" || bhava.kind === "lord_rashi"
       ? RASHI_NAMES.map(({ index: key, name }) => ({ key, label: name }))
+      : bhava.kind === "avastha_lord"
+      ? LORD_NUMBERS.map((key) => ({ key, label: formatLordName(key) }))
+      : bhava.kind === "avastha_planet"
+      ? (bhava.target === "combust" || bhava.target === "retrograde" ? [3, 4, 5, 6, 7] : [1, 2, 3, 4, 5, 6, 7, 8, 9])
+          .map((key) => ({ key, label: formatPlanetName(PLANETS[key - 1], "sanskrit") }))
       : BHAVA_NUMBERS.map((key) => ({ key, label: `House ${key}` })),
   })) })),
 ];

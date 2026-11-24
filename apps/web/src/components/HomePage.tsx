@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Calculator, CalendarClock, CalendarDays, ClipboardCheck, GraduationCap, Grid2X2, Orbit, Telescope } from "lucide-react";
+import { Calculator, CalendarDays, ClipboardCheck, GraduationCap, Grid2X2, Orbit, Telescope } from "lucide-react";
 import type { AppPageId } from "./Sidebar";
 import NavigationSectionSwitch, { type NavigationSectionProps } from "./NavigationSectionSwitch";
 import { subscribeToAppUpdate, applyAppUpdate, checkForAppUpdate } from "../lib/appUpdate";
@@ -19,7 +19,8 @@ const HOME_ITEMS = [
   { id: "profiles", title: "Profiles", icon: "👥" },
   { id: "sankalpa", title: "Sankalpa", icon: "☀️" },
   { id: "panchanga", title: "Daily Panchanga", icon: "🗓️" },
-  { id: "muhurtha-finder", title: "Muhurtha Finder", icon: <CalendarClock size="1em" /> },
+  { id: "muhurtha-finder", title: "Muhurtha Finder", icon: "⌛" },
+  { id: "muhurtha", title: "Muhurtha Analyzer", icon: "📊" },
   { id: "prashna", title: "Prashna", icon: "☸️" },
   { id: "messages", title: "Messages", icon: "✉️" },
   { id: "epata", title: "Lessons", icon: <GraduationCap size="1em" /> },

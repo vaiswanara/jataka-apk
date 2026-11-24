@@ -2,8 +2,9 @@ import type { City } from "../engine/cities";
 import { NAKSHATRAS, PADAS, type BalaPerson } from "./bala";
 import { isFinderEventList, isSunriseEvent, MAX_SUNRISE_SEARCH_DAYS, readFinderEvents, writeFinderEvents,
   type FinderEvent, type SunriseEvent } from "./sunriseEventRules";
-import { FINDER_MASA_LABEL, FINDER_OPTIONS, getFinderConditionGroups, normalizeFinderOverrides, readFinderOverrides,
-  removeFinderOverrides, resolveFinderConditions, saveFinderOverrides, type FinderConditions } from "./sunriseFinderConditions";
+import { FINDER_MASA_LABEL, FINDER_OPTIONS, getFinderConditionGroups, normalizeFinderOverrides, readActiveProfileId,
+  readEventProfiles, readFinderOverrides, removeFinderOverrides, resolveFinderConditions, saveFinderOverrides,
+  writeActiveProfileId, writeEventProfiles, type FinderConditions, type FinderConditionOverrides, type FinderProfile } from "./sunriseFinderConditions";
 import { DEFAULT_SETTINGS, readAppSettings } from "./settings";
 import { isCustomRuleList, readCustomRules, writeCustomRules } from "./sunriseCustomRules";
 import type { SunriseResult } from "./sunriseMuhurtha";
@@ -12,6 +13,8 @@ export interface FinderReport {
   place: City;
   eventType: SunriseEvent;
   eventLabel?: string;
+  profileId?: string;
+  profileLabel?: string;
   includeSecondPerson?: boolean;
   from: string;
   to: string;
@@ -215,32 +218,209 @@ export async function exportFinderDates(dates: SunriseResult[], place: City) {
   return [header.join(","), ...rows.map((row) => row.map(cell).join(","))].join("\r\n");
 }
 
+export function downloadJsonFile(filename: string, content: unknown) {
+  if (typeof document === "undefined") return;
+  const jsonStr = JSON.stringify(content, null, 2);
+  const blob = new Blob([jsonStr], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function collectFinderConditions(eventIds: SunriseEvent[]) {
+  const conditions = Object.fromEntries(eventIds.map((id) => [id, readFinderOverrides(id, "default")]));
+  const profileConditions: Record<string, Record<string, unknown>> = {};
+  for (const id of eventIds) {
+    const profs = readEventProfiles(id);
+    profileConditions[id] = {};
+    for (const prof of profs) {
+      profileConditions[id][prof.id] = readFinderOverrides(id, prof.id);
+    }
+  }
+  return { conditions, profileConditions };
+}
+
+function applyFinderSettings(backup: Record<string, unknown>) {
+  if (isRecord(backup.conditions)) {
+    for (const [event, overrides] of Object.entries(backup.conditions)) {
+      if (!isSunriseEvent(event)) continue;
+      if (!saveFinderOverrides(event, normalizeFinderOverrides(event, overrides, backup.bhavaRuleVersion), "default")) {
+        throw new Error("Saved searches were restored, but browser storage could not restore all event settings.");
+      }
+    }
+  }
+  if (isRecord(backup.eventProfiles)) {
+    for (const [event, profs] of Object.entries(backup.eventProfiles)) {
+      if (isSunriseEvent(event) && Array.isArray(profs)) {
+        writeEventProfiles(event, profs as FinderProfile[]);
+      }
+    }
+  }
+  if (isRecord(backup.profileConditions)) {
+    for (const [event, profMap] of Object.entries(backup.profileConditions)) {
+      if (!isSunriseEvent(event) || !isRecord(profMap)) continue;
+      for (const [profId, overrides] of Object.entries(profMap)) {
+        if (isRecord(overrides)) {
+          saveFinderOverrides(event, normalizeFinderOverrides(event, overrides, backup.bhavaRuleVersion), profId);
+        }
+      }
+    }
+  }
+  if (backup.events && isFinderEventList(backup.events)) writeFinderEvents(backup.events);
+  if (backup.customRules && isCustomRuleList(backup.customRules)) writeCustomRules(backup.customRules);
+}
+
 export function createFinderBackup() {
   const events = readFinderEvents();
+  const eventIds = [...new Set<SunriseEvent>(["general", ...events.map(({ id }) => id)])];
+  const { conditions, profileConditions } = collectFinderConditions(eventIds);
   return {
     type: "muhurtha-finder", version: 1, bhavaRuleVersion: 2, searches: readSavedFinderSearches(), events, customRules: readCustomRules(),
-    conditions: Object.fromEntries([...new Set<SunriseEvent>(["general", ...events.map(({ id }) => id)])]
-      .map((id) => [id, readFinderOverrides(id)])),
+    conditions,
+    eventProfiles: Object.fromEntries(eventIds.map((id) => [id, readEventProfiles(id)])),
+    profileConditions,
   };
 }
 
-export function restoreFinderBackup(input: unknown) {
+export function createFinderDataBackup() {
+  return {
+    type: "muhurtha-finder-data",
+    version: 1,
+    searches: readSavedFinderSearches(),
+  };
+}
+
+export function restoreFinderDataBackup(input: unknown) {
   const backup: unknown = typeof input === "string" ? JSON.parse(input.replace(/^\uFEFF/, "")) : input;
-  if (!isRecord(backup) || backup.type !== "muhurtha-finder" || backup.version !== 1
-    || !Array.isArray(backup.searches) || !backup.searches.every(isSavedSearch) || !isRecord(backup.conditions)
-    || (backup.events !== undefined && !isFinderEventList(backup.events))
-    || (backup.customRules !== undefined && !isCustomRuleList(backup.customRules))
-    || !Object.values(backup.conditions).every(isRecord)) throw new Error("Choose a valid Muhurtha Finder JSON backup.");
+  if (!isRecord(backup) || (backup.type !== "muhurtha-finder-data" && backup.type !== "muhurtha-finder")
+    || backup.version !== 1 || !Array.isArray(backup.searches) || !backup.searches.every(isSavedSearch)) {
+    throw new Error("Choose a valid Muhurtha Finder Data JSON backup.");
+  }
   const searches = new Map(readSavedFinderSearches().map((search) => [search.id, search]));
   for (const search of backup.searches) searches.set(search.id, { ...search, report: normalizeReport(search.report) });
   writeSavedFinderSearches([...searches.values()]);
-  for (const [event, overrides] of Object.entries(backup.conditions)) {
-    if (!isSunriseEvent(event)) continue;
-    if (!saveFinderOverrides(event, normalizeFinderOverrides(event, overrides, backup.bhavaRuleVersion))) {
-      throw new Error("Saved searches were restored, but browser storage could not restore all event settings.");
-    }
-  }
-  if (backup.events) writeFinderEvents(backup.events);
-  if (backup.customRules) writeCustomRules(backup.customRules);
   return backup.searches.length;
+}
+
+export function createFinderSettingsBackup() {
+  const events = readFinderEvents();
+  const eventIds = [...new Set<SunriseEvent>(["general", ...events.map(({ id }) => id)])];
+  const { conditions, profileConditions } = collectFinderConditions(eventIds);
+  return {
+    type: "muhurtha-finder-settings",
+    version: 1,
+    bhavaRuleVersion: 2,
+    events,
+    customRules: readCustomRules(),
+    conditions,
+    eventProfiles: Object.fromEntries(eventIds.map((id) => [id, readEventProfiles(id)])),
+    profileConditions,
+  };
+}
+
+export function restoreFinderSettingsBackup(input: unknown) {
+  const backup: unknown = typeof input === "string" ? JSON.parse(input.replace(/^\uFEFF/, "")) : input;
+  if (!isRecord(backup) || (backup.type !== "muhurtha-finder-settings" && backup.type !== "muhurtha-finder")
+    || backup.version !== 1 || !isRecord(backup.conditions)
+    || (backup.events !== undefined && !isFinderEventList(backup.events))
+    || (backup.customRules !== undefined && !isCustomRuleList(backup.customRules))
+    || !Object.values(backup.conditions).every(isRecord)) {
+    throw new Error("Choose a valid Muhurtha Finder Settings JSON backup.");
+  }
+  applyFinderSettings(backup);
+  return true;
+}
+
+export interface SingleProfileBackup {
+  type: "muhurtha-single-profile";
+  version: 1;
+  bhavaRuleVersion: 2;
+  event: SunriseEvent;
+  eventLabel?: string;
+  profile: FinderProfile;
+  conditions: FinderConditionOverrides;
+}
+
+export function createSingleProfileBackup(
+  event: SunriseEvent,
+  profile: FinderProfile,
+  eventLabel?: string
+): SingleProfileBackup {
+  const conditions = readFinderOverrides(event, profile.id);
+  return {
+    type: "muhurtha-single-profile",
+    version: 1,
+    bhavaRuleVersion: 2,
+    event,
+    eventLabel,
+    profile,
+    conditions,
+  };
+}
+
+export function restoreSingleProfileBackup(
+  input: unknown,
+  targetEvent?: SunriseEvent
+): { event: SunriseEvent; profile: FinderProfile } {
+  const backup: unknown = typeof input === "string" ? JSON.parse(input.replace(/^\uFEFF/, "")) : input;
+  if (!isRecord(backup) || backup.type !== "muhurtha-single-profile" || backup.version !== 1
+    || !isRecord(backup.profile) || typeof backup.profile.label !== "string" || !backup.profile.label.trim()
+    || !isRecord(backup.conditions)) {
+    throw new Error("Choose a valid Muhurtha Finder Single Profile JSON file.");
+  }
+  const destEvent: SunriseEvent = targetEvent ?? (isSunriseEvent(backup.event) ? backup.event : "general");
+  const existingProfiles = readEventProfiles(destEvent);
+  const baseLabel = (backup.profile.label as string).trim();
+  let uniqueLabel = baseLabel;
+  let counter = 1;
+  while (existingProfiles.some((p) => p.label.toLowerCase() === uniqueLabel.toLowerCase())) {
+    counter += 1;
+    uniqueLabel = `${baseLabel} (${counter})`;
+  }
+  const newId = `imported-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  const newProfile: FinderProfile = {
+    id: newId,
+    label: uniqueLabel,
+  };
+  writeEventProfiles(destEvent, [...existingProfiles, newProfile]);
+  const normalized = normalizeFinderOverrides(destEvent, backup.conditions, backup.bhavaRuleVersion);
+  saveFinderOverrides(destEvent, normalized, newId);
+  return { event: destEvent, profile: newProfile };
+}
+
+export function restoreFinderBackup(input: unknown): number {
+  const backup: unknown = typeof input === "string" ? JSON.parse(input.replace(/^\uFEFF/, "")) : input;
+  if (!isRecord(backup) || backup.version !== 1) {
+    throw new Error("Choose a valid Muhurtha Finder JSON backup.");
+  }
+  if (backup.type === "muhurtha-single-profile") {
+    restoreSingleProfileBackup(backup);
+    return 0;
+  }
+  if (backup.type === "muhurtha-finder-data") {
+    return restoreFinderDataBackup(backup);
+  }
+  if (backup.type === "muhurtha-finder-settings") {
+    restoreFinderSettingsBackup(backup);
+    return 0;
+  }
+  if (backup.type === "muhurtha-finder") {
+    if (!Array.isArray(backup.searches) || !backup.searches.every(isSavedSearch) || !isRecord(backup.conditions)
+      || (backup.events !== undefined && !isFinderEventList(backup.events))
+      || (backup.customRules !== undefined && !isCustomRuleList(backup.customRules))
+      || !Object.values(backup.conditions).every(isRecord)) {
+      throw new Error("Choose a valid Muhurtha Finder JSON backup.");
+    }
+    const searches = new Map(readSavedFinderSearches().map((search) => [search.id, search]));
+    for (const search of backup.searches) searches.set(search.id, { ...search, report: normalizeReport(search.report) });
+    writeSavedFinderSearches([...searches.values()]);
+    applyFinderSettings(backup);
+    return backup.searches.length;
+  }
+  throw new Error("Choose a valid Muhurtha Finder JSON backup.");
 }

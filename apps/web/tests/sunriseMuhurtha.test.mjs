@@ -12,21 +12,56 @@ after(() => server.close());
 
 const { cityByKey } = await server.ssrLoadModule("/src/engine/cities.ts");
 const { computeHouses, computePanchang, computePlanets } = await server.ssrLoadModule("/src/engine/panchangam.ts");
-const { calculatePersonBala, NAKSHATRAS } = await server.ssrLoadModule("/src/lib/bala.ts");
+const { calculatePersonBala, emptyBalaPerson, NAKSHATRAS } = await server.ssrLoadModule("/src/lib/bala.ts");
 const { formatClock } = await server.ssrLoadModule("/src/lib/format.ts");
 const { searchSunriseDates, previewFinderCustomRule, applyBalaToSunriseResults } = await server.ssrLoadModule("/src/lib/sunriseMuhurtha.ts");
 const { isCustomRuleList, readCustomRules, writeCustomRules } = await server.ssrLoadModule("/src/lib/sunriseCustomRules.ts");
 const { calculateLunarMasa } = await server.ssrLoadModule("/src/lib/muhurthaFinder.ts");
 const { getTimeConditions, scanDaytimeLagnas } = await server.ssrLoadModule("/src/lib/sunriseLagna.ts");
-const { bhavaRuleConflict, bhavaRuleLabels, compileBhavaRules, RASHI_NAMES } = await server.ssrLoadModule("/src/lib/sunriseBhavaRules.ts");
+const {
+  bhavaRuleConflict,
+  bhavaRuleLabels,
+  compileBhavaRules,
+  formatLordName,
+  getHouseLord,
+  isPlanetCombust,
+  isPlanetDebilitated,
+  RASHI_NAMES,
+} = await server.ssrLoadModule("/src/lib/sunriseBhavaRules.ts");
 const { finderEventIncludesSecondPerson, getFinderEventLabel, groupMatchingTimes, readFinderEvents, SUNRISE_EVENTS, writeFinderEvents } =
   await server.ssrLoadModule("/src/lib/sunriseEventRules.ts");
 const { getDaytimeExclusions } = await server.ssrLoadModule("/src/lib/sunriseTimeExclusions.ts");
-const { FINDER_OPTIONS, getFinderConditionGroups, normalizeFinderOverrides, readFinderOverrides, resolveFinderConditions, saveFinderOverrides } =
-  await server.ssrLoadModule("/src/lib/sunriseFinderConditions.ts");
-const { addCustomFinderEvent, createFinderBackup, exportFinderDates, getFinderDefaultDates, groupFinderDatesByMasa,
-  readSavedFinderSearches, restoreFinderBackup, withFinderDateMasa, writeSavedFinderSearches } =
-  await server.ssrLoadModule("/src/lib/sunriseSavedSearches.ts");
+const {
+  DEFAULT_PROFILE,
+  FINDER_OPTIONS,
+  getFinderConditionGroups,
+  normalizeFinderOverrides,
+  readActiveProfileId,
+  readEventProfiles,
+  readFinderOverrides,
+  removeFinderProfileOverrides,
+  resolveFinderConditions,
+  saveFinderOverrides,
+  writeActiveProfileId,
+  writeEventProfiles,
+} = await server.ssrLoadModule("/src/lib/sunriseFinderConditions.ts");
+const {
+  addCustomFinderEvent,
+  createFinderBackup,
+  createFinderDataBackup,
+  createFinderSettingsBackup,
+  createSingleProfileBackup,
+  exportFinderDates,
+  getFinderDefaultDates,
+  groupFinderDatesByMasa,
+  readSavedFinderSearches,
+  restoreFinderBackup,
+  restoreFinderDataBackup,
+  restoreFinderSettingsBackup,
+  restoreSingleProfileBackup,
+  withFinderDateMasa,
+  writeSavedFinderSearches,
+} = await server.ssrLoadModule("/src/lib/sunriseSavedSearches.ts");
 const { beneficCombustionDetail } = await server.ssrLoadModule("/src/lib/doshas.ts");
 const { DEFAULT_SETTINGS, MUHURTHA_CONDITIONS } = await server.ssrLoadModule("/src/lib/settings.ts");
 const { rashiIndex, RASHIS } = await server.ssrLoadModule("/src/lib/format.ts");
@@ -38,7 +73,7 @@ const selected = (houses, enabled = true) => ({ houses, enabled });
 test("the date finder uses the sunrise Panchanga and sunrise Moon, including when Moon changes sign later", async () => {
   const city = cityByKey("bengaluru");
   const person = { nakshatra: "Ashwini", pada: 1 };
-  const dates = await searchSunriseDates("2026-11-25", "2026-12-24", city, person, () => {});
+  const dates = await searchSunriseDates("2026-11-25", "2026-12-24", city, person, () => { });
   assert.equal(dates.length, 30);
   assert.equal(dates[0].dateKey, "2026-11-25");
   assert.equal(dates.at(-1).dateKey, "2026-12-24");
@@ -176,12 +211,126 @@ test("rashi rules evaluate planet signs, support require/exclude, and format sho
   );
 });
 
+test("Bhava Lord placement and dignity/motion avastha rules evaluate correctly", () => {
+  // lagna = 0 (Mesha).
+  // 1st house is Mesha (lord: Mars).
+  // 2nd house is Vrishabha (lord: Venus).
+  // 4th house is Karkataka (lord: Moon).
+  // 7th house is Tula (lord: Venus).
+  // 8th house is Vrischika (lord: Mars).
+  // 9th house is Dhanus (lord: Jupiter).
+  // 10th house is Makara (lord: Saturn).
+  assert.equal(getHouseLord(1, 0), "Mars");
+  assert.equal(getHouseLord(7, 0), "Venus");
+  assert.equal(getHouseLord(9, 0), "Jupiter");
+  assert.equal(formatLordName(1), "Lagna Lord (1st Lord)");
+  assert.equal(formatLordName(7), "7th Lord");
+
+  // Planets:
+  // Sun at 10° (Mesha, direct, not combust)
+  // Mars at 100° (Karkataka -> 4th house from Mesha Lagna, Debilitated in Karkataka!)
+  // Jupiter at 345° (Meena -> 12th house from Mesha Lagna)
+  // Venus at 15° (Mesha -> 1st house from Mesha Lagna, Combust by Sun at 10°)
+  // Saturn at 280° (Makara -> 10th house, retrograde)
+  const planets = [
+    { name: "Sun", longitude: 10, isRetrograde: false, isCombust: false },
+    { name: "Mars", longitude: 100, isRetrograde: false, isCombust: false },
+    { name: "Jupiter", longitude: 345, isRetrograde: false, isCombust: false },
+    { name: "Venus", longitude: 15, isRetrograde: false, isCombust: true },
+    { name: "Saturn", longitude: 280, isRetrograde: true, isCombust: false },
+  ];
+
+  // Verify helper functions
+  assert.equal(isPlanetDebilitated(planets[1]), true); // Mars in Cancer
+  assert.equal(isPlanetDebilitated(planets[0]), false); // Sun in Aries (exalted)
+  assert.equal(isPlanetCombust(planets[3]), true); // Venus isCombust: true
+  assert.equal(isPlanetCombust(planets[2], planets[0]), false); // Jupiter far from Sun
+
+  // 1. Lord placement rule:
+  // Lagna Lord (Mars) is in 4th house. Require Kendras [1, 4, 7, 10] -> passes!
+  const lagnaLordKendra = { "lord_placement:1:require": selected([1, 4, 7, 10]) };
+  assert.deepEqual(compileBhavaRules(lagnaLordKendra)(planets, 0), []);
+
+  // Require Lagna Lord in Dusthanas [6, 8, 12] -> fails!
+  const lagnaLordDusthana = { "lord_placement:1:require": selected([6, 8, 12]) };
+  const lagnaIssues = compileBhavaRules(lagnaLordDusthana)(planets, 0);
+  assert.equal(lagnaIssues.length, 1);
+  assert.match(lagnaIssues[0], /Lagna Lord \(1st Lord\) must occupy: One of houses 6, 8, 12/);
+
+  // Exclude Lagna Lord from 4th house -> fails because Mars occupies 4th house!
+  const lagnaLordExclude4 = { "lord_placement:1:exclude": selected([4]) };
+  assert.match(compileBhavaRules(lagnaLordExclude4)(planets, 0)[0], /Lagna Lord \(1st Lord\) must not occupy: Occupies house 4/);
+
+  // 2. Lord Rashi placement rule:
+  // Lagna Lord (Mars) in Karkataka (4). Require Karkataka -> passes!
+  const lagnaLordRashi = { "lord_rashi:1:require": selected([4]) };
+  assert.deepEqual(compileBhavaRules(lagnaLordRashi)(planets, 0), []);
+
+  // Exclude Karkataka -> fails!
+  const lagnaLordRashiExclude = { "lord_rashi:1:exclude": selected([4]) };
+  assert.match(compileBhavaRules(lagnaLordRashiExclude)(planets, 0)[0], /Lagna Lord \(1st Lord\) must not occupy Rashi: Occupies sign Karkataka/);
+
+  // 3. Avastha Lord rules:
+  // Lagna Lord (Mars) is debilitated in Cancer!
+  // "Lords must not be Debilitated" selecting 1 (Lagna Lord) -> must fail!
+  const lordNeechaRule = { "avastha:lord:neecha": selected([1]) };
+  const neechaIssues = compileBhavaRules(lordNeechaRule)(planets, 0);
+  assert.equal(neechaIssues.length, 1);
+  assert.match(neechaIssues[0], /Lords must not be Debilitated \(Neecha\): Lagna Lord \(1st Lord\) failed/);
+
+  // 7th Lord (Venus) is combust! Selecting 7 (7th Lord) in combust -> must fail!
+  const lordCombustRule = { "avastha:lord:combust": selected([7]) };
+  const combustIssues = compileBhavaRules(lordCombustRule)(planets, 0);
+  assert.equal(combustIssues.length, 1);
+  assert.match(combustIssues[0], /Lords must not be Combust \(Astangata\): 7th Lord failed/);
+
+  // 10th Lord (Saturn) is retrograde! Selecting 10 (10th Lord) in retrograde -> must fail!
+  const lordVakraRule = { "avastha:lord:retrograde": selected([10]) };
+  const vakraIssues = compileBhavaRules(lordVakraRule)(planets, 0);
+  assert.equal(vakraIssues.length, 1);
+  assert.match(vakraIssues[0], /Lords must not be Retrograde \(Vakri\): 10th Lord failed/);
+
+  // 4. Avastha Planet rules:
+  // Mars (3) is debilitated.
+  const planetNeechaRule = { "avastha:planet:neecha": selected([3]) };
+  assert.match(compileBhavaRules(planetNeechaRule)(planets, 0)[0], /Planets must not be Debilitated \(Neecha\): Kuja failed/);
+
+  // Venus (6) is combust.
+  const planetCombustRule = { "avastha:planet:combust": selected([6]) };
+  assert.match(compileBhavaRules(planetCombustRule)(planets, 0)[0], /Planets must not be Combust \(Astangata\): Sukra failed/);
+
+  // Saturn (7) is retrograde.
+  const planetVakraRule = { "avastha:planet:retrograde": selected([7]) };
+  assert.match(compileBhavaRules(planetVakraRule)(planets, 0)[0], /Planets must not be Retrograde \(Vakri\): Shani failed/);
+
+  // 5. Labels formatting:
+  const labels = bhavaRuleLabels({
+    "lord_placement:1:require": selected([1, 4, 7, 10]),
+    "lord_rashi:1:exclude": selected([4]),
+    "avastha:lord:neecha": selected([1, 7]),
+    "avastha:planet:retrograde": selected([5, 7]), // Guru, Shani
+  });
+  assert.ok(labels.includes("Lagna Lord (1st Lord) must occupy: 1, 4, 7, 10"));
+  assert.ok(labels.includes("Lagna Lord (1st Lord) must not occupy Rashi: Karkataka"));
+  assert.ok(labels.includes("Lords must not be Debilitated (Neecha): Lagna Lord (1st Lord), 7th Lord"));
+  assert.ok(labels.includes("Planets must not be Retrograde (Vakri): Guru, Shani"));
+
+  // 6. Conflict detection:
+  assert.match(
+    bhavaRuleConflict({
+      "lord_placement:1:require": selected([1]),
+      "lord_placement:1:exclude": selected([1]),
+    }),
+    /Lagna Lord \(1st Lord\) must occupy conflicts with a restriction on the selected houses./
+  );
+});
+
 test("additional doshas and custom bhava rules apply to general searches when enabled", async () => {
   const city = cityByKey("bengaluru");
   const date = "2026-11-25";
   const baseline = { ...offDoshas, gulikaKalam: false, tithi: false, vara: false, nakshatra: false, yoga: false, karana: false, masa: false };
   const search = async (overrides) => (await searchSunriseDates(date, date, city, { nakshatra: "", pada: "" },
-    () => {}, "general", undefined, { ...baseline, ...overrides }))[0];
+    () => { }, "general", undefined, { ...baseline, ...overrides }))[0];
   assert.equal((await search({})).scanTimes, false);
   const dosha = await search({ chandraIn6812: true });
   assert.ok(dosha.candidates.some(({ issues }) => issues.some((issue) => issue.startsWith("Chandra in 6, 8, 12:"))));
@@ -194,9 +343,11 @@ test("additional doshas and custom bhava rules apply to general searches when en
 test("old event overrides keep their former house toggles and modern custom rules round-trip", () => {
   assert.deepEqual(normalizeFinderOverrides("upanayana", { houseShuddhi: false, kendraShuddhi: false, bhriguShatka: true }),
     { bhavaRules: { empty: selected([8], false), "placement:Malefics:exclude": selected([1, 4, 7, 10], false) } });
-  const kal = normalizeFinderOverrides("upanayana", { kendraShuddhi: true, bhavaRules: {
-    "placement:Malefics:exclude": selected([6, 8]),
-  } });
+  const kal = normalizeFinderOverrides("upanayana", {
+    kendraShuddhi: true, bhavaRules: {
+      "placement:Malefics:exclude": selected([6, 8]),
+    }
+  });
   assert.deepEqual(kal.bhavaRules["placement:Malefics:exclude"], selected([1, 4, 6, 7, 8, 10]));
   const custom = { bhriguShatka: true, bhavaRules: { "aspect:Sun:require": selected([3, 9]) } };
   assert.deepEqual(normalizeFinderOverrides("general", custom), custom);
@@ -207,10 +358,12 @@ test("the Tara Bala filter uses its Naidhana option and skips all Taras when off
   const city = cityByKey("bengaluru");
   const date = "2026-11-25";
   const panchanga = computePanchang(2026, 11, 25, city.latitude, city.longitude, city.altitude, 1);
-  const off = { tithi: false, vara: false, nakshatra: false, yoga: false, karana: false, masa: false,
-    taraBala: false, chandraBala: false, asthangatha: false };
+  const off = {
+    tithi: false, vara: false, nakshatra: false, yoga: false, karana: false, masa: false,
+    taraBala: false, chandraBala: false, asthangatha: false
+  };
   const forTara = (number) => ({ nakshatra: NAKSHATRAS[(panchanga.nakshatra.index - number + 27) % 27], pada: 1 });
-  const search = (person, overrides) => searchSunriseDates(date, date, city, person, () => {}, "general", undefined, overrides);
+  const search = (person, overrides) => searchSunriseDates(date, date, city, person, () => { }, "general", undefined, overrides);
   const [vipat] = await search(forTara(3), off);
   assert.equal(vipat.passed, true);
   assert.equal(vipat.checks.find(({ label }) => label === "Tara Bala").enabled, false);
@@ -230,7 +383,7 @@ test("the Tara Bala filter uses its Naidhana option and skips all Taras when off
 
 test("event date searches run Lagna checks only after the same sunrise criteria pass", async () => {
   const city = cityByKey("bengaluru");
-  const args = ["2026-11-25", "2026-12-24", city, { nakshatra: "Ashwini", pada: 1 }, () => {}];
+  const args = ["2026-11-25", "2026-12-24", city, { nakshatra: "Ashwini", pada: 1 }, () => { }];
   const general = await searchSunriseDates(...args);
   const housewarming = await searchSunriseDates(...args, "grihaPravesha");
   assert.ok(housewarming.some(({ passed }) => passed));
@@ -254,10 +407,12 @@ test("Guru Bala counts Guru from each person's Janma Rashi at sunrise", async ()
     const padaIndex = ((sign - position + 13) % 12) * 9;
     return { nakshatra: NAKSHATRAS[Math.floor(padaIndex / 4)], pada: padaIndex % 4 + 1 };
   };
-  const off = { ...offDoshas, gulikaKalam: false, tithi: false, vara: false, nakshatra: false, yoga: false,
-    karana: false, masa: false, taraBala: false, chandraBala: false };
+  const off = {
+    ...offDoshas, gulikaKalam: false, tithi: false, vara: false, nakshatra: false, yoga: false,
+    karana: false, masa: false, taraBala: false, chandraBala: false
+  };
   const search = async (person, secondPerson, includeSecondPerson, guruBala = true) =>
-    (await searchSunriseDates(date, date, city, person, () => {}, "custom-namakarana", secondPerson,
+    (await searchSunriseDates(date, date, city, person, () => { }, "custom-namakarana", secondPerson,
       { ...off, guruBala }, includeSecondPerson))[0];
   for (let position = 1; position <= 12; position += 1) {
     const result = await search(birthForPosition(position), undefined, false);
@@ -286,7 +441,7 @@ test("default dates span 180 inclusive days across a year boundary", () => {
 test("CSV exports only the supplied dates with Panchanga and available birth Bala", async () => {
   const place = cityByKey("bengaluru");
   const person = { nakshatra: "Ashwini", pada: 1 };
-  const [first, second] = await searchSunriseDates("2026-11-25", "2026-11-26", place, person, () => {}, "marriage", person);
+  const [first, second] = await searchSunriseDates("2026-11-25", "2026-11-26", place, person, () => { }, "marriage", person);
   const csv = await exportFinderDates([first], place);
   const [header, row] = csv.split("\r\n");
   const columns = "Date,Masam,Paksham,Tithi,Weekday,Nakshatra,Yoga,Karana,Tarabala,Chandrabala";
@@ -302,7 +457,7 @@ test("CSV exports only the supplied dates with Panchanga and available birth Bal
 test("Finder groups results chronologically across the Kartika and Margashira boundary", async () => {
   const place = cityByKey("bengaluru");
   const dates = await searchSunriseDates("2026-12-03", "2026-12-12", place, { nakshatra: "", pada: "" },
-    () => {}, "general", undefined, { masa: false });
+    () => { }, "general", undefined, { masa: false });
   const groups = groupFinderDatesByMasa(dates);
   assert.deepEqual([...groups.keys()], ["Kartika", "Margashira"]);
   assert.deepEqual([...groups.values()].flat(), dates);
@@ -343,10 +498,12 @@ test("custom conditions share the same sunrise and time checks in previews and s
   const house = (rashiIndex(guru.longitude) - lagna + 12) % 12 + 1;
   const tithi = computePanchang(2026, 12, 10, city.latitude, city.longitude, city.altitude, 1).tithi.index;
   const clause = (field, value, negate = false) => ({ field, value, negate });
-  const rule = { id: "mixed", name: "Mixed rule", events: ["general"], groups: [
-    { mode: "all", clauses: [clause("tithi", tithi)] },
-    { mode: "any", clauses: [clause("bhava:placement:Jupiter:require", house), clause("guruBala:2", 9)] },
-  ] };
+  const rule = {
+    id: "mixed", name: "Mixed rule", events: ["general"], groups: [
+      { mode: "all", clauses: [clause("tithi", tithi)] },
+      { mode: "any", clauses: [clause("bhava:placement:Jupiter:require", house), clause("guruBala:2", 9)] },
+    ]
+  };
   const noBirth = { nakshatra: "", pada: "" };
   assert.ok(isCustomRuleList([rule]));
   const preview = previewFinderCustomRule(rule, date, "12:00", city, noBirth);
@@ -354,9 +511,11 @@ test("custom conditions share the same sunrise and time checks in previews and s
   assert.deepEqual(preview.groups[1].results.map(({ status }) => status), [true, null]);
   assert.throws(() => previewFinderCustomRule(rule, date, "02:00", city, noBirth), /sunrise up to sunset/);
 
-  const overrides = { ...offDoshas, ...Object.fromEntries(getFinderConditionGroups().flatMap(({ conditions }) =>
-    conditions.map(({ key }) => [key, false]))), customRules: [rule] };
-  const search = (rules) => searchSunriseDates(date, date, city, noBirth, () => {}, "general", undefined,
+  const overrides = {
+    ...offDoshas, ...Object.fromEntries(getFinderConditionGroups().flatMap(({ conditions }) =>
+      conditions.map(({ key }) => [key, false]))), customRules: [rule]
+  };
+  const search = (rules) => searchSunriseDates(date, date, city, noBirth, () => { }, "general", undefined,
     { ...overrides, customRules: rules });
   const [found] = await search([rule]);
   assert.equal(found.passed, true);
@@ -383,9 +542,11 @@ test("the example custom rule is visible before any rules are saved and starts d
 
 test("custom definitions and event assignments survive a Finder backup", (context) => {
   const storage = mockFinderStorage(context);
-  const rule = { id: "weekday", name: "Avoid Sunday", events: ["general"], groups: [
-    { mode: "all", clauses: [{ field: "vara", value: "Ravivara", negate: true }] },
-  ] };
+  const rule = {
+    id: "weekday", name: "Avoid Sunday", events: ["general"], groups: [
+      { mode: "all", clauses: [{ field: "vara", value: "Ravivara", negate: true }] },
+    ]
+  };
   writeCustomRules([rule]);
   const backup = createFinderBackup();
   storage.clear();
@@ -400,10 +561,12 @@ test("Finder JSON restores saved results and filters from either backup entry po
   const to = "2026-12-24";
   const person = { nakshatra: "", pada: "" };
   const conditions = resolveFinderConditions(DEFAULT_SETTINGS.muhurtha);
-  const dates = await searchSunriseDates(from, to, place, person, () => {}, "general", undefined, conditions);
-  const record = { id: "original", name: '=Test, "quoted"', report: {
-    place, eventType: "general", from, to, person, secondPerson: person, conditions, dates,
-  } };
+  const dates = await searchSunriseDates(from, to, place, person, () => { }, "general", undefined, conditions);
+  const record = {
+    id: "original", name: '=Test, "quoted"', report: {
+      place, eventType: "general", from, to, person, secondPerson: person, conditions, dates,
+    }
+  };
   mockFinderStorage(context);
   const maleficSelection = { bhavaRules: { "placement:Malefics:exclude": selected([8], false) } };
   assert.equal(saveFinderOverrides("upanayana", maleficSelection), true);
@@ -417,8 +580,12 @@ test("Finder JSON restores saved results and filters from either backup entry po
   assert.deepEqual(createFinderBackup().searches, [record]);
   assert.deepEqual(createFinderBackup().conditions.marriage, { bhavaRules: {}, options: { taraBala: [7] } });
   const { bhavaRules, guruBala, ...legacyConditions } = conditions;
-  const legacy = { ...record, id: "legacy", report: { ...record.report, eventType: "upanayana",
-    conditions: { ...legacyConditions, houseShuddhi: false, kendraShuddhi: false, bhriguShatka: true } } };
+  const legacy = {
+    ...record, id: "legacy", report: {
+      ...record.report, eventType: "upanayana",
+      conditions: { ...legacyConditions, houseShuddhi: false, kendraShuddhi: false, bhriguShatka: true }
+    }
+  };
   assert.equal(restoreFinderBackup({ ...backup, searches: [legacy] }), 1);
   const restored = createFinderBackup().searches.find(({ id }) => id === "legacy");
   assert.deepEqual(restored.report.conditions.bhavaRules.empty, selected([8], false));
@@ -443,9 +610,11 @@ test("custom events copy General rules, keep their ID after rename and reorder, 
   const place = cityByKey("bengaluru");
   const from = "2026-11-25";
   const person = { nakshatra: "", pada: "" };
-  const dates = await searchSunriseDates(from, from, place, person, () => {}, event.id, undefined, conditions, true);
-  const report = { eventType: event.id, eventLabel: renamed.label, includeSecondPerson: true, conditions, place, from, to: from,
-    person, secondPerson: person, dates };
+  const dates = await searchSunriseDates(from, from, place, person, () => { }, event.id, undefined, conditions, true);
+  const report = {
+    eventType: event.id, eventLabel: renamed.label, includeSecondPerson: true, conditions, place, from, to: from,
+    person, secondPerson: person, dates
+  };
   writeSavedFinderSearches([{ id: "named-search", name: "Saved naming search", report }]);
   const backup = createFinderBackup();
   storage.clear();
@@ -464,8 +633,10 @@ test("event settings restore individual Panchanga and Tara choices from isolated
   const cache = new Map();
   const storage = { getItem: (key) => cache.get(key) ?? null, setItem: (key, value) => cache.set(key, value) };
   const marriage = { rahuKalam: false, naidhanaTara: true, options: { tithi: [1, 16], taraBala: [1, 2, 3] } };
-  const upanayana = { bhavaRules: { "placement:Malefics:exclude": selected([1, 4, 7, 10], false) },
-    gulikaKalam: false, options: { tithi: [], chandraBala: [12] } };
+  const upanayana = {
+    bhavaRules: { "placement:Malefics:exclude": selected([1, 4, 7, 10], false) },
+    gulikaKalam: false, options: { tithi: [], chandraBala: [12] }
+  };
   assert.equal(saveFinderOverrides("marriage", marriage, storage), true);
   assert.equal(saveFinderOverrides("upanayana", upanayana, storage), true);
   assert.deepEqual(readFinderOverrides("marriage", storage), { bhavaRules: {}, rahuKalam: false, options: marriage.options });
@@ -485,7 +656,7 @@ test("search applies the individually selected Tithi, lunar month, Tara and Moon
   const masa = calculateLunarMasa(panchanga);
   const allow = { tithi: [panchanga.tithi.index], masa: [masa.isAdhika ? "Adhika" : masa.month], taraBala: [3], chandraBala: [chandraNumber] };
   const search = async (options) => {
-    const [result] = await searchSunriseDates(date, date, city, person, () => {}, "general", undefined, {
+    const [result] = await searchSunriseDates(date, date, city, person, () => { }, "general", undefined, {
       vara: false, nakshatra: false, yoga: false, karana: false, masa: true, options,
     });
     return result.passed;
@@ -563,15 +734,15 @@ test("all events expose and apply common daylight exclusions without requiring m
 test("Muhurtha finder restricts candidate Lagnas within user-specified time range", async () => {
   const city = cityByKey("bengaluru");
   const person = { nakshatra: "Ashwini", pada: 1 };
-  const range = await searchSunriseDates("2026-11-25", "2026-12-24", city, person, () => {}, "grihaPravesha");
+  const range = await searchSunriseDates("2026-11-25", "2026-12-24", city, person, () => { }, "grihaPravesha");
   const matchingDate = range.find(({ candidates }) => candidates.length > 0)?.dateKey ?? "2026-12-03";
 
   // Full day search (no time filter)
-  const [fullDay] = await searchSunriseDates(matchingDate, matchingDate, city, person, () => {}, "grihaPravesha");
+  const [fullDay] = await searchSunriseDates(matchingDate, matchingDate, city, person, () => { }, "grihaPravesha");
   assert.ok(fullDay.candidates.length > 0);
 
   // Time-restricted search: 09:00 to 11:30
-  const [restricted] = await searchSunriseDates(matchingDate, matchingDate, city, person, () => {}, "grihaPravesha", undefined, undefined, false, "09:00", "11:30");
+  const [restricted] = await searchSunriseDates(matchingDate, matchingDate, city, person, () => { }, "grihaPravesha", undefined, undefined, false, "09:00", "11:30");
   assert.ok(restricted.candidates.length > 0);
   assert.ok(restricted.candidates.length < fullDay.candidates.length);
 
@@ -590,7 +761,7 @@ test("Muhurtha finder restricts candidate Lagnas within user-specified time rang
 
   // Invalid time range should throw error
   await assert.rejects(
-    async () => searchSunriseDates(matchingDate, matchingDate, city, person, () => {}, "general", undefined, undefined, false, "12:00", "09:00"),
+    async () => searchSunriseDates(matchingDate, matchingDate, city, person, () => { }, "general", undefined, undefined, false, "12:00", "09:00"),
     /The end time must follow the start time/
   );
 });
@@ -599,7 +770,7 @@ test("applyBalaToSunriseResults applies Tarabala, Chandrabala, and Gurubala with
   const city = cityByKey("bengaluru");
   // Generate dates without Nakshatra / Pada
   const emptyPerson = { nakshatra: "", pada: "" };
-  const dates = await searchSunriseDates("2026-11-20", "2026-11-30", city, emptyPerson, () => {}, "general");
+  const dates = await searchSunriseDates("2026-11-20", "2026-11-30", city, emptyPerson, () => { }, "general");
   assert.ok(dates.length > 0);
   const baseMatched = dates.filter(({ passed }) => passed).length;
   assert.ok(baseMatched > 0);
@@ -627,5 +798,119 @@ test("applyBalaToSunriseResults applies Tarabala, Chandrabala, and Gurubala with
   const allMatched = allBala.filter(({ passed }) => passed).length;
   // Applying all balasshould filter or equal base matched
   assert.ok(allMatched <= baseMatched);
+});
+
+test("Event Rule Profiles allow managing multiple classical presets per event", (context) => {
+  mockFinderStorage(context);
+  const event = "marriage";
+  // Default profile exists automatically
+  const initialProfiles = readEventProfiles(event);
+  assert.ok(initialProfiles.length >= 1);
+  assert.equal(initialProfiles[0].id, "default");
+  assert.equal(readActiveProfileId(event), "default");
+
+  // Add custom classical profile for Marriage
+  const chintamaniProfile = { id: "profile-chintamani", label: "Muhurtha Chintamani" };
+  const updatedProfiles = [...initialProfiles, chintamaniProfile];
+  writeEventProfiles(event, updatedProfiles);
+  assert.deepEqual(readEventProfiles(event), updatedProfiles);
+
+  // Set and read active profile
+  writeActiveProfileId(event, "profile-chintamani");
+  assert.equal(readActiveProfileId(event), "profile-chintamani");
+
+  // Save distinct conditions for default vs chintamani
+  const defaultConditions = { rahuKalam: true, bhavaRules: { empty: selected([7]) } };
+  const chintamaniConditions = { rahuKalam: false, bhavaRules: { empty: selected([7, 8]) } };
+
+  saveFinderOverrides(event, defaultConditions, "default");
+  saveFinderOverrides(event, chintamaniConditions, "profile-chintamani");
+
+  const readDefault = readFinderOverrides(event, "default");
+  const readChintamani = readFinderOverrides(event, "profile-chintamani");
+
+  assert.equal(readDefault.rahuKalam, true);
+  assert.deepEqual(readDefault.bhavaRules.empty, selected([7]));
+
+  assert.equal(readChintamani.rahuKalam, false);
+  assert.deepEqual(readChintamani.bhavaRules.empty, selected([7, 8]));
+
+  // Backup includes eventProfiles and restores them
+  const backup = createFinderBackup();
+  assert.ok(backup.eventProfiles);
+  assert.ok(backup.eventProfiles.marriage);
+  assert.ok(backup.eventProfiles.marriage.some((p) => p.id === "profile-chintamani"));
+
+  // Delete profile removes its conditions
+  removeFinderProfileOverrides(event, "profile-chintamani");
+  assert.deepEqual(readFinderOverrides(event, "profile-chintamani"), readFinderOverrides(event, "default"));
+});
+
+test("Separated Finder Backups support independent Data, Settings, and Single Profile export/restore", async (context) => {
+  const storage = mockFinderStorage(context);
+  const event = "marriage";
+
+  // 1. Single Profile Export & Restore
+  const customProfile = { id: "profile-kalamrita", label: "Kalamrita Tradition" };
+  const customConditions = { rahuKalam: false, bhavaRules: { empty: selected([7, 8]) } };
+  saveFinderOverrides(event, customConditions, customProfile.id);
+  writeEventProfiles(event, [DEFAULT_PROFILE, customProfile]);
+
+  const profileBackup = createSingleProfileBackup(event, customProfile, "Marriage");
+  assert.equal(profileBackup.type, "muhurtha-single-profile");
+  assert.equal(profileBackup.profile.label, "Kalamrita Tradition");
+
+  // Restore into upanayana event
+  const imported = restoreSingleProfileBackup(profileBackup, "upanayana");
+  assert.equal(imported.event, "upanayana");
+  assert.ok(imported.profile.label.startsWith("Kalamrita Tradition"));
+  assert.deepEqual(readFinderOverrides("upanayana", imported.profile.id).bhavaRules.empty, selected([7, 8]));
+
+  // 2. Settings Backup
+  const settingsBackup = createFinderSettingsBackup();
+  assert.equal(settingsBackup.type, "muhurtha-finder-settings");
+  assert.ok(settingsBackup.profileConditions);
+  assert.ok(settingsBackup.eventProfiles.marriage);
+
+  // Clear storage and restore settings
+  storage.clear();
+  assert.equal(readEventProfiles("marriage").length, 1); // only default
+  restoreFinderSettingsBackup(settingsBackup);
+  assert.ok(readEventProfiles("marriage").some((p) => p.id === "profile-kalamrita"));
+  assert.deepEqual(readFinderOverrides("marriage", "profile-kalamrita").bhavaRules.empty, selected([7, 8]));
+
+  // 3. Data Backup
+  const place = cityByKey("bengaluru");
+  const validConditions = resolveFinderConditions(DEFAULT_SETTINGS.muhurtha);
+  const dates = await searchSunriseDates("2026-11-25", "2026-11-25", place, { nakshatra: "", pada: "" }, () => { }, "general", undefined, validConditions);
+  const record = {
+    id: "s-1",
+    name: "Client Search 1",
+    report: {
+      place,
+      eventType: "general",
+      from: "2026-11-25",
+      to: "2026-11-25",
+      person: { nakshatra: "", pada: "" },
+      secondPerson: { nakshatra: "", pada: "" },
+      conditions: validConditions,
+      dates,
+    },
+  };
+  writeSavedFinderSearches([record]);
+  const dataBackup = createFinderDataBackup();
+  assert.equal(dataBackup.type, "muhurtha-finder-data");
+  assert.equal(dataBackup.searches.length, 1);
+
+  // Clear searches and restore data
+  writeSavedFinderSearches([]);
+  assert.equal(readSavedFinderSearches().length, 0);
+  assert.equal(restoreFinderDataBackup(dataBackup), 1);
+  assert.equal(readSavedFinderSearches()[0].name, "Client Search 1");
+
+  // 4. Smart universal restoreFinderBackup handles data, settings, profile, and full
+  assert.equal(restoreFinderBackup(dataBackup), 1);
+  assert.equal(restoreFinderBackup(settingsBackup), 0);
+  assert.equal(restoreFinderBackup(profileBackup), 0);
 });
 

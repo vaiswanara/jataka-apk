@@ -5,7 +5,14 @@ import { MUHURTHA_CONDITIONS, PANCHANGA_OPTIONS, DEFAULT_SETTINGS, LANDING_PAGE_
 import { downloadEclipseCatalog, parseEclipseCatalog, type EclipseEvent } from "../lib/eclipseCatalog";
 import { BUILD_INFO } from "../lib/buildInfo";
 import { logger, type UserLogEntry } from "../lib/logger";
-import { createFinderBackup, restoreFinderBackup } from "../lib/sunriseSavedSearches";
+import {
+  createFinderBackup,
+  createFinderDataBackup,
+  createFinderSettingsBackup,
+  restoreFinderBackup,
+  restoreFinderDataBackup,
+  restoreFinderSettingsBackup,
+} from "../lib/sunriseSavedSearches";
 import {
   getActiveBroadcastFeedUrl,
   getActiveLessonsFeedUrl,
@@ -44,6 +51,8 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
   const profileInputRef = useRef<HTMLInputElement>(null);
   const tablesInputRef = useRef<HTMLInputElement>(null);
   const finderInputRef = useRef<HTMLInputElement>(null);
+  const finderDataInputRef = useRef<HTMLInputElement>(null);
+  const finderSettingsInputRef = useRef<HTMLInputElement>(null);
   const notesInputRef = useRef<HTMLInputElement>(null);
   const settingsInputRef = useRef<HTMLInputElement>(null);
   const epataInputRef = useRef<HTMLInputElement>(null);
@@ -783,7 +792,7 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
               <div className="backup-subcard">
                 <div className="subcard-info">
                   <h3 className="subcard-title-row">
-                    <span>🗓️</span> Muhurtha Tables
+                    <span>🗓️</span> Muhurtha Tables (Manual Search)
                   </h3>
                   <p className="subcard-desc">
                     Saved Panchanga &amp; Muhurtha tables.
@@ -809,29 +818,59 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
                 </div>
               </div>
 
-              <div className="backup-subcard">
+              <div className="backup-subcard accent-teal">
                 <div className="subcard-info">
-                  <h3 className="subcard-title-row">Muhurtha Finder</h3>
-                  <p className="subcard-desc">Saved searches, results, and event filters.</p>
+                  <h3 className="subcard-title-row">
+                    <span>📅</span> Muhurtha Finder Data &amp; Settings
+                  </h3>
+                  <p className="subcard-desc">Saved search results, calculated dates, and settings.</p>
                 </div>
                 <div className="subcard-actions">
                   <div className="subcard-btn-row">
                     <button type="button" className="backup-btn backup-btn-blue" onClick={() => {
-                      downloadJsonFile(`ejataka-muhurtha-finder-${getTodayDateStr()}.json`, createFinderBackup());
-                      showStatus("Muhurtha Finder backup downloaded.", "success");
-                    }}>Backup JSON</button>
+                      downloadJsonFile(`ejataka-muhurtha-data-${getTodayDateStr()}.json`, createFinderDataBackup());
+                      showStatus("Muhurtha Finder Data backup downloaded.", "success");
+                    }}>
+                      <span>📥</span> Backup Data
+                    </button>
                     <button type="button" className="backup-btn backup-btn-orange"
-                      onClick={() => finderInputRef.current?.click()}>Restore JSON</button>
-                    <input ref={finderInputRef} type="file" accept=".json,application/json" hidden
+                      onClick={() => finderDataInputRef.current?.click()}>
+                      <span>📤</span> Restore Data
+                    </button>
+                    <input ref={finderDataInputRef} type="file" accept=".json,application/json" hidden
                       onChange={async (event) => {
                         const file = event.target.files?.[0];
                         event.target.value = "";
                         if (!file) return;
                         try {
-                          const count = restoreFinderBackup(await file.text());
-                          showStatus(`Muhurtha Finder restored. ${count} saved searches in the backup.`, "success");
+                          const count = restoreFinderDataBackup(await file.text());
+                          showStatus(`Muhurtha Finder Data restored (${count} search${count === 1 ? "" : "es"}).`, "success");
                         } catch (error) {
-                          showStatus(error instanceof Error ? error.message : "Could not restore Muhurtha Finder.", "error");
+                          showStatus(error instanceof Error ? error.message : "Could not restore Muhurtha Finder Data.", "error");
+                        }
+                      }} />
+                  </div>
+                  <div className="subcard-btn-row">
+                    <button type="button" className="backup-btn backup-btn-blue" onClick={() => {
+                      downloadJsonFile(`ejataka-muhurtha-settings-${getTodayDateStr()}.json`, createFinderSettingsBackup());
+                      showStatus("Muhurtha Finder Settings & Profiles backup downloaded.", "success");
+                    }}>
+                      <span>📥</span> Backup Settings
+                    </button>
+                    <button type="button" className="backup-btn backup-btn-orange"
+                      onClick={() => finderSettingsInputRef.current?.click()}>
+                      <span>📤</span> Restore Settings
+                    </button>
+                    <input ref={finderSettingsInputRef} type="file" accept=".json,application/json" hidden
+                      onChange={async (event) => {
+                        const file = event.target.files?.[0];
+                        event.target.value = "";
+                        if (!file) return;
+                        try {
+                          restoreFinderSettingsBackup(await file.text());
+                          showStatus("Muhurtha Finder Settings & Profiles restored successfully.", "success");
+                        } catch (error) {
+                          showStatus(error instanceof Error ? error.message : "Could not restore Muhurtha Finder Settings.", "error");
                         }
                       }} />
                   </div>

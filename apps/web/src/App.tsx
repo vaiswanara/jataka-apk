@@ -60,7 +60,7 @@ function getInitialActivePage(): AppPageId {
     const p = params.get("page");
     if (p === "birth-death") return "birth-death";
     if (getHomeLinkSection(p)) return "home";
-    if (p === "advanced-muhurtha") return "finder";
+    if (p === "advanced-muhurtha" || p === "muhurtha-manual" || p === "muhurtha-analyzer") return "muhurtha";
     if (
       p === "home" ||
       p === "matching" ||
@@ -104,14 +104,14 @@ function getInitialActivePage(): AppPageId {
     if (params.get("dob") || params.get("name")) {
       return "jataka";
     }
-  } catch {}
+  } catch { }
 
   try {
     const settings = readAppSettings();
     if (settings.defaultLandingPage) {
       return settings.defaultLandingPage;
     }
-  } catch {}
+  } catch { }
 
   return "home";
 }
@@ -135,7 +135,7 @@ export default function App() {
   useEffect(() => {
     try {
       localStorage.setItem(NAVIGATION_SECTION_KEY, navigationSection);
-    } catch {}
+    } catch { }
   }, [navigationSection]);
 
   // Sync broadcast messages and check for new announcements on mount & when coming online
@@ -146,7 +146,7 @@ export default function App() {
         if (res.popupMessage) {
           setActiveAnnouncement(res.popupMessage);
         }
-      } catch {}
+      } catch { }
     };
 
     void checkAnnouncements();
@@ -206,7 +206,7 @@ export default function App() {
     document.documentElement.dataset.theme = theme;
     try {
       localStorage.setItem("ejataka-theme", theme);
-    } catch {}
+    } catch { }
   }, [theme]);
 
   const toggleTheme = () => {
@@ -253,152 +253,152 @@ export default function App() {
       {/* Main Page Content with clearance for Bottom Status Bar */}
       <div className={`app-content-wrapper${activePage === "muhurtha-finder" ? " finder-app-content" : ""}`}>
         <Suspense fallback={<PageLoading />}>
-        {activePage === "home" && (
-          <HomePage
-            theme={theme}
-            onNavigatePage={handleSelectPage}
-            onOpenSidebar={handleOpenSidebar}
-            navigationSection={navigationSection}
-            onSelectSection={setNavigationSection}
-          />
-        )}
+          {activePage === "home" && (
+            <HomePage
+              theme={theme}
+              onNavigatePage={handleSelectPage}
+              onOpenSidebar={handleOpenSidebar}
+              navigationSection={navigationSection}
+              onSelectSection={setNavigationSection}
+            />
+          )}
 
-        {activePage === "jataka" && (
-          <JatakaPage
-            theme={theme}
-            onToggleTheme={toggleTheme}
-            onOpenSidebar={handleOpenSidebar}
-          />
-        )}
+          {activePage === "jataka" && (
+            <JatakaPage
+              theme={theme}
+              onToggleTheme={toggleTheme}
+              onOpenSidebar={handleOpenSidebar}
+            />
+          )}
 
-        {activePage === "epata" && (
-          <EpataPage
-            theme={theme}
-            onToggleTheme={toggleTheme}
-            onOpenSidebar={handleOpenSidebar}
-          />
-        )}
-        {activePage === "live-classes" && <LiveClassesPage />}
-        {activePage === "tools" && <ToolsPage />}
-        {activePage === "research" && <ResearchPage />}
-        {activePage === "muhurtha-finder" && <SunriseMuhurthaFinder embedded />}
-        {activePage === "birth-death" && <BirthDeathPage />}
+          {activePage === "epata" && (
+            <EpataPage
+              theme={theme}
+              onToggleTheme={toggleTheme}
+              onOpenSidebar={handleOpenSidebar}
+            />
+          )}
+          {activePage === "live-classes" && <LiveClassesPage />}
+          {activePage === "tools" && <ToolsPage />}
+          {activePage === "research" && <ResearchPage />}
+          {activePage === "muhurtha-finder" && <SunriseMuhurthaFinder embedded />}
+          {activePage === "birth-death" && <BirthDeathPage />}
 
-        {activePage === "matching" && (
-          <MarriageMatchingPage
-            theme={theme}
-            onOpenSidebar={handleOpenSidebar}
-          />
-        )}
+          {activePage === "matching" && (
+            <MarriageMatchingPage
+              theme={theme}
+              onOpenSidebar={handleOpenSidebar}
+            />
+          )}
 
-        {activePage === "profiles" && (
-          <ProfilesPage
-            theme={theme}
-            onToggleTheme={toggleTheme}
-            onOpenSidebar={handleOpenSidebar}
-            onNavigatePage={handleSelectPage}
-          />
-        )}
+          {activePage === "profiles" && (
+            <ProfilesPage
+              theme={theme}
+              onToggleTheme={toggleTheme}
+              onOpenSidebar={handleOpenSidebar}
+              onNavigatePage={handleSelectPage}
+            />
+          )}
 
-        {(activePage === "panchanga" || activePage === "sankalpa") && (
-          <DailyPanchangaPage
-            key={activePage}
-            theme={theme}
-            onToggleTheme={toggleTheme}
-            onOpenSidebar={handleOpenSidebar}
-            onNavigatePage={handleSelectPage}
-            initialOpenSankalpa={activePage === "sankalpa"}
-          />
-        )}
+          {(activePage === "panchanga" || activePage === "sankalpa") && (
+            <DailyPanchangaPage
+              key={activePage}
+              theme={theme}
+              onToggleTheme={toggleTheme}
+              onOpenSidebar={handleOpenSidebar}
+              onNavigatePage={handleSelectPage}
+              initialOpenSankalpa={activePage === "sankalpa"}
+            />
+          )}
 
-        {activePage === "astroclock" && (
-          <AstroClockPage
-            theme={theme}
-            onToggleTheme={toggleTheme}
-            onOpenSidebar={handleOpenSidebar}
-          />
-        )}
+          {activePage === "astroclock" && (
+            <AstroClockPage
+              theme={theme}
+              onToggleTheme={toggleTheme}
+              onOpenSidebar={handleOpenSidebar}
+            />
+          )}
 
-        {activePage === "muhurtha" && (
-          <MuhurthaView
-            key="muhurtha"
-            initialSubView="muhurtha"
-            theme={theme}
-            onToggleTheme={toggleTheme}
-            onOpenSidebar={handleOpenSidebar}
-          />
-        )}
+          {activePage === "muhurtha" && (
+            <MuhurthaView
+              key="muhurtha"
+              initialSubView="muhurtha"
+              theme={theme}
+              onToggleTheme={toggleTheme}
+              onOpenSidebar={handleOpenSidebar}
+            />
+          )}
 
-        {activePage === "finder" && (
-          <MuhurthaView
-            key="finder"
-            initialSubView="finder"
-            theme={theme}
-            onToggleTheme={toggleTheme}
-            onOpenSidebar={handleOpenSidebar}
-          />
-        )}
+          {activePage === "finder" && (
+            <MuhurthaView
+              key="finder"
+              initialSubView="muhurtha"
+              theme={theme}
+              onToggleTheme={toggleTheme}
+              onOpenSidebar={handleOpenSidebar}
+            />
+          )}
 
-        {activePage === "settings" && (
-          <MuhurthaView
-            key="settings"
-            initialSubView="settings"
-            theme={theme}
-            onToggleTheme={toggleTheme}
-            onOpenSidebar={handleOpenSidebar}
-          />
-        )}
+          {activePage === "settings" && (
+            <MuhurthaView
+              key="settings"
+              initialSubView="settings"
+              theme={theme}
+              onToggleTheme={toggleTheme}
+              onOpenSidebar={handleOpenSidebar}
+            />
+          )}
 
-        {activePage === "messages" && (
-          <MessagesPage
-            theme={theme}
-            onToggleTheme={toggleTheme}
-            onOpenSidebar={handleOpenSidebar}
-            onNavigatePage={handleSelectPage}
-          />
-        )}
+          {activePage === "messages" && (
+            <MessagesPage
+              theme={theme}
+              onToggleTheme={toggleTheme}
+              onOpenSidebar={handleOpenSidebar}
+              onNavigatePage={handleSelectPage}
+            />
+          )}
 
-        {activePage === "about" && (
-          <AboutMePage
-            theme={theme}
-            onToggleTheme={toggleTheme}
-            onOpenSidebar={handleOpenSidebar}
-          />
-        )}
+          {activePage === "about" && (
+            <AboutMePage
+              theme={theme}
+              onToggleTheme={toggleTheme}
+              onOpenSidebar={handleOpenSidebar}
+            />
+          )}
 
-        {activePage === "privacy" && (
-          <PrivacyPolicyPage
-            theme={theme}
-            onToggleTheme={toggleTheme}
-            onOpenSidebar={handleOpenSidebar}
-            onNavigatePage={handleSelectPage}
-          />
-        )}
+          {activePage === "privacy" && (
+            <PrivacyPolicyPage
+              theme={theme}
+              onToggleTheme={toggleTheme}
+              onOpenSidebar={handleOpenSidebar}
+              onNavigatePage={handleSelectPage}
+            />
+          )}
 
-        {activePage === "support" && (
-          <SupportPage
-            theme={theme}
-            onToggleTheme={toggleTheme}
-            onOpenSidebar={handleOpenSidebar}
-          />
-        )}
+          {activePage === "support" && (
+            <SupportPage
+              theme={theme}
+              onToggleTheme={toggleTheme}
+              onOpenSidebar={handleOpenSidebar}
+            />
+          )}
 
-        {activePage === "prashna" && (
-          <PrashnaPage
-            theme={theme}
-          />
-        )}
+          {activePage === "prashna" && (
+            <PrashnaPage
+              theme={theme}
+            />
+          )}
 
-        {activePage === "terminal" && (
-          <AstroTerminal
-            onNavigatePage={handleSelectPage}
-            onOpenSidebar={handleOpenSidebar}
-          />
-        )}
+          {activePage === "terminal" && (
+            <AstroTerminal
+              onNavigatePage={handleSelectPage}
+              onOpenSidebar={handleOpenSidebar}
+            />
+          )}
 
-        {activePage === "student-learning" && <StudentLearningPage />}
-        {activePage === "chart-practice" && <StudentLearningPage practice />}
-        {activePage === "dasha-gochara-lab" && <DashaGocharaLab />}
+          {activePage === "student-learning" && <StudentLearningPage />}
+          {activePage === "chart-practice" && <StudentLearningPage practice />}
+          {activePage === "dasha-gochara-lab" && <DashaGocharaLab />}
 
         </Suspense>
 

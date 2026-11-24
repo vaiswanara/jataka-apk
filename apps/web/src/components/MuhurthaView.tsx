@@ -378,16 +378,22 @@ export default function MuhurthaView({
     }
   }, [theme]);
 
+  type MuhurthaSubTab = "dashboard" | "scanner" | "tables";
+
   const [settings, setSettings] = useState<AppSettings>(readAppSettings);
   const [eclipseEvents, setEclipseEvents] = useState<EclipseEvent[]>(readEclipseEvents);
   const [showSettings, setShowSettings] = useState(initialSubView === "settings");
-  const [showPanchanga, setShowPanchanga] = useState(initialSubView === "panchanga");
-  const [showFinder, setShowFinder] = useState(initialSubView === "finder");
+  const [activeTab, setActiveTab] = useState<MuhurthaSubTab>(() => {
+    if (initialSubView === "finder") return "scanner";
+    if (initialSubView === "panchanga") return "tables";
+    return "dashboard";
+  });
 
   useEffect(() => {
     setShowSettings(initialSubView === "settings");
-    setShowPanchanga(initialSubView === "panchanga");
-    setShowFinder(initialSubView === "finder");
+    if (initialSubView === "finder") setActiveTab("scanner");
+    else if (initialSubView === "panchanga") setActiveTab("tables");
+    else if (initialSubView === "muhurtha") setActiveTab("dashboard");
   }, [initialSubView]);
   useEffect(() => saveAppSettings(settings), [settings]);
   useEffect(() => saveEclipseEvents(eclipseEvents), [eclipseEvents]);
@@ -702,29 +708,6 @@ export default function MuhurthaView({
     );
   }
 
-  if (showFinder) {
-    return (
-      <MuhurthaFinderPage
-        onBack={() => setShowFinder(false)}
-        onSelectDate={(selectedDate, selectedCityKey, selectedTime) => {
-          setDateStr(selectedDate);
-          setCityKey(selectedCityKey);
-          if (selectedTime) {
-            setTimeStr(selectedTime);
-          }
-          setSelectedPanchangaDate("");
-          setShowFinder(false);
-        }}
-        balaPeople={balaPeople}
-        onBalaPeopleChange={setBalaPeople}
-      />
-    );
-  }
-
-  if (showPanchanga) {
-    return <PanchangaPage onBack={() => { setSavedPanchangaTables(readSavedPanchangaTables()); setShowPanchanga(false); }} calculateMasa={calculateLunarMasa} balaPeople={balaPeople} />;
-  }
-
   return (
     <section className="panel muhurtha-shell">
       <div className="page-header muhurtha-page-header">
@@ -732,15 +715,41 @@ export default function MuhurthaView({
           <div className="muhurtha-title" style={{ display: "flex", alignItems: "center", gap: "12px" }}>
             <img src="./logo.png" alt="e-Muhurtha" style={{ height: "42px", width: "42px", borderRadius: "8px", objectFit: "contain" }} />
             <div>
-              <span className="eyebrow">Astrology Dashboard</span>
-              <h1>Advanced Muhurtha</h1>
+              <span className="eyebrow">Lagna &amp; Kundali Analysis Workbench</span>
+              <h1>Muhurtha Analyzer</h1>
             </div>
           </div>
-          <div className="muhurtha-nav-buttons">
-            <button className="panchanga-nav-button" type="button" onClick={() => setShowFinder(true)}><span aria-hidden="true">🔍</span> Finder</button>
-            <button className="panchanga-nav-button" type="button" onClick={() => setShowPanchanga(true)}><span aria-hidden="true">☼</span> Panchanga</button>
+          <div className="muhurtha-tabs-bar" role="tablist" aria-label="Muhurtha Manual Views">
+            <button
+              role="tab"
+              aria-selected={activeTab === "dashboard"}
+              className={`muhurtha-tab-btn ${activeTab === "dashboard" ? "active" : ""}`}
+              onClick={() => setActiveTab("dashboard")}
+            >
+              <span aria-hidden="true">📊</span> Chart &amp; Doshas
+            </button>
+            <button
+              role="tab"
+              aria-selected={activeTab === "tables"}
+              className={`muhurtha-tab-btn ${activeTab === "tables" ? "active" : ""}`}
+              onClick={() => {
+                setSavedPanchangaTables(readSavedPanchangaTables());
+                setActiveTab("tables");
+              }}
+            >
+              <span aria-hidden="true">📋</span> Panchanga Tables
+            </button>
+            <button
+              role="tab"
+              aria-selected={activeTab === "scanner"}
+              className={`muhurtha-tab-btn ${activeTab === "scanner" ? "active" : ""}`}
+              onClick={() => setActiveTab("scanner")}
+            >
+              <span aria-hidden="true">🔍</span> Lagna Scanner
+            </button>
           </div>
         </div>
+        {activeTab === "dashboard" && (
         <div className="muhurtha-header-controls" aria-label="Date, time, place, and appearance">
           <label className="header-saved-field field-saved-table"><span>Saved table</span><select value={selectedPanchangaTable} onChange={(event) => {
             const table = savedPanchangaTables.find((item) => item.name === event.target.value);
@@ -818,11 +827,14 @@ export default function MuhurthaView({
             <button className="theme-toggle header-icon-button" type="button" aria-label="Open settings" title="Settings" onClick={() => setShowSettings(true)}>⚙</button>
           </div>
         </div>
+        )}
       </div>
 
-      {"error" in outcome && outcome.error && <div className="error">⚠ï¸ {outcome.error}</div>}
+      {activeTab === "dashboard" && (
+        <>
+          {"error" in outcome && outcome.error && <div className="error">⚠️ {outcome.error}</div>}
 
-      {"panchang" in outcome && outcome.panchang && (
+          {"panchang" in outcome && outcome.panchang && (
         <div className="muhurtha-layout">
           <div className="muhurtha-left-column">
             <CollapsibleSection id="panchang" title="Panchang">
@@ -952,6 +964,34 @@ export default function MuhurthaView({
         </div>
       )}
 
+        </>
+      )}
+
+      {activeTab === "scanner" && (
+        <MuhurthaFinderPage
+          embedded
+          onSelectDate={(selectedDate, selectedCityKey, selectedTime) => {
+            setDateStr(selectedDate);
+            setCityKey(selectedCityKey);
+            if (selectedTime) {
+              setTimeStr(selectedTime);
+            }
+            setSelectedPanchangaDate("");
+            setActiveTab("dashboard");
+          }}
+          balaPeople={balaPeople}
+          onBalaPeopleChange={setBalaPeople}
+        />
+      )}
+
+      {activeTab === "tables" && (
+        <PanchangaPage
+          embedded
+          calculateMasa={calculateLunarMasa}
+          balaPeople={balaPeople}
+        />
+      )}
+
       <footer
         className="app-footer"
         style={{
@@ -969,7 +1009,7 @@ export default function MuhurthaView({
       >
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           <img src="./logo.png" alt="e-Muhurtha" style={{ height: "18px", width: "18px", objectFit: "contain", borderRadius: "4px" }} />
-          <strong style={{ color: "var(--text)" }}>Advanced Muhurtha</strong>
+          <strong style={{ color: "var(--text)" }}>Muhurtha Analyzer</strong>
           <span>• Vedic Astrology &amp; Panchangam Suite</span>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>

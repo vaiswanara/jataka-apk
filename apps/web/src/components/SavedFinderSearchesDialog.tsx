@@ -1,7 +1,14 @@
-import { useState, type RefObject } from "react";
+import { useState, useRef, type RefObject } from "react";
+import { Download, Upload } from "lucide-react";
 import {
-  newFinderSearchId, readSavedFinderSearches, writeSavedFinderSearches,
-  type FinderReport, type SavedFinderSearch,
+  createFinderDataBackup,
+  downloadJsonFile,
+  newFinderSearchId,
+  readSavedFinderSearches,
+  restoreFinderDataBackup,
+  writeSavedFinderSearches,
+  type FinderReport,
+  type SavedFinderSearch,
 } from "../lib/sunriseSavedSearches";
 
 export default function SavedFinderSearchesDialog({ dialog, report, eventLabel, onLoad }: {
@@ -11,6 +18,7 @@ export default function SavedFinderSearchesDialog({ dialog, report, eventLabel, 
   const [name, setName] = useState("");
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   function updateSearches(update: (current: SavedFinderSearch[]) => SavedFinderSearch[], message: string) {
     try {
@@ -43,6 +51,43 @@ export default function SavedFinderSearchesDialog({ dialog, report, eventLabel, 
           placeholder="Optional name" maxLength={120} /></label>
         <button type="submit">Save Current Search</button>
       </form>}
+      <div className="finder-saved-backup-toolbar">
+        <button
+          type="button"
+          disabled={searches.length === 0}
+          onClick={() => {
+            const today = new Date().toISOString().slice(0, 10);
+            downloadJsonFile(`ejataka-muhurtha-data-${today}.json`, createFinderDataBackup());
+            setStatus("Muhurtha searches backup downloaded.");
+            setError("");
+          }}
+        >
+          <Download size={14} aria-hidden="true" /> Export Searches (JSON)
+        </button>
+        <button type="button" onClick={() => fileInputRef.current?.click()}>
+          <Upload size={14} aria-hidden="true" /> Import Searches (JSON)
+        </button>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".json,application/json"
+          hidden
+          onChange={async (event) => {
+            const file = event.target.files?.[0];
+            event.target.value = "";
+            if (!file) return;
+            try {
+              const count = restoreFinderDataBackup(await file.text());
+              setSearches(readSavedFinderSearches());
+              setStatus(`Restored ${count} searches successfully.`);
+              setError("");
+            } catch (err) {
+              setError(err instanceof Error ? err.message : "Could not restore searches.");
+              setStatus("");
+            }
+          }}
+        />
+      </div>
       {error ? <p role="alert" className="finder-error">{error}</p> : <p role="status">{status}</p>}
       {searches.length === 0 ? <p>No saved searches yet.</p> : <ul className="finder-saved-list">
         {searches.map(({ id, name: label, report: saved }) => {

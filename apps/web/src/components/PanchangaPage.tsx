@@ -1,4 +1,4 @@
-﻿import { Fragment, useState, type FormEvent } from "react";
+import { Fragment, useState, type FormEvent } from "react";
 import { CITIES, cityByKey, getAllCities, type City } from "../engine/cities";
 import { computePanchang, type PanchangSnapshot } from "../engine/panchangam";
 import { formatClock } from "../lib/format";
@@ -29,7 +29,17 @@ const VARA_KEYS = ["Ravivara", "Somavara", "Mangalavara", "Budhavara", "Guruvara
 const CSV_HEADER = ["Date", "Weekday", "Combustion", "Maasa", "Paksha", "Tithi", "Nakshatra", "Yoga", "Karana", "Sunrise", "1st Tarabala", "1st Chandrabala Number", "2nd Tarabala", "2nd Chandrabala Number", "Notes"];
 function csvCell(value: string) { return `"${value.replace(/"/g, '""')}"`; }
 
-export default function PanchangaPage({ onBack, calculateMasa, balaPeople }: { onBack: () => void; calculateMasa: (panchang: PanchangSnapshot) => Masa; balaPeople: [BalaPerson, BalaPerson] }) {
+export default function PanchangaPage({
+  onBack,
+  calculateMasa,
+  balaPeople,
+  embedded = false,
+}: {
+  onBack?: () => void;
+  calculateMasa: (panchang: PanchangSnapshot) => Masa;
+  balaPeople: [BalaPerson, BalaPerson];
+  embedded?: boolean;
+}) {
   const today = new Date().toISOString().slice(0, 10);
   const settings = readAppSettings();
   const [fromDate, setFromDate] = useState(today);
@@ -194,31 +204,8 @@ export default function PanchangaPage({ onBack, calculateMasa, balaPeople }: { o
     setNotes((old) => ({ ...old, [date]: note })); setRows((old) => old.map((row) => row.date === date ? { ...row, note } : row));
   };
 
-  return (
-    <section className="panel muhurtha-shell panchanga-shell">
-      <div className="page-header muhurtha-page-header">
-        <div className="muhurtha-title-actions">
-          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-            <img
-              src="./logo.png"
-              alt="e-Muhurtha"
-              style={{
-                height: "42px",
-                width: "42px",
-                borderRadius: "8px",
-                objectFit: "contain",
-              }}
-            />
-            <div>
-              <span className="eyebrow">Astrology Dashboard</span>
-              <h1>e-Panchanga</h1>
-            </div>
-          </div>
-          <button className="settings-back" type="button" onClick={onBack}>
-            ← e-Muhurtha
-          </button>
-        </div>
-      </div>
+  const content = (
+    <>
     <section className="panchanga-table-manager" aria-label="Saved Panchanga tables">
       <label className="panchanga-table-name"><span>Table name</span><input value={tableName} onChange={(e) => setTableName(e.target.value)} placeholder="Enter a table name" /></label>
       <div className="panchanga-saved-table-load"><label><span>Load saved table</span><select aria-label="Choose a saved Panchanga table" value={tableToLoad} onChange={(event) => setTableToLoad(event.target.value)}><option value="">Select saved table</option>{tables.map((table) => <option key={table.name} value={table.name}>{table.name}</option>)}</select></label><button type="button" onClick={() => { if (tableToLoad) loadTable(tableToLoad); }} disabled={!tableToLoad}>Load</button></div>
@@ -309,41 +296,6 @@ export default function PanchangaPage({ onBack, calculateMasa, balaPeople }: { o
       </table></div>
     </>}
 
-    <footer
-      className="app-footer"
-      style={{
-        marginTop: "28px",
-        padding: "16px 8px 8px",
-        borderTop: "1px solid var(--border)",
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-        flexWrap: "wrap",
-        gap: "10px",
-        fontSize: "11px",
-        color: "var(--muted)",
-      }}
-    >
-      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-        <img src="./logo.png" alt="e-Muhurtha" style={{ height: "18px", width: "18px", objectFit: "contain", borderRadius: "4px" }} />
-        <strong style={{ color: "var(--text)" }}>e-Panchanga</strong>
-        <span>• Vedic Astrology Suite</span>
-      </div>
-      <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-        <span>Git Build:</span>
-        <a
-          href={`https://github.com/vaiswanara/e-muhurtha/commit/${BUILD_INFO.commit}`}
-          target="_blank"
-          rel="noreferrer"
-          style={{ color: "var(--gold)", textDecoration: "none", fontWeight: 700 }}
-          title="View commit on GitHub"
-        >
-          #{BUILD_INFO.build} ({BUILD_INFO.commit})
-        </a>
-        <span>• {BUILD_INFO.date}</span>
-      </div>
-    </footer>
-
     <MapLocationModal
       isOpen={showMapModal}
       onClose={() => setShowMapModal(false)}
@@ -353,6 +305,75 @@ export default function PanchangaPage({ onBack, calculateMasa, balaPeople }: { o
       }}
       currentCity={city}
     />
+    </>
+  );
+
+  if (embedded) {
+    return <div className="muhurtha-embedded-tab-content">{content}</div>;
+  }
+
+  return (
+    <section className="panel muhurtha-shell panchanga-shell">
+      <div className="page-header muhurtha-page-header">
+        <div className="muhurtha-title-actions">
+          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            <img
+              src="./logo.png"
+              alt="e-Muhurtha"
+              style={{
+                height: "42px",
+                width: "42px",
+                borderRadius: "8px",
+                objectFit: "contain",
+              }}
+            />
+            <div>
+              <span className="eyebrow">Astrology Dashboard</span>
+              <h1>e-Panchanga</h1>
+            </div>
+          </div>
+          {onBack && (
+            <button className="settings-back" type="button" onClick={onBack}>
+              ← e-Muhurtha
+            </button>
+          )}
+        </div>
+      </div>
+      {content}
+      <footer
+        className="app-footer"
+        style={{
+          marginTop: "28px",
+          padding: "16px 8px 8px",
+          borderTop: "1px solid var(--border)",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: "10px",
+          fontSize: "11px",
+          color: "var(--muted)",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          <img src="./logo.png" alt="e-Muhurtha" style={{ height: "18px", width: "18px", objectFit: "contain", borderRadius: "4px" }} />
+          <strong style={{ color: "var(--text)" }}>e-Panchanga</strong>
+          <span>• Vedic Astrology Suite</span>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+          <span>Git Build:</span>
+          <a
+            href={`https://github.com/vaiswanara/e-muhurtha/commit/${BUILD_INFO.commit}`}
+            target="_blank"
+            rel="noreferrer"
+            style={{ color: "var(--gold)", textDecoration: "none", fontWeight: 700 }}
+            title="View commit on GitHub"
+          >
+            #{BUILD_INFO.build} ({BUILD_INFO.commit})
+          </a>
+          <span>• {BUILD_INFO.date}</span>
+        </div>
+      </footer>
     </section>
   );
 }

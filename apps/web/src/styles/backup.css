@@ -141,6 +141,14 @@
   border-left: 4px solid #8b5cf6;
 }
 
+.backup-subcard.accent-teal {
+  border-left: 4px solid #0d9488;
+}
+
+.backup-subcard.accent-amber {
+  border-left: 4px solid #d97706;
+}
+
 /* Subcard Content */
 .subcard-info {
   display: flex;

@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Calculator, CalendarClock, CalendarDays, ClipboardCheck, Grid2X2, Orbit, Telescope } from "lucide-react";
+import { Calculator, CalendarDays, ClipboardCheck, Grid2X2, Orbit, Telescope } from "lucide-react";
 import { BUILD_INFO } from "../lib/buildInfo";
 import { APP_DISPLAY_NAME } from "../lib/appVersion";
 import { getUnreadMessagesCount, MESSAGES_CHANGED_EVENT } from "../lib/messages";
@@ -86,6 +86,18 @@ export const AstroClockIcon = () => (
 export const SearchIcon = () => (
   <span className="nav-emoji-icon" role="img" aria-label="Muhurtha">
     ⏳
+  </span>
+);
+
+export const FinderIcon = () => (
+  <span className="nav-emoji-icon" role="img" aria-label="Muhurtha Finder">
+    ⌛
+  </span>
+);
+
+export const AnalyzerIcon = () => (
+  <span className="nav-emoji-icon" role="img" aria-label="Muhurtha Analyzer">
+    📊
   </span>
 );
 
@@ -231,7 +243,13 @@ export const APP_PAGES: PageMenuItem[] = [
     id: "muhurtha-finder",
     title: "Muhurtha Finder",
     description: "Find Dates and Auspicious Time Ranges",
-    icon: <CalendarClock size="1em" />,
+    icon: <FinderIcon />,
+  },
+  {
+    id: "muhurtha",
+    title: "Muhurtha Analyzer",
+    description: "Kundali Chart, Doshas, Tables & Scanner",
+    icon: <AnalyzerIcon />,
   },
   {
     id: "prashna",

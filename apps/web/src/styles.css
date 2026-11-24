@@ -94,6 +94,47 @@ body {
   gap: 8px;
   flex-wrap: wrap;
 }
+.muhurtha-tabs-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--bg-2, rgba(0, 0, 0, 0.04));
+  border: 1px solid var(--border);
+  padding: 4px;
+  border-radius: 10px;
+  flex-wrap: wrap;
+}
+.muhurtha-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .15s ease;
+  white-space: nowrap;
+}
+.muhurtha-tab-btn:hover {
+  color: var(--text);
+  background: rgba(245, 176, 65, 0.08);
+}
+.muhurtha-tab-btn.active {
+  background: var(--panel-bg, #ffffff);
+  color: var(--gold);
+  border-color: rgba(245, 176, 65, 0.4);
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+.muhurtha-embedded-tab-content {
+  width: 100%;
+}
 .muhurtha-title h1 {
   margin: 0;
   white-space: nowrap;
@@ -888,6 +929,23 @@ body {
     width: 100%;
     display: flex;
     gap: 8px;
+  }
+
+  .muhurtha-tabs-bar {
+    width: 100%;
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    padding: 3px;
+    gap: 3px;
+  }
+
+  .muhurtha-tabs-bar .muhurtha-tab-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    font-size: 12px;
+    height: 36px;
+    padding: 0 8px;
   }
 
   .muhurtha-nav-buttons .panchanga-nav-button {
