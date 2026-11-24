@@ -165,7 +165,7 @@ export function writeSavedFinderSearches(searches: SavedFinderSearch[]) {
 }
 
 function getDateMasa(date: SunriseResult) {
-  return date.checks.find(({ label }) => label === FINDER_MASA_LABEL)?.value;
+  return date.checks.find(({ label }) => label === FINDER_MASA_LABEL || label === "Lunar Month (Masa)" || label === "Maasa")?.value;
 }
 
 export function groupFinderDatesByMasa(dates: SunriseResult[]) {
@@ -190,7 +190,7 @@ export async function withFinderDateMasa(dates: SunriseResult[], place: City) {
     const [year, month, day] = date.dateKey.split("-").map(Number);
     const panchanga = computePanchang(year, month, day, place.latitude, place.longitude, place.altitude, DEFAULT_SETTINGS.ayanamsha);
     const { name } = calculateLunarMasa(panchanga);
-    return { ...date, checks: [...date.checks, { label: FINDER_MASA_LABEL, value: name, enabled: false, passed: false }] };
+    return { ...date, checks: [{ label: FINDER_MASA_LABEL, value: name, enabled: false, passed: false }, ...date.checks] };
   });
 }
 
@@ -204,10 +204,10 @@ export async function exportFinderDates(dates: SunriseResult[], place: City) {
   const rows: string[][] = [];
   for (const date of await withFinderDateMasa(dates, place)) {
     const checks = new Map(date.checks.map(({ label, value }) => [label, value]));
-    const [phase, tithi = ""] = (checks.get("Lunar day (Tithi)") ?? "").split(" · ");
-    const paksha = phase === "Waxing" ? "Shukla" : phase === "Waning" ? "Krishna" : phase;
+    const [phase, tithi = ""] = (checks.get("Tithi") ?? checks.get("Lunar day (Tithi)") ?? "").split(" · ");
+    const paksha = phase.startsWith("Shukla") ? "Shukla" : phase.startsWith("Krishna") ? "Krishna" : phase === "Waxing" ? "Shukla" : phase === "Waning" ? "Krishna" : phase;
     const row = [
-      date.dateKey, checks.get(FINDER_MASA_LABEL) ?? "", paksha, tithi, checks.get("Weekday") ?? "", checks.get("Nakshatra") ?? "",
+      date.dateKey, checks.get(FINDER_MASA_LABEL) ?? checks.get("Maasa") ?? checks.get("Lunar Month (Masa)") ?? "", paksha, tithi, checks.get("Weekday") ?? "", checks.get("Nakshatra") ?? "",
       checks.get("Yoga") ?? "", checks.get("Karana") ?? "",
       checks.get("Person 1 Tara Bala") ?? checks.get("Tara Bala") ?? "",
       checks.get("Person 1 Chandra Bala") ?? checks.get("Chandra Bala") ?? "",

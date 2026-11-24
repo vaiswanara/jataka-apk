@@ -15,7 +15,9 @@ import {
   FINDER_MASA_LABEL, resolveFinderConditions,
   type FinderConditionKey, type FinderConditionOverrides, type FinderConditions,
 } from "./sunriseFinderConditions";
-import { getTimeConditions, scanDaytimeLagnas, type LagnaCandidate } from "./sunriseLagna";
+import {
+  calculateDaytimeLagnaRanges, getTimeConditions, scanDaytimeLagnas, type LagnaCandidate,
+} from "./sunriseLagna";
 import { getDaytimeExclusions, type TimeWindow } from "./sunriseTimeExclusions";
 
 const DAY_MS = 86_400_000;
@@ -83,20 +85,29 @@ export function evaluateSunriseDate(
 
   const { tithi, nakshatra, yoga, karana } = panchanga;
   const masa = calculateLunarMasa(panchanga);
+  const pakshaTithi = ((tithi.index - 1) % 15) + 1;
+  const dagdhaTithis: Record<number, number[]> = { 0: [12], 1: [11], 2: [5], 3: [2, 3], 4: [6], 5: [8], 6: [9] };
+  const isDagdha = Boolean(dagdhaTithis[weekday]?.includes(pakshaTithi));
+  const paksha = tithi.index <= 15 ? "Shukla Paksha" : "Krishna Paksha";
+  const dagdhaValue = isDagdha
+    ? `${paksha} ${tithi.name} on ${formatWeekday.format(date)}`
+    : "None";
+
   const values: CustomSunriseValues = { tithi: tithi.index, vara: PANCHANGA_OPTIONS.vara[weekday].key,
     nakshatra: nakshatra.index, yoga: yoga.index, karana: karana.name, masa: masa.isAdhika ? "Adhika" : masa.month };
   const rules = conditions.options;
   const panchangaChecks: (Omit<SunriseCheck, "enabled"> & { key: FinderConditionKey })[] = [
-    { key: "tithi", label: "Lunar day (Tithi)", value: `${tithi.index <= 15 ? "Waxing" : "Waning"} · ${tithi.name}`, passed: rules.tithi.includes(tithi.index) },
+    { key: "masa", label: FINDER_MASA_LABEL, value: masa.name, passed: rules.masa.includes(masa.isAdhika ? "Adhika" : masa.month) },
+    { key: "tithi", label: "Tithi", value: `${tithi.index <= 15 ? "Shukla Paksha" : "Krishna Paksha"} · ${tithi.name}`, passed: rules.tithi.includes(tithi.index) },
     { key: "vara", label: "Weekday", value: formatWeekday.format(date), passed: rules.vara.includes(PANCHANGA_OPTIONS.vara[weekday].key) },
     { key: "nakshatra", label: "Nakshatra", value: NAKSHATRAS[nakshatra.index - 1] ?? nakshatra.name, passed: rules.nakshatra.includes(nakshatra.index) },
     { key: "yoga", label: "Yoga", value: yoga.name, passed: rules.yoga.includes(yoga.index) },
     { key: "karana", label: "Karana", value: karana.name, passed: rules.karana.includes(karana.name) },
+    { key: "dagdhaTithi", label: "Dagdha Tithi", value: dagdhaValue, passed: !isDagdha },
   ];
   const checks = panchangaChecks.map(({ key, ...check }) => ({ ...check, enabled: conditions[key] }));
   checks.push(...birthChecks(person, includeSecondPerson ? "Person 1 " : "", nakshatra.index, moonSign, guruSign, conditions, values, 1));
   if (includeSecondPerson) checks.push(...birthChecks(secondPerson, "Person 2 ", nakshatra.index, moonSign, guruSign, conditions, values, 2));
-  checks.push({ label: FINDER_MASA_LABEL, value: masa.name, enabled: conditions.masa, passed: rules.masa.includes(masa.isAdhika ? "Adhika" : masa.month) });
   return { dateKey, panchanga, checks, values };
 }
 
@@ -129,6 +140,7 @@ export interface SunriseResult {
   exclusions: TimeWindow[];
   scanTimes: boolean;
   timeConditions: ReturnType<typeof getTimeConditions>;
+  ranges?: { from: number; to: number; lagna: string }[];
 }
 
 export async function searchSunriseDates(
@@ -176,9 +188,11 @@ export async function searchSunriseDates(
     const exclusions = passed && scanTimes ? getDaytimeExclusions(dateKey, panchanga, conditions) : [];
     const candidates = passed && scanTimes
       ? scanDaytimeLagnas(place, dateKey, panchanga, conditions, eclipses, exclusions, timeRules, values, fromTime, toTime) : [];
+    const ranges = passed && scanTimes
+      ? calculateDaytimeLagnaRanges(place, dateKey, panchanga, conditions, eclipses, exclusions, timeRules, values, fromTime, toTime) : [];
     results.push({
-      dateKey, sunrise: panchanga.sunrise, checks, candidates, exclusions, scanTimes, timeConditions,
-      passed: passed && (!scanTimes || candidates.some(({ issues }) => issues.length === 0)),
+      dateKey, sunrise: panchanga.sunrise, checks, candidates, exclusions, scanTimes, timeConditions, ranges,
+      passed: passed && (!scanTimes || ranges.length > 0),
     });
   }
   onProgress(days, days);
@@ -228,7 +242,7 @@ export function applyBalaToSunriseResults(
       });
     }
     const passedSunrise = checks.every((check) => !check.enabled || check.passed);
-    const passed = passedSunrise && (!result.scanTimes || result.candidates.some(({ issues }) => issues.length === 0));
+    const passed = passedSunrise && (!result.scanTimes || (result.ranges ? result.ranges.length > 0 : result.candidates.some(({ issues }) => issues.length === 0)));
     return {
       ...result,
       checks,

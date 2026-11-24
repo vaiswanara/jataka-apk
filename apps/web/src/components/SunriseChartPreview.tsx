@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
 import type { City } from "../engine/cities";
-import { AYANAMSHA_MODE } from "../lib/doshas";
+import { AYANAMSHA_MODE, isPapaKartari, isShubhaKartari } from "../lib/doshas";
 import { computeDivisionalChart, computeTransitChart, formatDegreeMinutes } from "../lib/jataka";
-import { formatPlanetName, formatPlanetShortName } from "../lib/settings";
+import { formatPlanetName, formatPlanetShortName, formatRashiName } from "../lib/settings";
+import { getHouseLord } from "../lib/sunriseBhavaRules";
 import SouthIndianKundali from "./SouthIndianKundali";
 import "../styles/jataka.css";
 
@@ -63,5 +64,81 @@ export default function SunriseChartPreview({ place, initialTime }: { place: Cit
       getPlanetShortName={(name) => formatPlanetShortName(name, "sanskrit")}
       getPlanetName={(name) => formatPlanetName(name, "sanskrit")} {...positions} />
       : <p role="alert">The chart is unavailable at this time.</p>}
+    {chart && (
+      <details className="finder-student-card">
+        <summary>🎓 Classical Analysis Breakdown (Student View)</summary>
+        <div className="finder-student-grid">
+          <div className="finder-student-item">
+            <strong>Lagna & Navamsha</strong>
+            <p>
+              {formatRashiName(chart.ascendant.rasiIndex, "sanskrit")} ({formatDegreeMinutes(chart.ascendant.degInRasi)}) · Navamsha: {formatRashiName(chart.ascendant.navamshaRasiIndex, "sanskrit")}{" "}
+              {chart.ascendant.rasiIndex === chart.ascendant.navamshaRasiIndex ? (
+                <span className="finder-badge-success">✨ Vargottama</span>
+              ) : (
+                <span className="finder-badge-neutral">Regular</span>
+              )}
+            </p>
+          </div>
+          <div className="finder-student-item">
+            <strong>Lagna Lord</strong>
+            <p>
+              {(() => {
+                const lordName = getHouseLord(1, chart.ascendant.rasiIndex);
+                const lordPos = chart.planets.find((p) => p.name === lordName);
+                if (!lordPos) return lordName;
+                const h = (lordPos.rasiIndex - chart.ascendant.rasiIndex + 12) % 12 + 1;
+                return `${formatPlanetName(lordName, "sanskrit")} in House ${h} (${formatRashiName(lordPos.rasiIndex, "sanskrit")})${lordPos.isRetrograde ? " · Vakri" : ""}${lordPos.isCombust ? " · Combust" : ""}`;
+              })()}
+            </p>
+          </div>
+          <div className="finder-student-item">
+            <strong>Kartari Yoga (Lagna)</strong>
+            <p>
+              {(() => {
+                const pk = isPapaKartari(chart.planets.map((p) => ({ name: p.name, longitude: p.fullLongitude })), chart.ascendant.rasiIndex);
+                const sk = isShubhaKartari(chart.planets.map((p) => ({ name: p.name, longitude: p.fullLongitude })), chart.ascendant.rasiIndex);
+                if (pk.isKartari) return `⚠️ Papa Kartari (${pk.maleficsIn12.join(", ")} in 12th & ${pk.maleficsIn2.join(", ")} in 2nd)`;
+                if (sk.isKartari) return `✨ Shubha Kartari (${sk.beneficsIn12.join(", ")} in 12th & ${sk.beneficsIn2.join(", ")} in 2nd)`;
+                return "Clean / Neutral (No Kartari)";
+              })()}
+            </p>
+          </div>
+          <div className="finder-student-item">
+            <strong>Chandra (Moon)</strong>
+            <p>
+              {(() => {
+                const moon = chart.planets.find((p) => p.name === "Moon");
+                if (!moon) return "Unavailable";
+                const h = (moon.rasiIndex - chart.ascendant.rasiIndex + 12) % 12 + 1;
+                const pk = isPapaKartari(chart.planets.map((p) => ({ name: p.name, longitude: p.fullLongitude })), moon.rasiIndex);
+                return `${formatRashiName(moon.rasiIndex, "sanskrit")} (${moon.nakshatraPada}) · House ${h}${pk.isKartari ? " · ⚠️ Papa Kartari" : " · Clean"}`;
+              })()}
+            </p>
+          </div>
+          <div className="finder-student-item">
+            <strong>Kendra & Trikona (1, 4, 7, 10 & 5, 9)</strong>
+            <p>
+              {(() => {
+                const kt = chart.planets
+                  .filter((p) => [1, 4, 7, 10, 5, 9].includes((p.rasiIndex - chart.ascendant.rasiIndex + 12) % 12 + 1))
+                  .map((p) => `${formatPlanetName(p.name, "sanskrit")} (H${(p.rasiIndex - chart.ascendant.rasiIndex + 12) % 12 + 1})`);
+                return kt.length > 0 ? kt.join(", ") : "Empty";
+              })()}
+            </p>
+          </div>
+          <div className="finder-student-item">
+            <strong>Upachaya (3, 6, 11)</strong>
+            <p>
+              {(() => {
+                const up = chart.planets
+                  .filter((p) => [3, 6, 11].includes((p.rasiIndex - chart.ascendant.rasiIndex + 12) % 12 + 1))
+                  .map((p) => `${formatPlanetName(p.name, "sanskrit")} (H${(p.rasiIndex - chart.ascendant.rasiIndex + 12) % 12 + 1})`);
+                return up.length > 0 ? up.join(", ") : "Empty";
+              })()}
+            </p>
+          </div>
+        </div>
+      </details>
+    )}
   </>;
 }

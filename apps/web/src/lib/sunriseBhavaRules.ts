@@ -94,27 +94,38 @@ export const RASHI_NAMES: ReadonlyArray<{ index: number; name: string; short: st
   { index: 12, name: "Meena", short: "Mn" },
 ];
 
+export const CONJUNCTION_OPTIONS = [
+  ...PLANETS.map((planet, index) => ({
+    id: index + 1,
+    name: formatPlanetName(planet, "sanskrit"),
+  })),
+  { id: 10, name: "Benefics (Guru, Sukra)" },
+  { id: 11, name: "Malefics (Surya, Kuja, Shani, Rahu, Ketu)" },
+] as const;
+
 export type BhavaRule = {
   key: string;
   label: string;
-  kind: "empty" | "placement" | "aspect" | "rashi" | "lord_placement" | "lord_rashi" | "avastha_lord" | "avastha_planet";
+  kind: "empty" | "placement" | "aspect" | "rashi" | "lord_placement" | "lord_rashi" | "avastha_lord" | "avastha_planet" | "conjunction" | "lord_conjunction" | "lord_aspect";
   target?: string;
   required?: boolean;
 };
 
-function grahaRules(kind: "placement" | "aspect" | "rashi", targets: readonly string[]): BhavaRule[] {
+function grahaRules(kind: "placement" | "aspect" | "rashi" | "conjunction", targets: readonly string[]): BhavaRule[] {
   return targets.flatMap((target) => [true, false].map((required) => ({
     key: `${kind}:${target}:${required ? "require" : "exclude"}`,
     kind, target, required,
     label: kind === "aspect"
       ? `${formatPlanetName(target, "sanskrit")} ${required ? "must aspect" : "must not aspect"}`
       : kind === "rashi"
-      ? `${formatPlanetName(target, "sanskrit")} ${required ? "must occupy Rashi" : "must not occupy Rashi"}`
-      : `${formatPlanetName(target, "sanskrit")} ${required ? "must occupy" : "must not occupy"}`,
+        ? `${formatPlanetName(target, "sanskrit")} ${required ? "must occupy Rashi" : "must not occupy Rashi"}`
+        : kind === "conjunction"
+          ? `${formatPlanetName(target, "sanskrit")} ${required ? "must be conjoined with" : "must not be conjoined with"}`
+          : `${formatPlanetName(target, "sanskrit")} ${required ? "must occupy" : "must not occupy"}`,
   })));
 }
 
-function lordRules(kind: "lord_placement" | "lord_rashi"): BhavaRule[] {
+function lordRules(kind: "lord_placement" | "lord_rashi" | "lord_conjunction"): BhavaRule[] {
   return LORD_NUMBERS.flatMap((house) => [true, false].map((required) => ({
     key: `${kind}:${house}:${required ? "require" : "exclude"}`,
     kind,
@@ -122,8 +133,39 @@ function lordRules(kind: "lord_placement" | "lord_rashi"): BhavaRule[] {
     required,
     label: kind === "lord_rashi"
       ? `${formatLordName(house)} ${required ? "must occupy Rashi" : "must not occupy Rashi"}`
-      : `${formatLordName(house)} ${required ? "must occupy" : "must not occupy"}`,
+      : kind === "lord_conjunction"
+        ? `${formatLordName(house)} ${required ? "must be conjoined with" : "must not be conjoined with"}`
+        : `${formatLordName(house)} ${required ? "must occupy" : "must not occupy"}`,
   })));
+}
+
+export const FUNCTIONAL_BENEFIC_HOUSES = [1, 4, 5, 7, 9, 10] as const;
+export const FUNCTIONAL_MALEFIC_HOUSES = [6, 8, 12] as const;
+
+function isFunctionalGroup(target: string | undefined) {
+  return target === "Functional Benefics" || target === "Functional Malefics";
+}
+
+function lordAspectRules(): BhavaRule[] {
+  const functionalGroups: { target: string; labelTarget: string }[] = [
+    { target: "Functional Benefics", labelTarget: "Functional Benefics (1, 4, 5, 7, 9, 10 Lords)" },
+    { target: "Functional Malefics", labelTarget: "Functional Malefics (6, 8, 12 Lords)" },
+  ];
+  const groupRules: BhavaRule[] = functionalGroups.flatMap(({ target, labelTarget }) => [true, false].map((required) => ({
+    key: `lord_aspect:${target}:${required ? "require" : "exclude"}`,
+    kind: "lord_aspect",
+    target,
+    required,
+    label: `${labelTarget} ${required ? "must aspect" : "must not aspect"}`,
+  })));
+  const individualRules: BhavaRule[] = LORD_NUMBERS.flatMap((house) => [true, false].map((required) => ({
+    key: `lord_aspect:${house}:${required ? "require" : "exclude"}`,
+    kind: "lord_aspect",
+    target: String(house),
+    required,
+    label: `${formatLordName(house)} ${required ? "must aspect" : "must not aspect"}`,
+  })));
+  return [...groupRules, ...individualRules];
 }
 
 function avasthaRules(): BhavaRule[] {
@@ -137,14 +179,19 @@ function avasthaRules(): BhavaRule[] {
   ];
 }
 
-export const BHAVA_RULE_GROUPS: { title: string; rules: BhavaRule[] }[] = [
-  { title: "Bhava Shuddhi", rules: [{ key: "empty", label: "Houses must be empty", kind: "empty" }] },
-  { title: "Graha Placement", rules: grahaRules("placement", ["Benefics", "Malefics", ...PLANETS]) },
-  { title: "Graha Drishti", rules: grahaRules("aspect", ["Benefics", "Malefics", ...PLANETS.filter(getFullGrahaAspects)]) },
-  { title: "Graha Rashi Placement", rules: grahaRules("rashi", ["Benefics", "Malefics", ...PLANETS]) },
-  { title: "Bhava Lord Placement", rules: lordRules("lord_placement") },
-  { title: "Bhava Lord Rashi Placement", rules: lordRules("lord_rashi") },
-  { title: "Graha & Lord Avasthelu (Dignity & Motion)", rules: avasthaRules() },
+export type BhavaRuleCategory = "placement" | "aspect" | "conjunction" | "rashi" | "avastha" | "shuddhi";
+
+export const BHAVA_RULE_GROUPS: { title: string; category: BhavaRuleCategory; rules: BhavaRule[] }[] = [
+  { title: "Bhava Shuddhi", category: "shuddhi", rules: [{ key: "empty", label: "Houses must be empty", kind: "empty" }] },
+  { title: "Graha Placement", category: "placement", rules: grahaRules("placement", ["Benefics", "Malefics", ...PLANETS]) },
+  { title: "Bhava Lord Placement", category: "placement", rules: lordRules("lord_placement") },
+  { title: "Graha Drishti", category: "aspect", rules: grahaRules("aspect", ["Benefics", "Malefics", ...PLANETS.filter(getFullGrahaAspects)]) },
+  { title: "Bhava Lord Drishti", category: "aspect", rules: lordAspectRules() },
+  { title: "Graha Conjunction", category: "conjunction", rules: grahaRules("conjunction", ["Benefics", "Malefics", ...PLANETS]) },
+  { title: "Bhava Lord Conjunction", category: "conjunction", rules: lordRules("lord_conjunction") },
+  { title: "Graha Rashi Placement", category: "rashi", rules: grahaRules("rashi", ["Benefics", "Malefics", ...PLANETS]) },
+  { title: "Bhava Lord Rashi Placement", category: "rashi", rules: lordRules("lord_rashi") },
+  { title: "Graha & Lord Avasthas (Dignity & Motion)", category: "avastha", rules: avasthaRules() },
 ];
 
 export type BhavaSelections = Record<string, { enabled: boolean; houses: number[] }>;
@@ -153,11 +200,14 @@ export function normalizeBhavaSelections(input: unknown): BhavaSelections {
   if (!input || typeof input !== "object") return {};
   const result: BhavaSelections = {};
   for (const { rules } of BHAVA_RULE_GROUPS) {
-    for (const { key } of rules) {
+    for (const { key, kind } of rules) {
       const choice = (input as Record<string, unknown>)[key] as Partial<BhavaSelections[string]> | undefined;
       const houses = choice?.houses;
       if (typeof choice?.enabled === "boolean" && Array.isArray(houses)) {
-        result[key] = { enabled: choice.enabled, houses: BHAVA_NUMBERS.filter((house) => houses.includes(house)) };
+        const allowed = (kind === "conjunction" || kind === "lord_conjunction")
+          ? CONJUNCTION_OPTIONS.map((o) => o.id)
+          : BHAVA_NUMBERS;
+        result[key] = { enabled: choice.enabled, houses: allowed.filter((house) => houses.includes(house)) };
       }
     }
   }
@@ -190,11 +240,15 @@ export function bhavaRuleConflict(selections: BhavaSelections) {
     if (rule.kind === "placement") {
       empty.forEach((house) => forbidden.add(house));
     }
-    const impossible = (rule.kind === "placement" || rule.kind === "rashi" || rule.kind === "lord_placement" || rule.kind === "lord_rashi") && !isGroup(rule.target)
+    const impossible = (rule.kind === "placement" || rule.kind === "rashi" || rule.kind === "lord_placement" || rule.kind === "lord_rashi" || rule.kind === "conjunction" || rule.kind === "lord_conjunction") && !isGroup(rule.target)
       ? rule.houses.every((house) => forbidden.has(house))
       : rule.houses.some((house) => forbidden.has(house));
     if (impossible) {
-      const term = (rule.kind === "rashi" || rule.kind === "lord_rashi") ? "signs" : "houses";
+      const term = (rule.kind === "rashi" || rule.kind === "lord_rashi")
+        ? "signs"
+        : (rule.kind === "conjunction" || rule.kind === "lord_conjunction")
+          ? "planets"
+          : "houses";
       return `${rule.label} conflicts with a restriction on the selected ${term}.`;
     }
   }
@@ -218,13 +272,17 @@ export function bhavaRuleLabels(selections: BhavaSelections) {
       const names = houses.map((p) => formatPlanetName(PLANETS[p - 1], "sanskrit"));
       return `${label}: ${names.join(", ")}`;
     }
+    if (kind === "conjunction" || kind === "lord_conjunction") {
+      const names = houses.map((id) => CONJUNCTION_OPTIONS.find((o) => o.id === id)?.name ?? String(id));
+      return `${label}: ${names.join(", ")}`;
+    }
     return `${label}: ${houses.join(", ")}`;
   });
 }
 
 export function compileBhavaRules(selections: BhavaSelections) {
   const rules = activeRules(selections);
-  const needsAspects = rules.some(({ kind }) => kind === "aspect");
+  const needsAspects = rules.some(({ kind }) => kind === "aspect" || kind === "lord_aspect");
   return (
     planets: (Pick<PlanetRow, "name" | "longitude"> & Partial<Pick<PlanetRow, "isRetrograde" | "isCombust" | "dignity">>)[],
     lagna: number,
@@ -244,6 +302,17 @@ export function compileBhavaRules(selections: BhavaSelections) {
         detail = rule.required
           ? `One of signs ${rule.houses.map((h) => RASHI_NAMES[h - 1]?.name ?? String(h)).join(", ")}`
           : `Occupies sign ${failed.map((h) => RASHI_NAMES[h - 1]?.name ?? String(h)).join(", ")}`;
+      } else if (rule.kind === "conjunction" || rule.kind === "lord_conjunction") {
+        const optionNames = (rule.required ? rule.houses : failed)
+          .map((id) => CONJUNCTION_OPTIONS.find((o) => o.id === id)?.name ?? String(id))
+          .join(", ");
+        detail = rule.required
+          ? `Must be conjoined with: ${optionNames}`
+          : `Conjoined with forbidden: ${optionNames}`;
+      } else if (rule.kind === "lord_aspect") {
+        detail = rule.required
+          ? `Missing aspect on house ${failed.join(", ")}`
+          : `Aspects forbidden house ${failed.join(", ")}`;
       } else if (rule.kind === "avastha_lord") {
         detail = `${failed.map((h) => formatLordName(h)).join(", ")} failed`;
       } else if (rule.kind === "avastha_planet") {
@@ -284,7 +353,83 @@ export function createBhavaEvaluator(
     return { name, house, rashi, aspects, isDebilitated, isCombust, isRetrograde };
   });
 
+  const BENEFIC_CONJUNCTION_NAMES = new Set(["Jupiter", "Venus"]);
+  const MALEFIC_CONJUNCTION_NAMES = new Set(["Sun", "Mars", "Saturn", "Rahu", "Ketu"]);
+
+  function evalConjunctionForPlanet(planetName: string, selectedOptions: number[], required: boolean): number[] {
+    const pPos = positions.find((p) => p.name === planetName);
+    if (!pPos) return [];
+    const conjoined = positions.filter((p) => p.name !== planetName && p.rashi === pPos.rashi);
+
+    function matchOption(optId: number): boolean {
+      if (optId >= 1 && optId <= 9) {
+        return conjoined.some((p) => p.name === PLANETS[optId - 1]);
+      }
+      if (optId === 10) {
+        return conjoined.some((p) => BENEFIC_CONJUNCTION_NAMES.has(p.name));
+      }
+      if (optId === 11) {
+        return conjoined.some((p) => MALEFIC_CONJUNCTION_NAMES.has(p.name));
+      }
+      return false;
+    }
+
+    if (required) {
+      const ok = selectedOptions.some((optId) => matchOption(optId));
+      return ok ? [] : selectedOptions;
+    } else {
+      return selectedOptions.filter((optId) => matchOption(optId));
+    }
+  }
+
   return ({ kind, target, required }: BhavaRule, houses: number[]) => {
+    if (kind === "lord_conjunction") {
+      const lordNumber = Number(target);
+      const lordName = getHouseLord(lordNumber, lagna);
+      return evalConjunctionForPlanet(lordName, houses, Boolean(required));
+    }
+
+    if (kind === "lord_aspect") {
+      if (isFunctionalGroup(target)) {
+        const housesToCheck = target === "Functional Benefics" ? FUNCTIONAL_BENEFIC_HOUSES : FUNCTIONAL_MALEFIC_HOUSES;
+        const aspectedHouses = new Set<number>();
+        for (const hNum of housesToCheck) {
+          const lName = getHouseLord(hNum, lagna);
+          const lPos = positions.find((p) => p.name === lName);
+          if (lPos?.aspects) {
+            lPos.aspects.forEach((h) => aspectedHouses.add(h));
+          }
+        }
+        const matched = houses.filter((h) => aspectedHouses.has(h));
+        return required ? houses.filter((h) => !matched.includes(h)) : matched;
+      }
+      const lordNumber = Number(target);
+      const lordName = getHouseLord(lordNumber, lagna);
+      const lordPos = positions.find((p) => p.name === lordName);
+      const aspects = lordPos?.aspects ?? [];
+      const matched = houses.filter((h) => aspects.includes(h));
+      return required ? houses.filter((h) => !matched.includes(h)) : matched;
+    }
+
+    if (kind === "conjunction") {
+      if (isGroup(target)) {
+        const targetPlanets = positions.filter((p) => matchesTarget(p.name, target));
+        if (!targetPlanets.length) return [];
+        if (required) {
+          const allPassed = targetPlanets.every((tp) => evalConjunctionForPlanet(tp.name, houses, true).length === 0);
+          return allPassed ? [] : houses;
+        } else {
+          const failedOpts = new Set<number>();
+          for (const tp of targetPlanets) {
+            const forbidden = evalConjunctionForPlanet(tp.name, houses, false);
+            forbidden.forEach((f) => failedOpts.add(f));
+          }
+          return Array.from(failedOpts);
+        }
+      }
+      return evalConjunctionForPlanet(target ?? "", houses, Boolean(required));
+    }
+
     if (kind === "lord_placement" || kind === "lord_rashi") {
       const lordNumber = Number(target);
       const lordName = getHouseLord(lordNumber, lagna);
@@ -325,8 +470,8 @@ export function createBhavaEvaluator(
     const affected = kind === "rashi"
       ? positions.filter(({ name }) => matchesTarget(name, target)).map(({ rashi }) => rashi)
       : kind === "empty"
-      ? positions.map(({ house }) => house)
-      : positions
+        ? positions.map(({ house }) => house)
+        : positions
           .filter(({ name }) => matchesTarget(name, target))
           .flatMap(({ house, aspects }) => kind === "aspect" ? aspects ?? [] : [house]);
     const matched = houses.filter((house) => affected.includes(house));

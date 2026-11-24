@@ -1,5 +1,5 @@
 import { lazy, Suspense, useRef, useState, type FormEvent } from "react";
-import { Save, Settings, SlidersHorizontal, Sparkles } from "lucide-react";
+import { Save, Search, Settings, SlidersHorizontal, Sparkles } from "lucide-react";
 import { getAllCities, type City } from "../engine/cities";
 import { emptyBalaPerson, NAKSHATRAS, PADAS, type BalaPerson } from "../lib/bala";
 import { bhavaRuleConflict } from "../lib/sunriseBhavaRules";
@@ -9,13 +9,14 @@ import {
   type FinderEvent, type SunriseEvent
 } from "../lib/sunriseEventRules";
 import {
-  getFinderConditionGroups, readActiveProfileId, readEventProfiles, readFinderOverrides,
+  CLASSICAL_SHLOKA_PRESETS, getFinderConditionGroups, readActiveProfileId, readEventProfiles, readFinderOverrides,
   removeFinderProfileOverrides, resolveFinderConditions, saveFinderOverrides, writeActiveProfileId,
-  writeEventProfiles, type FinderConditionOverrides, type FinderProfile,
+  writeEventProfiles, type ClassicalShlokaPreset, type FinderConditionOverrides, type FinderProfile,
 } from "../lib/sunriseFinderConditions";
 import { readAppSettings } from "../lib/settings";
 import {
   addCustomFinderEvent, exportFinderDates, getFinderDefaultDates, getFinderEndDate, groupFinderDatesByMasa, withFinderDateMasa,
+  createSingleProfileBackup, restoreSingleProfileBackup,
   type FinderReport
 } from "../lib/sunriseSavedSearches";
 import { applyBalaToSunriseResults, type SunriseResult } from "../lib/sunriseMuhurtha";
@@ -97,6 +98,37 @@ export default function SunriseMuhurthaFinder({ embedded = false }: { embedded?:
   const [eventType, setEventType] = useState<SunriseEvent>(() => events.find(({ id }) => id === "general")?.id ?? events[0].id);
   const [profiles, setProfiles] = useState<FinderProfile[]>(() => readEventProfiles(events.find(({ id }) => id === "general")?.id ?? events[0].id));
   const [activeProfileId, setActiveProfileId] = useState<string>(() => readActiveProfileId(events.find(({ id }) => id === "general")?.id ?? events[0].id));
+  const [conditionSearchQuery, setConditionSearchQuery] = useState("");
+  const [conditionActiveOnly, setConditionActiveOnly] = useState(false);
+  const [shareMessage, setShareMessage] = useState("");
+
+  const copyProfileShareCode = async () => {
+    try {
+      const activeProf = profiles.find((p) => p.id === activeProfileId) ?? { id: activeProfileId, label: profileLabel };
+      const backup = createSingleProfileBackup(eventType, activeProf);
+      const code = btoa(unescape(encodeURIComponent(JSON.stringify(backup))));
+      await navigator.clipboard.writeText(code);
+      setShareMessage("Copied profile share code!");
+      setTimeout(() => setShareMessage(""), 4000);
+    } catch {
+      setShareMessage("Failed to copy to clipboard.");
+    }
+  };
+
+  const importProfileShareCode = () => {
+    const raw = prompt("Paste the Profile Share Code (shared by teacher/student):");
+    if (!raw?.trim()) return;
+    try {
+      const json = JSON.parse(decodeURIComponent(escape(atob(raw.trim()))));
+      const restored = restoreSingleProfileBackup(json, eventType);
+      setProfiles(readEventProfiles(eventType));
+      setActiveProfileId(restored.profile.id);
+      setShareMessage(`Imported "${restored.profile.label}"!`);
+      setTimeout(() => setShareMessage(""), 4000);
+    } catch {
+      alert("Invalid or corrupt Profile Share Code.");
+    }
+  };
   const [person, setPerson] = useState<BalaPerson>({ nakshatra: "", pada: "" });
   const [secondPerson, setSecondPerson] = useState<BalaPerson>({ nakshatra: "", pada: "" });
   const [report, setReport] = useState<FinderReport>();
@@ -167,6 +199,37 @@ export default function SunriseMuhurthaFinder({ embedded = false }: { embedded?:
     setProfiles(nextProfiles);
     selectProfile(newId);
     setEventOverrides((current) => ({ ...current, [`${eventType}:${newId}`]: sourceConditions }));
+  }
+
+  function addProfileFromPreset(preset: ClassicalShlokaPreset) {
+    const newId = `profile-${preset.id}-${Date.now()}`;
+    const newProfile: FinderProfile = { id: newId, label: preset.label };
+    const nextProfiles = [...profiles, newProfile];
+    const sourceConditions: FinderConditionOverrides = {
+      ...preset.defaultConditions,
+      bhavaRules: preset.bhavaRules ? { ...preset.bhavaRules } : undefined,
+    };
+    saveFinderOverrides(eventType, sourceConditions, newId);
+    writeEventProfiles(eventType, nextProfiles);
+    setProfiles(nextProfiles);
+    selectProfile(newId);
+    setEventOverrides((current) => ({ ...current, [`${eventType}:${newId}`]: sourceConditions }));
+  }
+
+  function applyPresetToCurrentProfile(preset: ClassicalShlokaPreset) {
+    const current = overrides ?? {};
+    const updated: FinderConditionOverrides = {
+      ...current,
+      ...preset.defaultConditions,
+      bhavaRules: {
+        ...(current.bhavaRules ?? {}),
+        ...(preset.bhavaRules ?? {}),
+      },
+    };
+    saveFinderOverrides(eventType, updated, activeProfileId);
+    setEventOverrides((prev) => ({ ...prev, [profileKey]: updated }));
+    setShareMessage(`Applied "${preset.label}" rules to profile "${profileLabel}".`);
+    setTimeout(() => setShareMessage(""), 4000);
   }
 
   function updateProfiles(next: FinderProfile[]) {
@@ -456,6 +519,7 @@ export default function SunriseMuhurthaFinder({ embedded = false }: { embedded?:
         activeProfileId={activeProfileId}
         onSelect={selectProfile}
         onAdd={addProfile}
+        onAddPreset={addProfileFromPreset}
         onImport={(imported) => {
           const updated = readEventProfiles(eventType);
           setProfiles(updated);
@@ -471,14 +535,102 @@ export default function SunriseMuhurthaFinder({ embedded = false }: { embedded?:
 
       <dialog ref={settingsDialog} className="finder-condition-dialog" aria-labelledby="finder-conditions-title">
         <div className="finder-condition-content">
-          <h2 id="finder-conditions-title">Search Conditions</h2>
-          <p>{eventLabel} · <strong>{profileLabel}</strong></p>
-          <p>Choose the values to allow for this profile. Turn off a filter to skip it.</p>
+          <div className="finder-condition-header">
+            <div>
+              <h2 id="finder-conditions-title">Search Conditions</h2>
+              <p className="finder-condition-subtitle">{eventLabel} · <strong>{profileLabel}</strong></p>
+            </div>
+            <div className="finder-share-actions">
+              <button type="button" className="finder-share-btn" onClick={copyProfileShareCode} title="Copy profile share code to clipboard for students">
+                📋 Copy Profile Code
+              </button>
+              <button type="button" className="finder-share-btn" onClick={importProfileShareCode} title="Import a profile share code from a teacher or classmate">
+                📥 Import Profile Code
+              </button>
+            </div>
+          </div>
+          {shareMessage && <div className="finder-share-msg" role="status">{shareMessage}</div>}
+          <div className="finder-preset-quick-bar">
+            <span>🎓 Classical Preset:</span>
+            <select
+              defaultValue=""
+              aria-label="Load Classical Preset into current profile"
+              onChange={(e) => {
+                const pid = e.target.value;
+                if (!pid) return;
+                const preset = CLASSICAL_SHLOKA_PRESETS.find((p) => p.id === pid);
+                if (preset && window.confirm(`Apply classical rules from "${preset.label}" to profile "${profileLabel}"?`)) {
+                  applyPresetToCurrentProfile(preset);
+                }
+                e.target.value = "";
+              }}
+            >
+              <option value="" disabled>Apply classical text preset rules...</option>
+              {CLASSICAL_SHLOKA_PRESETS.map((p) => (
+                <option key={p.id} value={p.id}>{p.label} ({p.source})</option>
+              ))}
+            </select>
+          </div>
+          <p className="finder-condition-help">Choose the values to allow for this profile. Turn off a filter to skip it.</p>
           {saveFailed && <p role="status">Browser storage is unavailable. Changes apply until this page is closed.</p>}
           {conflict && <p className="finder-error" role="alert">{conflict}</p>}
-          <FinderConditionGroups key={`groups-${eventType}`} groups={conditionGroups} conditions={conditions} onChange={changeConditions} />
+          <div className="finder-filter-toolbar">
+            <div className="finder-search-input-wrapper">
+              <Search size={16} className="finder-search-icon" aria-hidden="true" />
+              <input
+                type="search"
+                className="finder-condition-search-input"
+                placeholder="Search conditions, planets, bhavas, doshas..."
+                value={conditionSearchQuery}
+                onChange={(e) => setConditionSearchQuery(e.target.value)}
+                aria-label="Search conditions"
+              />
+              {conditionSearchQuery && (
+                <button
+                  type="button"
+                  className="finder-search-clear-btn"
+                  onClick={() => setConditionSearchQuery("")}
+                  title="Clear search"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+            <div className="finder-quick-chips" role="group" aria-label="Quick filters">
+              <button
+                type="button"
+                className={`finder-chip ${!conditionSearchQuery && !conditionActiveOnly ? "active" : ""}`}
+                onClick={() => { setConditionSearchQuery(""); setConditionActiveOnly(false); }}
+              >
+                All
+              </button>
+              <button
+                type="button"
+                className={`finder-chip ${conditionActiveOnly ? "active" : ""}`}
+                onClick={() => setConditionActiveOnly((prev) => !prev)}
+              >
+                Active Only
+              </button>
+              {["Lagna", "Chandra", "Guru", "Aspect", "Conjunction", "Dosha"].map((chip) => (
+                <button
+                  key={chip}
+                  type="button"
+                  className={`finder-chip ${conditionSearchQuery.toLowerCase() === chip.toLowerCase() ? "active" : ""}`}
+                  onClick={() => {
+                    setConditionActiveOnly(false);
+                    setConditionSearchQuery((current) => current.toLowerCase() === chip.toLowerCase() ? "" : chip);
+                  }}
+                >
+                  {chip}
+                </button>
+              ))}
+            </div>
+          </div>
+          <FinderConditionGroups key={`groups-${eventType}`} groups={conditionGroups} conditions={conditions} onChange={changeConditions}
+            searchQuery={conditionSearchQuery} activeOnly={conditionActiveOnly} />
           <FinderBhavaSettings key={`bhava-${eventType}`} selections={conditions.bhavaRules}
-            onChange={(key, selection) => changeConditions({ bhavaRules: { ...overrides?.bhavaRules, [key]: selection } })} />
+            onChange={(key, selection) => changeConditions({ bhavaRules: { ...overrides?.bhavaRules, [key]: selection } })}
+            searchQuery={conditionSearchQuery} activeOnly={conditionActiveOnly} />
           {overrides?.customRules && <p className="finder-custom-snapshot">
             This search uses its saved custom conditions.{" "}
             <button type="button" className="finder-save-button" onClick={useCurrentCustomRules}>Use current conditions</button>
@@ -623,7 +775,7 @@ export default function SunriseMuhurthaFinder({ embedded = false }: { embedded?:
             <h3 className="finder-masa-heading">{masa ? `${masa} Maasa` : "Lunar Month Unavailable"}</h3>
             {dates.map((result) => {
               const sunrise = displayTime?.format(result.sunrise);
-              const ranges = groupMatchingTimes(result.candidates, result.exclusions);
+              const ranges = result.ranges ?? groupMatchingTimes(result.candidates, result.exclusions);
               return <div key={result.dateKey} className="finder-date">
                 <details className="finder-day-details">
                   <summary>

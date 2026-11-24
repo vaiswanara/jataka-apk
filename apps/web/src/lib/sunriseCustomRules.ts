@@ -2,6 +2,7 @@ import { TARA_NAMES } from "./bala";
 import {
   BHAVA_NUMBERS,
   BHAVA_RULE_GROUPS,
+  CONJUNCTION_OPTIONS,
   LORD_NUMBERS,
   PLANETS,
   RASHI_NAMES,
@@ -44,6 +45,8 @@ export const CUSTOM_FIELD_GROUPS: { title: string; fields: Field[] }[] = [
       : bhava.kind === "avastha_planet"
       ? (bhava.target === "combust" || bhava.target === "retrograde" ? [3, 4, 5, 6, 7] : [1, 2, 3, 4, 5, 6, 7, 8, 9])
           .map((key) => ({ key, label: formatPlanetName(PLANETS[key - 1], "sanskrit") }))
+      : bhava.kind === "conjunction" || bhava.kind === "lord_conjunction"
+      ? CONJUNCTION_OPTIONS.map(({ id: key, name: label }) => ({ key, label }))
       : BHAVA_NUMBERS.map((key) => ({ key, label: `House ${key}` })),
   })) })),
 ];

@@ -1,7 +1,8 @@
 import { computePlanets, type PlanetRow, type PanchangSnapshot, type AyanamshaMode } from "../engine/panchangam";
 import { rashiIndex, formatClock, localToUtc } from "./format";
-import { PANCHANGA_OPTIONS, type AppSettings, type MuhurthaConditionKey } from "./settings";
+import { formatRashiName, PANCHANGA_OPTIONS, type AppSettings, type MuhurthaConditionKey } from "./settings";
 import type { EclipseEvent } from "./eclipseCatalog";
+import { calculateNavamshaLongitude } from "./jataka";
 
 export const AYANAMSHA_MODE: AyanamshaMode = 1;
 
@@ -42,6 +43,56 @@ export function ordinal(value: number): string {
   const remainder = value % 100;
   if (remainder >= 11 && remainder <= 13) return `${value}th`;
   return `${value}${value % 10 === 1 ? "st" : value % 10 === 2 ? "nd" : value % 10 === 3 ? "rd" : "th"}`;
+}
+
+export const NATURAL_MALEFICS = new Set(["Sun", "Mars", "Saturn", "Rahu", "Ketu"]);
+export const NATURAL_BENEFICS = new Set(["Jupiter", "Venus"]);
+
+export function isPapaKartari(planets: Pick<PlanetRow, "name" | "longitude">[], targetSign: number): {
+  isKartari: boolean;
+  maleficsIn12: string[];
+  maleficsIn2: string[];
+} {
+  const sign12 = (targetSign + 11) % 12;
+  const sign2 = (targetSign + 1) % 12;
+  const maleficsIn12 = planets
+    .filter((p) => NATURAL_MALEFICS.has(p.name) && rashiIndex(p.longitude) === sign12)
+    .map((p) => p.name);
+  const maleficsIn2 = planets
+    .filter((p) => NATURAL_MALEFICS.has(p.name) && rashiIndex(p.longitude) === sign2)
+    .map((p) => p.name);
+  return {
+    isKartari: maleficsIn12.length > 0 && maleficsIn2.length > 0,
+    maleficsIn12,
+    maleficsIn2,
+  };
+}
+
+export function isShubhaKartari(planets: Pick<PlanetRow, "name" | "longitude">[], targetSign: number): {
+  isKartari: boolean;
+  beneficsIn12: string[];
+  beneficsIn2: string[];
+} {
+  const sign12 = (targetSign + 11) % 12;
+  const sign2 = (targetSign + 1) % 12;
+  const beneficsIn12 = planets
+    .filter((p) => NATURAL_BENEFICS.has(p.name) && rashiIndex(p.longitude) === sign12)
+    .map((p) => p.name);
+  const beneficsIn2 = planets
+    .filter((p) => NATURAL_BENEFICS.has(p.name) && rashiIndex(p.longitude) === sign2)
+    .map((p) => p.name);
+  return {
+    isKartari: beneficsIn12.length > 0 && beneficsIn2.length > 0,
+    beneficsIn12,
+    beneficsIn2,
+  };
+}
+
+export function isLagnaVargottama(ascendant: number): boolean {
+  const norm = ((ascendant % 360) + 360) % 360;
+  const rasiIdx = Math.floor(norm / 30);
+  const navamshaRasi = Math.floor(calculateNavamshaLongitude(norm) / 30);
+  return rasiIdx === navamshaRasi;
 }
 
 export const VARJYAM_GHATIS = [50, 24, 30, 40, 14, 21, 30, 20, 32, 30, 20, 18, 21, 20, 14, 14, 10, 14, 56, 24, 20, 10, 10, 18, 16, 24, 30];
@@ -129,6 +180,23 @@ export function gandantaJunction(longitude: number) {
     const distance = ((normalized - boundary + 540) % 360) - 180;
     return Math.abs(distance) <= zone;
   })?.name;
+}
+
+export const LAGNA_TYAJYAM_RULES = [
+  { name: "Bhujanga", signs: [0, 1, 5, 8], start: 0, end: 3 },
+  { name: "Gridhra", signs: [2, 4, 6, 10], start: 13.5, end: 16.5 },
+  { name: "Rahu", signs: [3, 7, 9, 11], start: 27, end: 30 },
+] as const;
+
+export function lagnaTyajyamDetail(ascendant: number) {
+  const norm = ((ascendant % 360) + 360) % 360;
+  const sign = Math.floor(norm / 30);
+  const withinSign = norm % 30;
+  const rule = LAGNA_TYAJYAM_RULES.find(({ signs }) => (signs as readonly number[]).includes(sign));
+  if (rule && withinSign >= rule.start && withinSign < rule.end) {
+    return { name: rule.name, sign, withinSign, start: rule.start, end: rule.end };
+  }
+  return null;
 }
 
 export function calculatePanchaka(planets: PlanetRow[], ascendant: number, vara: string) {
@@ -234,6 +302,64 @@ export function calculateMuhurthaDoshas(
         detail: `Moon is within 3°20′ of the ${gandanta} junction`,
       });
     }
+  }
+
+  const lagnaGandanta = gandantaJunction(ascendant);
+  if (lagnaGandanta) {
+    doshas.push({
+      key: "lagnaGandanta",
+      name: "Lagna Gandanta",
+      detail: `Lagna is within 3°20′ of the ${lagnaGandanta} junction`,
+    });
+  }
+  const tyajyam = lagnaTyajyamDetail(ascendant);
+  if (tyajyam) {
+    doshas.push({
+      key: "lagnaTyajyam",
+      name: "Lagna Tyajyam",
+      detail: `Lagna is in ${tyajyam.name} Tyajyam (${tyajyam.start}° to ${tyajyam.end}° of ${formatRashiName(tyajyam.sign, "sanskrit")})`,
+    });
+  }
+
+  const lagnaDegInSign = ((ascendant % 30) + 30) % 30;
+  if (lagnaDegInSign < 3 || lagnaDegInSign >= 27) {
+    doshas.push({
+      key: "lagnaSandhi",
+      name: "Lagna Sandhi",
+      detail: `Lagna is in Sandhi (${lagnaDegInSign < 3 ? `first ${lagnaDegInSign.toFixed(1)}°` : `last ${(30 - lagnaDegInSign).toFixed(1)}°`})`,
+    });
+  }
+
+  // Lagna Papa Kartari
+  const lagnaKartari = isPapaKartari(planets, lagnaSign);
+  if (lagnaKartari.isKartari) {
+    doshas.push({
+      key: "lagnaPapaKartari",
+      name: "Lagna Papa Kartari",
+      detail: `Lagna is hemmed between malefics in 12th (${lagnaKartari.maleficsIn12.join(", ")}) and 2nd (${lagnaKartari.maleficsIn2.join(", ")})`,
+    });
+  }
+
+  // Chandra Papa Kartari
+  if (moon) {
+    const moonKartari = isPapaKartari(planets, signOf(moon));
+    if (moonKartari.isKartari) {
+      doshas.push({
+        key: "chandraPapaKartari",
+        name: "Chandra Papa Kartari",
+        detail: `Moon is hemmed between malefics in 12th (${moonKartari.maleficsIn12.join(", ")}) and 2nd (${moonKartari.maleficsIn2.join(", ")})`,
+      });
+    }
+  }
+
+  // Vargottama Lagna
+  if (!isLagnaVargottama(ascendant)) {
+    const navSign = Math.floor(calculateNavamshaLongitude(ascendant) / 30);
+    doshas.push({
+      key: "vargottamaLagna",
+      name: "Vargottama Lagna Required",
+      detail: `Lagna is in ${formatRashiName(lagnaSign, "sanskrit")} but Navamsha is in ${formatRashiName(navSign, "sanskrit")}`,
+    });
   }
 
   const eventTime = (event: EclipseEvent) => Date.parse(event.dateTimeIst);

@@ -17,8 +17,9 @@ const { formatClock } = await server.ssrLoadModule("/src/lib/format.ts");
 const { searchSunriseDates, previewFinderCustomRule, applyBalaToSunriseResults } = await server.ssrLoadModule("/src/lib/sunriseMuhurtha.ts");
 const { isCustomRuleList, readCustomRules, writeCustomRules } = await server.ssrLoadModule("/src/lib/sunriseCustomRules.ts");
 const { calculateLunarMasa } = await server.ssrLoadModule("/src/lib/muhurthaFinder.ts");
-const { getTimeConditions, scanDaytimeLagnas } = await server.ssrLoadModule("/src/lib/sunriseLagna.ts");
+const { getTimeConditions, scanDaytimeLagnas, calculateDaytimeLagnaRanges } = await server.ssrLoadModule("/src/lib/sunriseLagna.ts");
 const {
+  CONJUNCTION_OPTIONS,
   bhavaRuleConflict,
   bhavaRuleLabels,
   compileBhavaRules,
@@ -32,7 +33,9 @@ const { finderEventIncludesSecondPerson, getFinderEventLabel, groupMatchingTimes
   await server.ssrLoadModule("/src/lib/sunriseEventRules.ts");
 const { getDaytimeExclusions } = await server.ssrLoadModule("/src/lib/sunriseTimeExclusions.ts");
 const {
+  CLASSICAL_SHLOKA_PRESETS,
   DEFAULT_PROFILE,
+  FINDER_MASA_LABEL,
   FINDER_OPTIONS,
   getFinderConditionGroups,
   normalizeFinderOverrides,
@@ -62,7 +65,7 @@ const {
   withFinderDateMasa,
   writeSavedFinderSearches,
 } = await server.ssrLoadModule("/src/lib/sunriseSavedSearches.ts");
-const { beneficCombustionDetail } = await server.ssrLoadModule("/src/lib/doshas.ts");
+const { beneficCombustionDetail, calculateMuhurthaDoshas, isLagnaVargottama, isPapaKartari, isShubhaKartari, lagnaTyajyamDetail } = await server.ssrLoadModule("/src/lib/doshas.ts");
 const { DEFAULT_SETTINGS, MUHURTHA_CONDITIONS } = await server.ssrLoadModule("/src/lib/settings.ts");
 const { rashiIndex, RASHIS } = await server.ssrLoadModule("/src/lib/format.ts");
 const offDoshas = Object.fromEntries(MUHURTHA_CONDITIONS.map(({ key }) => [key, false]));
@@ -87,9 +90,10 @@ test("the date finder uses the sunrise Panchanga and sunrise Moon, including whe
     foundMoonIngress ||= sunriseSign !== sunsetSign;
     const bala = calculatePersonBala(person, panchanga.nakshatra.index, sunriseSign);
     assert.equal(result.sunrise, panchanga.sunrise);
-    assert.equal(result.checks[2].value, NAKSHATRAS[panchanga.nakshatra.index - 1]);
-    assert.equal(result.checks[6].value, `${RASHIS[sunriseSign].english} · Position ${bala.chandraNumber} from birth Chandra`);
-    assert.equal(result.checks[6].passed, bala.chandraGood);
+    assert.equal(result.checks.find(({ label }) => label === "Nakshatra")?.value, NAKSHATRAS[panchanga.nakshatra.index - 1]);
+    const chandraCheck = result.checks.find(({ label }) => label === "Chandra Bala");
+    assert.equal(chandraCheck?.value, `${RASHIS[sunriseSign].english} · Position ${bala.chandraNumber} from birth Chandra`);
+    assert.equal(chandraCheck?.passed, bala.chandraGood);
   }
   assert.ok(foundMoonIngress);
 });
@@ -325,6 +329,172 @@ test("Bhava Lord placement and dignity/motion avastha rules evaluate correctly",
   );
 });
 
+test("Graha Conjunction and Bhava Lord Conjunction rules evaluate correctly", () => {
+  // lagna = 0 (Mesha).
+  // Lagna Lord is Mars. 7th Lord is Venus.
+  // Planets:
+  // Sun at 10° (Mesha / 1)
+  // Mars at 15° (Mesha / 1) -> Conjoined with Sun! (Malefic conjoined with Malefic)
+  // Moon at 75° (Mithuna / 3)
+  // Jupiter at 80° (Mithuna / 3) -> Conjoined with Moon! (Benefic Jupiter conjoined with Moon)
+  // Venus at 160° (Kanya / 6) -> Single
+  // Saturn at 280° (Makara / 10) -> Single
+  const planets = [
+    { name: "Sun", longitude: 10 },
+    { name: "Mars", longitude: 15 },
+    { name: "Moon", longitude: 75 },
+    { name: "Jupiter", longitude: 80 },
+    { name: "Venus", longitude: 160 },
+    { name: "Saturn", longitude: 280 },
+  ];
+
+  // 1. Planet Conjunction:
+  // Moon is conjoined with Jupiter (5).
+  // Option 5 = Guru, 10 = Benefics (Guru, Sukra), 11 = Malefics
+  const chandraWithGuru = { "conjunction:Moon:require": selected([5]) };
+  assert.deepEqual(compileBhavaRules(chandraWithGuru)(planets, 0), []);
+
+  // Chandra Must be Benefic Conjunction (option 10: Benefics) -> passes because Jupiter is benefic!
+  const chandraBeneficConj = { "conjunction:Moon:require": selected([10]) };
+  assert.deepEqual(compileBhavaRules(chandraBeneficConj)(planets, 0), []);
+
+  // Chandra Must not be Malefic Conjunction (option 11: Malefics) -> passes because Moon has no malefic in Mithuna!
+  const chandraNoMalefic = { "conjunction:Moon:exclude": selected([11]) };
+  assert.deepEqual(compileBhavaRules(chandraNoMalefic)(planets, 0), []);
+
+  // Moon must not be conjoined with Shani (7) -> passes!
+  const chandraNotShani = { "conjunction:Moon:exclude": selected([7]) };
+  assert.deepEqual(compileBhavaRules(chandraNotShani)(planets, 0), []);
+
+  // But if Moon requires conjunction with Venus (6) -> fails!
+  const chandraWithSukra = { "conjunction:Moon:require": selected([6]) };
+  const sukraIssues = compileBhavaRules(chandraWithSukra)(planets, 0);
+  assert.equal(sukraIssues.length, 1);
+  assert.match(sukraIssues[0], /Chandra must be conjoined with: Must be conjoined with: Sukra/);
+
+  // 2. Lord Conjunction:
+  // Lagna Lord is Mars (house 1 from Mesha). Mars is in Mesha with Sun (1).
+  // Sun is malefic (option 11).
+  // If Lagna Lord must not have malefic conjunction -> fails because Sun is malefic!
+  const lagnaLordNoMalefic = { "lord_conjunction:1:exclude": selected([11]) };
+  const lagnaMalIssues = compileBhavaRules(lagnaLordNoMalefic)(planets, 0);
+  assert.equal(lagnaMalIssues.length, 1);
+  assert.match(lagnaMalIssues[0], /Lagna Lord \(1st Lord\) must not be conjoined with: Conjoined with forbidden: Malefics/);
+
+  // If Lagna Lord must be conjoined with Sun (1) -> passes!
+  const lagnaLordWithSurya = { "lord_conjunction:1:require": selected([1]) };
+  assert.deepEqual(compileBhavaRules(lagnaLordWithSurya)(planets, 0), []);
+
+  // If 7th Lord (Venus in Kanya) must be conjoined with Benefics (10) -> fails because Venus is alone in Kanya!
+  const seventhLordBenefic = { "lord_conjunction:7:require": selected([10]) };
+  const seventhIssues = compileBhavaRules(seventhLordBenefic)(planets, 0);
+  assert.equal(seventhIssues.length, 1);
+  assert.match(seventhIssues[0], /7th Lord must be conjoined with: Must be conjoined with: Benefics/);
+
+  // 3. Benefics Group Conjunction:
+  // Benefics are Jupiter (in Mithuna with Moon) and Venus (in Kanya alone).
+  // "Benefics must not be conjoined with Malefics" (11) -> passes because neither Jupiter nor Venus is with a malefic!
+  const beneficsNoMalefics = { "conjunction:Benefics:exclude": selected([11]) };
+  assert.deepEqual(compileBhavaRules(beneficsNoMalefics)(planets, 0), []);
+
+  // 4. Labels formatting:
+  const labels = bhavaRuleLabels({
+    "conjunction:Moon:require": selected([5, 10]),
+    "conjunction:Moon:exclude": selected([11]),
+    "lord_conjunction:1:exclude": selected([7, 11]),
+  });
+  assert.ok(labels.includes("Chandra must be conjoined with: Guru, Benefics (Guru, Sukra)"));
+  assert.ok(labels.includes("Chandra must not be conjoined with: Malefics (Surya, Kuja, Shani, Rahu, Ketu)"));
+  assert.ok(labels.includes("Lagna Lord (1st Lord) must not be conjoined with: Shani, Malefics (Surya, Kuja, Shani, Rahu, Ketu)"));
+
+  // 5. Conflict detection:
+  assert.match(
+    bhavaRuleConflict({
+      "conjunction:Moon:require": selected([5]),
+      "conjunction:Moon:exclude": selected([5]),
+    }),
+    /Chandra must be conjoined with conflicts with a restriction on the selected planets./
+  );
+});
+
+test("Bhava Lord Drishti and Functional Malefic/Benefic aspect rules evaluate correctly", () => {
+  // lagna = 0 (Mesha).
+  // 1st house is Mesha (Lord: Mars)
+  // 6th house is Kanya (Lord: Mercury)
+  // 8th house is Vrischika (Lord: Mars)
+  // 12th house is Meena (Lord: Jupiter)
+  // Planets:
+  // Mars at 15° (Mesha / 1st house from Mesha Lagna)
+  // Mars aspects houses: 4, 7, 8 (from house 1)
+  // Mercury at 15° (Mesha / 1st house from Mesha Lagna)
+  // Mercury aspects house: 7
+  // Jupiter at 75° (Mithuna / 3rd house from Mesha Lagna)
+  // Jupiter aspects houses: 7, 9, 11 (from house 3)
+  // Sun at 280° (Makara / 10th house)
+  // Sun aspects house 4
+  const planets = [
+    { name: "Mars", longitude: 15 },
+    { name: "Mercury", longitude: 15 },
+    { name: "Jupiter", longitude: 75 },
+    { name: "Sun", longitude: 280 },
+  ];
+
+  // 1. Individual Lord Aspect:
+  // Lagna Lord is Mars. Mars aspects houses 4, 7, 8.
+  // Rule: Lagna Lord must aspect house 7 -> passes!
+  const lagnaLordAspect7 = { "lord_aspect:1:require": selected([7]) };
+  assert.deepEqual(compileBhavaRules(lagnaLordAspect7)(planets, 0), []);
+
+  // Rule: Lagna Lord must aspect house 1 -> fails because Mars at house 1 does not aspect house 1!
+  const lagnaLordAspect1 = { "lord_aspect:1:require": selected([1]) };
+  const lagna1Issues = compileBhavaRules(lagnaLordAspect1)(planets, 0);
+  assert.equal(lagna1Issues.length, 1);
+  assert.match(lagna1Issues[0], /Lagna Lord \(1st Lord\) must aspect: Missing aspect on house 1/);
+
+  // Rule: Lagna Lord must not aspect house 5 -> passes!
+  const lagnaLordNot5 = { "lord_aspect:1:exclude": selected([5]) };
+  assert.deepEqual(compileBhavaRules(lagnaLordNot5)(planets, 0), []);
+
+  // 2. Functional Malefics (Lords of 6, 8, 12):
+  // 6th Lord is Mercury (at house 1 -> aspects 7)
+  // 8th Lord is Mars (at house 1 -> aspects 4, 7, 8)
+  // 12th Lord is Jupiter (at house 3 -> aspects 7, 9, 11)
+  // Total houses aspected by Functional Malefics: 4, 7, 8, 9, 11.
+  // House 1 is NOT aspected by any functional malefic lord!
+  // Rule: Functional Malefics must not aspect house 1 -> PASSES!
+  const funcMalNoAspect1 = { "lord_aspect:Functional Malefics:exclude": selected([1]) };
+  assert.deepEqual(compileBhavaRules(funcMalNoAspect1)(planets, 0), []);
+
+  // Rule: Functional Malefics must not aspect house 7 -> FAILS! (aspected by 6th, 8th, and 12th lords)
+  const funcMalNoAspect7 = { "lord_aspect:Functional Malefics:exclude": selected([7]) };
+  const mal7Issues = compileBhavaRules(funcMalNoAspect7)(planets, 0);
+  assert.equal(mal7Issues.length, 1);
+  assert.match(mal7Issues[0], /Functional Malefics \(6, 8, 12 Lords\) must not aspect: Aspects forbidden house 7/);
+
+  // 3. Functional Benefics (Lords of 1, 4, 5, 7, 9, 10):
+  // 1st Lord (Mars) aspects 4, 7, 8.
+  // Rule: Functional Benefics must aspect house 7 -> PASSES!
+  const funcBenAspect7 = { "lord_aspect:Functional Benefics:require": selected([7]) };
+  assert.deepEqual(compileBhavaRules(funcBenAspect7)(planets, 0), []);
+
+  // 4. Labels formatting:
+  const labels = bhavaRuleLabels({
+    "lord_aspect:1:require": selected([7]),
+    "lord_aspect:Functional Malefics:exclude": selected([1, 7]),
+  });
+  assert.ok(labels.includes("Lagna Lord (1st Lord) must aspect: 7"));
+  assert.ok(labels.includes("Functional Malefics (6, 8, 12 Lords) must not aspect: 1, 7"));
+
+  // 5. Conflict detection:
+  assert.match(
+    bhavaRuleConflict({
+      "lord_aspect:1:require": selected([7]),
+      "lord_aspect:1:exclude": selected([7]),
+    }),
+    /Lagna Lord \(1st Lord\) must aspect conflicts with a restriction on the selected houses./
+  );
+});
+
 test("additional doshas and custom bhava rules apply to general searches when enabled", async () => {
   const city = cityByKey("bengaluru");
   const date = "2026-11-25";
@@ -360,6 +530,7 @@ test("the Tara Bala filter uses its Naidhana option and skips all Taras when off
   const panchanga = computePanchang(2026, 11, 25, city.latitude, city.longitude, city.altitude, 1);
   const off = {
     tithi: false, vara: false, nakshatra: false, yoga: false, karana: false, masa: false,
+    dagdhaTithi: false,
     taraBala: false, chandraBala: false, asthangatha: false
   };
   const forTara = (number) => ({ nakshatra: NAKSHATRAS[(panchanga.nakshatra.index - number + 27) % 27], pada: 1 });
@@ -449,7 +620,7 @@ test("CSV exports only the supplied dates with Panchanga and available birth Bal
   assert.equal(row.split('","').length, 12);
   assert.match(row, /^"2026-11-25","[^"]+","(Shukla|Krishna)","[^"]+","Wednesday",/);
   assert.doesNotMatch(csv, /2026-11-26|Search Snapshot|Lagna/);
-  const older = { ...second, checks: second.checks.filter(({ label }) => !label.startsWith("Person 2") && !label.includes("Masa")) };
+  const older = { ...second, checks: second.checks.filter(({ label }) => !label.startsWith("Person 2") && !label.toLowerCase().includes("masa")) };
   assert.equal((await exportFinderDates([older], place)).split("\r\n")[0], columns);
   assert.match(await exportFinderDates([older], place), /"2026-11-26","[^"]+"/);
 });
@@ -465,7 +636,7 @@ test("Finder groups results chronologically across the Kartika and Margashira bo
   assert.equal(groups.get("Margashira").at(-1).dateKey, "2026-12-12");
 
   const [first] = dates;
-  const older = { ...first, checks: first.checks.filter(({ label }) => label !== "Lunar Month (Masa)") };
+  const older = { ...first, checks: first.checks.filter(({ label }) => label !== "Lunar Month (Masa)" && label !== FINDER_MASA_LABEL) };
   const [restored] = await withFinderDateMasa([older], place);
   assert.deepEqual([...groupFinderDatesByMasa([restored]).keys()], ["Kartika"]);
   assert.equal(restored.passed, older.passed);
@@ -912,5 +1083,138 @@ test("Separated Finder Backups support independent Data, Settings, and Single Pr
   assert.equal(restoreFinderBackup(dataBackup), 1);
   assert.equal(restoreFinderBackup(settingsBackup), 0);
   assert.equal(restoreFinderBackup(profileBackup), 0);
+});
+
+test("calculateDaytimeLagnaRanges calculates exact Lagna boundaries and excludes inauspicious windows without zero-duration intervals", async () => {
+  const city = cityByKey("bengaluru");
+  const date = "2027-03-10";
+  const [year, month, day] = date.split("-").map(Number);
+  const panchanga = computePanchang(year, month, day, city.latitude, city.longitude, city.altitude, 1);
+  const conditions = finderConditions("upanayana");
+  const ranges = calculateDaytimeLagnaRanges(city, date, panchanga, conditions, []);
+  assert.ok(ranges.length > 0);
+  for (const r of ranges) {
+    assert.ok(r.to > r.from, `Expected to (${r.to}) > from (${r.from}) for lagna ${r.lagna}`);
+    assert.ok(r.to - r.from >= 60_000, `Expected range to be at least 1 minute long: ${r.to - r.from}`);
+  }
+  const kumbha = ranges.find((r) => r.lagna === "Kumbha");
+  assert.ok(kumbha, "Expected Kumbha to be favorable for Upanayana on 2027-03-10");
+  const formatTime = (ms) => new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "numeric", timeZone: city.timeZone }).format(ms);
+  assert.equal(formatTime(kumbha.from), "6:31 AM");
+  assert.equal(formatTime(kumbha.to), "6:51 AM");
+});
+
+test("Lagna Gandanta and Lagna Tyajyam evaluate correctly and can exclude inauspicious windows", () => {
+  // 1. lagnaTyajyamDetail checks Bhujanga, Gridhra, and Rahu Tyajyams
+  // Sign 0 (Mesha): Bhujanga 0-3°
+  assert.ok(lagnaTyajyamDetail(1.5));
+  assert.equal(lagnaTyajyamDetail(1.5)?.name, "Bhujanga");
+  assert.equal(lagnaTyajyamDetail(5), null);
+
+  // Sign 2 (Mithuna): Gridhra 13.5-16.5° (60 + 15 = 75)
+  assert.ok(lagnaTyajyamDetail(75));
+  assert.equal(lagnaTyajyamDetail(75)?.name, "Gridhra");
+  assert.equal(lagnaTyajyamDetail(65), null);
+
+  // Sign 11 (Meena): Rahu 27-30° (330 + 28 = 358)
+  assert.ok(lagnaTyajyamDetail(358));
+  assert.equal(lagnaTyajyamDetail(358)?.name, "Rahu");
+
+  // 2. calculateMuhurthaDoshas detects Lagna Gandanta and Lagna Tyajyam
+  const dummyPlanets = [{ name: "Sun", longitude: 10 }, { name: "Moon", longitude: 50 }];
+  const doshasInGandanta = calculateMuhurthaDoshas(
+    dummyPlanets, 1.5, "2026-11-25", Date.now(), 0, 0, [], [], null, null, "UTC", "bengaluru", []
+  );
+  assert.ok(doshasInGandanta.some(({ key }) => key === "lagnaGandanta"));
+  assert.ok(doshasInGandanta.some(({ key }) => key === "lagnaTyajyam"));
+  assert.ok(doshasInGandanta.some(({ key }) => key === "lagnaSandhi"));
+
+  // 3. calculateDaytimeLagnaRanges with lagnaGandanta, lagnaTyajyam, and lagnaSandhi excludes the inauspicious windows
+  const city = cityByKey("bengaluru");
+  const date = "2026-11-25";
+  const [year, month, day] = date.split("-").map(Number);
+  const panchanga = computePanchang(year, month, day, city.latitude, city.longitude, city.altitude, 1);
+  const baseConditions = finderConditions("general");
+
+  const rangesDefault = calculateDaytimeLagnaRanges(city, date, panchanga, baseConditions, []);
+  const rangesWithExclusions = calculateDaytimeLagnaRanges(
+    city, date, panchanga, { ...baseConditions, lagnaGandanta: true, lagnaTyajyam: true, lagnaSandhi: true }, []
+  );
+  assert.ok(rangesWithExclusions.length > 0);
+  for (const r of rangesWithExclusions) {
+    assert.ok(r.to > r.from);
+  }
+});
+
+test("Muhurtha finder evaluates and displays Dagdha Tithi dosha at sunrise", async () => {
+  const city = cityByKey("bengaluru");
+  // 10 March 2027 is Wednesday with Shukla Dwitiya (a Dagdha Tithi)
+  const date = "2027-03-10";
+  const [result] = await searchSunriseDates(date, date, city, { nakshatra: "", pada: "" }, () => {}, "general");
+  const dagdhaCheck = result.checks.find(({ label }) => label === "Dagdha Tithi");
+  assert.ok(dagdhaCheck);
+  assert.equal(dagdhaCheck.enabled, true);
+  assert.equal(dagdhaCheck.passed, false);
+  assert.match(dagdhaCheck.value, /Dwitiya on Wednesday/);
+  assert.equal(result.passed, false);
+
+  // When Dagdha Tithi filter is disabled in overrides
+  const [ignoredResult] = await searchSunriseDates(
+    date, date, city, { nakshatra: "", pada: "" }, () => {}, "general", undefined, { dagdhaTithi: false }
+  );
+  const ignoredCheck = ignoredResult.checks.find(({ label }) => label === "Dagdha Tithi");
+  assert.ok(ignoredCheck);
+  assert.equal(ignoredCheck.enabled, false);
+});
+
+test("Papa Kartari, Shubha Kartari, and Vargottama Lagna evaluate correctly", () => {
+  // 1. Papa Kartari and Shubha Kartari Yoga
+  // Let Lagna be Mesha (0). 12th is Meena (11), 2nd is Vrishabha (1).
+  const planetsWithPapaKartari = [
+    { name: "Saturn", longitude: 340 }, // Meena (12th from Mesha) - Malefic
+    { name: "Mars", longitude: 40 },    // Vrishabha (2nd from Mesha) - Malefic
+    { name: "Jupiter", longitude: 100 },
+  ];
+  const pkLagna = isPapaKartari(planetsWithPapaKartari, 0);
+  assert.equal(pkLagna.isKartari, true);
+  assert.deepEqual(pkLagna.maleficsIn12, ["Saturn"]);
+  assert.deepEqual(pkLagna.maleficsIn2, ["Mars"]);
+
+  // Shubha Kartari
+  const planetsWithShubhaKartari = [
+    { name: "Jupiter", longitude: 340 }, // Meena (12th from Mesha) - Benefic
+    { name: "Venus", longitude: 40 },    // Vrishabha (2nd from Mesha) - Benefic
+  ];
+  const skLagna = isShubhaKartari(planetsWithShubhaKartari, 0);
+  assert.equal(skLagna.isKartari, true);
+  assert.deepEqual(skLagna.beneficsIn12, ["Jupiter"]);
+  assert.deepEqual(skLagna.beneficsIn2, ["Venus"]);
+
+  // When only one side has malefic -> not full Papa Kartari
+  const planetsOneSide = [
+    { name: "Saturn", longitude: 340 }, // 12th only
+    { name: "Venus", longitude: 40 },   // 2nd has benefic
+  ];
+  assert.equal(isPapaKartari(planetsOneSide, 0).isKartari, false);
+
+  // 2. Vargottama Lagna
+  // Movable sign: Mesha (0° to 30°). 1st Navamsha (0° to 3°20′) is Mesha (Vargottama).
+  assert.equal(isLagnaVargottama(1.5), true);  // 1°30′ Mesha -> Vargottama
+  assert.equal(isLagnaVargottama(10), false);  // 10° Mesha -> not Vargottama (Navamsha is Karkataka)
+
+  // Fixed sign: Vrishabha (30° to 60°). 5th Navamsha (43°20′ to 46°40′) is Vrishabha (Vargottama).
+  assert.equal(isLagnaVargottama(45), true);   // 15° Vrishabha -> Vargottama
+  assert.equal(isLagnaVargottama(35), false);  // 5° Vrishabha -> not Vargottama
+
+  // Dual sign: Mithuna (60° to 90°). 9th Navamsha (86°40′ to 90°) is Mithuna (Vargottama).
+  assert.equal(isLagnaVargottama(88), true);   // 28° Mithuna -> Vargottama
+  assert.equal(isLagnaVargottama(70), false);  // 10° Mithuna -> not Vargottama
+
+  // 3. Classical Shloka Presets
+  assert.ok(CLASSICAL_SHLOKA_PRESETS.length >= 3);
+  const vivahaPreset = CLASSICAL_SHLOKA_PRESETS.find((p) => p.id === "muhurtha-chintamani-vivaha");
+  assert.ok(vivahaPreset);
+  assert.equal(vivahaPreset.defaultConditions.lagnaPapaKartari, true);
+  assert.equal(vivahaPreset.bhavaRules.empty.houses.includes(7), true);
 });
 

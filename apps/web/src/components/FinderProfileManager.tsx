@@ -6,7 +6,8 @@ import {
   downloadJsonFile,
   restoreSingleProfileBackup,
 } from "../lib/sunriseSavedSearches";
-import type { FinderProfile } from "../lib/sunriseFinderConditions";
+import type { FinderProfile, ClassicalShlokaPreset } from "../lib/sunriseFinderConditions";
+import { CLASSICAL_SHLOKA_PRESETS } from "../lib/sunriseFinderConditions";
 
 type Props = {
   dialog: RefObject<HTMLDialogElement | null>;
@@ -16,6 +17,7 @@ type Props = {
   activeProfileId: string;
   onSelect: (id: string) => void;
   onAdd: (label: string, copyFromId: string) => void;
+  onAddPreset?: (preset: ClassicalShlokaPreset) => void;
   onImport: (profile: FinderProfile) => void;
   onUpdate: (profiles: FinderProfile[]) => void;
   onDelete: (id: string) => void;
@@ -29,6 +31,7 @@ export default function FinderProfileManager({
   activeProfileId,
   onSelect,
   onAdd,
+  onAddPreset,
   onImport,
   onUpdate,
   onDelete,
@@ -214,6 +217,38 @@ export default function FinderProfileManager({
             );
           })}
         </ul>
+        <div className="finder-classical-presets">
+          <div className="finder-subgroup-header">
+            <h4>📜 Classical Shloka-Backed Presets</h4>
+          </div>
+          <p className="finder-preset-intro">
+            Pre-configured Muhurtha profiles based on classical scriptures for scholars and students.
+          </p>
+          <div className="finder-preset-cards">
+            {CLASSICAL_SHLOKA_PRESETS.map((preset) => (
+              <div key={preset.id} className="finder-preset-card">
+                <div className="finder-preset-card-header">
+                  <strong>{preset.label}</strong>
+                  {onAddPreset && (
+                    <button
+                      type="button"
+                      className="finder-preset-load-btn"
+                      onClick={() => {
+                        onAddPreset(preset);
+                        setStatus(`Added and activated preset profile "${preset.label}".`);
+                        setError("");
+                      }}
+                    >
+                      + Add as Profile
+                    </button>
+                  )}
+                </div>
+                <div className="finder-preset-source">📖 {preset.source}</div>
+                <p className="finder-preset-summary">{preset.englishSummary}</p>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
       <form method="dialog" className="finder-condition-footer">
         <button type="submit">Done</button>

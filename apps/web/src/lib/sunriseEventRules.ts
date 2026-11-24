@@ -1,9 +1,9 @@
 export const SUNRISE_EVENTS = {
-  general: { label: "General Date Search", emptyHouses: [], kendraShuddhi: false, useSettingsDoshas: false },
-  grihaPravesha: { label: "Griha Pravesha (Housewarming)", emptyHouses: [4], kendraShuddhi: false, useSettingsDoshas: false },
-  grihaArambha: { label: "Griha Arambha (Start of Construction)", emptyHouses: [12], kendraShuddhi: false, useSettingsDoshas: false },
-  upanayana: { label: "Upanayana", emptyHouses: [8], kendraShuddhi: true, useSettingsDoshas: false },
-  marriage: { label: "Marriage", emptyHouses: [7], kendraShuddhi: false, useSettingsDoshas: true },
+  general: { label: "1. General", emptyHouses: [], kendraShuddhi: false, useSettingsDoshas: false },
+  marriage: { label: "2. Marriage", emptyHouses: [7], kendraShuddhi: false, useSettingsDoshas: true },
+  upanayana: { label: "3. Upanayana", emptyHouses: [8], kendraShuddhi: true, useSettingsDoshas: false },
+  grihaPravesha: { label: "4. Gruha Pravesha", emptyHouses: [4], kendraShuddhi: false, useSettingsDoshas: false },
+  grihaArambha: { label: "5. Gruha Arambha", emptyHouses: [12], kendraShuddhi: false, useSettingsDoshas: false },
 } as const;
 
 type BuiltInEvent = keyof typeof SUNRISE_EVENTS;

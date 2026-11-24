@@ -28,6 +28,12 @@ export const MUHURTHA_CONDITIONS = [
   { key: "grahanam", label: "Grahanam (Eclipse)" },
   { key: "grahanaUtpataDosha", label: "Grahana Utpata Dosha" },
   { key: "gandantaMoon", label: "Gandanta (Moon)" },
+  { key: "lagnaGandanta", label: "Lagna Gandanta" },
+  { key: "lagnaTyajyam", label: "Lagna Tyajyam" },
+  { key: "lagnaSandhi", label: "Lagna Sandhi (0°–3° & 27°–30°)" },
+  { key: "lagnaPapaKartari", label: "Lagna Papa Kartari" },
+  { key: "chandraPapaKartari", label: "Chandra Papa Kartari" },
+  { key: "vargottamaLagna", label: "Vargottama Lagna Required" },
 ] as const;
 
 export type MuhurthaConditionKey = typeof MUHURTHA_CONDITIONS[number]["key"];
@@ -190,6 +196,12 @@ export const DEFAULT_MUHURTHA_PREFERENCES: MuhurthaPreferences = {
   grahanam: false,
   grahanaUtpataDosha: false,
   gandantaMoon: false,
+  lagnaGandanta: false,
+  lagnaTyajyam: false,
+  lagnaSandhi: false,
+  lagnaPapaKartari: false,
+  chandraPapaKartari: false,
+  vargottamaLagna: false,
 };
 
 export const PANCHANGA_OPTIONS = {

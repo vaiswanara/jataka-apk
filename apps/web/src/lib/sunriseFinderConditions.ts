@@ -4,15 +4,16 @@ import { getSunriseEventPreset, type SunriseEvent } from "./sunriseEventRules";
 import { KENDRAS, MALEFIC_PLACEMENT_EXCLUSION, normalizeBhavaSelections, type BhavaSelections } from "./sunriseBhavaRules";
 import { isCustomRuleList, type FinderCustomRule } from "./sunriseCustomRules";
 
-export const FINDER_MASA_LABEL = "Lunar Month (Masa)";
+export const FINDER_MASA_LABEL = "Maasa";
 
 const PANCHANGA_CHECKS = [
-  { key: "tithi", label: "Lunar Day (Tithi)" },
+  { key: "masa", label: FINDER_MASA_LABEL },
+  { key: "tithi", label: "Tithi" },
   { key: "vara", label: "Weekday" },
   { key: "nakshatra", label: "Nakshatra" },
   { key: "yoga", label: "Yoga" },
   { key: "karana", label: "Karana" },
-  { key: "masa", label: FINDER_MASA_LABEL },
+  { key: "dagdhaTithi", label: "Dagdha Tithi" },
 ] as const;
 const BIRTH_CHECKS = [
   { key: "taraBala", label: "Tara Bala" },
@@ -37,7 +38,7 @@ export function isCommonTimeCondition(key: string): key is CommonTimeKey {
 }
 export const ADDITIONAL_DOSHAS = MUHURTHA_CONDITIONS.filter(
   (condition): condition is Extract<typeof condition, { key: Exclude<DoshaKey, CommonTimeKey> }> =>
-    condition.key !== "saptamasthaGraha" && !isCommonTimeCondition(condition.key),
+    condition.key !== "saptamasthaGraha" && condition.key !== "dagdhaTithi" && !isCommonTimeCondition(condition.key),
 );
 export type FinderConditionKey = typeof PANCHANGA_CHECKS[number]["key"] | typeof BIRTH_CHECKS[number]["key"]
   | DoshaKey | CommonTimeKey;
@@ -89,7 +90,8 @@ export function resolveFinderConditions(
   return {
     tithi: true, vara: true, nakshatra: true, yoga: true, karana: true, masa: true,
     taraBala: true, chandraBala: true, guruBala: event === "upanayana",
-    ...muhurtha, ...additionalDoshas, gulikaKalam: true, ...overrides,
+    ...muhurtha, dagdhaTithi: overrides?.dagdhaTithi ?? muhurtha.dagdhaTithi ?? true,
+    ...additionalDoshas, gulikaKalam: true, ...overrides,
     bhavaRules: {
       ...(emptyHouses.length ? { empty: { enabled: true, houses: [...emptyHouses] } } : {}),
       ...(kendraShuddhi ? { [MALEFIC_PLACEMENT_EXCLUSION]: { enabled: true, houses: [...KENDRAS] } } : {}),
@@ -121,6 +123,69 @@ export const CLASSICAL_SUGGESTED_PROFILES = [
   "Brihad Jataka (Varahamihira)",
   "Kalamrita",
 ] as const;
+
+export interface ClassicalShlokaPreset {
+  id: string;
+  label: string;
+  source: string;
+  englishSummary: string;
+  defaultConditions: Partial<MuhurthaPreferences>;
+  bhavaRules?: BhavaSelections;
+}
+
+export const CLASSICAL_SHLOKA_PRESETS: readonly ClassicalShlokaPreset[] = [
+  {
+    id: "muhurtha-chintamani-vivaha",
+    label: "Muhurtha Chintamani: Vivaha Shuddhi",
+    source: "Muhurtha Chintamani (Vivaha Prakarana)",
+    englishSummary: "Benefics in Kendras & Trikonas, Malefics in 3, 6, 11 (Upachaya), 7th & 8th houses clean, no Papa Kartari of Lagna or Moon.",
+    defaultConditions: {
+      saptamasthaGraha: true,
+      lagnaPapaKartari: true,
+      chandraPapaKartari: true,
+      ashtamasthaKuja: true,
+      chandraIn6812: true,
+    },
+    bhavaRules: {
+      empty: { enabled: true, houses: [7, 8] },
+      "placement:Benefics:require": { enabled: true, houses: [1, 4, 5, 7, 9, 10] },
+      "placement:Malefics:require": { enabled: true, houses: [3, 6, 11] },
+      "lord_aspect:Functional Malefics:exclude": { enabled: true, houses: [1, 7] },
+    },
+  },
+  {
+    id: "kalaprakasika-griharambha",
+    label: "Kalaprakasika: Griharambha Chakra",
+    source: "Kalaprakasika (Vastu / Griharambha Adhyaya)",
+    englishSummary: "Fixed or Dual Lagna, Jupiter/Venus in Kendras, 8th house completely empty, strong Lagna Lord, free from combustion.",
+    defaultConditions: {
+      asthangatha: true,
+      bhriguShatka: true,
+      lagnaSandhi: true,
+      lagnaPapaKartari: true,
+    },
+    bhavaRules: {
+      empty: { enabled: true, houses: [8] },
+      "avastha:lord:combust": { enabled: true, houses: [1] },
+    },
+  },
+  {
+    id: "muhurtha-ganapati-upanayana",
+    label: "Muhurtha Ganapati: Upanayana Samskara",
+    source: "Muhurtha Ganapati (Samskara Adhyaya)",
+    englishSummary: "Guru or Sukra in Kendra/Trikona, 8th house clean, Sun strong, Chandra Bala verified, Lagna Lord aspecting Lagna.",
+    defaultConditions: {
+      chandraIn6812: true,
+      lagnaGandanta: true,
+      vargottamaLagna: true,
+    },
+    bhavaRules: {
+      empty: { enabled: true, houses: [8] },
+      "placement:Jupiter:require": { enabled: true, houses: [1, 4, 5, 9, 10] },
+      "lord_aspect:1:require": { enabled: true, houses: [1] },
+    },
+  },
+];
 
 function eventStorageKey(event: SunriseEvent) {
   return `ejataka-muhurtha-finder-conditions:${event}`;

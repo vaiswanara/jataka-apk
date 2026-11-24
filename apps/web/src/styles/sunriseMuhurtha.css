@@ -176,6 +176,127 @@
 .finder-condition-group summary span { margin-inline-start: .35rem; color: var(--mf-muted); font-size: .85rem; font-weight: 500; }
 .finder-condition-group label { display: flex; align-items: center; gap: .55rem; padding: .35rem 0 .35rem .75rem; cursor: pointer; }
 .finder-condition-group input { accent-color: var(--mf-ink); }
+.finder-category-description { margin: .35rem 0 .75rem 0; font-size: .85rem; color: var(--mf-muted); }
+.finder-subgroup-header { margin: .85rem 0 .35rem 0; padding-bottom: .25rem; border-bottom: 1px dashed var(--mf-divider); }
+.finder-subgroup-header h4 { margin: 0; font-size: .92rem; font-weight: 700; color: var(--mf-ink); }
+.finder-condition-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .75rem;
+  flex-wrap: wrap;
+  margin-block-end: .35rem;
+}
+.finder-condition-header h2 { margin: 0; }
+.finder-condition-subtitle { margin: .2rem 0 0 0; font-size: .95rem; color: var(--mf-ink); }
+.finder-share-actions {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  flex-wrap: wrap;
+}
+.finder-share-bar { display: flex; align-items: center; gap: .5rem; margin-block: .4rem .85rem; flex-wrap: wrap; }
+.finder-share-btn { padding: .35rem .75rem; border: 1px solid var(--mf-border); border-radius: .45rem; background: var(--mf-surface, transparent); color: var(--mf-ink); font-size: .85rem; font-weight: 600; cursor: pointer; transition: background-color .15s ease; }
+.finder-share-btn:hover { background: var(--mf-divider); }
+.finder-share-msg { font-size: .82rem; color: #2b8a3e; font-weight: 600; margin-block: .25rem; }
+.finder-condition-help { color: var(--mf-muted); margin-block: .35rem .65rem; font-size: .9rem; }
+.finder-preset-quick-bar {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .45rem .65rem;
+  margin-block: .35rem .65rem;
+  border-radius: .5rem;
+  background: var(--mf-subtle);
+  border: 1px solid var(--mf-divider);
+  font-size: .85rem;
+}
+.finder-preset-quick-bar span { font-weight: 600; color: var(--mf-ink); white-space: nowrap; font-size: .82rem; }
+.finder-preset-quick-bar select {
+  flex: 1;
+  padding: .25rem .5rem;
+  border: 1px solid var(--mf-border);
+  border-radius: .35rem;
+  background: var(--mf-card);
+  color: var(--mf-ink);
+  font-size: .82rem;
+}
+.finder-classical-presets {
+  margin-block-start: 1.25rem;
+  padding-block-start: .75rem;
+  border-top: 1px solid var(--mf-divider);
+}
+.finder-preset-intro {
+  font-size: .85rem;
+  color: var(--mf-muted);
+  margin-block: .25rem .75rem;
+}
+.finder-preset-cards {
+  display: grid;
+  gap: .75rem;
+}
+.finder-preset-card {
+  padding: .75rem;
+  border: 1px solid var(--mf-border);
+  border-radius: .5rem;
+  background: var(--mf-surface, rgba(0,0,0,0.02));
+}
+.finder-preset-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  flex-wrap: wrap;
+}
+.finder-preset-card-header strong { font-size: .92rem; color: var(--mf-ink); }
+.finder-preset-load-btn {
+  padding: .25rem .6rem;
+  border: 1px solid var(--mf-border);
+  border-radius: .35rem;
+  background: var(--mf-card);
+  color: var(--mf-ink);
+  font-size: .8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .15s ease;
+}
+.finder-preset-load-btn:hover {
+  background: var(--mf-ink);
+  color: var(--mf-surface, #fff);
+}
+.finder-preset-source {
+  font-size: .8rem;
+  font-weight: 600;
+  color: #b45309;
+  margin-block: .25rem;
+}
+[data-theme="dark"] .finder-preset-source { color: #fde68a; }
+.finder-preset-summary {
+  font-size: .84rem;
+  color: var(--mf-muted);
+  margin: 0;
+  line-height: 1.4;
+}
+.finder-filter-toolbar { margin-block: .5rem .75rem; display: flex; flex-direction: column; gap: .45rem; }
+.finder-search-input-wrapper { position: relative; display: flex; align-items: center; width: 100%; }
+.finder-search-input-wrapper .finder-search-icon { position: absolute; left: .75rem; color: var(--mf-muted); pointer-events: none; }
+.finder-condition-search-input { width: 100%; padding: .5rem .75rem .5rem 2.25rem; border: 1px solid var(--mf-border); border-radius: .5rem; font: inherit; font-size: .9rem; color: var(--mf-ink); background: var(--mf-surface, transparent); outline: none; }
+.finder-condition-search-input:focus { border-color: var(--mf-ink); box-shadow: 0 0 0 2px var(--mf-divider); }
+.finder-search-clear-btn { position: absolute; right: .5rem; background: transparent; border: none; color: var(--mf-muted); cursor: pointer; padding: .25rem; font-size: .85rem; line-height: 1; }
+.finder-search-clear-btn:hover { color: var(--mf-ink); }
+.finder-quick-chips { display: flex; align-items: center; gap: .35rem; flex-wrap: wrap; }
+.finder-chip { padding: .2rem .6rem; border: 1px solid var(--mf-border); border-radius: 1rem; font-size: .8rem; font-weight: 500; background: var(--mf-surface, transparent); color: var(--mf-muted); cursor: pointer; transition: all .15s ease; }
+.finder-chip:hover { border-color: var(--mf-ink); color: var(--mf-ink); }
+.finder-chip.active { background: var(--mf-ink); color: var(--mf-surface, #fff); border-color: var(--mf-ink); font-weight: 600; }
+.finder-no-results { padding: 1.5rem; text-align: center; color: var(--mf-muted); font-size: .9rem; }
+.finder-student-card { margin-block-start: 1rem; border: 1px solid var(--mf-border); border-radius: .75rem; background: var(--mf-card); padding: .75rem 1rem; }
+.finder-student-card summary { cursor: pointer; font-weight: 700; font-size: .95rem; color: var(--mf-ink); }
+.finder-student-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .85rem; margin-block-start: .75rem; }
+.finder-student-item { padding: .5rem .65rem; border-radius: .5rem; background: var(--mf-surface, rgba(0,0,0,0.03)); }
+.finder-student-item strong { display: block; font-size: .82rem; color: var(--mf-muted); margin-bottom: .25rem; }
+.finder-student-item p { margin: 0; font-size: .88rem; color: var(--mf-ink); }
+.finder-badge-success { display: inline-block; margin-inline-start: .35rem; padding: .1rem .4rem; border-radius: .3rem; font-size: .75rem; font-weight: 700; background: #d3f9d8; color: #2b8a3e; }
+.finder-badge-neutral { display: inline-block; margin-inline-start: .35rem; padding: .1rem .4rem; border-radius: .3rem; font-size: .75rem; font-weight: 600; background: var(--mf-divider); color: var(--mf-muted); }
 .finder-condition-options { margin-inline-start: .75rem; border-top: 1px solid var(--mf-divider); }
 .finder-condition-options summary { padding: .5rem 0; font-weight: 600; }
 .finder-condition-options .finder-option-note { margin: 0 0 .35rem .75rem; font-size: .875rem; color: var(--mf-muted); }
