@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Calculator, CalendarDays, ClipboardCheck, Grid2X2, ListChecks, Orbit, Telescope } from "lucide-react";
+import { Calculator, CalendarDays, ClipboardCheck, Grid2X2, HeartHandshake, Hourglass, ListChecks, Orbit, Telescope } from "lucide-react";
 import { BUILD_INFO } from "../lib/buildInfo";
 import { APP_DISPLAY_NAME } from "../lib/appVersion";
 import { getUnreadMessagesCount, MESSAGES_CHANGED_EVENT } from "../lib/messages";
@@ -222,12 +222,6 @@ export const APP_PAGES: PageMenuItem[] = [
     icon: <MarriageIcon />,
   },
   {
-    id: "match-finder",
-    title: "Match Finder",
-    description: "Compatibility & Chart Conditions",
-    icon: <MarriageIcon />,
-  },
-  {
     id: "profiles",
     title: "Profiles",
     description: "Saved Horoscopes & Profiles",
@@ -244,12 +238,6 @@ export const APP_PAGES: PageMenuItem[] = [
     title: "Daily Panchanga",
     description: "Tithi, Vaara, Nakshatra...",
     icon: <CalendarIcon />,
-  },
-  {
-    id: "muhurtha-finder",
-    title: "Muhurtha Finder",
-    description: "Find Dates and Auspicious Time Ranges",
-    icon: <FinderIcon />,
   },
   {
     id: "muhurtha",
@@ -297,13 +285,6 @@ export const APP_PAGES: PageMenuItem[] = [
     href: "./?page=chart-practice",
   },
   {
-    id: "dasha-gochara-lab",
-    title: DASHA_GOCHARA_FINDER_TITLE,
-    description: "Study Vimshottari periods and transits on a chosen date",
-    icon: <Orbit size={20} aria-hidden="true" />,
-    href: "./?page=dasha-gochara-lab",
-  },
-  {
     id: "jataka-analyzer",
     title: "Jataka Analyzer",
     description: "Evaluate classical conditions for pass or fail",
@@ -316,6 +297,27 @@ export const APP_PAGES: PageMenuItem[] = [
     description: "Ghati-Phala conversion and calculation practice",
     icon: <Calculator size={20} aria-hidden="true" />,
     href: "./?page=tools",
+  },
+  {
+    id: "dasha-gochara-lab",
+    title: DASHA_GOCHARA_FINDER_TITLE,
+    description: "Study Vimshottari periods and transits on a chosen date",
+    icon: <Orbit size={20} aria-hidden="true" />,
+    href: "./?page=dasha-gochara-lab",
+  },
+  {
+    id: "match-finder",
+    title: "Match Finder",
+    description: "Compatibility & Chart Conditions",
+    icon: <HeartHandshake size={20} aria-hidden="true" />,
+    href: "./?page=match-finder",
+  },
+  {
+    id: "muhurtha-finder",
+    title: "Muhurtha Finder",
+    description: "Find Dates and Auspicious Time Ranges",
+    icon: <Hourglass size={20} aria-hidden="true" />,
+    href: "./?page=muhurtha-finder",
   },
   {
     id: "research",

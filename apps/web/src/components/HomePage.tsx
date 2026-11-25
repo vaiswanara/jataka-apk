@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Calculator, CalendarDays, ClipboardCheck, GraduationCap, Grid2X2, ListChecks, Orbit, Telescope } from "lucide-react";
+import { Calculator, CalendarDays, ClipboardCheck, GraduationCap, Grid2X2, HeartHandshake, Hourglass, ListChecks, Orbit, Telescope } from "lucide-react";
 import type { AppPageId } from "./Sidebar";
 import NavigationSectionSwitch, { type NavigationSectionProps } from "./NavigationSectionSwitch";
 import { subscribeToAppUpdate, applyAppUpdate, checkForAppUpdate } from "../lib/appUpdate";
@@ -16,11 +16,9 @@ interface HomePageProps extends NavigationSectionProps {
 const HOME_ITEMS = [
   { id: "jataka", title: "Jataka", icon: "📜" },
   { id: "matching", title: "Match", icon: "💞" },
-  { id: "match-finder", title: "Match Finder", icon: "🔍" },
   { id: "profiles", title: "Profiles", icon: "👥" },
   { id: "sankalpa", title: "Sankalpa", icon: "☀️" },
   { id: "panchanga", title: "Daily Panchanga", icon: "🗓️" },
-  { id: "muhurtha-finder", title: "Muhurtha Finder", icon: "⌛" },
   { id: "muhurtha", title: "Muhurtha Analyzer", icon: "📊" },
   { id: "prashna", title: "Prashna", icon: "☸️" },
   { id: "messages", title: "Messages", icon: "✉️" },
@@ -28,9 +26,11 @@ const HOME_ITEMS = [
   { id: "live-classes", title: "Live Classes", icon: <CalendarDays size="1em" /> },
   { id: "student-learning", title: "Bhava Explorer", icon: <Grid2X2 size="1em" /> },
   { id: "chart-practice", title: "Chart Practice", icon: <ClipboardCheck size="1em" /> },
-  { id: "dasha-gochara-lab", title: DASHA_GOCHARA_FINDER_TITLE, icon: <Orbit size="1em" /> },
   { id: "jataka-analyzer", title: "Jataka Analyzer", icon: <ListChecks size="1em" /> },
   { id: "tools", title: "Tools", icon: <Calculator size="1em" /> },
+  { id: "dasha-gochara-lab", title: DASHA_GOCHARA_FINDER_TITLE, icon: <Orbit size="1em" /> },
+  { id: "match-finder", title: "Match Finder", icon: <HeartHandshake size="1em" /> },
+  { id: "muhurtha-finder", title: "Muhurtha Finder", icon: <Hourglass size="1em" /> },
   { id: "research", title: PLANET_PLACEMENT_FINDER_TITLE, icon: <Telescope size="1em" /> },
   { id: "astroclock", title: "Clock", icon: "🕒" },
   { id: "terminal", title: "Terminal", icon: "⌘" },

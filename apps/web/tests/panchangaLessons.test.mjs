@@ -44,8 +44,8 @@ function contextAt(localTime) {
 test("Planet Placement Finder appears only in e-PATA Home and sidebar", () => {
   const noop = () => {};
   const tabItems = [
-    ["jataka", ["Jataka", "Match", "Match Finder", "Profiles", "Sankalpa", "Daily Panchanga", "Muhurtha Finder", "Muhurtha Analyzer", "Prashna", "Clock", "Terminal"]],
-    ["epata", ["Lessons", "Live Classes", "Bhava Explorer", "Chart Practice", "Dasha &amp; Gochara Finder", "Jataka Analyzer", "Tools", "Planet Placement Finder"]],
+    ["jataka", ["Jataka", "Match", "Profiles", "Sankalpa", "Daily Panchanga", "Muhurtha Analyzer", "Prashna", "Clock", "Terminal"]],
+    ["epata", ["Lessons", "Live Classes", "Bhava Explorer", "Chart Practice", "Jataka Analyzer", "Tools", "Dasha &amp; Gochara Finder", "Match Finder", "Muhurtha Finder", "Planet Placement Finder"]],
   ];
   for (const [navigationSection, expected] of tabItems) {
     const props = { navigationSection, onSelectSection: noop };
