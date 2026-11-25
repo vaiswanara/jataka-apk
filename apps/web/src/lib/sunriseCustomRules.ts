@@ -144,6 +144,11 @@ const DIGNITY_PLANET_OPTIONS = PLANETS.slice(0, 7).map((planet) => ({
   label: formatPlanetName(planet, "sanskrit"),
 }));
 
+const ALL_PLANET_OPTIONS = PLANETS.map((planet) => ({
+  key: planet,
+  label: formatPlanetName(planet, "sanskrit"),
+}));
+
 const PUSHKARA_POINT_OPTIONS = [
   { key: "Lagna", label: "Lagna" },
   ...PLANETS.map((planet) => ({ key: planet, label: formatPlanetName(planet, "sanskrit") })),
@@ -151,13 +156,66 @@ const PUSHKARA_POINT_OPTIONS = [
 
 export const JATAKA_CLASSICAL_FIELD_GROUPS: { title: string; fields: Field[] }[] = [
   {
-    title: "Dignity (Uchcha / Swakshetra)",
+    title: "Dignity & Strength (Uchcha / Swakshetra / Bala)",
     fields: [
       { key: "classical:dignity:planet", label: "Planet is Exalted or Own Sign", options: DIGNITY_PLANET_OPTIONS, chartScoped: true },
+      { key: "classical:dignity:planet-own", label: "Planet is in Own Sign", options: DIGNITY_PLANET_OPTIONS, chartScoped: true },
+      { key: "classical:dignity:planet-exalted", label: "Planet is Exalted", options: DIGNITY_PLANET_OPTIONS, chartScoped: true },
+      { key: "classical:dignity:planet-debilitated", label: "Planet is Debilitated (Neecha)", options: DIGNITY_PLANET_OPTIONS, chartScoped: true },
       { key: "classical:dignity:lord", label: "Bhava Lord is Exalted or Own Sign", options: DASHA_LORD_OPTIONS, chartScoped: true },
+      { key: "classical:dignity:lord-own", label: "Bhava Lord is in Own Sign", options: DASHA_LORD_OPTIONS, chartScoped: true },
+      { key: "classical:dignity:lord-exalted", label: "Bhava Lord is Exalted", options: DASHA_LORD_OPTIONS, chartScoped: true },
+      { key: "classical:dignity:lord-debilitated", label: "Bhava Lord is Debilitated (Neecha)", options: DASHA_LORD_OPTIONS, chartScoped: true },
+      { key: "classical:strength:lord-strong", label: "Bhava Lord is Strong", options: DASHA_LORD_OPTIONS, chartScoped: true },
+      { key: "classical:strength:lord-weak", label: "Bhava Lord is Weak", options: DASHA_LORD_OPTIONS, chartScoped: true },
+      { key: "classical:house-benefic-influence", label: "Favourable (Benefic) influence on House", options: DASHA_HOUSE_OPTIONS, chartScoped: true },
       { key: "classical:pushkara:planet", label: "In Pushkara Navamsha", options: PUSHKARA_POINT_OPTIONS },
       { key: "classical:bav:4plus", label: "Planet BAV >= 4 Bindus", options: DIGNITY_PLANET_OPTIONS },
       { key: "classical:bav:5plus", label: "Planet BAV >= 5 Bindus", options: DIGNITY_PLANET_OPTIONS },
+    ],
+  },
+  {
+    title: "Planet-to-Planet Association",
+    fields: PLANETS.map((planet) => ({
+      key: `classical:planet-assoc:${planet}`,
+      label: `${formatPlanetName(planet, "sanskrit")} associated with`,
+      options: ALL_PLANET_OPTIONS,
+      chartScoped: true,
+    })),
+  },
+  {
+    title: "Planet Influence on House",
+    fields: PLANETS.map((planet) => ({
+      key: `classical:planet-house-assoc:${planet}`,
+      label: `${formatPlanetName(planet, "sanskrit")} influences House`,
+      options: DASHA_HOUSE_OPTIONS,
+      chartScoped: true,
+    })),
+  },
+  {
+    title: "Bhava Lord Association with House",
+    fields: LORD_NUMBERS.map((house) => ({
+      key: `classical:lord-house-assoc:${house}`,
+      label: `${formatLordName(house)} associated with House`,
+      options: DASHA_HOUSE_OPTIONS,
+      chartScoped: true,
+    })),
+  },
+  {
+    title: "Lord-to-Lord Favourable & Adverse Association",
+    fields: [
+      ...LORD_NUMBERS.map((house) => ({
+        key: `classical:lord-fav-assoc:${house}`,
+        label: `${formatLordName(house)} favourably associated with`,
+        options: DASHA_LORD_OPTIONS,
+        chartScoped: true,
+      })),
+      ...LORD_NUMBERS.map((house) => ({
+        key: `classical:lord-adv-assoc:${house}`,
+        label: `${formatLordName(house)} adversely associated with`,
+        options: DASHA_LORD_OPTIONS,
+        chartScoped: true,
+      })),
     ],
   },
   {

@@ -23,6 +23,8 @@ import {
 } from "./settings";
 import {
   BHAVA_RULE_GROUPS,
+  DEBILITATION_SIGNS,
+  RASHI_LORDS,
   bhavaRuleLabels,
   compileBhavaRules,
   createBhavaEvaluator,
@@ -426,6 +428,28 @@ const EXALTED_OR_OWN_SIGNS: Readonly<Record<string, readonly number[]>> = {
   Saturn: [6, 9, 10],   // Tula, Makara, Kumbha
 };
 
+const OWN_SIGNS_0: Readonly<Record<string, readonly number[]>> = {
+  Sun: [4],
+  Moon: [3],
+  Mars: [0, 7],
+  Mercury: [2, 5],
+  Jupiter: [8, 11],
+  Venus: [1, 6],
+  Saturn: [9, 10],
+};
+
+const EXALTED_SIGN_0: Readonly<Record<string, number>> = {
+  Sun: 0,
+  Moon: 1,
+  Mars: 9,
+  Mercury: 5,
+  Jupiter: 3,
+  Venus: 11,
+  Saturn: 6,
+};
+
+const NATURAL_BENEFICS_SET = new Set(["Jupiter", "Venus", "Mercury", "Moon"]);
+
 function resolveChartPositions(
   chart: JatakaCalculationResult,
   chartKey: CustomChartKey,
@@ -580,6 +604,139 @@ function createChartScopedValueLookup(
       }
       if (moonRasi === undefined) return undefined;
       return bhavaFromLagna(p.rasiIndex, moonRasi);
+    }
+
+    // Helper predicates for classical strength, dignity, and associations
+    const isOwn = (p: DetailedPlanetPosition) => Boolean(OWN_SIGNS_0[p.name]?.includes(p.rasiIndex));
+    const isExalt = (p: DetailedPlanetPosition) => EXALTED_SIGN_0[p.name] === p.rasiIndex;
+    const isDebil = (p: DetailedPlanetPosition) => DEBILITATION_SIGNS[p.name] === p.rasiIndex + 1;
+    const shadbalaRatio = (name: string) => chart.shadbala.find((r) => r.name === name)?.ratio;
+    const isStrongPlanet = (p: DetailedPlanetPosition) => {
+      if (isDebil(p) || p.isCombust) return false;
+      const r = shadbalaRatio(p.name);
+      if (r !== undefined) return r >= 1 || isOwn(p) || isExalt(p);
+      return isOwn(p) || isExalt(p) || [1, 4, 5, 7, 9, 10, 11].includes(bhavaFromLagna(p.rasiIndex, ascRasi));
+    };
+    const isWeakPlanet = (p: DetailedPlanetPosition) => {
+      if (isDebil(p) || p.isCombust) return true;
+      const r = shadbalaRatio(p.name);
+      if (r !== undefined && r < 1 && !isOwn(p) && !isExalt(p)) return true;
+      return [6, 8, 12].includes(bhavaFromLagna(p.rasiIndex, ascRasi)) && !isOwn(p) && !isExalt(p);
+    };
+    const aspectsHouseNum = (p: DetailedPlanetPosition, targetHouse: number) => {
+      const h = bhavaFromLagna(p.rasiIndex, ascRasi);
+      return (getFullGrahaAspects(p.name) ?? []).some((off) => ((h + off - 2) % 12) + 1 === targetHouse);
+    };
+    const arePlanetsAssociated = (a: DetailedPlanetPosition, b: DetailedPlanetPosition) => {
+      if (a.name === b.name) return true;
+      if (a.rasiIndex === b.rasiIndex) return true;
+      const hA = bhavaFromLagna(a.rasiIndex, ascRasi);
+      const hB = bhavaFromLagna(b.rasiIndex, ascRasi);
+      if (aspectsHouseNum(a, hB) || aspectsHouseNum(b, hA)) return true;
+      return RASHI_LORDS[b.rasiIndex] === a.name && RASHI_LORDS[a.rasiIndex] === b.name && a.rasiIndex !== b.rasiIndex;
+    };
+    const isPlanetLinkedToHouse = (p: DetailedPlanetPosition, house: number) => {
+      if (bhavaFromLagna(p.rasiIndex, ascRasi) === house || aspectsHouseNum(p, house)) return true;
+      const lordName = getHouseLord(house, ascRasi);
+      const lordPos = planets.find((row) => row.name === lordName);
+      return lordPos ? arePlanetsAssociated(p, lordPos) : false;
+    };
+
+    if (fieldKey === "classical:dignity:planet-own") {
+      return planets.filter(isOwn).map((p) => p.name);
+    }
+    if (fieldKey === "classical:dignity:planet-exalted") {
+      return planets.filter(isExalt).map((p) => p.name);
+    }
+    if (fieldKey === "classical:dignity:planet-debilitated") {
+      return planets.filter(isDebil).map((p) => p.name);
+    }
+    if (
+      fieldKey === "classical:dignity:lord-own" ||
+      fieldKey === "classical:dignity:lord-exalted" ||
+      fieldKey === "classical:dignity:lord-debilitated" ||
+      fieldKey === "classical:strength:lord-strong" ||
+      fieldKey === "classical:strength:lord-weak"
+    ) {
+      const matched: number[] = [];
+      for (let h = 1; h <= 12; h++) {
+        const p = planets.find((row) => row.name === getHouseLord(h, ascRasi));
+        if (!p) continue;
+        const ok =
+          fieldKey === "classical:dignity:lord-own" ? isOwn(p) :
+          fieldKey === "classical:dignity:lord-exalted" ? isExalt(p) :
+          fieldKey === "classical:dignity:lord-debilitated" ? isDebil(p) :
+          fieldKey === "classical:strength:lord-strong" ? isStrongPlanet(p) :
+          isWeakPlanet(p);
+        if (ok) matched.push(h);
+      }
+      return matched;
+    }
+
+    if (fieldKey === "classical:house-benefic-influence") {
+      const houses: number[] = [];
+      for (let h = 1; h <= 12; h++) {
+        const hasBenefic = planets.some(
+          (p) =>
+            NATURAL_BENEFICS_SET.has(p.name) &&
+            !isDebil(p) &&
+            !p.isCombust &&
+            (bhavaFromLagna(p.rasiIndex, ascRasi) === h || aspectsHouseNum(p, h)),
+        );
+        if (hasBenefic) houses.push(h);
+      }
+      return houses;
+    }
+
+    if (fieldKey.startsWith("classical:planet-assoc:")) {
+      const pName1 = fieldKey.split(":")[2];
+      const p1 = planets.find((row) => row.name === pName1);
+      if (!p1) return undefined;
+      return planets.filter((p2) => p2.name !== pName1 && arePlanetsAssociated(p1, p2)).map((p2) => p2.name);
+    }
+
+    if (fieldKey.startsWith("classical:planet-house-assoc:")) {
+      const pName1 = fieldKey.split(":")[2];
+      const p1 = planets.find((row) => row.name === pName1);
+      if (!p1) return undefined;
+      const houses: number[] = [];
+      for (let h = 1; h <= 12; h++) {
+        if (isPlanetLinkedToHouse(p1, h)) houses.push(h);
+      }
+      return houses;
+    }
+
+    if (fieldKey.startsWith("classical:lord-house-assoc:")) {
+      const h1 = Number(fieldKey.split(":")[2]);
+      const p1 = planets.find((row) => row.name === getHouseLord(h1, ascRasi));
+      if (!p1) return undefined;
+      const houses: number[] = [];
+      for (let h2 = 1; h2 <= 12; h2++) {
+        if (isPlanetLinkedToHouse(p1, h2)) houses.push(h2);
+      }
+      return houses;
+    }
+
+    if (fieldKey.startsWith("classical:lord-fav-assoc:") || fieldKey.startsWith("classical:lord-adv-assoc:")) {
+      const isFav = fieldKey.startsWith("classical:lord-fav-assoc:");
+      const h1 = Number(fieldKey.split(":")[2]);
+      const p1 = planets.find((row) => row.name === getHouseLord(h1, ascRasi));
+      if (!p1) return undefined;
+      const matched: number[] = [];
+      for (let h2 = 1; h2 <= 12; h2++) {
+        if (h2 === h1) continue;
+        const p2 = planets.find((row) => row.name === getHouseLord(h2, ascRasi));
+        if (!p2) continue;
+        const assoc = arePlanetsAssociated(p1, p2);
+        if (isFav) {
+          if (assoc && !isDebil(p1) && !isDebil(p2) && !p1.isCombust && !p2.isCombust) matched.push(h2);
+        } else {
+          const dusthanaSwap = bhavaFromLagna(p1.rasiIndex, ascRasi) === h2 || bhavaFromLagna(p2.rasiIndex, ascRasi) === h1;
+          const afflicted = isWeakPlanet(p1) || isWeakPlanet(p2) || [6, 8, 12].includes(h1) || [6, 8, 12].includes(h2);
+          if ((assoc || dusthanaSwap) && afflicted) matched.push(h2);
+        }
+      }
+      return matched;
     }
 
     return undefined;
@@ -930,9 +1087,9 @@ export function restoreJatakaAnalyzerBackup(input: unknown): { topicsCount: numb
     const incomingProfiles = data.profilesByTopic?.[topic.id];
     const validProfiles = Array.isArray(incomingProfiles)
       ? incomingProfiles.filter(
-          (p): p is FinderProfile =>
-            Boolean(p && typeof p === "object" && typeof p.id === "string" && p.id && typeof p.label === "string" && p.label.trim()),
-        )
+        (p): p is FinderProfile =>
+          Boolean(p && typeof p === "object" && typeof p.id === "string" && p.id && typeof p.label === "string" && p.label.trim()),
+      )
       : [];
     const profiles = validProfiles.length > 0 ? validProfiles : [{ id: "default", label: "Default" }];
     writeAnalyzerProfiles(topic.id, profiles);

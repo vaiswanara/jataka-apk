@@ -1,0 +1,1748 @@
+{
+  "appName": "e-Jataka",
+  "version": "1.0",
+  "type": "jataka-analyzer-backup",
+  "exportedAt": "2026-11-25T08:59:17.783Z",
+  "topics": [
+    {
+      "id": "general",
+      "label": "General"
+    },
+    {
+      "id": "custom-marriage",
+      "label": "Marriage"
+    }
+  ],
+  "profilesByTopic": {
+    "general": [
+      {
+        "id": "default",
+        "label": "Default"
+      }
+    ],
+    "custom-marriage": [
+      {
+        "id": "comprehensive-marriage-analysis",
+        "label": "Comprehensive Marriage Analysis"
+      }
+    ]
+  },
+  "activeProfileByTopic": {
+    "general": "default",
+    "custom-marriage": "comprehensive-marriage-analysis"
+  },
+  "conditionsByTopicProfile": {
+    "general:default": {
+      "tithi": false,
+      "vara": false,
+      "nakshatra": false,
+      "yoga": false,
+      "karana": false,
+      "balarishta": false,
+      "nakshatraPadaDosha": false,
+      "bhavaRules": {
+        "placement:Jupiter:require": {
+          "enabled": true,
+          "houses": [
+            1,
+            4,
+            7,
+            10
+          ]
+        },
+        "placement:Venus:require": {
+          "enabled": true,
+          "houses": [
+            1,
+            4,
+            7,
+            10
+          ]
+        },
+        "lord_placement:1:require": {
+          "enabled": true,
+          "houses": [
+            1,
+            4,
+            5,
+            7,
+            9,
+            10
+          ]
+        }
+      }
+    },
+    "custom-marriage:comprehensive-marriage-analysis": {
+      "tithi": false,
+      "vara": false,
+      "nakshatra": false,
+      "yoga": false,
+      "karana": false,
+      "balarishta": false,
+      "nakshatraPadaDosha": false,
+      "bhavaRules": {}
+    }
+  },
+  "customRules": [
+    {
+      "id": "marriage-mp01",
+      "name": "MP01: Seventh Lord in Kendra",
+      "note": "7th House & Lord | L7 in H1, H4, H7 or H10",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "bhava:lord_placement:7:require",
+              "value": 1,
+              "negate": false
+            },
+            {
+              "field": "bhava:lord_placement:7:require",
+              "value": 4,
+              "negate": false
+            },
+            {
+              "field": "bhava:lord_placement:7:require",
+              "value": 7,
+              "negate": false
+            },
+            {
+              "field": "bhava:lord_placement:7:require",
+              "value": 10,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mp02",
+      "name": "MP02: Seventh Lord in Trikona",
+      "note": "7th House & Lord | L7 in H1, H5 or H9",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "bhava:lord_placement:7:require",
+              "value": 1,
+              "negate": false
+            },
+            {
+              "field": "bhava:lord_placement:7:require",
+              "value": 5,
+              "negate": false
+            },
+            {
+              "field": "bhava:lord_placement:7:require",
+              "value": 9,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mp03",
+      "name": "MP03: Seventh Lord in Own Sign",
+      "note": "7th House & Lord | L7 in Swakshetra",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:dignity:lord-own",
+              "value": 7,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mp04",
+      "name": "MP04: Exalted Seventh Lord",
+      "note": "7th House & Lord | L7 in Uccha",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:dignity:lord-exalted",
+              "value": 7,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mp05",
+      "name": "MP05: Seventh Lord in Dusthana",
+      "note": "7th House & Lord | L7 in H6, H8 or H12",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "bhava:lord_placement:7:require",
+              "value": 6,
+              "negate": false
+            },
+            {
+              "field": "bhava:lord_placement:7:require",
+              "value": 8,
+              "negate": false
+            },
+            {
+              "field": "bhava:lord_placement:7:require",
+              "value": 12,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mp06",
+      "name": "MP06: Strong Seventh Lord",
+      "note": "7th House & Lord | L7 is Strong",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:strength:lord-strong",
+              "value": 7,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mp07",
+      "name": "MP07: Weak Seventh Lord",
+      "note": "7th House & Lord | L7 is Weak",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:strength:lord-weak",
+              "value": 7,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mp08",
+      "name": "MP08: Debilitated Seventh Lord",
+      "note": "7th House & Lord | L7 in Neecha",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:dignity:lord-debilitated",
+              "value": 7,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mk01",
+      "name": "MK01: Benefic Influence on Seventh House",
+      "note": "Kalatra Karaka | Natural benefic occupies or aspects H7",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:house-benefic-influence",
+              "value": 7,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mk02",
+      "name": "MK02: Jupiter Aspect on Seventh House",
+      "note": "Kalatra Karaka | Jupiter aspects H7",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "bhava:aspect:Jupiter:require",
+              "value": 7,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mk03",
+      "name": "MK03: Jupiter in Seventh House",
+      "note": "Kalatra Karaka | Jupiter placed in H7",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "bhava:placement:Jupiter:require",
+              "value": 7,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mk04",
+      "name": "MK04: Dignified Venus",
+      "note": "Kalatra Karaka | Venus in Own Sign or Exalted",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:dignity:planet",
+              "value": "Venus",
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mk05",
+      "name": "MK05: Venus in Kendra or Trikona",
+      "note": "Kalatra Karaka | Venus in H1, H4, H5, H7, H9 or H10",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "bhava:placement:Venus:require",
+              "value": 1,
+              "negate": false
+            },
+            {
+              "field": "bhava:placement:Venus:require",
+              "value": 4,
+              "negate": false
+            },
+            {
+              "field": "bhava:placement:Venus:require",
+              "value": 5,
+              "negate": false
+            },
+            {
+              "field": "bhava:placement:Venus:require",
+              "value": 7,
+              "negate": false
+            },
+            {
+              "field": "bhava:placement:Venus:require",
+              "value": 9,
+              "negate": false
+            },
+            {
+              "field": "bhava:placement:Venus:require",
+              "value": 10,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mk06",
+      "name": "MK06: Debilitated Venus",
+      "note": "Kalatra Karaka | Venus in Neecha",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:dignity:planet-debilitated",
+              "value": "Venus",
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mk07",
+      "name": "MK07: Dignified Jupiter",
+      "note": "Kalatra Karaka | Jupiter in Own Sign or Exalted",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:dignity:planet",
+              "value": "Jupiter",
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mk08",
+      "name": "MK08: Venus in Seventh House",
+      "note": "Kalatra Karaka | Venus placed in H7 (Karako Bhava check)",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "bhava:placement:Venus:require",
+              "value": 7,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mh01",
+      "name": "MH01: Lagna-Seventh Favourable Link",
+      "note": "Harmony & Yogas | Favourable association between L1 and L7",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:lord-fav-assoc:1",
+              "value": 7,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mh02",
+      "name": "MH02: Lagna-Seventh Parivartana",
+      "note": "Harmony & Yogas | Mutual exchange between L1 and L7",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:parivartana:1",
+              "value": 7,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mh03",
+      "name": "MH03: Fifth-Seventh Affinity",
+      "note": "Harmony & Yogas | Association between L5 and L7",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "classical:lord-conj:5",
+              "value": 7,
+              "negate": false
+            },
+            {
+              "field": "classical:lord-aspect:5",
+              "value": 7,
+              "negate": false
+            },
+            {
+              "field": "classical:lord-aspect:7",
+              "value": 5,
+              "negate": false
+            },
+            {
+              "field": "classical:parivartana:5",
+              "value": 7,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mh04",
+      "name": "MH04: Fortune-Supported Marriage",
+      "note": "Harmony & Yogas | Favourable association between L7 and L9",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:lord-fav-assoc:7",
+              "value": 9,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mh05",
+      "name": "MH05: Family-Marriage Harmony",
+      "note": "Harmony & Yogas | Favourable association between L2 and L7",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:lord-fav-assoc:2",
+              "value": 7,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mh06",
+      "name": "MH06: Fulfillment in Marriage",
+      "note": "Harmony & Yogas | Favourable association between L7 and L11",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:lord-fav-assoc:7",
+              "value": 11,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mh07",
+      "name": "MH07: Moon-Venus Association",
+      "note": "Harmony & Yogas | Association between Moon and Venus",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:planet-assoc:Moon",
+              "value": "Venus",
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mh08",
+      "name": "MH08: Jupiter-Venus Association",
+      "note": "Harmony & Yogas | Association between Jupiter and Venus",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:planet-assoc:Jupiter",
+              "value": "Venus",
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mf01",
+      "name": "MF01: Strong Family Foundation",
+      "note": "Family & Home | L2 is Strong",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:strength:lord-strong",
+              "value": 2,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mf02",
+      "name": "MF02: Domestic Happiness",
+      "note": "Family & Home | L4 is Strong",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:strength:lord-strong",
+              "value": 4,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mf03",
+      "name": "MF03: Strong Twelfth Lord",
+      "note": "Family & Home | L12 is Strong (Shayana Sukha)",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:strength:lord-strong",
+              "value": 12,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mf04",
+      "name": "MF04: Benefic Influence on Second House",
+      "note": "Family & Home | Natural benefic influences H2",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:house-benefic-influence",
+              "value": 2,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mf05",
+      "name": "MF05: Benefic Influence on Fourth House",
+      "note": "Family & Home | Natural benefic influences H4",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:house-benefic-influence",
+              "value": 4,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mf06",
+      "name": "MF06: Benefic Influence on Twelfth House",
+      "note": "Family & Home | Natural benefic influences H12",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:house-benefic-influence",
+              "value": 12,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-md01",
+      "name": "MD01: Saturn Influence on Seventh House",
+      "note": "Delay & Afflictions | Saturn influences H7 (delay/maturity)",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:planet-house-assoc:Saturn",
+              "value": 7,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-md02",
+      "name": "MD02: Mars in Manglik Houses (Lagna)",
+      "note": "Delay & Afflictions | Mars in H1, H2, H4, H7, H8 or H12",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "bhava:placement:Mars:require",
+              "value": 1,
+              "negate": false
+            },
+            {
+              "field": "bhava:placement:Mars:require",
+              "value": 2,
+              "negate": false
+            },
+            {
+              "field": "bhava:placement:Mars:require",
+              "value": 4,
+              "negate": false
+            },
+            {
+              "field": "bhava:placement:Mars:require",
+              "value": 7,
+              "negate": false
+            },
+            {
+              "field": "bhava:placement:Mars:require",
+              "value": 8,
+              "negate": false
+            },
+            {
+              "field": "bhava:placement:Mars:require",
+              "value": 12,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-md03",
+      "name": "MD03: Mars in Manglik Houses (Chandra)",
+      "note": "Delay & Afflictions | Mars in 1,2,4,7,8,12 from Moon",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "classical:chandra:Mars",
+              "value": 1,
+              "negate": false
+            },
+            {
+              "field": "classical:chandra:Mars",
+              "value": 2,
+              "negate": false
+            },
+            {
+              "field": "classical:chandra:Mars",
+              "value": 4,
+              "negate": false
+            },
+            {
+              "field": "classical:chandra:Mars",
+              "value": 7,
+              "negate": false
+            },
+            {
+              "field": "classical:chandra:Mars",
+              "value": 8,
+              "negate": false
+            },
+            {
+              "field": "classical:chandra:Mars",
+              "value": 12,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-md04",
+      "name": "MD04: Rahu Influence on Seventh House",
+      "note": "Delay & Afflictions | Rahu influences H7",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:planet-house-assoc:Rahu",
+              "value": 7,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-md05",
+      "name": "MD05: Sun in Seventh House",
+      "note": "Delay & Afflictions | Sun placed in H7",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "bhava:placement:Sun:require",
+              "value": 7,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-md06",
+      "name": "MD06: Saturn-Venus Association",
+      "note": "Delay & Afflictions | Association between Saturn and Venus",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:planet-assoc:Saturn",
+              "value": "Venus",
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-md07",
+      "name": "MD07: Mars-Venus Association",
+      "note": "Delay & Afflictions | Association between Mars and Venus",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:planet-assoc:Mars",
+              "value": "Venus",
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-md08",
+      "name": "MD08: Sixth-Seventh Adverse Link",
+      "note": "Delay & Afflictions | Adverse association between L6 and L7",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:lord-adv-assoc:6",
+              "value": 7,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mn01",
+      "name": "MN01: Strong D9 Lagna Lord",
+      "note": "Navamsha (D9) | D9 Lagna Lord is Strong",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:strength:lord-strong",
+              "value": 1,
+              "negate": false,
+              "chart": "D9"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mn02",
+      "name": "MN02: D9 Seventh Lord in Kendra or Trikona",
+      "note": "Navamsha (D9) | D9 L7 in H1, H4, H5, H7, H9 or H10",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "bhava:lord_placement:7:require",
+              "value": 1,
+              "negate": false,
+              "chart": "D9"
+            },
+            {
+              "field": "bhava:lord_placement:7:require",
+              "value": 4,
+              "negate": false,
+              "chart": "D9"
+            },
+            {
+              "field": "bhava:lord_placement:7:require",
+              "value": 5,
+              "negate": false,
+              "chart": "D9"
+            },
+            {
+              "field": "bhava:lord_placement:7:require",
+              "value": 7,
+              "negate": false,
+              "chart": "D9"
+            },
+            {
+              "field": "bhava:lord_placement:7:require",
+              "value": 9,
+              "negate": false,
+              "chart": "D9"
+            },
+            {
+              "field": "bhava:lord_placement:7:require",
+              "value": 10,
+              "negate": false,
+              "chart": "D9"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mn03",
+      "name": "MN03: Dignified D9 Seventh Lord",
+      "note": "Navamsha (D9) | D9 L7 in Own Sign or Exalted",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:dignity:lord",
+              "value": 7,
+              "negate": false,
+              "chart": "D9"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mn04",
+      "name": "MN04: D9 Seventh Lord in Dusthana",
+      "note": "Navamsha (D9) | D9 L7 in H6, H8 or H12",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "bhava:lord_placement:7:require",
+              "value": 6,
+              "negate": false,
+              "chart": "D9"
+            },
+            {
+              "field": "bhava:lord_placement:7:require",
+              "value": 8,
+              "negate": false,
+              "chart": "D9"
+            },
+            {
+              "field": "bhava:lord_placement:7:require",
+              "value": 12,
+              "negate": false,
+              "chart": "D9"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mn05",
+      "name": "MN05: Dignified D9 Venus",
+      "note": "Navamsha (D9) | D9 Venus in Own Sign or Exalted",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:dignity:planet",
+              "value": "Venus",
+              "negate": false,
+              "chart": "D9"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mn06",
+      "name": "MN06: D9 Jupiter Aspects Seventh House",
+      "note": "Navamsha (D9) | D9 Jupiter aspects D9 H7",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "bhava:aspect:Jupiter:require",
+              "value": 7,
+              "negate": false,
+              "chart": "D9"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mn07",
+      "name": "MN07: Venus in Pushkara Navamsha",
+      "note": "Navamsha (D9) | Venus occupies Pushkara Navamsha",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:pushkara:planet",
+              "value": "Venus",
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mn08",
+      "name": "MN08: Seventh Lord in Pushkara Navamsha (Lagna)",
+      "note": "Navamsha (D9) | Lagna occupies Pushkara Navamsha",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:pushkara:planet",
+              "value": "Lagna",
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-ma01",
+      "name": "MA01: Venus BAV >= 4 Bindus",
+      "note": "Ashtakavarga | Venus has >= 4 BAV bindus in its sign",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:bav:4plus",
+              "value": "Venus",
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-ma02",
+      "name": "MA02: Jupiter BAV >= 4 Bindus",
+      "note": "Ashtakavarga | Jupiter has >= 4 BAV bindus in its sign",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:bav:4plus",
+              "value": "Jupiter",
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-ma03",
+      "name": "MA03: Seventh SAV > Sixth SAV",
+      "note": "Ashtakavarga | H7 SAV bindus exceed H6 SAV bindus",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:sav-gt:7",
+              "value": 6,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-ma04",
+      "name": "MA04: Seventh SAV > Eighth SAV",
+      "note": "Ashtakavarga | H7 SAV bindus exceed H8 SAV bindus",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:sav-gt:7",
+              "value": 8,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mt01",
+      "name": "MT01: Lagna-Seventh Dasha Period",
+      "note": "Marriage Timing | MD-AD of L1 and L7 (both orders)",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "dasha:md:lord",
+              "value": 1,
+              "negate": false
+            },
+            {
+              "field": "dasha:md:lord",
+              "value": 7,
+              "negate": false
+            }
+          ]
+        },
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "dasha:md:lord",
+              "value": 1,
+              "negate": false
+            },
+            {
+              "field": "dasha:ad:lord",
+              "value": 1,
+              "negate": false
+            }
+          ]
+        },
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "dasha:ad:lord",
+              "value": 7,
+              "negate": false
+            },
+            {
+              "field": "dasha:md:lord",
+              "value": 7,
+              "negate": false
+            }
+          ]
+        },
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "dasha:ad:lord",
+              "value": 7,
+              "negate": false
+            },
+            {
+              "field": "dasha:ad:lord",
+              "value": 1,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mt02",
+      "name": "MT02: Family-Seventh Dasha Period",
+      "note": "Marriage Timing | MD-AD of L2 and L7 (both orders)",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "dasha:md:lord",
+              "value": 2,
+              "negate": false
+            },
+            {
+              "field": "dasha:md:lord",
+              "value": 7,
+              "negate": false
+            }
+          ]
+        },
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "dasha:md:lord",
+              "value": 2,
+              "negate": false
+            },
+            {
+              "field": "dasha:ad:lord",
+              "value": 2,
+              "negate": false
+            }
+          ]
+        },
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "dasha:ad:lord",
+              "value": 7,
+              "negate": false
+            },
+            {
+              "field": "dasha:md:lord",
+              "value": 7,
+              "negate": false
+            }
+          ]
+        },
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "dasha:ad:lord",
+              "value": 7,
+              "negate": false
+            },
+            {
+              "field": "dasha:ad:lord",
+              "value": 2,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mt03",
+      "name": "MT03: Fortune-Seventh Dasha Period",
+      "note": "Marriage Timing | MD-AD of L7 and L9 (both orders)",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "dasha:md:lord",
+              "value": 7,
+              "negate": false
+            },
+            {
+              "field": "dasha:md:lord",
+              "value": 9,
+              "negate": false
+            }
+          ]
+        },
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "dasha:md:lord",
+              "value": 7,
+              "negate": false
+            },
+            {
+              "field": "dasha:ad:lord",
+              "value": 7,
+              "negate": false
+            }
+          ]
+        },
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "dasha:ad:lord",
+              "value": 9,
+              "negate": false
+            },
+            {
+              "field": "dasha:md:lord",
+              "value": 9,
+              "negate": false
+            }
+          ]
+        },
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "dasha:ad:lord",
+              "value": 9,
+              "negate": false
+            },
+            {
+              "field": "dasha:ad:lord",
+              "value": 7,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mt04",
+      "name": "MT04: Fulfillment-Seventh Dasha Period",
+      "note": "Marriage Timing | MD-AD of L7 and L11 (both orders)",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "dasha:md:lord",
+              "value": 7,
+              "negate": false
+            },
+            {
+              "field": "dasha:md:lord",
+              "value": 11,
+              "negate": false
+            }
+          ]
+        },
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "dasha:md:lord",
+              "value": 7,
+              "negate": false
+            },
+            {
+              "field": "dasha:ad:lord",
+              "value": 7,
+              "negate": false
+            }
+          ]
+        },
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "dasha:ad:lord",
+              "value": 11,
+              "negate": false
+            },
+            {
+              "field": "dasha:md:lord",
+              "value": 11,
+              "negate": false
+            }
+          ]
+        },
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "dasha:ad:lord",
+              "value": 11,
+              "negate": false
+            },
+            {
+              "field": "dasha:ad:lord",
+              "value": 7,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mt05",
+      "name": "MT05: Affinity-Seventh Dasha Period",
+      "note": "Marriage Timing | MD-AD of L5 and L7 (both orders)",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "dasha:md:lord",
+              "value": 5,
+              "negate": false
+            },
+            {
+              "field": "dasha:md:lord",
+              "value": 7,
+              "negate": false
+            }
+          ]
+        },
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "dasha:md:lord",
+              "value": 5,
+              "negate": false
+            },
+            {
+              "field": "dasha:ad:lord",
+              "value": 5,
+              "negate": false
+            }
+          ]
+        },
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "dasha:ad:lord",
+              "value": 7,
+              "negate": false
+            },
+            {
+              "field": "dasha:md:lord",
+              "value": 7,
+              "negate": false
+            }
+          ]
+        },
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "dasha:ad:lord",
+              "value": 7,
+              "negate": false
+            },
+            {
+              "field": "dasha:ad:lord",
+              "value": 5,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mt06",
+      "name": "MT06: Venus Mahadasha or Antardasha",
+      "note": "Marriage Timing | Active MD or AD is Venus",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "dasha:md",
+              "value": "Venus",
+              "negate": false
+            },
+            {
+              "field": "dasha:ad",
+              "value": "Venus",
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mt07",
+      "name": "MT07: Jupiter Mahadasha or Antardasha",
+      "note": "Marriage Timing | Active MD or AD is Jupiter",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "dasha:md",
+              "value": "Jupiter",
+              "negate": false
+            },
+            {
+              "field": "dasha:ad",
+              "value": "Jupiter",
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mt08",
+      "name": "MT08: Transit Jupiter in Favourable Houses",
+      "note": "Marriage Timing | T1 Jupiter in H1, H5, H7, H9 or H11",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "bhava:placement:Jupiter:require",
+              "value": 1,
+              "negate": false,
+              "chart": "T1"
+            },
+            {
+              "field": "bhava:placement:Jupiter:require",
+              "value": 5,
+              "negate": false,
+              "chart": "T1"
+            },
+            {
+              "field": "bhava:placement:Jupiter:require",
+              "value": 7,
+              "negate": false,
+              "chart": "T1"
+            },
+            {
+              "field": "bhava:placement:Jupiter:require",
+              "value": 9,
+              "negate": false,
+              "chart": "T1"
+            },
+            {
+              "field": "bhava:placement:Jupiter:require",
+              "value": 11,
+              "negate": false,
+              "chart": "T1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mt09",
+      "name": "MT09: Transit Jupiter Aspects Seventh House",
+      "note": "Marriage Timing | T1 Jupiter aspects natal H7",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "bhava:aspect:Jupiter:require",
+              "value": 7,
+              "negate": false,
+              "chart": "T1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marriage-mt10",
+      "name": "MT10: Transit Saturn Aspects Seventh House",
+      "note": "Marriage Timing | T1 Saturn aspects natal H7 (Double Transit)",
+      "events": [
+        "custom-marriage"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "bhava:aspect:Saturn:require",
+              "value": 7,
+              "negate": false,
+              "chart": "T1"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

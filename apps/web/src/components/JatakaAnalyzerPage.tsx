@@ -960,23 +960,23 @@ export default function JatakaAnalyzerPage() {
                 <span><strong>Analysis Date:</strong> {targetDate}</span>
               </div>
               <div className="ja-summary-strip">
-              <span className="ja-summary-pill">
-                <strong>Lagna:</strong> {formatRashiName(chartState.chart.ascendant.rasiIndex, settings.rashiNaming)}
-              </span>
-              <span className="ja-summary-pill">
-                <strong>Moon Rashi:</strong> {formatRashiName(chartState.chart.moonPosition.rasiIndex, settings.rashiNaming)}
-              </span>
-              <span className="ja-summary-pill">
-                <strong>Nakshatra:</strong> {chartState.chart.birthPanchanga.nakshatra.displayName}
-              </span>
-              <span className="ja-summary-pill">
-                <strong>Tithi:</strong> {chartState.chart.birthPanchanga.tithi.displayName}
-              </span>
-              {activeDasha && (
                 <span className="ja-summary-pill">
-                  <strong>Dasha:</strong> {formatPlanetName(activeDasha.mahadasha, settings.planetNaming)} - {formatPlanetName(activeDasha.antardasha, settings.planetNaming)} - {formatPlanetName(activeDasha.pratyantardasha, settings.planetNaming)}
+                  <strong>Lagna:</strong> {formatRashiName(chartState.chart.ascendant.rasiIndex, settings.rashiNaming)}
                 </span>
-              )}
+                <span className="ja-summary-pill">
+                  <strong>Moon Rashi:</strong> {formatRashiName(chartState.chart.moonPosition.rasiIndex, settings.rashiNaming)}
+                </span>
+                <span className="ja-summary-pill">
+                  <strong>Nakshatra:</strong> {chartState.chart.birthPanchanga.nakshatra.displayName}
+                </span>
+                <span className="ja-summary-pill">
+                  <strong>Tithi:</strong> {chartState.chart.birthPanchanga.tithi.displayName}
+                </span>
+                {activeDasha && (
+                  <span className="ja-summary-pill">
+                    <strong>Dasha:</strong> {formatPlanetName(activeDasha.mahadasha, settings.planetNaming)} - {formatPlanetName(activeDasha.antardasha, settings.planetNaming)} - {formatPlanetName(activeDasha.pratyantardasha, settings.planetNaming)}
+                  </span>
+                )}
               </div>
             </>
           )}
