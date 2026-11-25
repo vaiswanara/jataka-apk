@@ -1,0 +1,1247 @@
+import { useMemo, useRef, useState } from "react";
+import { CheckCircle2, ListChecks, Printer, Search, Settings, Users, XCircle } from "lucide-react";
+import { cityByKey, getAllCities } from "../engine/cities";
+import { birthUtcOffsetHours } from "../lib/format";
+import {
+  calculateJataka,
+  computeDivisionalChart,
+  computeTransitChart,
+  DIVISIONAL_CHARTS,
+} from "../lib/jataka";
+import {
+  addAnalyzerTopic,
+  ASHTAKAVARGA_BAV_PLANETS,
+  CUSTOM_CHART_OPTIONS,
+  evaluateJatakaConditions,
+  EXTENDED_CONDITION_GROUPS,
+  findDashaAtDate,
+  getJatakaConditionGroups,
+  JATAKA_ANALYZER_PRESETS,
+  JATAKA_CUSTOM_FIELD_GROUPS,
+  previewJatakaCustomRule,
+  readAnalyzerActiveProfileId,
+  readAnalyzerCustomRules,
+  readAnalyzerOverrides,
+  readAnalyzerProfiles,
+  readAnalyzerTopics,
+  removeAnalyzerProfileOverrides,
+  resolveAnalyzerConditions,
+  saveAnalyzerOverrides,
+  writeAnalyzerActiveProfileId,
+  writeAnalyzerCustomRules,
+  writeAnalyzerProfiles,
+  writeAnalyzerTopics,
+  type AnalyzerConditionOverrides,
+  type AnalyzerTopic,
+} from "../lib/jatakaAnalyzer";
+import { readBirthProfiles, type BirthProfile } from "../lib/profiles";
+import { formatPlanetName, formatRashiName, readAppSettings } from "../lib/settings";
+import { bhavaRuleConflict } from "../lib/sunriseBhavaRules";
+import type { FinderCustomRule } from "../lib/sunriseCustomRules";
+import type { SunriseEvent } from "../lib/sunriseEventRules";
+import type { FinderConditionOverrides, FinderProfile } from "../lib/sunriseFinderConditions";
+import AnalyzerTopicManager from "./AnalyzerTopicManager";
+import FinderBhavaSettings from "./FinderBhavaSettings";
+import FinderConditionGroups from "./FinderConditionGroups";
+import FinderCustomRuleSettings from "./FinderCustomRuleSettings";
+import FinderProfileManager from "./FinderProfileManager";
+import SouthIndianKundali, { type ChartDropdownOption } from "./SouthIndianKundali";
+import "../styles/jataka.css";
+import "../styles/sunriseMuhurtha.css";
+import "../styles/jatakaAnalyzer.css";
+
+const DEFAULT_SAMPLE = {
+  date: "1996-08-15",
+  time: "10:30",
+  cityKey: "bengaluru",
+};
+
+type ResultFilter = "all" | "pass" | "fail";
+
+const CHART_DROPDOWN_OPTIONS: ChartDropdownOption[] = [
+  { key: 1, name: "Natal", code: "D1" },
+  { key: 2, name: "Hora", code: "D2" },
+  { key: 3, name: "Drekkana", code: "D3" },
+  { key: 4, name: "Chaturthamsha", code: "D4" },
+  { key: 7, name: "Saptamsha", code: "D7" },
+  { key: 9, name: "Navamsha", code: "D9" },
+  { key: 10, name: "Dashamsha", code: "D10" },
+  { key: 12, name: "Dwadashamsha", code: "D12" },
+  { key: 16, name: "Shodashamsha", code: "D16" },
+  { key: 24, name: "Chaturvimshamsha", code: "D24" },
+  { key: 30, name: "Trimshamsha", code: "D30" },
+  { key: 60, name: "Shashtiamsha", code: "D60" },
+  { key: "transit", name: "Transit", code: "T1" },
+];
+
+export default function JatakaAnalyzerPage() {
+  const [settings] = useState(readAppSettings);
+  const [birthProfiles] = useState<BirthProfile[]>(readBirthProfiles);
+  const [cities] = useState(getAllCities);
+
+  // Horoscope input state
+  const [selectedBirthProfileId, setSelectedBirthProfileId] = useState<string>(() => birthProfiles[0]?.id ?? "");
+  const [date, setDate] = useState<string>(() => birthProfiles[0]?.date ?? DEFAULT_SAMPLE.date);
+  const [time, setTime] = useState<string>(() => birthProfiles[0]?.time ?? DEFAULT_SAMPLE.time);
+  const [cityKey, setCityKey] = useState<string>(() => birthProfiles[0]?.cityKey || settings.defaultCityKey || DEFAULT_SAMPLE.cityKey);
+  const [targetDate, setTargetDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
+  const [chartSelection, setChartSelection] = useState<number | "transit">(1);
+
+  // Topic, Profile & Conditions state (persisted in localStorage)
+  const [topics, setTopics] = useState<AnalyzerTopic[]>(readAnalyzerTopics);
+  const [topicId, setTopicId] = useState<string>(() => {
+    const initial = readAnalyzerTopics();
+    return initial.find((t) => t.id === "general")?.id ?? initial[0].id;
+  });
+  const [profiles, setProfiles] = useState<FinderProfile[]>(() => readAnalyzerProfiles(topicId));
+  const [activeProfileId, setActiveProfileId] = useState<string>(() => readAnalyzerActiveProfileId(topicId));
+  const [customRules, setCustomRules] = useState<FinderCustomRule[]>(readAnalyzerCustomRules);
+  const [topicOverrides, setTopicOverrides] = useState<Record<string, AnalyzerConditionOverrides>>(() => ({
+    [`${topicId}:${readAnalyzerActiveProfileId(topicId)}`]: readAnalyzerOverrides(topicId, readAnalyzerActiveProfileId(topicId)),
+  }));
+
+  // UI state
+  const [resultFilter, setResultFilter] = useState<ResultFilter>("all");
+  const [showInlineConditions, setShowInlineConditions] = useState(false);
+  const [conditionSearchQuery, setConditionSearchQuery] = useState("");
+  const [conditionActiveOnly, setConditionActiveOnly] = useState(false);
+  const [activePresetId, setActivePresetId] = useState<string>("");
+  const [dialogSnapshot, setDialogSnapshot] = useState<{
+    overrides: AnalyzerConditionOverrides;
+    customRules: FinderCustomRule[];
+  }>();
+
+  const settingsDialog = useRef<HTMLDialogElement>(null);
+  const topicManager = useRef<HTMLDialogElement>(null);
+  const profileManager = useRef<HTMLDialogElement>(null);
+  const batchDialog = useRef<HTMLDialogElement>(null);
+  const [batchOpen, setBatchOpen] = useState(false);
+
+  const selectedBirthProfile = birthProfiles.find((p) => p.id === selectedBirthProfileId);
+  const city = useMemo(() => cityByKey(cityKey), [cityKey]);
+
+  const activeTopic = topics.find((t) => t.id === topicId) ?? topics[0];
+  const topicLabel = activeTopic?.label ?? "General";
+  const activeProfile = profiles.find((p) => p.id === activeProfileId) ?? profiles[0];
+  const profileLabel = activeProfile?.label ?? "Default";
+  const profileKey = `${topicId}:${activeProfileId}`;
+  const overrides = topicOverrides[profileKey] ?? readAnalyzerOverrides(topicId, activeProfileId);
+  const conditions = useMemo(
+    () => resolveAnalyzerConditions(overrides, customRules, topicId),
+    [overrides, customRules, topicId],
+  );
+  const conditionGroups = useMemo(getJatakaConditionGroups, []);
+  const conflict = bhavaRuleConflict(conditions.bhavaRules);
+
+  const handleSelectBirthProfile = (id: string) => {
+    setSelectedBirthProfileId(id);
+    const profile = birthProfiles.find((p) => p.id === id);
+    if (profile) {
+      setDate(profile.date);
+      setTime(profile.time);
+      setCityKey(profile.cityKey || settings.defaultCityKey || DEFAULT_SAMPLE.cityKey);
+    }
+  };
+
+  function selectTopic(id: string) {
+    setTopicId(id);
+    const nextProfiles = readAnalyzerProfiles(id);
+    setProfiles(nextProfiles);
+    const storedActive = readAnalyzerActiveProfileId(id);
+    const nextActive = nextProfiles.some((p) => p.id === storedActive) ? storedActive : (nextProfiles[0]?.id ?? "default");
+    setActiveProfileId(nextActive);
+    setTopicOverrides((prev) => ({
+      ...prev,
+      [`${id}:${nextActive}`]: readAnalyzerOverrides(id, nextActive),
+    }));
+    setActivePresetId("");
+  }
+
+  function selectProfile(id: string) {
+    setActiveProfileId(id);
+    writeAnalyzerActiveProfileId(topicId, id);
+    setTopicOverrides((prev) => ({
+      ...prev,
+      [`${topicId}:${id}`]: readAnalyzerOverrides(topicId, id),
+    }));
+    setActivePresetId("");
+  }
+
+  function addTopic(label: string) {
+    const created = addAnalyzerTopic(topics, label);
+    setTopics(created.topics);
+    setTopicOverrides((prev) => ({ ...prev, [`${created.topic.id}:default`]: created.conditions }));
+    selectTopic(created.topic.id);
+  }
+
+  function updateTopics(next: AnalyzerTopic[]) {
+    writeAnalyzerTopics(next);
+    setTopics(next);
+    if (!next.some((t) => t.id === topicId)) {
+      selectTopic(next.find((t) => t.id === "general")?.id ?? next[0].id);
+    }
+  }
+
+  function addProfile(label: string, copyFromId: string) {
+    const newId = `profile-${Date.now()}`;
+    const newProfile: FinderProfile = { id: newId, label };
+    const nextProfiles = [...profiles, newProfile];
+    const sourceConditions = readAnalyzerOverrides(topicId, copyFromId);
+    saveAnalyzerOverrides(topicId, sourceConditions, newId);
+    writeAnalyzerProfiles(topicId, nextProfiles);
+    setProfiles(nextProfiles);
+    setTopicOverrides((prev) => ({ ...prev, [`${topicId}:${newId}`]: sourceConditions }));
+    selectProfile(newId);
+  }
+
+  function updateProfiles(next: FinderProfile[]) {
+    writeAnalyzerProfiles(topicId, next);
+    setProfiles(next);
+    if (!next.some((p) => p.id === activeProfileId)) {
+      selectProfile(next[0]?.id ?? "default");
+    }
+  }
+
+  function deleteProfile(id: string) {
+    removeAnalyzerProfileOverrides(topicId, id);
+    const next = profiles.filter((p) => p.id !== id);
+    updateProfiles(next);
+  }
+
+  function importProfile(imported: FinderProfile) {
+    const exists = profiles.some((p) => p.id === imported.id);
+    const next = exists ? profiles.map((p) => (p.id === imported.id ? imported : p)) : [...profiles, imported];
+    writeAnalyzerProfiles(topicId, next);
+    setProfiles(next);
+    selectProfile(imported.id);
+  }
+
+  function changeConditions(changes: Partial<AnalyzerConditionOverrides>) {
+    setActivePresetId("");
+    const next: AnalyzerConditionOverrides = {
+      ...overrides,
+      ...changes,
+      options: changes.options ? { ...overrides.options, ...changes.options } : overrides.options,
+      bhavaRules: changes.bhavaRules ? { ...overrides.bhavaRules, ...changes.bhavaRules } : overrides.bhavaRules,
+    };
+    setTopicOverrides((prev) => ({ ...prev, [profileKey]: next }));
+    saveAnalyzerOverrides(topicId, next, activeProfileId);
+  }
+
+  function updateCustomRules(next: FinderCustomRule[]) {
+    setCustomRules(next);
+    writeAnalyzerCustomRules(next);
+  }
+
+  function openSettingsDialog() {
+    setDialogSnapshot({
+      overrides: JSON.parse(JSON.stringify(overrides)) as FinderConditionOverrides,
+      customRules: JSON.parse(JSON.stringify(customRules)) as FinderCustomRule[],
+    });
+    settingsDialog.current?.showModal();
+  }
+
+  function cancelSettingsDialog() {
+    if (dialogSnapshot) {
+      setTopicOverrides((prev) => ({ ...prev, [profileKey]: dialogSnapshot.overrides }));
+      saveAnalyzerOverrides(topicId, dialogSnapshot.overrides, activeProfileId);
+      setCustomRules(dialogSnapshot.customRules);
+      writeAnalyzerCustomRules(dialogSnapshot.customRules);
+    }
+    settingsDialog.current?.close();
+  }
+
+  function applyPreset(presetId: string) {
+    const preset = JATAKA_ANALYZER_PRESETS.find((p) => p.id === presetId);
+    if (!preset) return;
+    setActivePresetId(preset.id);
+    const next: FinderConditionOverrides = { ...overrides, bhavaRules: preset.bhavaSelections };
+    setTopicOverrides((prev) => ({ ...prev, [profileKey]: next }));
+    saveAnalyzerOverrides(topicId, next, activeProfileId);
+  }
+
+  const chartState = useMemo(() => {
+    try {
+      const [year, month, day] = date.split("-").map(Number);
+      const [hour, minute, second = 0] = (time || "12:00").split(":").map(Number);
+      if (!year || !month || !day || Number.isNaN(hour) || Number.isNaN(minute)) {
+        return { error: "Enter a valid birth date and time." };
+      }
+      const usesManual = Boolean(selectedBirthProfile?.manualCoords && selectedBirthProfile.date === date && selectedBirthProfile.time === time);
+      const latitude = usesManual ? selectedBirthProfile?.latitude ?? city.latitude : city.latitude;
+      const longitude = usesManual ? selectedBirthProfile?.longitude ?? city.longitude : city.longitude;
+      const fixedOffset = usesManual ? selectedBirthProfile?.timezoneOffset ?? 5.5 : undefined;
+      const tzOffsetHours = birthUtcOffsetHours(date, time, city.timeZone, fixedOffset);
+
+      const chart = calculateJataka({
+        year,
+        month,
+        day,
+        hour,
+        minute,
+        second,
+        tzOffsetHours,
+        ayanamsha: settings.ayanamsha,
+        latitude,
+        longitude,
+      });
+      return {
+        chart,
+        latitude,
+        longitude,
+        tzOffsetHours,
+        placeLabel: usesManual ? selectedBirthProfile?.placeName || city.name : city.name,
+      };
+    } catch (error) {
+      return { error: error instanceof Error ? error.message : "Could not calculate chart." };
+    }
+  }, [date, time, city, selectedBirthProfile, settings.ayanamsha]);
+
+  const targetDateObj = useMemo(() => {
+    const parsed = targetDate ? new Date(`${targetDate}T12:00:00`) : new Date();
+    return Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+  }, [targetDate]);
+
+  const transitChart = useMemo(() => {
+    if (!chartState.chart) return null;
+    try {
+      return computeTransitChart({
+        date: targetDateObj,
+        latitude: chartState.latitude,
+        longitude: chartState.longitude,
+        ayanamsha: settings.ayanamsha,
+      });
+    } catch {
+      return null;
+    }
+  }, [chartState.chart, chartState.latitude, chartState.longitude, targetDateObj, settings.ayanamsha]);
+
+  const displayedChart = useMemo(() => {
+    if (!chartState.chart) return null;
+    if (chartSelection === "transit" && transitChart) {
+      return {
+        title: "Transit Chart",
+        divisionLabel: "T1",
+        centerTitle: "Transit",
+        rasiMap: transitChart.t1RasiMap,
+        ascendantRasiIndex: chartState.chart.ascendant.rasiIndex,
+        showDegrees: true,
+      };
+    }
+    const varga = typeof chartSelection === "number" ? chartSelection : 1;
+    const info = DIVISIONAL_CHARTS.find((c) => c.varga === varga) ?? DIVISIONAL_CHARTS[0];
+    if (varga === 1) {
+      return {
+        title: "Rashi Chart",
+        divisionLabel: "D1",
+        centerTitle: "Rashi",
+        rasiMap: chartState.chart.d1RasiMap,
+        ascendantRasiIndex: chartState.chart.ascendant.rasiIndex,
+        showDegrees: true,
+      };
+    }
+    if (varga === 9) {
+      return {
+        title: `${info.name} Chart (D9)`,
+        divisionLabel: "D9",
+        centerTitle: info.name,
+        rasiMap: chartState.chart.d9NavamshaMap,
+        ascendantRasiIndex: chartState.chart.ascendant.navamshaRasiIndex,
+        showDegrees: false,
+      };
+    }
+    const div = computeDivisionalChart(varga, chartState.chart.ascendant, chartState.chart.planets);
+    return {
+      title: `${info.name} Chart (${info.label})`,
+      divisionLabel: info.label,
+      centerTitle: info.name,
+      rasiMap: div.rasiMap,
+      ascendantRasiIndex: div.ascendantRasiIndex,
+      showDegrees: false,
+    };
+  }, [chartState.chart, chartSelection, transitChart]);
+
+  const activeDasha = useMemo(
+    () => (chartState.chart ? findDashaAtDate(chartState.chart, targetDateObj) : null),
+    [chartState.chart, targetDateObj],
+  );
+
+  const analysis = useMemo(() => {
+    if (!chartState.chart) return null;
+    return evaluateJatakaConditions(
+      chartState.chart,
+      conditions,
+      customRules,
+      topicId,
+      { planetNaming: settings.planetNaming, rashiNaming: settings.rashiNaming },
+      overrides,
+      transitChart,
+      targetDateObj,
+    );
+  }, [chartState.chart, conditions, customRules, topicId, settings.planetNaming, settings.rashiNaming, overrides, transitChart, targetDateObj]);
+
+  const filteredItems = useMemo(() => {
+    if (!analysis) return [];
+    if (resultFilter === "all") return analysis.items;
+    return analysis.items.filter((item) => item.status === resultFilter);
+  }, [analysis, resultFilter]);
+
+  const passRate = analysis && analysis.totalCount > 0
+    ? Math.round((analysis.passedCount / analysis.totalCount) * 100)
+    : 0;
+
+  const clearAllConditions = () => {
+    if (
+      !window.confirm(
+        `All conditions saved in profile "${profileLabel}" (${topicLabel}) will be cleared. Do you want to continue?`,
+      )
+    ) {
+      return;
+    }
+    setActivePresetId("");
+    const empty: AnalyzerConditionOverrides = { bhavaRules: {} };
+    setTopicOverrides((prev) => ({ ...prev, [profileKey]: empty }));
+    saveAnalyzerOverrides(topicId, empty, activeProfileId);
+  };
+
+  const batchResults = useMemo(() => {
+    if (!batchOpen) return [];
+    return birthProfiles
+      .map((bp) => {
+        try {
+          const bpCity = cityByKey(bp.cityKey || settings.defaultCityKey || DEFAULT_SAMPLE.cityKey);
+          const usesManual = Boolean(bp.manualCoords);
+          const lat = usesManual ? bp.latitude ?? bpCity.latitude : bpCity.latitude;
+          const lon = usesManual ? bp.longitude ?? bpCity.longitude : bpCity.longitude;
+          const fixedOffset = usesManual ? bp.timezoneOffset ?? 5.5 : undefined;
+          const tz = birthUtcOffsetHours(bp.date, bp.time, bpCity.timeZone, fixedOffset);
+          const [y, m, d] = bp.date.split("-").map(Number);
+          const [h, min, s = 0] = (bp.time || "12:00").split(":").map(Number);
+          const bpChart = calculateJataka({
+            year: y,
+            month: m,
+            day: d,
+            hour: h,
+            minute: min,
+            second: s,
+            tzOffsetHours: tz,
+            ayanamsha: settings.ayanamsha,
+            latitude: lat,
+            longitude: lon,
+          });
+          const bpTransit = computeTransitChart({
+            date: targetDateObj,
+            latitude: lat,
+            longitude: lon,
+            ayanamsha: settings.ayanamsha,
+          });
+          const res = evaluateJatakaConditions(
+            bpChart,
+            conditions,
+            customRules,
+            topicId,
+            { planetNaming: settings.planetNaming, rashiNaming: settings.rashiNaming },
+            overrides,
+            bpTransit,
+            targetDateObj,
+          );
+          const rate = res.totalCount > 0 ? Math.round((res.passedCount / res.totalCount) * 100) : 0;
+          return {
+            profile: bp,
+            lagna: formatRashiName(bpChart.ascendant.rasiIndex, settings.rashiNaming),
+            moonRashi: formatRashiName(bpChart.moonPosition.rasiIndex, settings.rashiNaming),
+            passedCount: res.passedCount,
+            totalCount: res.totalCount,
+            passRate: rate,
+          };
+        } catch {
+          return {
+            profile: bp,
+            lagna: "-",
+            moonRashi: "-",
+            passedCount: 0,
+            totalCount: 0,
+            passRate: -1,
+          };
+        }
+      })
+      .sort((a, b) => b.passRate - a.passRate || b.passedCount - a.passedCount);
+  }, [
+    batchOpen,
+    birthProfiles,
+    settings.defaultCityKey,
+    settings.ayanamsha,
+    settings.planetNaming,
+    settings.rashiNaming,
+    targetDateObj,
+    conditions,
+    customRules,
+    topicId,
+    overrides,
+  ]);
+
+  const renderConditionsEditor = (scopeKey: string) => (
+    <>
+      <div className="finder-filter-toolbar">
+        <div className="finder-search-input-wrapper">
+          <Search size={16} className="finder-search-icon" aria-hidden="true" />
+          <input
+            type="search"
+            className="finder-condition-search-input"
+            placeholder="Search conditions, planets, bhavas, tithi..."
+            value={conditionSearchQuery}
+            onChange={(e) => setConditionSearchQuery(e.target.value)}
+            aria-label="Search conditions"
+          />
+          {conditionSearchQuery && (
+            <button
+              type="button"
+              className="finder-search-clear-btn"
+              onClick={() => setConditionSearchQuery("")}
+              title="Clear search"
+            >
+              ✕
+            </button>
+          )}
+        </div>
+        <div className="finder-quick-chips" role="group" aria-label="Quick filters">
+          <button
+            type="button"
+            className={`finder-chip ${!conditionSearchQuery && !conditionActiveOnly ? "active" : ""}`}
+            onClick={() => { setConditionSearchQuery(""); setConditionActiveOnly(false); }}
+          >
+            All
+          </button>
+          <button
+            type="button"
+            className={`finder-chip ${conditionActiveOnly ? "active" : ""}`}
+            onClick={() => setConditionActiveOnly((prev) => !prev)}
+          >
+            Active
+          </button>
+          {["Tithi", "Nakshatra", "Lagna", "Guru", "Transit", "Dasha", "D9"].map((chip) => (
+            <button
+              key={chip}
+              type="button"
+              className={`finder-chip ${conditionSearchQuery.toLowerCase() === chip.toLowerCase() ? "active" : ""}`}
+              onClick={() => {
+                setConditionActiveOnly(false);
+                setConditionSearchQuery((current) => current.toLowerCase() === chip.toLowerCase() ? "" : chip);
+              }}
+            >
+              {chip}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {EXTENDED_CONDITION_GROUPS.map(({ title, conditions: groupConditions }) => {
+        const query = conditionSearchQuery.trim().toLowerCase();
+        const filtered = groupConditions.filter(({ key, label }) => {
+          if (conditionActiveOnly && !overrides?.[key]) return false;
+          if (!query) return true;
+          return label.toLowerCase().includes(query) || key.toLowerCase().includes(query) || title.toLowerCase().includes(query);
+        });
+        if (filtered.length === 0) return null;
+        const enabledCount = groupConditions.filter(({ key }) => Boolean(overrides?.[key])).length;
+        return (
+          <details key={`${scopeKey}-${title}`} className="finder-condition-group" open={Boolean(query || conditionActiveOnly) ? true : undefined}>
+            <summary>
+              {title} <span>{enabledCount} / {groupConditions.length} enabled</span>
+            </summary>
+            {filtered.map(({ key, label }) => (
+              <label key={key}>
+                <input
+                  type="checkbox"
+                  checked={Boolean(overrides?.[key])}
+                  onChange={(event) => changeConditions({ [key]: event.target.checked })}
+                />
+                {label}
+              </label>
+            ))}
+          </details>
+        );
+      })}
+
+      <FinderConditionGroups
+        key={`${scopeKey}-groups-${topicId}-${activeProfileId}`}
+        groups={conditionGroups}
+        conditions={conditions}
+        onChange={changeConditions}
+        searchQuery={conditionSearchQuery}
+        activeOnly={conditionActiveOnly}
+      />
+
+      {(() => {
+        const query = conditionSearchQuery.trim().toLowerCase();
+        const savHouses = overrides?.savHouses ?? [
+          ...(overrides?.savLagna28 ? [1] : []),
+          ...(overrides?.sav10th28 ? [10] : []),
+          ...(overrides?.sav11th28 ? [11] : []),
+        ];
+        const bavPlanets = overrides?.bavPlanets ?? [
+          ...(overrides?.bavGuru4 ? ["Jupiter"] : []),
+          ...(overrides?.bavMoon4 ? ["Moon"] : []),
+        ];
+        const savMin = overrides?.savMinBindus ?? 28;
+        const bavMin = overrides?.bavMinBindus ?? 4;
+        const enabledCount =
+          savHouses.length +
+          bavPlanets.length +
+          (overrides?.bavLagnaLord4 ? 1 : 0) +
+          (overrides?.bavDebilitated4 ? 1 : 0) +
+          (overrides?.savKendraGtDusthana ? 1 : 0) +
+          (overrides?.savTrikonaGtDusthana ? 1 : 0) +
+          (overrides?.sav1Gt6 ? 1 : 0) +
+          (overrides?.sav11Gt12 ? 1 : 0);
+        const matchesSection = !query || "ashtakavarga sav bav bindus kendra trikona dusthana roga labha".includes(query) ||
+          ASHTAKAVARGA_BAV_PLANETS.some((p) => formatPlanetName(p, settings.planetNaming).toLowerCase().includes(query));
+        if (conditionActiveOnly && enabledCount === 0) return null;
+        if (!matchesSection) return null;
+
+        return (
+          <details
+            key={`${scopeKey}-ashtakavarga`}
+            className="finder-condition-group"
+            open={Boolean(query || conditionActiveOnly) ? true : undefined}
+          >
+            <summary>
+              Ashtakavarga (SAV &amp; BAV) <span>{enabledCount} enabled</span>
+            </summary>
+            <div className="ja-av-section">
+              <div className="ja-av-row">
+                <strong>SAV Minimum Bindus:</strong>
+                <select
+                  value={savMin}
+                  onChange={(e) => changeConditions({ savMinBindus: Number(e.target.value) })}
+                >
+                  {[22, 24, 25, 26, 28, 30, 32, 34].map((n) => (
+                    <option key={n} value={n}>{n}+</option>
+                  ))}
+                </select>
+              </div>
+              <div className="ja-av-grid">
+                {Array.from({ length: 12 }, (_, idx) => idx + 1).map((house) => {
+                  const checked = savHouses.includes(house);
+                  if (conditionActiveOnly && !checked) return null;
+                  return (
+                    <label key={`sav-${house}`}>
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={(e) => {
+                          const next = e.target.checked
+                            ? Array.from(new Set([...savHouses, house]))
+                            : savHouses.filter((h) => h !== house);
+                          changeConditions({
+                            savHouses: next,
+                            savLagna28: false,
+                            sav10th28: false,
+                            sav11th28: false,
+                          });
+                        }}
+                      />
+                      House {house}
+                    </label>
+                  );
+                })}
+              </div>
+
+              <div className="ja-av-row">
+                <strong>BAV Minimum Bindus:</strong>
+                <select
+                  value={bavMin}
+                  onChange={(e) => changeConditions({ bavMinBindus: Number(e.target.value) })}
+                >
+                  {[3, 4, 5, 6].map((n) => (
+                    <option key={n} value={n}>{n}+</option>
+                  ))}
+                </select>
+              </div>
+              <div className="ja-av-grid">
+                {ASHTAKAVARGA_BAV_PLANETS.map((planet) => {
+                  const checked = bavPlanets.includes(planet);
+                  if (conditionActiveOnly && !checked) return null;
+                  return (
+                    <label key={`bav-${planet}`}>
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={(e) => {
+                          const next = e.target.checked
+                            ? Array.from(new Set([...bavPlanets, planet]))
+                            : bavPlanets.filter((p) => p !== planet);
+                          changeConditions({
+                            bavPlanets: next,
+                            bavGuru4: false,
+                            bavMoon4: false,
+                          });
+                        }}
+                      />
+                      {formatPlanetName(planet, settings.planetNaming)}
+                    </label>
+                  );
+                })}
+              </div>
+              {(!conditionActiveOnly || overrides?.bavLagnaLord4) && (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(overrides?.bavLagnaLord4)}
+                    onChange={(e) => changeConditions({ bavLagnaLord4: e.target.checked })}
+                  />
+                  Lagna Lord BAV &gt;= {bavMin} Bindus
+                </label>
+              )}
+              {(!conditionActiveOnly || overrides?.bavDebilitated4) && (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(overrides?.bavDebilitated4)}
+                    onChange={(e) => changeConditions({ bavDebilitated4: e.target.checked })}
+                  />
+                  Debilitated Planet BAV &gt;= {bavMin} Bindus (Neecha mitigation)
+                </label>
+              )}
+              {(!conditionActiveOnly || overrides?.savKendraGtDusthana) && (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(overrides?.savKendraGtDusthana)}
+                    onChange={(e) => changeConditions({ savKendraGtDusthana: e.target.checked })}
+                  />
+                  SAV: Kendra (4+7+10) &gt; Dusthana (6+8+12)
+                </label>
+              )}
+              {(!conditionActiveOnly || overrides?.savTrikonaGtDusthana) && (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(overrides?.savTrikonaGtDusthana)}
+                    onChange={(e) => changeConditions({ savTrikonaGtDusthana: e.target.checked })}
+                  />
+                  SAV: Trikona (1+5+9) &gt; Dusthana (6+8+12)
+                </label>
+              )}
+              {(!conditionActiveOnly || overrides?.sav1Gt6) && (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(overrides?.sav1Gt6)}
+                    onChange={(e) => changeConditions({ sav1Gt6: e.target.checked })}
+                  />
+                  SAV: House 1 (Lagna) &gt; House 6 (Roga)
+                </label>
+              )}
+              {(!conditionActiveOnly || overrides?.sav11Gt12) && (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(overrides?.sav11Gt12)}
+                    onChange={(e) => changeConditions({ sav11Gt12: e.target.checked })}
+                  />
+                  SAV: House 11 (Labha) &gt; House 12 (Vyaya)
+                </label>
+              )}
+            </div>
+          </details>
+        );
+      })()}
+      <FinderBhavaSettings
+        key={`${scopeKey}-bhava-${topicId}-${activeProfileId}`}
+        selections={conditions.bhavaRules}
+        onChange={(key, selection) => changeConditions({ bhavaRules: { ...overrides?.bhavaRules, [key]: selection } })}
+        searchQuery={conditionSearchQuery}
+        activeOnly={conditionActiveOnly}
+      />
+      <FinderCustomRuleSettings
+        key={`${scopeKey}-custom-${topicId}-${activeProfileId}`}
+        rules={customRules}
+        event={topicId as SunriseEvent}
+        date={date}
+        placeLabel={chartState.placeLabel ?? city.name}
+        fieldGroups={JATAKA_CUSTOM_FIELD_GROUPS}
+        chartOptions={CUSTOM_CHART_OPTIONS}
+        previewNote="Tests this custom rule across D1-D60 and T1-T60 charts for the selected birth chart and Transit date."
+        onSave={updateCustomRules}
+        onPreview={async (rule) => {
+          if (!chartState.chart) return { status: null, groups: [] };
+          return previewJatakaCustomRule(rule, chartState.chart, transitChart, targetDateObj);
+        }}
+      />
+    </>
+  );
+
+  return (
+    <div className="jataka-analyzer-page">
+      <div className="jataka-analyzer-shell">
+        {/* Header Bar: Title + Topic Dropdown + Profile Dropdown + Settings Gear */}
+        <header className="ja-card ja-header">
+          <div className="ja-title-group">
+            <div className="ja-title-icon" aria-hidden="true">
+              <ListChecks size={20} />
+            </div>
+            <div>
+              <h1>Jataka Analyzer</h1>
+              <p>Analyze a horoscope against classical conditions.</p>
+            </div>
+          </div>
+
+          <div className="ja-header-controls">
+            <label className="ja-field ja-header-select">
+              <span>Topic</span>
+              <select
+                value={topicId}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  if (value === "manage-topics") topicManager.current?.showModal();
+                  else selectTopic(value);
+                }}
+              >
+                {topics.map(({ id, label }) => (
+                  <option key={id} value={id}>{label}</option>
+                ))}
+                <option value="manage-topics">+ Manage</option>
+              </select>
+            </label>
+
+            <label className="ja-field ja-header-select">
+              <span>Profile</span>
+              <select
+                value={activeProfileId}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  if (value === "manage-profiles") profileManager.current?.showModal();
+                  else selectProfile(value);
+                }}
+              >
+                {profiles.map(({ id, label }) => (
+                  <option key={id} value={id}>{label}</option>
+                ))}
+                <option value="manage-profiles">+ Manage</option>
+              </select>
+            </label>
+
+            <button
+              className="ja-gear-btn"
+              type="button"
+              aria-label="Compare all saved profiles"
+              title="Batch Compare Profiles"
+              aria-haspopup="dialog"
+              onClick={() => {
+                setBatchOpen(true);
+                batchDialog.current?.showModal();
+              }}
+            >
+              <Users size={18} aria-hidden="true" />
+            </button>
+
+            <button
+              className="ja-gear-btn"
+              type="button"
+              aria-label="Print analysis report"
+              title="Print / Save PDF"
+              onClick={() => window.print()}
+            >
+              <Printer size={18} aria-hidden="true" />
+            </button>
+
+            <button
+              className="ja-gear-btn"
+              type="button"
+              aria-label="Analyzer conditions"
+              title="Configure conditions"
+              aria-haspopup="dialog"
+              onClick={openSettingsDialog}
+            >
+              <Settings size={20} aria-hidden="true" />
+            </button>
+          </div>
+        </header>
+
+        {/* Horoscope Input Bar */}
+        <section className="ja-card ja-input-card">
+          <div className="ja-input-row">
+            {birthProfiles.length > 0 && (
+              <div className="ja-field">
+                <label htmlFor="ja-birth-profile">Horoscope</label>
+                <select
+                  id="ja-birth-profile"
+                  value={selectedBirthProfileId}
+                  onChange={(e) => handleSelectBirthProfile(e.target.value)}
+                >
+                  <option value="">Custom Entry</option>
+                  {birthProfiles.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} ({p.date})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div className="ja-field">
+              <label htmlFor="ja-date">Birth Date</label>
+              <input
+                id="ja-date"
+                type="date"
+                value={date}
+                onChange={(e) => {
+                  setSelectedBirthProfileId("");
+                  setDate(e.target.value);
+                }}
+              />
+            </div>
+
+            <div className="ja-field">
+              <label htmlFor="ja-time">Time</label>
+              <input
+                id="ja-time"
+                type="time"
+                value={time}
+                onChange={(e) => {
+                  setSelectedBirthProfileId("");
+                  setTime(e.target.value);
+                }}
+              />
+            </div>
+
+            <div className="ja-field">
+              <label htmlFor="ja-city">Place</label>
+              <select
+                id="ja-city"
+                value={cityKey}
+                onChange={(e) => {
+                  setSelectedBirthProfileId("");
+                  setCityKey(e.target.value);
+                }}
+              >
+                {cities.map((c) => (
+                  <option key={c.key} value={c.key}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="ja-field">
+              <label htmlFor="ja-target-date">Transit / Dasha Date</label>
+              <input
+                id="ja-target-date"
+                type="date"
+                value={targetDate}
+                onChange={(e) => setTargetDate(e.target.value)}
+              />
+            </div>
+          </div>
+
+          {chartState.chart && (
+            <>
+              <div className="ja-birth-meta-line">
+                <span><strong>Profile:</strong> {selectedBirthProfile?.name || "Custom Entry"}</span>
+                <span><strong>DOB:</strong> {date}</span>
+                <span><strong>Time:</strong> {time}</span>
+                <span><strong>Place:</strong> {chartState.placeLabel}</span>
+                <span><strong>Lat / Lon:</strong> {chartState.latitude.toFixed(4)}, {chartState.longitude.toFixed(4)}</span>
+                <span><strong>Timezone:</strong> UTC{chartState.tzOffsetHours >= 0 ? `+${chartState.tzOffsetHours}` : chartState.tzOffsetHours}</span>
+                <span><strong>Analysis Date:</strong> {targetDate}</span>
+              </div>
+              <div className="ja-summary-strip">
+              <span className="ja-summary-pill">
+                <strong>Lagna:</strong> {formatRashiName(chartState.chart.ascendant.rasiIndex, settings.rashiNaming)}
+              </span>
+              <span className="ja-summary-pill">
+                <strong>Moon Rashi:</strong> {formatRashiName(chartState.chart.moonPosition.rasiIndex, settings.rashiNaming)}
+              </span>
+              <span className="ja-summary-pill">
+                <strong>Nakshatra:</strong> {chartState.chart.birthPanchanga.nakshatra.displayName}
+              </span>
+              <span className="ja-summary-pill">
+                <strong>Tithi:</strong> {chartState.chart.birthPanchanga.tithi.displayName}
+              </span>
+              {activeDasha && (
+                <span className="ja-summary-pill">
+                  <strong>Dasha:</strong> {formatPlanetName(activeDasha.mahadasha, settings.planetNaming)} - {formatPlanetName(activeDasha.antardasha, settings.planetNaming)} - {formatPlanetName(activeDasha.pratyantardasha, settings.planetNaming)}
+                </span>
+              )}
+              </div>
+            </>
+          )}
+        </section>
+
+        {chartState.error && (
+          <div className="ja-error-banner" role="alert">
+            {chartState.error}
+          </div>
+        )}
+
+        {/* Main Workspace: Chart (Left), Pass/Fail Results (Middle/Right), and optional Inline Conditions */}
+        <div className={`ja-grid${showInlineConditions ? " ja-grid-split" : ""}`}>
+          <div className="ja-col">
+            {displayedChart && chartState.chart && (
+              <section className="ja-card ja-chart-card">
+                <div className="ja-charts-print-row">
+                  <div className="ja-chart-wrap">
+                    <SouthIndianKundali
+                      title={displayedChart.title}
+                      divisionLabel={displayedChart.divisionLabel}
+                      centerTitle={displayedChart.centerTitle}
+                      rasiMap={displayedChart.rasiMap}
+                      ascendantRasiIndex={displayedChart.ascendantRasiIndex}
+                      showDegrees={displayedChart.showDegrees}
+                      dropdownOptions={CHART_DROPDOWN_OPTIONS}
+                      selectedDropdownKey={chartSelection}
+                      onSelectDropdownOption={(key) => setChartSelection(key === "transit" ? "transit" : Number(key))}
+                      gearTitle="Select Divisional or Transit Chart"
+                    />
+                  </div>
+                  <div className="ja-chart-wrap ja-print-d9-wrap">
+                    <SouthIndianKundali
+                      title="Navamsha Chart (D9)"
+                      divisionLabel="D9"
+                      centerTitle="Navamsha"
+                      rasiMap={chartState.chart.d9NavamshaMap}
+                      ascendantRasiIndex={chartState.chart.ascendant.navamshaRasiIndex}
+                      showDegrees={false}
+                    />
+                  </div>
+                </div>
+                <div className="ja-presets-bar">
+                  <span className="ja-presets-label">Quick Presets:</span>
+                  {JATAKA_ANALYZER_PRESETS.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      className={`ja-chip-btn${activePresetId === preset.id ? " active" : ""}`}
+                      onClick={() => applyPreset(preset.id)}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
+
+          <div className="ja-col">
+            <section className="ja-card ja-results-card">
+              <div className="ja-section-head">
+                <div>
+                  <h2>Analysis Results</h2>
+                  <p className="ja-sub-meta">{topicLabel} · {profileLabel}</p>
+                </div>
+                <div className="ja-score-badges">
+                  {analysis && (
+                    <>
+                      <span className="ja-score-pill pass">{analysis.passedCount} Passed</span>
+                      <span className="ja-score-pill fail">{analysis.failedCount} Failed</span>
+                      <span className="ja-score-pill neutral">{passRate}%</span>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    className={`ja-clear-btn${showInlineConditions ? " active" : ""}`}
+                    onClick={() => setShowInlineConditions((prev) => !prev)}
+                  >
+                    {showInlineConditions ? "Hide Inline" : "Inline Conditions"}
+                  </button>
+                  <button type="button" className="ja-clear-btn" onClick={openSettingsDialog}>
+                    Popup
+                  </button>
+                </div>
+              </div>
+
+              <div className="ja-toolbar">
+                <div className="ja-tabs" role="tablist" aria-label="Filter analysis results">
+                  {(["all", "pass", "fail"] as const).map((filter) => (
+                    <button
+                      key={filter}
+                      type="button"
+                      role="tab"
+                      aria-selected={resultFilter === filter}
+                      className={`ja-tab-btn${resultFilter === filter ? " active" : ""}`}
+                      onClick={() => setResultFilter(filter)}
+                    >
+                      {filter === "all" ? `All (${analysis?.totalCount ?? 0})` : filter === "pass" ? "Passed" : "Failed"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {!analysis || analysis.totalCount === 0 ? (
+                <div className="ja-empty-state">
+                  No conditions enabled. Click <strong>Inline Conditions</strong>, <strong>Popup</strong>, or choose a quick preset.
+                </div>
+              ) : filteredItems.length === 0 ? (
+                <div className="ja-empty-state">
+                  No {resultFilter === "pass" ? "passed" : "failed"} conditions found.
+                </div>
+              ) : (
+                <div className="ja-results-list">
+                  {filteredItems.map((item) => (
+                    <div key={item.id} className={`ja-result-item ${item.status}`}>
+                      <div className="ja-result-main">
+                        <div className="ja-result-title">{item.title}</div>
+                        <div className="ja-result-detail">{item.detail}</div>
+                      </div>
+                      <div className="ja-result-meta">
+                        <span className={`ja-status-badge ${item.status}`}>
+                          {item.status === "pass" ? <CheckCircle2 size={13} /> : <XCircle size={13} />}
+                          {item.status === "pass" ? "PASS" : "FAIL"}
+                        </span>
+                        <span className="ja-cat-tag">{item.categoryLabel}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
+
+          {showInlineConditions && (
+            <div className="ja-col ja-inline-col">
+              <section className="ja-card">
+                <div className="ja-section-head">
+                  <div>
+                    <h2>Analyzer Conditions</h2>
+                    <p className="ja-sub-meta">{topicLabel} · {profileLabel}</p>
+                  </div>
+                  <div className="ja-score-badges">
+                    <button
+                      type="button"
+                      className="ja-clear-all-btn"
+                      onClick={clearAllConditions}
+                    >
+                      Clear All
+                    </button>
+                    <button
+                      type="button"
+                      className="ja-clear-btn"
+                      onClick={() => setShowInlineConditions(false)}
+                    >
+                      Close
+                    </button>
+                  </div>
+                </div>
+                {conflict && <p className="finder-error" role="alert">{conflict}</p>}
+                <div className="ja-conditions-scroll">
+                  {renderConditionsEditor("inline")}
+                </div>
+              </section>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Topic & Profile Managers (Muhurtha Finder style) */}
+      <AnalyzerTopicManager dialog={topicManager} topics={topics} onAdd={addTopic} onUpdate={updateTopics} />
+      <FinderProfileManager
+        dialog={profileManager}
+        event={topicId as SunriseEvent}
+        eventLabel={topicLabel}
+        profiles={profiles}
+        activeProfileId={activeProfileId}
+        onSelect={selectProfile}
+        onAdd={addProfile}
+        onImport={importProfile}
+        onUpdate={updateProfiles}
+        onDelete={deleteProfile}
+      />
+
+      {/* Conditions Dialog (opened by Settings Gear icon) */}
+      <dialog
+        ref={settingsDialog}
+        className="finder-condition-dialog ja-conditions-dialog"
+        aria-labelledby="ja-conditions-title"
+        onCancel={cancelSettingsDialog}
+      >
+        <div className="finder-condition-content">
+          <h2 id="ja-conditions-title">Analyzer Conditions</h2>
+          <p>{topicLabel} · <strong>{profileLabel}</strong></p>
+          <p>Select conditions to test on this horoscope. Turn off any filter to skip it.</p>
+          {conflict && <p className="finder-error" role="alert">{conflict}</p>}
+          {renderConditionsEditor("dialog")}
+        </div>
+        <div className="finder-condition-footer">
+          <button type="button" className="ja-clear-all-btn" onClick={clearAllConditions}>
+            Clear All
+          </button>
+          <button type="button" className="finder-cancel-btn" onClick={cancelSettingsDialog}>
+            Cancel
+          </button>
+          <button type="button" className="finder-done-btn" onClick={() => settingsDialog.current?.close()}>
+            Done
+          </button>
+        </div>
+      </dialog>
+
+      {/* Batch Compare Dialog */}
+      <dialog
+        ref={batchDialog}
+        className="finder-condition-dialog ja-conditions-dialog ja-batch-dialog"
+        aria-labelledby="ja-batch-title"
+        onClose={() => setBatchOpen(false)}
+      >
+        <div className="finder-condition-content">
+          <h2 id="ja-batch-title">Batch Compare Saved Profiles</h2>
+          <p>{topicLabel} · <strong>{profileLabel}</strong> · Date: {targetDate}</p>
+          {birthProfiles.length === 0 ? (
+            <div className="ja-empty-state">
+              No saved horoscope profiles found. Add profiles in the Profiles page first.
+            </div>
+          ) : (
+            <div className="ja-batch-table-wrap">
+              <table className="ja-batch-table">
+                <thead>
+                  <tr>
+                    <th>Profile</th>
+                    <th>Lagna</th>
+                    <th>Moon Rashi</th>
+                    <th>Passed</th>
+                    <th>Score</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {batchResults.map(({ profile, lagna, moonRashi, passedCount, totalCount, passRate: rate }) => (
+                    <tr key={profile.id}>
+                      <td>
+                        <strong>{profile.name}</strong>
+                        <div className="ja-batch-sub">{profile.date}</div>
+                      </td>
+                      <td>{lagna}</td>
+                      <td>{moonRashi}</td>
+                      <td>{rate < 0 ? "Error" : `${passedCount} / ${totalCount}`}</td>
+                      <td>
+                        <span className={`ja-score-pill ${rate >= 70 ? "pass" : rate >= 40 ? "neutral" : "fail"}`}>
+                          {rate < 0 ? "-" : `${rate}%`}
+                        </span>
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className="ja-clear-btn"
+                          onClick={() => {
+                            handleSelectBirthProfile(profile.id);
+                            batchDialog.current?.close();
+                          }}
+                        >
+                          Load
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+        <div className="finder-condition-footer">
+          <button type="button" className="finder-done-btn" onClick={() => batchDialog.current?.close()}>
+            Done
+          </button>
+        </div>
+      </dialog>
+    </div>
+  );
+}

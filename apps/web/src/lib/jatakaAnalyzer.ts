@@ -1,0 +1,984 @@
+import { bhavaFromLagna, getFullGrahaAspects } from "./bhavaExplorer";
+import { BIRTH_DOSHA_FILTERS, type BirthDoshaChecks } from "./birthSearchConditions";
+import {
+  computeDivisionalChart,
+  type DetailedPlanetPosition,
+  type JatakaCalculationResult,
+  type TransitCalculationResult,
+} from "./jataka";
+import {
+  ASHTAKAVARGA_BAV_PLANETS,
+  evaluateExtendedConditions,
+  EXTENDED_CONDITION_GROUPS,
+  findDashaAtDate,
+  isPushkaraNavamsha,
+  type ExtendedConditionFlags,
+} from "./jatakaExtendedConditions";
+import {
+  DEFAULT_SETTINGS,
+  PANCHANGA_OPTIONS,
+  formatPlanetName,
+  formatRashiName,
+  type NamingLanguageMode,
+} from "./settings";
+import {
+  BHAVA_RULE_GROUPS,
+  bhavaRuleLabels,
+  compileBhavaRules,
+  createBhavaEvaluator,
+  formatLordName,
+  getHouseLord,
+  normalizeBhavaSelections,
+  type BhavaRule,
+  type BhavaRuleCategory,
+  type BhavaSelections,
+} from "./sunriseBhavaRules";
+import {
+  CUSTOM_CHART_OPTIONS,
+  CUSTOM_FIELD_GROUPS,
+  JATAKA_CLASSICAL_FIELD_GROUPS,
+  JATAKA_DASHA_FIELD_GROUP,
+  customClauseLabel,
+  evaluateCustomRule,
+  isCustomRuleList,
+  type CustomChartKey,
+  type CustomSunriseValues,
+  type FinderCustomRule,
+} from "./sunriseCustomRules";
+import {
+  FINDER_OPTIONS,
+  resolveFinderConditions,
+  type FinderConditionKey,
+  type FinderConditionOverrides,
+  type FinderConditions,
+  type FinderProfile,
+} from "./sunriseFinderConditions";
+import type { SunriseEvent } from "./sunriseEventRules";
+
+export type JatakaConditionStatus = "pass" | "fail";
+export type AnalyzerConditionOverrides = FinderConditionOverrides & ExtendedConditionFlags;
+
+export interface JatakaAnalysisItem {
+  id: string;
+  category: BhavaRuleCategory | "panchanga" | "special" | "varga" | "strength" | "transit" | "dasha" | "custom";
+  categoryLabel: string;
+  title: string;
+  detail: string;
+  status: JatakaConditionStatus;
+}
+
+export interface JatakaAnalysisResult {
+  items: JatakaAnalysisItem[];
+  passedCount: number;
+  failedCount: number;
+  totalCount: number;
+}
+
+export interface JatakaAnalyzerPreset {
+  id: string;
+  label: string;
+  bhavaSelections: BhavaSelections;
+}
+
+export interface AnalyzerTopic {
+  id: string;
+  label: string;
+}
+
+const TOPICS_STORAGE_KEY = "ejataka-jataka-analyzer-topics";
+const PROFILES_KEY_PREFIX = "ejataka-jataka-analyzer-profiles:";
+const ACTIVE_PROFILE_KEY_PREFIX = "ejataka-jataka-analyzer-active-profile:";
+const CONDITIONS_KEY_PREFIX = "ejataka-jataka-analyzer-conditions:";
+const CUSTOM_STORAGE_KEY = "ejataka-jataka-analyzer-custom-rules";
+
+export const DEFAULT_ANALYZER_TOPICS: AnalyzerTopic[] = [
+  { id: "general", label: "General" },
+];
+
+const JATAKA_PANCHANGA_CONDITIONS: readonly { key: FinderConditionKey; label: string }[] = [
+  { key: "tithi", label: "Tithi" },
+  { key: "vara", label: "Weekday" },
+  { key: "nakshatra", label: "Nakshatra" },
+  { key: "yoga", label: "Yoga" },
+  { key: "karana", label: "Karana" },
+];
+
+export function getJatakaConditionGroups() {
+  return [{ title: "Birth Panchanga", conditions: JATAKA_PANCHANGA_CONDITIONS }];
+}
+
+const CATEGORY_LABELS: Record<BhavaRuleCategory, string> = {
+  placement: "Placement",
+  aspect: "Aspect (Drishti)",
+  conjunction: "Conjunction (Yuti)",
+  rashi: "Rashi Placement",
+  avastha: "Dignity & Motion",
+  shuddhi: "Bhava Shuddhi",
+};
+
+export const JATAKA_CUSTOM_FIELD_GROUPS = [
+  ...CUSTOM_FIELD_GROUPS
+    .filter(({ title }) => !title.startsWith("Person "))
+    .map((group) => ({
+      ...group,
+      title: group.title === "Panchanga at sunrise"
+        ? "Panchanga at Birth Time"
+        : group.title.replace("at Muhurtha time", "at Birth Time"),
+    })),
+  JATAKA_DASHA_FIELD_GROUP,
+  ...JATAKA_CLASSICAL_FIELD_GROUPS,
+];
+
+export const JATAKA_ANALYZER_PRESETS: JatakaAnalyzerPreset[] = [
+  {
+    id: "kendra-benefics",
+    label: "Kendra Benefics",
+    bhavaSelections: normalizeBhavaSelections({
+      "placement:Jupiter:require": { enabled: true, houses: [1, 4, 7, 10] },
+      "placement:Venus:require": { enabled: true, houses: [1, 4, 7, 10] },
+      "lord_placement:1:require": { enabled: true, houses: [1, 4, 5, 7, 9, 10] },
+    }),
+  },
+  {
+    id: "trikona-strength",
+    label: "Trikona & Lagna",
+    bhavaSelections: normalizeBhavaSelections({
+      "lord_placement:1:require": { enabled: true, houses: [1, 5, 9] },
+      "lord_placement:5:require": { enabled: true, houses: [1, 4, 5, 7, 9, 10] },
+      "lord_placement:9:require": { enabled: true, houses: [1, 4, 5, 7, 9, 10] },
+      "avastha:lord:neecha": { enabled: true, houses: [1, 5, 9] },
+    }),
+  },
+  {
+    id: "dhana-yogas",
+    label: "Wealth & 2nd/11th",
+    bhavaSelections: normalizeBhavaSelections({
+      "lord_placement:2:require": { enabled: true, houses: [1, 2, 5, 9, 10, 11] },
+      "lord_placement:11:require": { enabled: true, houses: [1, 2, 5, 9, 10, 11] },
+      "aspect:Jupiter:require": { enabled: true, houses: [2, 11] },
+    }),
+  },
+  {
+    id: "malefic-check",
+    label: "Malefic Affliction Check",
+    bhavaSelections: normalizeBhavaSelections({
+      "placement:Saturn:exclude": { enabled: true, houses: [1, 4, 7, 8] },
+      "placement:Mars:exclude": { enabled: true, houses: [1, 4, 7, 8, 12] },
+      "aspect:Saturn:exclude": { enabled: true, houses: [1, 5, 7] },
+      "avastha:planet:combust": { enabled: true, houses: [3, 4, 5, 6, 7] },
+    }),
+  },
+];
+
+function starterCustomRules(): FinderCustomRule[] {
+  return [
+    {
+      id: "jataka-starter-kendra-trikona",
+      name: "Jupiter or Venus in Kendra (1, 4, 7, 10)",
+      events: ["general" as SunriseEvent],
+      groups: [
+        {
+          mode: "any",
+          clauses: [
+            { field: "bhava:placement:Jupiter:require", value: 1, negate: false },
+            { field: "bhava:placement:Jupiter:require", value: 4, negate: false },
+            { field: "bhava:placement:Jupiter:require", value: 7, negate: false },
+            { field: "bhava:placement:Jupiter:require", value: 10, negate: false },
+            { field: "bhava:placement:Venus:require", value: 1, negate: false },
+            { field: "bhava:placement:Venus:require", value: 4, negate: false },
+            { field: "bhava:placement:Venus:require", value: 7, negate: false },
+            { field: "bhava:placement:Venus:require", value: 10, negate: false },
+          ],
+        },
+      ],
+    },
+  ];
+}
+
+// ----------------------------------------------------------------------------
+// Topics Persistence
+// ----------------------------------------------------------------------------
+
+export function readAnalyzerTopics(): AnalyzerTopic[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(TOPICS_STORAGE_KEY) ?? "null");
+    if (Array.isArray(raw)) {
+      const valid = raw.filter(
+        (t): t is AnalyzerTopic =>
+          Boolean(t && typeof t === "object" && typeof t.id === "string" && t.id && typeof t.label === "string" && t.label.trim()),
+      );
+      if (valid.length > 0) return valid;
+    }
+  } catch { /* ignore storage errors */ }
+  return DEFAULT_ANALYZER_TOPICS;
+}
+
+export function writeAnalyzerTopics(topics: AnalyzerTopic[]) {
+  localStorage.setItem(TOPICS_STORAGE_KEY, JSON.stringify(topics));
+}
+
+export function addAnalyzerTopic(topics: AnalyzerTopic[], label: string): { topic: AnalyzerTopic; topics: AnalyzerTopic[]; conditions: FinderConditionOverrides } {
+  const trimmed = label.trim();
+  const slug = trimmed.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "topic";
+  const id = `custom-${slug}-${Date.now().toString(36)}`;
+  const topic: AnalyzerTopic = { id, label: trimmed };
+  const next = [...topics, topic];
+  writeAnalyzerTopics(next);
+
+  const generalConditions = readAnalyzerOverrides("general", "default");
+  saveAnalyzerOverrides(id, generalConditions, "default");
+  writeAnalyzerProfiles(id, [{ id: "default", label: "Default" }]);
+  writeAnalyzerActiveProfileId(id, "default");
+
+  return { topic, topics: next, conditions: generalConditions };
+}
+
+// ----------------------------------------------------------------------------
+// Profiles Persistence (per Topic)
+// ----------------------------------------------------------------------------
+
+export function readAnalyzerProfiles(topicId: string): FinderProfile[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(`${PROFILES_KEY_PREFIX}${topicId}`) ?? "null");
+    if (Array.isArray(raw)) {
+      const valid = raw.filter(
+        (p): p is FinderProfile =>
+          Boolean(p && typeof p === "object" && typeof p.id === "string" && p.id && typeof p.label === "string" && p.label.trim()),
+      );
+      if (valid.length > 0) return valid;
+    }
+  } catch { /* ignore storage errors */ }
+  return [{ id: "default", label: "Default" }];
+}
+
+export function writeAnalyzerProfiles(topicId: string, profiles: FinderProfile[]) {
+  localStorage.setItem(`${PROFILES_KEY_PREFIX}${topicId}`, JSON.stringify(profiles));
+}
+
+export function readAnalyzerActiveProfileId(topicId: string): string {
+  try {
+    return localStorage.getItem(`${ACTIVE_PROFILE_KEY_PREFIX}${topicId}`) || "default";
+  } catch {
+    return "default";
+  }
+}
+
+export function writeAnalyzerActiveProfileId(topicId: string, profileId: string) {
+  localStorage.setItem(`${ACTIVE_PROFILE_KEY_PREFIX}${topicId}`, profileId);
+}
+
+// ----------------------------------------------------------------------------
+// Conditions Persistence (per Topic + Profile)
+// ----------------------------------------------------------------------------
+
+export {
+  ASHTAKAVARGA_BAV_PLANETS,
+  BIRTH_DOSHA_FILTERS,
+  CUSTOM_CHART_OPTIONS,
+  EXTENDED_CONDITION_GROUPS,
+  findDashaAtDate,
+  type BirthDoshaChecks,
+  type ExtendedConditionFlags,
+};
+
+function defaultAnalyzerOverrides(): AnalyzerConditionOverrides {
+  return {
+    tithi: false,
+    vara: false,
+    nakshatra: false,
+    yoga: false,
+    karana: false,
+    balarishta: false,
+    nakshatraPadaDosha: false,
+    bhavaRules: JATAKA_ANALYZER_PRESETS[0].bhavaSelections,
+  };
+}
+
+export function readAnalyzerOverrides(topicId: string, profileId = "default"): AnalyzerConditionOverrides {
+  try {
+    const raw = localStorage.getItem(`${CONDITIONS_KEY_PREFIX}${topicId}:${profileId}`);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        return {
+          ...parsed,
+          bhavaRules: parsed.bhavaRules ? normalizeBhavaSelections(parsed.bhavaRules) : {},
+        };
+      }
+    }
+  } catch { /* ignore storage errors */ }
+  return defaultAnalyzerOverrides();
+}
+
+export function saveAnalyzerOverrides(topicId: string, overrides: AnalyzerConditionOverrides, profileId = "default") {
+  localStorage.setItem(`${CONDITIONS_KEY_PREFIX}${topicId}:${profileId}`, JSON.stringify(overrides));
+}
+
+export function removeAnalyzerProfileOverrides(topicId: string, profileId: string) {
+  localStorage.removeItem(`${CONDITIONS_KEY_PREFIX}${topicId}:${profileId}`);
+}
+
+export function resolveAnalyzerConditions(
+  overrides: FinderConditionOverrides | undefined,
+  customRules: FinderCustomRule[],
+  topicId: string,
+): FinderConditions {
+  return resolveFinderConditions(
+    DEFAULT_SETTINGS.muhurtha,
+    {
+      tithi: false,
+      vara: false,
+      nakshatra: false,
+      yoga: false,
+      karana: false,
+      ...overrides,
+      customRules,
+    },
+    DEFAULT_SETTINGS.panchanga.masa,
+    topicId as SunriseEvent,
+  );
+}
+
+// ----------------------------------------------------------------------------
+// Custom Rules Persistence
+// ----------------------------------------------------------------------------
+
+export function readAnalyzerCustomRules(): FinderCustomRule[] {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(CUSTOM_STORAGE_KEY) ?? "null");
+    if (stored && typeof stored === "object" && !Array.isArray(stored)) {
+      const rules = (stored as { rules?: unknown }).rules;
+      if (isCustomRuleList(rules)) return rules;
+    }
+    if (isCustomRuleList(stored) && stored.length) return stored;
+  } catch { /* ignore storage errors */ }
+  return starterCustomRules();
+}
+
+export function writeAnalyzerCustomRules(rules: FinderCustomRule[]) {
+  localStorage.setItem(CUSTOM_STORAGE_KEY, JSON.stringify({ rules }));
+}
+
+// ----------------------------------------------------------------------------
+// Evaluation Engine
+// ----------------------------------------------------------------------------
+
+function chartPanchangaValues(chart: JatakaCalculationResult, targetDate = new Date()): CustomSunriseValues {
+  const { birthPanchanga } = chart;
+  const varaOption = PANCHANGA_OPTIONS.vara[birthPanchanga.vara.index % 7];
+  const dasha = findDashaAtDate(chart, targetDate);
+
+  const pushkaraPoints: string[] = [];
+  if (isPushkaraNavamsha(chart.ascendant.rasiIndex, chart.ascendant.degInRasi)) {
+    pushkaraPoints.push("Lagna");
+  }
+  for (const p of chart.planets) {
+    if (isPushkaraNavamsha(p.rasiIndex, p.degInRasi)) {
+      pushkaraPoints.push(p.name);
+    }
+  }
+
+  const bav4PlusPlanets: string[] = [];
+  const bav5PlusPlanets: string[] = [];
+  for (const b of chart.ashtakavarga.bav) {
+    const p = chart.planets.find((row) => row.name === b.name);
+    const bindus = p ? (b.bindus[p.rasiIndex] ?? 0) : 0;
+    if (p && bindus >= 4) bav4PlusPlanets.push(b.name);
+    if (p && bindus >= 5) bav5PlusPlanets.push(b.name);
+  }
+
+  const savValues: Record<string, number[]> = {};
+  const savBindus = chart.ashtakavarga.sarvashtakavarga.bindus;
+  const lagnaRasi = chart.ascendant.rasiIndex;
+  const savOfHouse = (h: number) => savBindus[(lagnaRasi + h - 1) % 12] ?? 0;
+  for (let h1 = 1; h1 <= 12; h1++) {
+    const s1 = savOfHouse(h1);
+    const smaller: number[] = [];
+    for (let h2 = 1; h2 <= 12; h2++) {
+      if (s1 > savOfHouse(h2)) smaller.push(h2);
+    }
+    savValues[`classical:sav-gt:${h1}`] = smaller;
+  }
+
+  return {
+    tithi: birthPanchanga.tithi.index,
+    vara: varaOption ? varaOption.key : birthPanchanga.vara.index,
+    nakshatra: birthPanchanga.nakshatra.index,
+    yoga: birthPanchanga.yoga.index,
+    karana: birthPanchanga.karana.name,
+    "dasha:md": dasha.mahadasha,
+    "dasha:ad": dasha.antardasha,
+    "dasha:pd": dasha.pratyantardasha,
+    "classical:pushkara:planet": pushkaraPoints,
+    "classical:bav:4plus": bav4PlusPlanets,
+    "classical:bav:5plus": bav5PlusPlanets,
+    ...savValues,
+  };
+}
+
+const EXALTED_OR_OWN_SIGNS: Readonly<Record<string, readonly number[]>> = {
+  Sun: [0, 4],          // Mesha, Simha
+  Moon: [1, 3],         // Vrishabha, Karkataka
+  Mars: [0, 7, 9],      // Mesha, Vrischika, Makara
+  Mercury: [2, 5],      // Mithuna, Kanya
+  Jupiter: [3, 8, 11],  // Karkataka, Dhanu, Meena
+  Venus: [1, 6, 11],    // Vrishabha, Tula, Meena
+  Saturn: [6, 9, 10],   // Tula, Makara, Kumbha
+};
+
+function resolveChartPositions(
+  chart: JatakaCalculationResult,
+  chartKey: CustomChartKey,
+  transitChart?: TransitCalculationResult | null,
+) {
+  const isTransit = chartKey.startsWith("T");
+  const varga = Number(chartKey.slice(1));
+  if (!isTransit) {
+    if (varga === 1) {
+      return { ascRasi: chart.ascendant.rasiIndex, planets: chart.planets };
+    }
+    const div = computeDivisionalChart(varga, chart.ascendant, chart.planets);
+    return { ascRasi: div.ascendantRasiIndex, planets: Object.values(div.rasiMap).flat() };
+  }
+  if (!transitChart) return null;
+  if (varga === 1) {
+    return { ascRasi: chart.ascendant.rasiIndex, planets: transitChart.planets };
+  }
+  const div = computeDivisionalChart(varga, chart.ascendant, transitChart.planets);
+  return { ascRasi: div.ascendantRasiIndex, planets: Object.values(div.rasiMap).flat() };
+}
+
+function createChartScopedValueLookup(
+  chart: JatakaCalculationResult,
+  targetDate: Date,
+  transitChart?: TransitCalculationResult | null,
+) {
+  const dasha = findDashaAtDate(chart, targetDate);
+  return (fieldKey: string, chartKey: CustomChartKey): string | number | (string | number)[] | undefined => {
+    const resolved = resolveChartPositions(chart, chartKey, transitChart);
+    if (!resolved) return undefined;
+    const { ascRasi, planets } = resolved;
+
+    if (fieldKey.startsWith("dasha:")) {
+      const [, period, prop] = fieldKey.split(":");
+      const lordName = period === "md"
+        ? dasha.mahadasha
+        : period === "ad"
+          ? dasha.antardasha
+          : period === "pd"
+            ? dasha.pratyantardasha
+            : undefined;
+      if (!lordName) return undefined;
+      if (prop === "lord") {
+        const owned: number[] = [];
+        for (let h = 1; h <= 12; h++) {
+          if (getHouseLord(h, ascRasi) === lordName) owned.push(h);
+        }
+        return owned;
+      }
+      const p = planets.find((row) => row.name === lordName);
+      if (!p) return undefined;
+      if (prop === "rashi") return p.rasiIndex + 1;
+      if (prop === "house") return bhavaFromLagna(p.rasiIndex, ascRasi);
+      return undefined;
+    }
+
+    if (fieldKey === "classical:dignity:planet") {
+      return planets
+        .filter((p) => EXALTED_OR_OWN_SIGNS[p.name]?.includes(p.rasiIndex))
+        .map((p) => p.name);
+    }
+
+    if (fieldKey === "classical:dignity:lord") {
+      const strongLords: number[] = [];
+      for (let h = 1; h <= 12; h++) {
+        const lordName = getHouseLord(h, ascRasi);
+        const p = planets.find((row) => row.name === lordName);
+        if (p && EXALTED_OR_OWN_SIGNS[lordName]?.includes(p.rasiIndex)) {
+          strongLords.push(h);
+        }
+      }
+      return strongLords;
+    }
+
+    if (fieldKey.startsWith("classical:lord-conj:")) {
+      const h1 = Number(fieldKey.split(":")[2]);
+      const lord1 = getHouseLord(h1, ascRasi);
+      const p1 = planets.find((row) => row.name === lord1);
+      if (!p1) return undefined;
+      const conjoinedLords: number[] = [];
+      for (let h2 = 1; h2 <= 12; h2++) {
+        if (h2 === h1) continue;
+        const lord2 = getHouseLord(h2, ascRasi);
+        if (lord2 === lord1) {
+          conjoinedLords.push(h2);
+          continue;
+        }
+        const p2 = planets.find((row) => row.name === lord2);
+        if (p2 && p2.rasiIndex === p1.rasiIndex) conjoinedLords.push(h2);
+      }
+      return conjoinedLords;
+    }
+
+    if (fieldKey.startsWith("classical:lord-aspect:")) {
+      const h1 = Number(fieldKey.split(":")[2]);
+      const lord1 = getHouseLord(h1, ascRasi);
+      const p1 = planets.find((row) => row.name === lord1);
+      if (!p1) return undefined;
+      const house1 = bhavaFromLagna(p1.rasiIndex, ascRasi);
+      const aspectedHouses = new Set(
+        (getFullGrahaAspects(lord1) ?? []).map((off) => ((house1 + off - 2) % 12) + 1),
+      );
+      const aspectedLords: number[] = [];
+      for (let h2 = 1; h2 <= 12; h2++) {
+        const lord2 = getHouseLord(h2, ascRasi);
+        const p2 = planets.find((row) => row.name === lord2);
+        if (p2 && aspectedHouses.has(bhavaFromLagna(p2.rasiIndex, ascRasi))) {
+          aspectedLords.push(h2);
+        }
+      }
+      return aspectedLords;
+    }
+
+    if (fieldKey.startsWith("classical:parivartana:")) {
+      const h1 = Number(fieldKey.split(":")[2]);
+      const lord1 = getHouseLord(h1, ascRasi);
+      const p1 = planets.find((row) => row.name === lord1);
+      if (!p1) return undefined;
+      const houseOfP1 = bhavaFromLagna(p1.rasiIndex, ascRasi);
+      const exchanged: number[] = [];
+      for (let h2 = 1; h2 <= 12; h2++) {
+        if (h2 === h1) continue;
+        const lord2 = getHouseLord(h2, ascRasi);
+        if (lord2 === lord1) continue;
+        const p2 = planets.find((row) => row.name === lord2);
+        if (!p2) continue;
+        const houseOfP2 = bhavaFromLagna(p2.rasiIndex, ascRasi);
+        if (houseOfP1 === h2 && houseOfP2 === h1) {
+          exchanged.push(h2);
+        }
+      }
+      return exchanged;
+    }
+
+    if (fieldKey.startsWith("classical:chandra:")) {
+      const planetName = fieldKey.split(":")[2];
+      const p = planets.find((row) => row.name === planetName);
+      if (!p) return undefined;
+      const isTransit = chartKey.startsWith("T");
+      const varga = Number(chartKey.slice(1));
+      let moonRasi: number | undefined;
+      if (isTransit) {
+        if (varga === 1) {
+          moonRasi = chart.moonPosition.rasiIndex;
+        } else {
+          const natalDiv = computeDivisionalChart(varga, chart.ascendant, chart.planets);
+          moonRasi = Object.values(natalDiv.rasiMap).flat().find((row) => row.name === "Moon")?.rasiIndex;
+        }
+      } else {
+        moonRasi = planets.find((row) => row.name === "Moon")?.rasiIndex;
+      }
+      if (moonRasi === undefined) return undefined;
+      return bhavaFromLagna(p.rasiIndex, moonRasi);
+    }
+
+    return undefined;
+  };
+}
+
+function toBhavaPlanets(planets: DetailedPlanetPosition[], isDivisional = false) {
+  return planets.map((p) => ({
+    name: p.name,
+    longitude: isDivisional ? p.rasiIndex * 30 + p.degInRasi : p.fullLongitude,
+    isRetrograde: isDivisional ? false : p.isRetrograde,
+    isCombust: isDivisional ? false : p.isCombust,
+    dignity: p.dignity,
+  }));
+}
+
+function createChartEvaluatorLookup(
+  chart: JatakaCalculationResult,
+  transitChart?: TransitCalculationResult | null,
+) {
+  const cache = new Map<CustomChartKey, ReturnType<typeof createBhavaEvaluator> | undefined>();
+  return (chartKey: CustomChartKey) => {
+    if (cache.has(chartKey)) return cache.get(chartKey);
+    const isTransit = chartKey.startsWith("T");
+    const varga = Number(chartKey.slice(1));
+    let evaluator: ReturnType<typeof createBhavaEvaluator> | undefined;
+
+    if (!isTransit) {
+      if (varga === 1) {
+        evaluator = createBhavaEvaluator(toBhavaPlanets(chart.planets), chart.ascendant.rasiIndex);
+      } else {
+        const div = computeDivisionalChart(varga, chart.ascendant, chart.planets);
+        const divPlanets = Object.values(div.rasiMap).flat();
+        evaluator = createBhavaEvaluator(toBhavaPlanets(divPlanets, true), div.ascendantRasiIndex);
+      }
+    } else if (transitChart) {
+      if (varga === 1) {
+        evaluator = createBhavaEvaluator(toBhavaPlanets(transitChart.planets), chart.ascendant.rasiIndex);
+      } else {
+        const div = computeDivisionalChart(varga, chart.ascendant, transitChart.planets);
+        const divPlanets = Object.values(div.rasiMap).flat();
+        evaluator = createBhavaEvaluator(toBhavaPlanets(divPlanets, true), div.ascendantRasiIndex);
+      }
+    }
+
+    cache.set(chartKey, evaluator);
+    return evaluator;
+  };
+}
+
+function describeBhavaActual(
+  rule: BhavaRule,
+  chart: JatakaCalculationResult,
+  lagnaRashiIndex: number,
+  issues: string[],
+  planetNaming?: NamingLanguageMode,
+  rashiNaming?: NamingLanguageMode,
+): string {
+  const planetByName = new Map(chart.planets.map((p) => [p.name, p]));
+  const houseOf = (rasiIdx: number) => bhavaFromLagna(rasiIdx, lagnaRashiIndex);
+  const rashiNameOf = (rasiIdx: number) => formatRashiName(rasiIdx, rashiNaming);
+  const pName = (name: string) => formatPlanetName(name, planetNaming);
+
+  if (rule.kind === "placement" || rule.kind === "rashi") {
+    if (rule.target === "Benefics" || rule.target === "Malefics") {
+      const names = rule.target === "Benefics" ? ["Jupiter", "Venus"] : ["Sun", "Mars", "Saturn", "Rahu", "Ketu"];
+      const summary = names
+        .map((n) => {
+          const p = planetByName.get(n);
+          return p ? `${pName(n)}: H${houseOf(p.rasiIndex)}` : null;
+        })
+        .filter(Boolean)
+        .join(", ");
+      return issues.length === 0 ? `Chart placements: ${summary}.` : `${issues.join("; ")} (${summary}).`;
+    }
+    const p = rule.target ? planetByName.get(rule.target) : undefined;
+    if (p) {
+      const actual = `${pName(p.name)} is in House ${houseOf(p.rasiIndex)} (${rashiNameOf(p.rasiIndex)}).`;
+      return issues.length === 0 ? actual : `${actual} ${issues.join("; ")}`;
+    }
+  }
+
+  if (rule.kind === "lord_placement" || rule.kind === "lord_rashi") {
+    const lordNum = Number(rule.target);
+    const lordName = getHouseLord(lordNum, lagnaRashiIndex);
+    const p = planetByName.get(lordName);
+    if (p) {
+      const actual = `${formatLordName(lordNum)} (${pName(lordName)}) is in House ${houseOf(p.rasiIndex)} (${rashiNameOf(p.rasiIndex)}).`;
+      return issues.length === 0 ? actual : `${actual} ${issues.join("; ")}`;
+    }
+  }
+
+  if (rule.kind === "aspect") {
+    const p = rule.target && rule.target !== "Benefics" && rule.target !== "Malefics"
+      ? planetByName.get(rule.target)
+      : undefined;
+    if (p) {
+      const h = houseOf(p.rasiIndex);
+      const aspects = (getFullGrahaAspects(p.name) ?? []).map((offset) => ((h + offset - 2) % 12) + 1);
+      const actual = `${pName(p.name)} (House ${h}) aspects Houses ${aspects.join(", ")}.`;
+      return issues.length === 0 ? actual : `${actual} ${issues.join("; ")}`;
+    }
+  }
+
+  if (rule.kind === "lord_aspect") {
+    const lordNum = Number(rule.target);
+    if (!Number.isNaN(lordNum)) {
+      const lordName = getHouseLord(lordNum, lagnaRashiIndex);
+      const p = planetByName.get(lordName);
+      if (p) {
+        const h = houseOf(p.rasiIndex);
+        const aspects = (getFullGrahaAspects(p.name) ?? []).map((offset) => ((h + offset - 2) % 12) + 1);
+        const actual = `${formatLordName(lordNum)} ${pName(lordName)} (House ${h}) aspects Houses ${aspects.join(", ")}.`;
+        return issues.length === 0 ? actual : `${actual} ${issues.join("; ")}`;
+      }
+    }
+  }
+
+  if (rule.kind === "conjunction" || rule.kind === "lord_conjunction") {
+    const planetName = rule.kind === "lord_conjunction"
+      ? getHouseLord(Number(rule.target), lagnaRashiIndex)
+      : rule.target;
+    const p = planetName ? planetByName.get(planetName) : undefined;
+    if (p) {
+      const withPlanets = chart.planets
+        .filter((other) => other.name !== p.name && other.rasiIndex === p.rasiIndex)
+        .map((o) => pName(o.name));
+      const actual = withPlanets.length > 0
+        ? `${pName(p.name)} is in ${rashiNameOf(p.rasiIndex)} with ${withPlanets.join(", ")}.`
+        : `${pName(p.name)} is alone in ${rashiNameOf(p.rasiIndex)}.`;
+      return issues.length === 0 ? actual : `${actual} ${issues.join("; ")}`;
+    }
+  }
+
+  return issues.length === 0 ? "Condition satisfied in chart." : issues.join("; ");
+}
+
+export function evaluateJatakaConditions(
+  chart: JatakaCalculationResult,
+  conditions: FinderConditions,
+  customRules: FinderCustomRule[],
+  topicId: string,
+  naming?: { planetNaming?: NamingLanguageMode; rashiNaming?: NamingLanguageMode },
+  extendedFlags?: ExtendedConditionFlags,
+  transitChart?: TransitCalculationResult | null,
+  targetDate?: Date,
+): JatakaAnalysisResult {
+  const items: JatakaAnalysisItem[] = [];
+  const effectiveDate = targetDate ?? new Date();
+  const panchangaValues = chartPanchangaValues(chart, effectiveDate);
+  const lagnaRashiIndex = chart.ascendant.rasiIndex;
+
+  // 0. Extended Conditions (Special Yogas/Doshas, D9, Shadbala, Ashtakavarga, Transit, Dasha)
+  if (extendedFlags) {
+    items.push(
+      ...evaluateExtendedConditions({
+        chart,
+        transitChart,
+        targetDate: targetDate ?? new Date(),
+        flags: extendedFlags,
+        planetNaming: naming?.planetNaming,
+        rashiNaming: naming?.rashiNaming,
+      }),
+    );
+  }
+
+  // 1. Birth Panchanga Conditions
+  for (const { key, label } of JATAKA_PANCHANGA_CONDITIONS) {
+    if (!conditions[key]) continue;
+    const allowed = conditions.options[key as keyof typeof FINDER_OPTIONS] ?? [];
+    const allowedLabels = allowed
+      .map((val) => FINDER_OPTIONS[key as keyof typeof FINDER_OPTIONS]?.find((o) => o.key === val)?.label ?? String(val));
+    const allowedSummary = allowedLabels.length > 4
+      ? `${allowedLabels.slice(0, 4).join(", ")} (+${allowedLabels.length - 4} more)`
+      : allowedLabels.join(", ");
+    const actualValue = panchangaValues[key];
+    const actualOption = FINDER_OPTIONS[key as keyof typeof FINDER_OPTIONS]?.find((o) => o.key === actualValue);
+    const actualLabel = actualOption?.label ?? String(actualValue);
+    const passed = allowed.includes(actualValue as never);
+
+    items.push({
+      id: `panchanga-${key}`,
+      category: "panchanga",
+      categoryLabel: "Birth Panchanga",
+      title: `${label}: ${allowedSummary || "None selected"}`,
+      detail: passed
+        ? `Birth ${label} is ${actualLabel} (matched).`
+        : `Birth ${label} is ${actualLabel} (not in allowed list).`,
+      status: passed ? "pass" : "fail",
+    });
+  }
+
+  // 2. Bhava Rules
+  const planetsForBhava = toBhavaPlanets(chart.planets);
+
+  for (const group of BHAVA_RULE_GROUPS) {
+    for (const rule of group.rules) {
+      const selection = conditions.bhavaRules[rule.key];
+      if (!selection?.enabled || !selection.houses.length) continue;
+
+      const evaluator = compileBhavaRules({ [rule.key]: selection });
+      const issues = evaluator(planetsForBhava, lagnaRashiIndex);
+      const passed = issues.length === 0;
+      const fullTitle = bhavaRuleLabels({ [rule.key]: selection })[0] ?? rule.label;
+
+      items.push({
+        id: `bhava-${rule.key}`,
+        category: group.category,
+        categoryLabel: CATEGORY_LABELS[group.category],
+        title: fullTitle,
+        detail: describeBhavaActual(rule, chart, lagnaRashiIndex, issues, naming?.planetNaming, naming?.rashiNaming),
+        status: passed ? "pass" : "fail",
+      });
+    }
+  }
+
+  // 3. Custom Rules for this Topic (or rules with no specific topic filter)
+  const getChartEvaluator = createChartEvaluatorLookup(chart, transitChart);
+  const getScopedValue = createChartScopedValueLookup(chart, effectiveDate, transitChart);
+  const bhavaEvaluator = getChartEvaluator("D1");
+  const topicCustomRules = customRules.filter(
+    (r) => r.events.length === 0 || r.events.includes(topicId as SunriseEvent),
+  );
+
+  for (const rule of topicCustomRules) {
+    const result = evaluateCustomRule(rule, panchangaValues, bhavaEvaluator, getChartEvaluator, getScopedValue);
+    const passed = result.status === true;
+    const matchedClauses = rule.groups.flatMap((group, gIndex) =>
+      group.clauses
+        .filter((_, cIndex) => result.groups[gIndex]?.results[cIndex]?.status === true)
+        .map((clause) => customClauseLabel(clause)),
+    );
+    const failedClauses = rule.groups.flatMap((group, gIndex) =>
+      group.clauses
+        .filter((_, cIndex) => result.groups[gIndex]?.results[cIndex]?.status !== true)
+        .map((clause) => customClauseLabel(clause)),
+    );
+
+    const baseDetail = passed
+      ? matchedClauses.length > 0
+        ? `Matched: ${matchedClauses.slice(0, 2).join(", ")}${matchedClauses.length > 2 ? ` (+${matchedClauses.length - 2} more)` : ""}`
+        : "All custom rule groups satisfied."
+      : failedClauses.length > 0
+        ? `Not met: ${failedClauses.slice(0, 2).join(", ")}${failedClauses.length > 2 ? ` (+${failedClauses.length - 2} more)` : ""}`
+        : "Custom condition not satisfied.";
+
+    items.push({
+      id: `custom-${rule.id}`,
+      category: "custom",
+      categoryLabel: "Custom Condition",
+      title: rule.name,
+      detail: rule.note ? `${baseDetail} [Ref: ${rule.note}]` : baseDetail,
+      status: passed ? "pass" : "fail",
+    });
+  }
+
+  const passedCount = items.filter((item) => item.status === "pass").length;
+  const totalCount = items.length;
+  return {
+    items,
+    passedCount,
+    failedCount: totalCount - passedCount,
+    totalCount,
+  };
+}
+
+export function previewJatakaCustomRule(
+  rule: FinderCustomRule,
+  chart: JatakaCalculationResult,
+  transitChart?: TransitCalculationResult | null,
+  targetDate = new Date(),
+) {
+  const getChartEvaluator = createChartEvaluatorLookup(chart, transitChart);
+  const getScopedValue = createChartScopedValueLookup(chart, targetDate, transitChart);
+  return evaluateCustomRule(
+    rule,
+    chartPanchangaValues(chart, targetDate),
+    getChartEvaluator("D1"),
+    getChartEvaluator,
+    getScopedValue,
+  );
+}
+
+// ----------------------------------------------------------------------------
+// Backup, Restore & Reset
+// ----------------------------------------------------------------------------
+
+export interface JatakaAnalyzerBackup {
+  appName: string;
+  version: string;
+  type: "jataka-analyzer-backup";
+  exportedAt: string;
+  topics: AnalyzerTopic[];
+  profilesByTopic: Record<string, FinderProfile[]>;
+  activeProfileByTopic: Record<string, string>;
+  conditionsByTopicProfile: Record<string, AnalyzerConditionOverrides>;
+  customRules: FinderCustomRule[];
+}
+
+export function createJatakaAnalyzerBackup(): JatakaAnalyzerBackup {
+  const topics = readAnalyzerTopics();
+  const profilesByTopic: Record<string, FinderProfile[]> = {};
+  const activeProfileByTopic: Record<string, string> = {};
+  const conditionsByTopicProfile: Record<string, AnalyzerConditionOverrides> = {};
+
+  for (const topic of topics) {
+    const topicProfiles = readAnalyzerProfiles(topic.id);
+    profilesByTopic[topic.id] = topicProfiles;
+    activeProfileByTopic[topic.id] = readAnalyzerActiveProfileId(topic.id);
+    for (const profile of topicProfiles) {
+      conditionsByTopicProfile[`${topic.id}:${profile.id}`] = readAnalyzerOverrides(topic.id, profile.id);
+    }
+  }
+
+  return {
+    appName: "e-Jataka",
+    version: "1.0",
+    type: "jataka-analyzer-backup",
+    exportedAt: new Date().toISOString(),
+    topics,
+    profilesByTopic,
+    activeProfileByTopic,
+    conditionsByTopicProfile,
+    customRules: readAnalyzerCustomRules(),
+  };
+}
+
+export function restoreJatakaAnalyzerBackup(input: unknown): { topicsCount: number } {
+  const parsed = typeof input === "string" ? JSON.parse(input) : input;
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("Invalid Jataka Analyzer backup file.");
+  }
+  const data = parsed as Partial<JatakaAnalyzerBackup>;
+  if (!Array.isArray(data.topics) || data.topics.length === 0) {
+    throw new Error("Invalid Jataka Analyzer backup: No topics found.");
+  }
+  const validTopics = data.topics.filter(
+    (t): t is AnalyzerTopic =>
+      Boolean(t && typeof t === "object" && typeof t.id === "string" && t.id && typeof t.label === "string" && t.label.trim()),
+  );
+  if (validTopics.length === 0) {
+    throw new Error("Invalid Jataka Analyzer backup: Topics list is empty or invalid.");
+  }
+
+  writeAnalyzerTopics(validTopics);
+
+  for (const topic of validTopics) {
+    const incomingProfiles = data.profilesByTopic?.[topic.id];
+    const validProfiles = Array.isArray(incomingProfiles)
+      ? incomingProfiles.filter(
+          (p): p is FinderProfile =>
+            Boolean(p && typeof p === "object" && typeof p.id === "string" && p.id && typeof p.label === "string" && p.label.trim()),
+        )
+      : [];
+    const profiles = validProfiles.length > 0 ? validProfiles : [{ id: "default", label: "Default" }];
+    writeAnalyzerProfiles(topic.id, profiles);
+
+    const activeId = data.activeProfileByTopic?.[topic.id];
+    if (typeof activeId === "string" && profiles.some((p) => p.id === activeId)) {
+      writeAnalyzerActiveProfileId(topic.id, activeId);
+    } else {
+      writeAnalyzerActiveProfileId(topic.id, profiles[0].id);
+    }
+
+    for (const profile of profiles) {
+      const cond = data.conditionsByTopicProfile?.[`${topic.id}:${profile.id}`];
+      if (cond && typeof cond === "object" && !Array.isArray(cond)) {
+        saveAnalyzerOverrides(
+          topic.id,
+          {
+            ...cond,
+            bhavaRules: cond.bhavaRules ? normalizeBhavaSelections(cond.bhavaRules) : {},
+          },
+          profile.id,
+        );
+      }
+    }
+  }
+
+  if (isCustomRuleList(data.customRules)) {
+    writeAnalyzerCustomRules(data.customRules);
+  }
+
+  return { topicsCount: validTopics.length };
+}
+
+export function resetJatakaAnalyzerSettings() {
+  const existingTopics = readAnalyzerTopics();
+  for (const topic of existingTopics) {
+    const profiles = readAnalyzerProfiles(topic.id);
+    for (const profile of profiles) {
+      removeAnalyzerProfileOverrides(topic.id, profile.id);
+    }
+    localStorage.removeItem(`${PROFILES_KEY_PREFIX}${topic.id}`);
+    localStorage.removeItem(`${ACTIVE_PROFILE_KEY_PREFIX}${topic.id}`);
+  }
+  writeAnalyzerTopics(DEFAULT_ANALYZER_TOPICS);
+  writeAnalyzerProfiles("general", [{ id: "default", label: "Default" }]);
+  writeAnalyzerActiveProfileId("general", "default");
+  saveAnalyzerOverrides("general", defaultAnalyzerOverrides(), "default");
+  writeAnalyzerCustomRules(starterCustomRules());
+}

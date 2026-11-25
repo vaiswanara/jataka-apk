@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { CUSTOM_FIELD_GROUPS, customClauseLabel, customField, customRuleNeedsTime,
-  type CustomClause, type CustomGroup, type FinderCustomRule } from "../lib/sunriseCustomRules";
+  type CustomChartKey, type CustomClause, type CustomGroup, type FinderCustomRule } from "../lib/sunriseCustomRules";
 import type { SunriseEvent } from "../lib/sunriseEventRules";
 import type { previewFinderCustomRule } from "../lib/sunriseMuhurtha";
 
@@ -13,6 +13,7 @@ type Props = {
   onSave: (rules: FinderCustomRule[]) => void;
   onPreview: (rule: FinderCustomRule, date: string, time: string) => Promise<Preview>;
   fieldGroups?: typeof CUSTOM_FIELD_GROUPS;
+  chartOptions?: readonly { key: CustomChartKey; label: string }[];
   previewNote?: string;
   extraAction?: { label: string; onClick: () => void };
 };
@@ -26,10 +27,11 @@ function newGroup(): CustomGroup {
 }
 
 export default function FinderCustomRuleSettings({ rules, event, date, placeLabel, onSave, onPreview,
-  fieldGroups = CUSTOM_FIELD_GROUPS, previewNote = "Uses this location and the birth details entered in the Finder.",
+  fieldGroups = CUSTOM_FIELD_GROUPS, chartOptions, previewNote = "Uses this location and the birth details entered in the Finder.",
   extraAction,
 }: Props) {
   const [draft, setDraft] = useState<FinderCustomRule>();
+  const [clauseCategories, setClauseCategories] = useState<Record<string, string>>({});
   const [testDate, setTestDate] = useState(date);
   const [time, setTime] = useState("12:00");
   const [preview, setPreview] = useState<Preview>();
@@ -103,7 +105,7 @@ export default function FinderCustomRuleSettings({ rules, event, date, placeLabe
             const events = e.target.checked ? [...rule.events, event] : rule.events.filter((id) => id !== event);
             persist(rules.map((item) => item.id === rule.id ? { ...item, events } : item));
           }} />
-          {rule.name}
+          {rule.name}{rule.note ? ` (${rule.note})` : ""}
         </label>
         <button type="button" className="finder-save-button" disabled={Boolean(draft)} onClick={() => {
           setTestDate(date);
@@ -116,6 +118,15 @@ export default function FinderCustomRuleSettings({ rules, event, date, placeLabe
         <label>Condition name
           <input type="text" required maxLength={80} value={draft.name} onChange={(e) => change({ ...draft, name: e.target.value })} />
         </label>
+        <label>Reference / Shloka Note (optional)
+          <input
+            type="text"
+            maxLength={160}
+            placeholder="e.g. BPHS Ch. 41, Sloka 12"
+            value={draft.note ?? ""}
+            onChange={(e) => change({ ...draft, note: e.target.value.trim() ? e.target.value : undefined })}
+          />
+        </label>
         <p>Every group must pass. Choose how checks within each group are combined.</p>
         {draft.groups.map((group, index) => <fieldset className="finder-custom-group" key={index}>
           <legend>Group {index + 1}</legend>
@@ -127,23 +138,49 @@ export default function FinderCustomRuleSettings({ rules, event, date, placeLabe
           </label>
           {group.clauses.map((clause, clauseIndex) => {
             const field = customField(clause.field);
+            const catKey = `${index}-${clauseIndex}`;
+            const defaultCat = fieldGroups.find(({ fields }) => fields.some((f) => f.key === clause.field))?.title ?? fieldGroups[0]?.title ?? "";
+            const selectedCat = clauseCategories[catKey] ?? defaultCat;
+            const visibleGroups = selectedCat === "__all__"
+              ? fieldGroups
+              : fieldGroups.filter(({ title }) => title === selectedCat);
             return <div className="finder-custom-clause" key={clauseIndex}>
+              <label>Category
+                <select value={selectedCat} onChange={(e) => {
+                  const nextCat = e.target.value;
+                  setClauseCategories((prev) => ({ ...prev, [catKey]: nextCat }));
+                  if (nextCat !== "__all__") {
+                    const firstField = fieldGroups.find(({ title }) => title === nextCat)?.fields[0];
+                    if (firstField) changeClause(index, clauseIndex, { field: firstField.key, value: firstField.options[0].key, negate: false, chart: clause.chart });
+                  }
+                }}>
+                  <option value="__all__">All Categories</option>
+                  {fieldGroups.map(({ title }) => <option key={title} value={title}>{title}</option>)}
+                </select>
+              </label>
               <label>Check {clauseIndex + 1}
                 <select value={clause.field} onChange={(e) => {
                   const choice = customField(e.target.value);
                   changeClause(index, clauseIndex, { field: choice.key, value: choice.options[0].key, negate: false });
                 }}>
-                  {fieldGroups.map(({ title, fields }) => <optgroup key={title} label={title}>
+                  {visibleGroups.map(({ title, fields }) => <optgroup key={title} label={title}>
                     {fields.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
                   </optgroup>)}
                 </select>
               </label>
+              {(field.bhava || field.chartScoped) && chartOptions && <label>Chart
+                <select value={clause.chart ?? "D1"} onChange={(e) => {
+                  changeClause(index, clauseIndex, { ...clause, chart: e.target.value as CustomChartKey });
+                }}>
+                  {chartOptions.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
+                </select>
+              </label>}
               {!field.bhava && <label>Comparison
                 <select value={clause.negate ? "not" : "is"} onChange={(e) => changeClause(index, clauseIndex, { ...clause, negate: e.target.value === "not" })}>
                   <option value="is">Is</option><option value="not">Is not</option>
                 </select>
               </label>}
-              <label>{field.bhava ? "House" : "Value"}
+              <label>{field.bhava ? "House" : field.chartScoped ? "Selection" : "Value"}
                 <select value={String(clause.value)} onChange={(e) => {
                   const value = field.options.find(({ key }) => String(key) === e.target.value)?.key;
                   if (value !== undefined) changeClause(index, clauseIndex, { ...clause, value });

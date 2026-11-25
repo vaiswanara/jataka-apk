@@ -15,6 +15,7 @@ import "./styles/dailyPanchanga.css";
 
 const JatakaPage = lazy(() => import("./components/JatakaPage"));
 const MarriageMatchingPage = lazy(() => import("./components/MarriageMatchingPage"));
+const MatchFinderPage = lazy(() => import("./components/MatchFinderPage"));
 const DailyPanchangaPage = lazy(() => import("./components/DailyPanchangaPage"));
 const AstroClockPage = lazy(() => import("./components/AstroClockPage"));
 const MuhurthaView = lazy(() => import("./components/MuhurthaView"));
@@ -29,6 +30,7 @@ const PrashnaPage = lazy(() => import("./components/PrashnaPage"));
 const AstroTerminal = lazy(() => import("./components/AstroTerminal"));
 const StudentLearningPage = lazy(() => import("./components/StudentLearningPage"));
 const DashaGocharaLab = lazy(() => import("./components/DashaGocharaLab"));
+const JatakaAnalyzerPage = lazy(() => import("./components/JatakaAnalyzerPage"));
 const AboutMePage = lazy(() => import("./components/AboutMePage"));
 const SupportPage = lazy(() => import("./components/SupportPage"));
 const PrivacyPolicyPage = lazy(() => import("./components/PrivacyPolicyPage"));
@@ -64,6 +66,7 @@ function getInitialActivePage(): AppPageId {
     if (
       p === "home" ||
       p === "matching" ||
+      p === "match-finder" ||
       p === "profiles" ||
       p === "book" ||
       p === "panchanga" ||
@@ -87,6 +90,7 @@ function getInitialActivePage(): AppPageId {
       p === "student-learning" ||
       p === "chart-practice" ||
       p === "dasha-gochara-lab" ||
+      p === "jataka-analyzer" ||
       p === "jataka"
     ) {
       if (p === "clock") return "astroclock";
@@ -291,6 +295,14 @@ export default function App() {
             />
           )}
 
+          {activePage === "match-finder" && (
+            <MatchFinderPage
+              theme={theme}
+              onOpenSidebar={handleOpenSidebar}
+              onNavigatePage={handleSelectPage}
+            />
+          )}
+
           {activePage === "profiles" && (
             <ProfilesPage
               theme={theme}
@@ -399,6 +411,7 @@ export default function App() {
           {activePage === "student-learning" && <StudentLearningPage />}
           {activePage === "chart-practice" && <StudentLearningPage practice />}
           {activePage === "dasha-gochara-lab" && <DashaGocharaLab />}
+          {activePage === "jataka-analyzer" && <JatakaAnalyzerPage />}
 
         </Suspense>
 

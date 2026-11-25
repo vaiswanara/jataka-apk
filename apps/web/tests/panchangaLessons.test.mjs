@@ -44,8 +44,8 @@ function contextAt(localTime) {
 test("Planet Placement Finder appears only in e-PATA Home and sidebar", () => {
   const noop = () => {};
   const tabItems = [
-    ["jataka", ["Jataka", "Match", "Profiles", "Sankalpa", "Daily Panchanga", "Muhurtha", "Prashna", "Clock", "Terminal"]],
-    ["epata", ["Lessons", "Live Classes", "Bhava Explorer", "Chart Practice", "Dasha &amp; Gochara Finder", "Tools", "Planet Placement Finder"]],
+    ["jataka", ["Jataka", "Match", "Match Finder", "Profiles", "Sankalpa", "Daily Panchanga", "Muhurtha Finder", "Muhurtha Analyzer", "Prashna", "Clock", "Terminal"]],
+    ["epata", ["Lessons", "Live Classes", "Bhava Explorer", "Chart Practice", "Dasha &amp; Gochara Finder", "Jataka Analyzer", "Tools", "Planet Placement Finder"]],
   ];
   for (const [navigationSection, expected] of tabItems) {
     const props = { navigationSection, onSelectSection: noop };
@@ -62,6 +62,7 @@ test("Planet Placement Finder appears only in e-PATA Home and sidebar", () => {
     assert.equal(sidebar.includes('href="./?page=dasha-gochara-lab"'), navigationSection === "epata");
     assert.equal(/href="\.\/\?page=research"[^>]*>.*?>Planet Placement Finder<\/span>/.test(sidebar), navigationSection === "epata");
     assert.equal(sidebar.includes(">Dasha &amp; Gochara Finder</span>"), navigationSection === "epata");
+    assert.equal(sidebar.includes('href="./?page=jataka-analyzer"'), navigationSection === "epata");
   }
 });
 

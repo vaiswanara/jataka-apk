@@ -62,7 +62,7 @@ export const RASHI_LORDS = [
 ];
 
 // Natural planetary friendship (1 = Friend, 0 = Neutral, -1 = Enemy)
-const PLANET_RELATIONS: Record<string, Record<string, number>> = {
+export const PLANET_RELATIONS: Record<string, Record<string, number>> = {
   Sun: { Sun: 1, Moon: 1, Mars: 1, Mercury: 0, Jupiter: 1, Venus: -1, Saturn: -1 },
   Moon: { Sun: 1, Moon: 1, Mars: 1, Mercury: 1, Jupiter: 0, Venus: 0, Saturn: 0 },
   Mars: { Sun: 1, Moon: 1, Mars: 1, Mercury: -1, Jupiter: 1, Venus: 0, Saturn: 0 },

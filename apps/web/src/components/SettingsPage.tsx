@@ -14,6 +14,11 @@ import {
   restoreFinderSettingsBackup,
 } from "../lib/sunriseSavedSearches";
 import {
+  createJatakaAnalyzerBackup,
+  resetJatakaAnalyzerSettings,
+  restoreJatakaAnalyzerBackup,
+} from "../lib/jatakaAnalyzer";
+import {
   getActiveBroadcastFeedUrl,
   getActiveLessonsFeedUrl,
   setCustomBroadcastFeedUrl,
@@ -21,6 +26,14 @@ import {
   resetFeedUrlsToDefaults,
   setUseLocalFiles,
 } from "../lib/config";
+import {
+  readMatchProfiles,
+  writeMatchProfiles,
+  readActiveMatchProfileId,
+  writeActiveMatchProfileId,
+  BUILTIN_MATCH_PROFILES,
+  type MatchProfile,
+} from "../lib/matchConditions";
 import "../styles/backup.css";
 
 interface SettingsPageProps {
@@ -56,6 +69,8 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
   const notesInputRef = useRef<HTMLInputElement>(null);
   const settingsInputRef = useRef<HTMLInputElement>(null);
   const epataInputRef = useRef<HTMLInputElement>(null);
+  const matchProfilesInputRef = useRef<HTMLInputElement>(null);
+  const jatakaAnalyzerInputRef = useRef<HTMLInputElement>(null);
   const masterInputRef = useRef<HTMLInputElement>(null);
 
   // Collapsible Source Feed URLs (in Backup tab)
@@ -494,6 +509,84 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
     }
   };
 
+  // 5b. Matchmaking Profiles & Rules Backup & Restore
+  const exportMatchProfilesBackup = () => {
+    try {
+      const profiles = readMatchProfiles();
+      const activeId = readActiveMatchProfileId(profiles);
+      const backup = {
+        appName: "e-Jataka",
+        version: "1.0",
+        type: "match-profiles-backup",
+        exportedAt: new Date().toISOString(),
+        activeProfileId: activeId,
+        profiles,
+      };
+      downloadJsonFile(`ejataka-match-profiles-${getTodayDateStr()}.json`, backup);
+      showStatus(`✓ Match Profiles exported successfully (${profiles.length} profile${profiles.length === 1 ? "" : "s"}).`, "success");
+    } catch {
+      showStatus("Failed to export Match Profiles.", "error");
+    }
+  };
+
+  const importMatchProfilesBackup = async (file?: File) => {
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const incomingList: MatchProfile[] = Array.isArray(parsed)
+        ? parsed
+        : Array.isArray(parsed?.profiles)
+        ? parsed.profiles
+        : Array.isArray(parsed?.data?.profiles)
+        ? parsed.data.profiles
+        : null;
+
+      if (!incomingList || incomingList.length === 0) {
+        throw new Error("Invalid backup: No match profiles found in JSON file.");
+      }
+
+      const existing = readMatchProfiles();
+      const merged = [...existing];
+      let added = 0;
+      let updated = 0;
+
+      for (const item of incomingList) {
+        if (!item || !item.id || !item.name) continue;
+        const idx = merged.findIndex((p) => p.id === item.id);
+        if (idx >= 0) {
+          merged[idx] = item;
+          updated++;
+        } else {
+          merged.push(item);
+          added++;
+        }
+      }
+
+      writeMatchProfiles(merged);
+      if (parsed?.activeProfileId && merged.some((p) => p.id === parsed.activeProfileId)) {
+        writeActiveMatchProfileId(parsed.activeProfileId);
+      }
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("ejataka-match-profiles-changed"));
+      }
+      showStatus(`✓ Match Profiles restored successfully! (${added} added, ${updated} updated).`, "success");
+    } catch (err) {
+      showStatus(err instanceof Error ? `Match Profiles restore failed: ${err.message}` : "Failed to restore match profiles.", "error");
+    }
+  };
+
+  const resetMatchProfilesToDefaults = () => {
+    if (window.confirm("Are you sure you want to reset Matchmaking Profiles and Rules to standard classical defaults?")) {
+      writeMatchProfiles(BUILTIN_MATCH_PROFILES);
+      writeActiveMatchProfileId("default");
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("ejataka-match-profiles-changed"));
+      }
+      showStatus("✓ Match Profiles reset to default.", "success");
+    }
+  };
+
   // 6. Master Backup & Restore
   const exportMasterBackup = () => {
     try {
@@ -516,6 +609,9 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
           epataBookmarks: localStorage.getItem("epata_bookmarks"),
           epataLastPlaylist: localStorage.getItem("epata_last_playlist"),
           epataLastLessonId: localStorage.getItem("epata_last_lesson_id"),
+          matchProfiles: localStorage.getItem("ejataka-match-finder-profiles"),
+          activeMatchProfileId: localStorage.getItem("ejataka-match-finder-active-profile"),
+          jatakaAnalyzer: createJatakaAnalyzerBackup(),
         },
       };
       downloadJsonFile(`ejataka-master-backup-${getTodayDateStr()}.json`, backup);
@@ -535,6 +631,7 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
       }
       const data = parsed.data;
       if (Object.hasOwn(data, "muhurthaFinder")) restoreFinderBackup(data.muhurthaFinder);
+      if (Object.hasOwn(data, "jatakaAnalyzer")) restoreJatakaAnalyzerBackup(data.jatakaAnalyzer);
       if (typeof data.settings === "string") {
         localStorage.setItem("ejataka-settings", data.settings);
         try {
@@ -562,6 +659,15 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
       if (typeof data.epataBookmarks === "string") localStorage.setItem("epata_bookmarks", data.epataBookmarks);
       if (typeof data.epataLastPlaylist === "string") localStorage.setItem("epata_last_playlist", data.epataLastPlaylist);
       if (typeof data.epataLastLessonId === "string") localStorage.setItem("epata_last_lesson_id", data.epataLastLessonId);
+      if (typeof data.matchProfiles === "string") {
+        localStorage.setItem("ejataka-match-finder-profiles", data.matchProfiles);
+        if (typeof data.activeMatchProfileId === "string") {
+          localStorage.setItem("ejataka-match-finder-active-profile", data.activeMatchProfileId);
+        }
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new Event("ejataka-match-profiles-changed"));
+        }
+      }
 
       showStatus("✓ Master backup restored successfully! Reloading in 1s to apply changes...", "success");
       setTimeout(() => {
@@ -987,6 +1093,108 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
                   </button>
                 </div>
               </div>
+
+              {/* Card 6: Matchmaking Profiles & Rules (with teal left accent) */}
+              <div className="backup-subcard accent-teal">
+                <div className="subcard-info">
+                  <h3 className="subcard-title-row">
+                    <span>💞</span> Matchmaking Profiles &amp; Rules
+                  </h3>
+                  <p className="subcard-desc">
+                    Rule presets, Ashtakuta weights, and Kuja Dosha conditions.
+                  </p>
+                </div>
+                <div className="subcard-actions">
+                  <div className="subcard-btn-row">
+                    <button
+                      type="button"
+                      className="backup-btn backup-btn-blue"
+                      onClick={exportMatchProfilesBackup}
+                    >
+                      <span>📥</span> Backup
+                    </button>
+                    <button
+                      type="button"
+                      className="backup-btn backup-btn-orange"
+                      onClick={() => matchProfilesInputRef.current?.click()}
+                    >
+                      <span>📤</span> Restore
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    className="backup-btn backup-btn-red"
+                    onClick={resetMatchProfilesToDefaults}
+                  >
+                    <span>🔄</span> Reset to Defaults
+                  </button>
+                </div>
+              </div>
+
+              {/* Card 7: Jataka Analyzer Settings */}
+              <div className="backup-subcard accent-blue">
+                <div className="subcard-info">
+                  <h3 className="subcard-title-row">
+                    <span>📋</span> Jataka Analyzer Settings
+                  </h3>
+                  <p className="subcard-desc">
+                    Topics, profiles, Bhava rules, Special Conditions, and custom conditions.
+                  </p>
+                </div>
+                <div className="subcard-actions">
+                  <div className="subcard-btn-row">
+                    <button
+                      type="button"
+                      className="backup-btn backup-btn-blue"
+                      onClick={() => {
+                        downloadJsonFile(`ejataka-jataka-analyzer-${getTodayDateStr()}.json`, createJatakaAnalyzerBackup());
+                        showStatus("✓ Jataka Analyzer settings backup downloaded.", "success");
+                      }}
+                    >
+                      <span>📥</span> Backup
+                    </button>
+                    <button
+                      type="button"
+                      className="backup-btn backup-btn-orange"
+                      onClick={() => jatakaAnalyzerInputRef.current?.click()}
+                    >
+                      <span>📤</span> Restore
+                    </button>
+                    <input
+                      ref={jatakaAnalyzerInputRef}
+                      type="file"
+                      accept=".json,application/json"
+                      hidden
+                      onChange={async (event) => {
+                        const file = event.target.files?.[0];
+                        event.target.value = "";
+                        if (!file) return;
+                        try {
+                          const { topicsCount } = restoreJatakaAnalyzerBackup(await file.text());
+                          showStatus(`✓ Jataka Analyzer settings restored (${topicsCount} topic${topicsCount === 1 ? "" : "s"}).`, "success");
+                        } catch (error) {
+                          showStatus(
+                            error instanceof Error ? error.message : "Could not restore Jataka Analyzer settings.",
+                            "error",
+                          );
+                        }
+                      }}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    className="backup-btn backup-btn-red"
+                    onClick={() => {
+                      if (window.confirm("Reset all Jataka Analyzer topics, profiles, and conditions to defaults?")) {
+                        resetJatakaAnalyzerSettings();
+                        showStatus("✓ Jataka Analyzer settings reset to defaults.", "success");
+                      }
+                    }}
+                  >
+                    <span>🔄</span> Reset to Defaults
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -1232,6 +1440,16 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
             style={{ display: "none" }}
             onChange={(e) => {
               void importEpataBackup(e.target.files?.[0]);
+              e.currentTarget.value = "";
+            }}
+          />
+          <input
+            ref={matchProfilesInputRef}
+            type="file"
+            accept=".json,application/json"
+            style={{ display: "none" }}
+            onChange={(e) => {
+              void importMatchProfilesBackup(e.target.files?.[0]);
               e.currentTarget.value = "";
             }}
           />

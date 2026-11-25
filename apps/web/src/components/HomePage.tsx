@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Calculator, CalendarDays, ClipboardCheck, GraduationCap, Grid2X2, Orbit, Telescope } from "lucide-react";
+import { Calculator, CalendarDays, ClipboardCheck, GraduationCap, Grid2X2, ListChecks, Orbit, Telescope } from "lucide-react";
 import type { AppPageId } from "./Sidebar";
 import NavigationSectionSwitch, { type NavigationSectionProps } from "./NavigationSectionSwitch";
 import { subscribeToAppUpdate, applyAppUpdate, checkForAppUpdate } from "../lib/appUpdate";
@@ -16,6 +16,7 @@ interface HomePageProps extends NavigationSectionProps {
 const HOME_ITEMS = [
   { id: "jataka", title: "Jataka", icon: "📜" },
   { id: "matching", title: "Match", icon: "💞" },
+  { id: "match-finder", title: "Match Finder", icon: "🔍" },
   { id: "profiles", title: "Profiles", icon: "👥" },
   { id: "sankalpa", title: "Sankalpa", icon: "☀️" },
   { id: "panchanga", title: "Daily Panchanga", icon: "🗓️" },
@@ -28,6 +29,7 @@ const HOME_ITEMS = [
   { id: "student-learning", title: "Bhava Explorer", icon: <Grid2X2 size="1em" /> },
   { id: "chart-practice", title: "Chart Practice", icon: <ClipboardCheck size="1em" /> },
   { id: "dasha-gochara-lab", title: DASHA_GOCHARA_FINDER_TITLE, icon: <Orbit size="1em" /> },
+  { id: "jataka-analyzer", title: "Jataka Analyzer", icon: <ListChecks size="1em" /> },
   { id: "tools", title: "Tools", icon: <Calculator size="1em" /> },
   { id: "research", title: PLANET_PLACEMENT_FINDER_TITLE, icon: <Telescope size="1em" /> },
   { id: "astroclock", title: "Clock", icon: "🕒" },

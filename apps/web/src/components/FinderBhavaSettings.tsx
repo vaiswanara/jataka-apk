@@ -16,6 +16,7 @@ type Props = {
   onChange: (key: string, selection: BhavaSelections[string]) => void;
   searchQuery?: string;
   activeOnly?: boolean;
+  excludedCategories?: BhavaRuleCategory[];
 };
 
 const AVASHTA_PLANET_SUBSETS: Record<string, readonly number[]> = {
@@ -56,7 +57,7 @@ const CATEGORIES: {
     },
     {
       id: "avastha",
-      title: "Dignity & Motion (Avasthas)",
+      title: "Dignity & Avasthas",
       subtitle: "Debilitated, combust, or retrograde filters",
       description: "Reject candidate times where chosen lords or planets are debilitated (Neecha), combust (Astangata), or retrograde (Vakri).",
     },
@@ -73,10 +74,11 @@ export default function FinderBhavaSettings({
   onChange,
   searchQuery = "",
   activeOnly = false,
+  excludedCategories = [],
 }: Props) {
   const query = searchQuery.trim().toLowerCase();
 
-  return CATEGORIES.map((cat) => {
+  return CATEGORIES.filter((cat) => !excludedCategories.includes(cat.id)).map((cat) => {
     const rawGroups = BHAVA_RULE_GROUPS.filter((g) => g.category === cat.id);
     const activeCount = rawGroups
       .flatMap((g) => g.rules)

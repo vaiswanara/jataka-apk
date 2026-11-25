@@ -10,7 +10,7 @@ export const NAVIGATION_SECTIONS = [
   { id: "epata", label: "e-PATA" },
 ] as const;
 
-const LEARNING_PAGES: ReadonlySet<AppPageId> = new Set(["epata", "live-classes", "student-learning", "chart-practice", "dasha-gochara-lab", "tools", "research"]);
+const LEARNING_PAGES: ReadonlySet<AppPageId> = new Set(["epata", "live-classes", "student-learning", "chart-practice", "dasha-gochara-lab", "jataka-analyzer", "tools", "research"]);
 const SHARED_PAGES: ReadonlySet<AppPageId> = new Set(["home", "messages", "settings", "about", "support", "privacy"]);
 
 export function getPageSection(page: AppPageId): NavigationSection | "shared" {

@@ -304,14 +304,28 @@ export default function MarriageMatchingPage({
   const [urlBannerDismissed, setUrlBannerDismissed] = useState(false);
   const [copySuccess, setCopySuccess] = useState(false);
 
+  // Check if a pair was loaded from Match Finder (Detailed button)
+  const initialPair = useMemo(() => {
+    try {
+      const raw = sessionStorage.getItem("ejataka-active-matching-pair");
+      if (raw) {
+        return JSON.parse(raw);
+      }
+    } catch {}
+    return null;
+  }, []);
+
   useEffect(() => {
     if (!copySuccess) return;
     const timer = setTimeout(() => setCopySuccess(false), 2500);
     return () => clearTimeout(timer);
   }, [copySuccess]);
 
-  // Default Bride (Approx 28 years old or from URL)
+  // Default Bride (From Match Finder pair, URL, or default)
   const [bride, setBride] = useState<PersonMatchData>(() => {
+    if (initialPair?.bride?.date) {
+      return initialPair.bride;
+    }
     if (urlInit?.bride) {
       const b = urlInit.bride;
       const resolvedCity = cityByKey(b.city);
@@ -362,8 +376,11 @@ export default function MarriageMatchingPage({
     };
   });
 
-  // Default Groom (Approx 31 years old or from URL)
+  // Default Groom (From Match Finder pair, URL, or default)
   const [groom, setGroom] = useState<PersonMatchData>(() => {
+    if (initialPair?.groom?.date) {
+      return initialPair.groom;
+    }
     if (urlInit?.groom) {
       const g = urlInit.groom;
       const resolvedCity = cityByKey(g.city);
@@ -413,6 +430,22 @@ export default function MarriageMatchingPage({
       timezoneOffset: 5.5,
     };
   });
+
+  // Listen for pair changes dispatched from Match Finder
+  useEffect(() => {
+    const handlePairChanged = () => {
+      try {
+        const stored = sessionStorage.getItem("ejataka-active-matching-pair");
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (parsed?.bride?.date) setBride(parsed.bride);
+          if (parsed?.groom?.date) setGroom(parsed.groom);
+        }
+      } catch {}
+    };
+    window.addEventListener("ejataka-matching-pair-changed", handlePairChanged);
+    return () => window.removeEventListener("ejataka-matching-pair-changed", handlePairChanged);
+  }, []);
 
   // Modal State
   const [activeModal, setActiveModal] = useState<"bride" | "groom" | null>(null);
@@ -1587,8 +1620,8 @@ export default function MarriageMatchingPage({
               <div style={{ minWidth: 0, overflow: "hidden" }}>
                 <h2 id="chart-popup-title" className="d1-chart-person-title">
                   {chartModalTarget === "bride"
-                    ? `${bride.name.trim() || "Bride"} (🌸 Kṣetra Sphuṭa)`
-                    : `${groom.name.trim() || "Groom"} (🌱 Beeja Sphuṭa)`}
+                    ? `${bride.name.trim() || "Bride"} (🌸)`
+                    : `${groom.name.trim() || "Groom"} (🌱)`}
                 </h2>
               </div>
 
@@ -1655,8 +1688,8 @@ export default function MarriageMatchingPage({
                             : kshetraData.navamsaInfo.navamsaRashiNum - 1,
                         symbol: "🌸",
                         title: `Kṣetra Sphuṭa ${chartDivision} (${chartDivision === "D1"
-                            ? kshetraData.sphutaInfo.rashiName
-                            : kshetraData.navamsaInfo.navamsa
+                          ? kshetraData.sphutaInfo.rashiName
+                          : kshetraData.navamsaInfo.navamsa
                           })`,
                       }
                       : null)
@@ -1668,8 +1701,8 @@ export default function MarriageMatchingPage({
                             : beejaData.navamsaInfo.navamsaRashiNum - 1,
                         symbol: "🌱",
                         title: `Beeja Sphuṭa ${chartDivision} (${chartDivision === "D1"
-                            ? beejaData.sphutaInfo.rashiName
-                            : beejaData.navamsaInfo.navamsa
+                          ? beejaData.sphutaInfo.rashiName
+                          : beejaData.navamsaInfo.navamsa
                           })`,
                       }
                       : null)

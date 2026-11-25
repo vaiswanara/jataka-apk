@@ -1,12 +1,12 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Calculator, CalendarDays, ClipboardCheck, Grid2X2, Orbit, Telescope } from "lucide-react";
+import { Calculator, CalendarDays, ClipboardCheck, Grid2X2, ListChecks, Orbit, Telescope } from "lucide-react";
 import { BUILD_INFO } from "../lib/buildInfo";
 import { APP_DISPLAY_NAME } from "../lib/appVersion";
 import { getUnreadMessagesCount, MESSAGES_CHANGED_EVENT } from "../lib/messages";
 import { DASHA_GOCHARA_FINDER_TITLE, getPageSection, PLANET_PLACEMENT_FINDER_TITLE } from "../lib/navigationSections";
 import NavigationSectionSwitch, { type NavigationSectionProps } from "./NavigationSectionSwitch";
 
-export type AppPageId = "home" | "jataka" | "epata" | "live-classes" | "tools" | "research" | "matching" | "profiles" | "panchanga" | "sankalpa" | "astroclock" | "muhurtha" | "finder" | "muhurtha-finder" | "settings" | "about" | "support" | "privacy" | "messages" | "prashna" | "terminal" | "student-learning" | "chart-practice" | "dasha-gochara-lab" | "birth-death";
+export type AppPageId = "home" | "jataka" | "epata" | "live-classes" | "tools" | "research" | "matching" | "match-finder" | "profiles" | "panchanga" | "sankalpa" | "astroclock" | "muhurtha" | "finder" | "muhurtha-finder" | "settings" | "about" | "support" | "privacy" | "messages" | "prashna" | "terminal" | "student-learning" | "chart-practice" | "dasha-gochara-lab" | "jataka-analyzer" | "birth-death";
 
 export interface PageMenuItem {
   id: AppPageId;
@@ -222,6 +222,12 @@ export const APP_PAGES: PageMenuItem[] = [
     icon: <MarriageIcon />,
   },
   {
+    id: "match-finder",
+    title: "Match Finder",
+    description: "Compatibility & Chart Conditions",
+    icon: <MarriageIcon />,
+  },
+  {
     id: "profiles",
     title: "Profiles",
     description: "Saved Horoscopes & Profiles",
@@ -296,6 +302,13 @@ export const APP_PAGES: PageMenuItem[] = [
     description: "Study Vimshottari periods and transits on a chosen date",
     icon: <Orbit size={20} aria-hidden="true" />,
     href: "./?page=dasha-gochara-lab",
+  },
+  {
+    id: "jataka-analyzer",
+    title: "Jataka Analyzer",
+    description: "Evaluate classical conditions for pass or fail",
+    icon: <ListChecks size={20} aria-hidden="true" />,
+    href: "./?page=jataka-analyzer",
   },
   {
     id: "tools",
