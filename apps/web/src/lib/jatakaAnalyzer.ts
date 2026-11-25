@@ -239,6 +239,12 @@ export function addAnalyzerTopic(topics: AnalyzerTopic[], label: string): { topi
 // Profiles Persistence (per Topic)
 // ----------------------------------------------------------------------------
 
+function ensureDefaultProfile(profiles: FinderProfile[]): FinderProfile[] {
+  return profiles.some((p) => p.id === "default")
+    ? profiles
+    : [{ id: "default", label: "Default" }, ...profiles];
+}
+
 export function readAnalyzerProfiles(topicId: string): FinderProfile[] {
   try {
     const raw = JSON.parse(localStorage.getItem(`${PROFILES_KEY_PREFIX}${topicId}`) ?? "null");
@@ -247,14 +253,20 @@ export function readAnalyzerProfiles(topicId: string): FinderProfile[] {
         (p): p is FinderProfile =>
           Boolean(p && typeof p === "object" && typeof p.id === "string" && p.id && typeof p.label === "string" && p.label.trim()),
       );
-      if (valid.length > 0) return valid;
+      if (valid.length > 0) {
+        const ensured = ensureDefaultProfile(valid);
+        if (ensured.length !== valid.length) {
+          localStorage.setItem(`${PROFILES_KEY_PREFIX}${topicId}`, JSON.stringify(ensured));
+        }
+        return ensured;
+      }
     }
   } catch { /* ignore storage errors */ }
   return [{ id: "default", label: "Default" }];
 }
 
 export function writeAnalyzerProfiles(topicId: string, profiles: FinderProfile[]) {
-  localStorage.setItem(`${PROFILES_KEY_PREFIX}${topicId}`, JSON.stringify(profiles));
+  localStorage.setItem(`${PROFILES_KEY_PREFIX}${topicId}`, JSON.stringify(ensureDefaultProfile(profiles)));
 }
 
 export function readAnalyzerActiveProfileId(topicId: string): string {
@@ -610,6 +622,48 @@ function createChartScopedValueLookup(
     const isOwn = (p: DetailedPlanetPosition) => Boolean(OWN_SIGNS_0[p.name]?.includes(p.rasiIndex));
     const isExalt = (p: DetailedPlanetPosition) => EXALTED_SIGN_0[p.name] === p.rasiIndex;
     const isDebil = (p: DetailedPlanetPosition) => DEBILITATION_SIGNS[p.name] === p.rasiIndex + 1;
+    const NATURAL_MAITRI: Readonly<Record<string, { friends: readonly string[]; enemies: readonly string[] }>> = {
+      Sun: { friends: ["Moon", "Mars", "Jupiter"], enemies: ["Venus", "Saturn"] },
+      Moon: { friends: ["Sun", "Mercury"], enemies: [] },
+      Mars: { friends: ["Sun", "Moon", "Jupiter"], enemies: ["Mercury"] },
+      Mercury: { friends: ["Sun", "Venus"], enemies: ["Moon"] },
+      Jupiter: { friends: ["Sun", "Moon", "Mars"], enemies: ["Mercury", "Venus"] },
+      Venus: { friends: ["Mercury", "Saturn"], enemies: ["Sun", "Moon"] },
+      Saturn: { friends: ["Mercury", "Venus"], enemies: ["Sun", "Moon", "Mars"] },
+    };
+    const getNaturalRelation = (p: DetailedPlanetPosition): -1 | 0 | 1 | null => {
+      const rel = NATURAL_MAITRI[p.name];
+      if (!rel) return null;
+      const signLord = RASHI_LORDS[p.rasiIndex];
+      if (signLord === p.name) return null; // Own sign
+      if (rel.friends.includes(signLord)) return 1;
+      if (rel.enemies.includes(signLord)) return -1;
+      return 0;
+    };
+    const getPanchadhaRelation = (p: DetailedPlanetPosition): -2 | -1 | 0 | 1 | 2 | null => {
+      const permanent = getNaturalRelation(p);
+      if (permanent === null) return null;
+      const signLord = RASHI_LORDS[p.rasiIndex];
+      const lordPos = planets.find((row) => row.name === signLord);
+      if (!lordPos) return null;
+      const houseDiff = ((lordPos.rasiIndex - p.rasiIndex + 12) % 12) + 1;
+      const temporary: -1 | 1 = [2, 3, 4, 10, 11, 12].includes(houseDiff) ? 1 : -1;
+      return (permanent + temporary) as -2 | -1 | 0 | 1 | 2;
+    };
+    const matchesMaitriKey = (p: DetailedPlanetPosition, suffix: string): boolean => {
+      if (suffix === "nat-friend") return getNaturalRelation(p) === 1;
+      if (suffix === "nat-neutral") return getNaturalRelation(p) === 0;
+      if (suffix === "nat-enemy") return getNaturalRelation(p) === -1;
+      const pm = getPanchadhaRelation(p);
+      if (pm === null) return false;
+      if (suffix === "pm-friendly") return pm >= 1;
+      if (suffix === "pm-gf") return pm === 2;
+      if (suffix === "pm-friend") return pm === 1;
+      if (suffix === "pm-neutral") return pm === 0;
+      if (suffix === "pm-enemy") return pm === -1;
+      if (suffix === "pm-ge") return pm === -2;
+      return false;
+    };
     const shadbalaRatio = (name: string) => chart.shadbala.find((r) => r.name === name)?.ratio;
     const isStrongPlanet = (p: DetailedPlanetPosition) => {
       if (isDebil(p) || p.isCombust) return false;
@@ -650,6 +704,21 @@ function createChartScopedValueLookup(
     }
     if (fieldKey === "classical:dignity:planet-debilitated") {
       return planets.filter(isDebil).map((p) => p.name);
+    }
+    if (fieldKey.startsWith("classical:dignity:planet-")) {
+      const suffix = fieldKey.slice("classical:dignity:planet-".length);
+      return planets.filter((p) => matchesMaitriKey(p, suffix)).map((p) => p.name);
+    }
+    if (fieldKey.startsWith("classical:dignity:lord-")) {
+      const suffix = fieldKey.slice("classical:dignity:lord-".length);
+      if (["nat-friend", "nat-neutral", "nat-enemy", "pm-friendly", "pm-gf", "pm-friend", "pm-neutral", "pm-enemy", "pm-ge"].includes(suffix)) {
+        const matched: number[] = [];
+        for (let h = 1; h <= 12; h++) {
+          const p = planets.find((row) => row.name === getHouseLord(h, ascRasi));
+          if (p && matchesMaitriKey(p, suffix)) matched.push(h);
+        }
+        return matched;
+      }
     }
     if (
       fieldKey === "classical:dignity:lord-own" ||
@@ -693,6 +762,67 @@ function createChartScopedValueLookup(
       const p1 = planets.find((row) => row.name === pName1);
       if (!p1) return undefined;
       return planets.filter((p2) => p2.name !== pName1 && arePlanetsAssociated(p1, p2)).map((p2) => p2.name);
+    }
+
+    if (fieldKey.startsWith("classical:planet-conj:")) {
+      const pName1 = fieldKey.split(":")[2];
+      const p1 = planets.find((row) => row.name === pName1);
+      if (!p1) return undefined;
+      return planets.filter((p2) => p2.name !== pName1 && p2.rasiIndex === p1.rasiIndex).map((p2) => p2.name);
+    }
+
+    if (fieldKey.startsWith("classical:lord-conj-planet:")) {
+      const h1 = Number(fieldKey.split(":")[2]);
+      const lord1 = getHouseLord(h1, ascRasi);
+      const p1 = planets.find((row) => row.name === lord1);
+      if (!p1) return undefined;
+      return planets.filter((p2) => p2.name !== lord1 && p2.rasiIndex === p1.rasiIndex).map((p2) => p2.name);
+    }
+
+    if (fieldKey.startsWith("classical:planet-conj-lord:")) {
+      const pName1 = fieldKey.split(":")[2];
+      const p1 = planets.find((row) => row.name === pName1);
+      if (!p1) return undefined;
+      const conjoinedLords: number[] = [];
+      for (let h2 = 1; h2 <= 12; h2++) {
+        const lord2 = getHouseLord(h2, ascRasi);
+        const p2 = planets.find((row) => row.name === lord2);
+        if (p2 && p2.name !== pName1 && p2.rasiIndex === p1.rasiIndex) conjoinedLords.push(h2);
+      }
+      return conjoinedLords;
+    }
+
+    if (fieldKey.startsWith("classical:planet-aspect:")) {
+      const pName1 = fieldKey.split(":")[2];
+      const p1 = planets.find((row) => row.name === pName1);
+      if (!p1) return undefined;
+      return planets
+        .filter((p2) => p2.name !== pName1 && aspectsHouseNum(p1, bhavaFromLagna(p2.rasiIndex, ascRasi)))
+        .map((p2) => p2.name);
+    }
+
+    if (fieldKey.startsWith("classical:planet-aspect-lord:")) {
+      const pName1 = fieldKey.split(":")[2];
+      const p1 = planets.find((row) => row.name === pName1);
+      if (!p1) return undefined;
+      const aspectedLords: number[] = [];
+      for (let h2 = 1; h2 <= 12; h2++) {
+        const lord2 = getHouseLord(h2, ascRasi);
+        const p2 = planets.find((row) => row.name === lord2);
+        if (p2 && p2.name !== pName1 && aspectsHouseNum(p1, bhavaFromLagna(p2.rasiIndex, ascRasi))) {
+          aspectedLords.push(h2);
+        }
+      }
+      return aspectedLords;
+    }
+
+    if (fieldKey.startsWith("classical:lord-aspect-planet:")) {
+      const h1 = Number(fieldKey.split(":")[2]);
+      const p1 = planets.find((row) => row.name === getHouseLord(h1, ascRasi));
+      if (!p1) return undefined;
+      return planets
+        .filter((p2) => p2.name !== p1.name && aspectsHouseNum(p1, bhavaFromLagna(p2.rasiIndex, ascRasi)))
+        .map((p2) => p2.name);
     }
 
     if (fieldKey.startsWith("classical:planet-house-assoc:")) {
@@ -958,7 +1088,9 @@ export function evaluateJatakaConditions(
   const getScopedValue = createChartScopedValueLookup(chart, effectiveDate, transitChart);
   const bhavaEvaluator = getChartEvaluator("D1");
   const topicCustomRules = customRules.filter(
-    (r) => r.events.length === 0 || r.events.includes(topicId as SunriseEvent),
+    (r) =>
+      (r.events.length === 0 || r.events.includes(topicId as SunriseEvent)) &&
+      (extendedFlags?.customRuleIds === undefined || extendedFlags.customRuleIds.includes(r.id)),
   );
 
   for (const rule of topicCustomRules) {
@@ -1091,7 +1223,7 @@ export function restoreJatakaAnalyzerBackup(input: unknown): { topicsCount: numb
           Boolean(p && typeof p === "object" && typeof p.id === "string" && p.id && typeof p.label === "string" && p.label.trim()),
       )
       : [];
-    const profiles = validProfiles.length > 0 ? validProfiles : [{ id: "default", label: "Default" }];
+    const profiles = ensureDefaultProfile(validProfiles);
     writeAnalyzerProfiles(topic.id, profiles);
 
     const activeId = data.activeProfileByTopic?.[topic.id];

@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import {
+  Code2,
   Settings,
   Search,
   Users,
@@ -19,6 +20,7 @@ import FinderBhavaSettings from "./FinderBhavaSettings";
 import FinderCustomRuleSettings from "./FinderCustomRuleSettings";
 import MatchFinderProfileManager from "./MatchFinderProfileManager";
 import MatchFinderBatchView from "./MatchFinderBatchView";
+import AnalyzerTopicManager from "./AnalyzerTopicManager";
 import {
   readBirthProfiles,
   saveBirthProfile,
@@ -30,17 +32,23 @@ import {
   BUILTIN_MATCH_PROFILES,
   DEFAULT_KUJA_DOSHA_CONFIG,
   DEFAULT_MARRIAGE_RULES,
+  addMatchTopic,
   evaluateAllMatchConditions,
   KUJA_DOSHA_HOUSES,
   readActiveMatchProfileId,
+  readActiveMatchTopicId,
   readMatchProfiles,
+  readMatchTopics,
   writeActiveMatchProfileId,
+  writeActiveMatchTopicId,
   writeMatchProfiles,
+  writeMatchTopics,
   type ConditionTargetScope,
   type EnabledKutaMap,
   type KujaDoshaConfig,
   type MatchMarriageRules,
   type MatchProfile,
+  type MatchTopic,
   type PersonCalculatedData,
 } from "../lib/matchConditions";
 import type { BhavaSelections } from "../lib/sunriseBhavaRules";
@@ -199,6 +207,7 @@ interface MatchFinderPageProps {
   theme?: "light" | "dark";
   onOpenSidebar?: () => void;
   onNavigatePage?: (pageId: AppPageId) => void;
+  onOpenRuleStudio?: () => void;
 }
 
 const KUTA_METADATA: { key: keyof EnabledKutaMap; label: string; maxPts: number }[] = [
@@ -220,6 +229,7 @@ export default function MatchFinderPage({
   theme = "light",
   onOpenSidebar,
   onNavigatePage,
+  onOpenRuleStudio,
 }: MatchFinderPageProps) {
   const defaultCityKey = useMemo(() => {
     try {
@@ -260,22 +270,26 @@ export default function MatchFinderPage({
     timezoneOffset: 5.5,
   });
 
-  // Target Dropdown State: Bride / Groom / Both
-  const [targetScope, setTargetScope] = useState<ConditionTargetScope>("both");
+  // Topic Management State (replacing fixed Target Scope)
+  const [topics, setTopics] = useState<MatchTopic[]>(readMatchTopics);
+  const [activeTopicId, setActiveTopicId] = useState<string>(() => readActiveMatchTopicId(readMatchTopics()));
+  const topicManagerRef = useRef<HTMLDialogElement>(null);
+  const activeTopic = topics.find((t) => t.id === activeTopicId) ?? topics[0];
+  const targetScope: ConditionTargetScope = activeTopic?.scope ?? "both";
 
-  // Profile Management State (Muhurtha Finder style)
-  const [profiles, setProfiles] = useState<MatchProfile[]>(readMatchProfiles);
+  // Profile Management State (per Topic, Muhurtha Finder / Jataka Analyzer style)
+  const [profiles, setProfiles] = useState<MatchProfile[]>(() => readMatchProfiles(activeTopicId));
   const [activeProfileId, setActiveProfileId] = useState<string>(() =>
-    readActiveMatchProfileId(readMatchProfiles()),
+    readActiveMatchProfileId(readMatchProfiles(activeTopicId), activeTopicId),
   );
   const [isProfileManagerOpen, setIsProfileManagerOpen] = useState(false);
 
   // Synchronize profiles if updated externally (e.g. from Settings Backup Restore)
   useEffect(() => {
     const handleProfilesChanged = () => {
-      const list = readMatchProfiles();
+      const list = readMatchProfiles(activeTopicId);
       setProfiles(list);
-      const activeId = readActiveMatchProfileId(list);
+      const activeId = readActiveMatchProfileId(list, activeTopicId);
       setActiveProfileId(activeId);
       const found = list.find((p) => p.id === activeId) || list[0];
       if (found) {
@@ -418,8 +432,8 @@ export default function MatchFinderPage({
         : p,
     );
     setProfiles(updated);
-    writeMatchProfiles(updated);
-    writeActiveMatchProfileId(targetId);
+    writeMatchProfiles(updated, activeTopicId);
+    writeActiveMatchProfileId(targetId, activeTopicId);
     setActiveProfileId(targetId);
     if (typeof window !== "undefined") {
       window.dispatchEvent(new Event("ejataka-match-profiles-changed"));
@@ -435,10 +449,27 @@ export default function MatchFinderPage({
     }
   };
 
+  const handleSelectTopic = (nextTopicId: string) => {
+    setActiveTopicId(nextTopicId);
+    writeActiveMatchTopicId(nextTopicId);
+    const nextList = readMatchProfiles(nextTopicId);
+    const nextProfId = readActiveMatchProfileId(nextList, nextTopicId);
+    setProfiles(nextList);
+    setActiveProfileId(nextProfId);
+    const found = nextList.find((p) => p.id === nextProfId) || nextList[0];
+    if (found) {
+      setMarriageRules(JSON.parse(JSON.stringify(found.rules)));
+      setBrideBhavaRules(JSON.parse(JSON.stringify(found.brideBhavaRules || {})));
+      setGroomBhavaRules(JSON.parse(JSON.stringify(found.groomBhavaRules || {})));
+      setBothBhavaRules(JSON.parse(JSON.stringify(found.bothBhavaRules || {})));
+      setCustomRules(JSON.parse(JSON.stringify(found.customRules || [])));
+    }
+  };
+
   // Profile selection and management handlers (identical to Muhurtha Finder)
   const handleSelectProfile = (profileId: string) => {
     setActiveProfileId(profileId);
-    writeActiveMatchProfileId(profileId);
+    writeActiveMatchProfileId(profileId, activeTopicId);
     if (typeof window !== "undefined") {
       window.dispatchEvent(new Event("ejataka-match-profiles-changed"));
     }
@@ -467,9 +498,9 @@ export default function MatchFinderPage({
     };
     const updated = [...profiles, newProfile];
     setProfiles(updated);
-    writeMatchProfiles(updated);
+    writeMatchProfiles(updated, activeTopicId);
     setActiveProfileId(newProfile.id);
-    writeActiveMatchProfileId(newProfile.id);
+    writeActiveMatchProfileId(newProfile.id, activeTopicId);
     if (typeof window !== "undefined") {
       window.dispatchEvent(new Event("ejataka-match-profiles-changed"));
     }
@@ -482,7 +513,7 @@ export default function MatchFinderPage({
 
   const handleUpdateProfiles = (updatedProfiles: MatchProfile[]) => {
     setProfiles(updatedProfiles);
-    writeMatchProfiles(updatedProfiles);
+    writeMatchProfiles(updatedProfiles, activeTopicId);
     if (typeof window !== "undefined") {
       window.dispatchEvent(new Event("ejataka-match-profiles-changed"));
     }
@@ -492,12 +523,12 @@ export default function MatchFinderPage({
     if (id === "default" || id === "standard-chintamani") return;
     const updated = profiles.filter((p) => p.id !== id);
     setProfiles(updated);
-    writeMatchProfiles(updated);
+    writeMatchProfiles(updated, activeTopicId);
     if (activeProfileId === id) {
       const fallback = updated[0];
       const fallbackId = fallback?.id || "default";
       setActiveProfileId(fallbackId);
-      writeActiveMatchProfileId(fallbackId);
+      writeActiveMatchProfileId(fallbackId, activeTopicId);
       if (fallback) {
         setMarriageRules(fallback.rules);
         setBrideBhavaRules(fallback.brideBhavaRules || {});
@@ -514,9 +545,9 @@ export default function MatchFinderPage({
   const handleImportProfile = (importedProfile: MatchProfile) => {
     const updated = [...profiles, importedProfile];
     setProfiles(updated);
-    writeMatchProfiles(updated);
+    writeMatchProfiles(updated, activeTopicId);
     setActiveProfileId(importedProfile.id);
-    writeActiveMatchProfileId(importedProfile.id);
+    writeActiveMatchProfileId(importedProfile.id, activeTopicId);
     if (typeof window !== "undefined") {
       window.dispatchEvent(new Event("ejataka-match-profiles-changed"));
     }
@@ -691,6 +722,7 @@ export default function MatchFinderPage({
       bothBhavaRules,
       targetScope,
       customRules,
+      activeTopicId,
     );
   }, [
     hasValidCharts,
@@ -704,6 +736,7 @@ export default function MatchFinderPage({
     bothBhavaRules,
     targetScope,
     customRules,
+    activeTopicId,
   ]);
 
   // Modal handlers (exact implementation from MarriageMatchingPage)
@@ -940,18 +973,28 @@ export default function MatchFinderPage({
               </button>
             </div>
 
-            {/* Target Scope Dropdown (Bride / Groom / Both) */}
+            {/* Topic Dropdown (Both / Bride / Groom + Custom Topics) */}
             <label className="mf-control-field">
-              <span className="mf-control-label">Target Scope</span>
+              <span className="mf-control-label">Topic</span>
               <select
                 className="mf-control-select"
-                value={targetScope}
-                onChange={(e) => setTargetScope(e.target.value as ConditionTargetScope)}
-                aria-label="Target Horoscope Scope"
+                value={activeTopicId}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val === "manage-topics") {
+                    topicManagerRef.current?.showModal();
+                    return;
+                  }
+                  handleSelectTopic(val);
+                }}
+                aria-label="Match Topic"
               >
-                <option value="both">Both (Bride &amp; Groom)</option>
-                <option value="bride">Bride Only</option>
-                <option value="groom">Groom Only</option>
+                {topics.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.label}
+                  </option>
+                ))}
+                <option value="manage-topics">+ Manage Topics...</option>
               </select>
             </label>
 
@@ -982,6 +1025,17 @@ export default function MatchFinderPage({
             </label>
 
             {/* Gear Button: Opens Conditions Dialog (Muhurtha Finder style) */}
+            {onOpenRuleStudio && (
+              <button
+                type="button"
+                className="mf-gear-btn"
+                onClick={onOpenRuleStudio}
+                title="Custom Code"
+                aria-label="Custom Code"
+              >
+                <Code2 size={19} aria-hidden="true" />
+              </button>
+            )}
             <button
               type="button"
               className="mf-gear-btn"
@@ -2039,6 +2093,27 @@ export default function MatchFinderPage({
             onImport={handleImportProfile}
           />
         )}
+
+        <AnalyzerTopicManager
+          dialog={topicManagerRef}
+          topics={topics}
+          onAdd={(label) => {
+            const created = addMatchTopic(topics, label);
+            setTopics(created.topics);
+            setActiveTopicId(created.topic.id);
+            writeActiveMatchTopicId(created.topic.id);
+          }}
+          onUpdate={(next) => {
+            const scopeById = new Map(topics.map((t) => [t.id, t.scope]));
+            const merged = next.map((t) => ({ ...t, scope: scopeById.get(t.id) ?? "both" }));
+            setTopics(merged);
+            writeMatchTopics(merged);
+            if (!merged.some((t) => t.id === activeTopicId) && merged.length > 0) {
+              setActiveTopicId(merged[0].id);
+              writeActiveMatchTopicId(merged[0].id);
+            }
+          }}
+        />
 
         {/* ==================================================================
             Modal: Edit Birth Details (Exact replica of MarriageMatchingPage)

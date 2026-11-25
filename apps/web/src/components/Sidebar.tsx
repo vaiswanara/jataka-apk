@@ -6,7 +6,7 @@ import { getUnreadMessagesCount, MESSAGES_CHANGED_EVENT } from "../lib/messages"
 import { DASHA_GOCHARA_FINDER_TITLE, getPageSection, PLANET_PLACEMENT_FINDER_TITLE } from "../lib/navigationSections";
 import NavigationSectionSwitch, { type NavigationSectionProps } from "./NavigationSectionSwitch";
 
-export type AppPageId = "home" | "jataka" | "epata" | "live-classes" | "tools" | "research" | "matching" | "match-finder" | "profiles" | "panchanga" | "sankalpa" | "astroclock" | "muhurtha" | "finder" | "muhurtha-finder" | "settings" | "about" | "support" | "privacy" | "messages" | "prashna" | "terminal" | "student-learning" | "chart-practice" | "dasha-gochara-lab" | "jataka-analyzer" | "birth-death";
+export type AppPageId = "home" | "jataka" | "epata" | "live-classes" | "tools" | "research" | "matching" | "match-finder" | "profiles" | "panchanga" | "sankalpa" | "astroclock" | "muhurtha" | "finder" | "muhurtha-finder" | "settings" | "about" | "support" | "privacy" | "messages" | "prashna" | "terminal" | "student-learning" | "chart-practice" | "dasha-gochara-lab" | "jataka-analyzer" | "rule-studio" | "birth-death";
 
 export interface PageMenuItem {
   id: AppPageId;

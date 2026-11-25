@@ -1,5 +1,5 @@
 import { lazy, Suspense, useRef, useState, type FormEvent } from "react";
-import { Save, Search, Settings, SlidersHorizontal, Sparkles } from "lucide-react";
+import { Code2, Save, Search, Settings, SlidersHorizontal, Sparkles } from "lucide-react";
 import { getAllCities, type City } from "../engine/cities";
 import { emptyBalaPerson, NAKSHATRAS, PADAS, type BalaPerson } from "../lib/bala";
 import { bhavaRuleConflict } from "../lib/sunriseBhavaRules";
@@ -85,7 +85,13 @@ export interface AppliedBalaInfo {
   includeSecondPerson: boolean;
 }
 
-export default function SunriseMuhurthaFinder({ embedded = false }: { embedded?: boolean }) {
+export default function SunriseMuhurthaFinder({
+  embedded = false,
+  onOpenRuleStudio,
+}: {
+  embedded?: boolean;
+  onOpenRuleStudio?: () => void;
+}) {
   const [cities, setCities] = useState(getAllCities);
   const [placeKey, setPlaceKey] = useState("bengaluru");
   const [initialDates] = useState(getFinderDefaultDates);
@@ -470,6 +476,12 @@ export default function SunriseMuhurthaFinder({ embedded = false }: { embedded?:
             aria-haspopup="dialog" disabled={busy} onClick={openSettingsDialog}>
             <Settings size={22} aria-hidden="true" />
           </button>
+          {onOpenRuleStudio && (
+            <button className="finder-gear" type="button" aria-label="Custom Code" title="Custom Code"
+              disabled={busy} onClick={onOpenRuleStudio}>
+              <Code2 size={20} aria-hidden="true" />
+            </button>
+          )}
           <a className="finder-advanced" href="./index.html?page=muhurtha-analyzer"
             aria-label="Muhurtha Analyzer" title="Muhurtha Analyzer">
             <SlidersHorizontal size={16} aria-hidden="true" />

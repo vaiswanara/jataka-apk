@@ -120,6 +120,63 @@ export const DEFAULT_MARRIAGE_RULES: MatchMarriageRules = {
   checkSeventhLordDignity: true,
 };
 
+export interface MatchTopic {
+  id: string;
+  label: string;
+  scope?: ConditionTargetScope;
+}
+
+const MATCH_TOPICS_STORAGE_KEY = "ejataka-match-finder-topics";
+const MATCH_ACTIVE_TOPIC_STORAGE_KEY = "ejataka-match-finder-active-topic";
+
+export const DEFAULT_MATCH_TOPICS: MatchTopic[] = [
+  { id: "general", label: "General", scope: "both" },
+];
+
+export function readMatchTopics(): MatchTopic[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(MATCH_TOPICS_STORAGE_KEY) ?? "null");
+    if (Array.isArray(raw)) {
+      const valid = raw.filter(
+        (t): t is MatchTopic =>
+          Boolean(t && typeof t === "object" && typeof t.id === "string" && t.id && typeof t.label === "string" && t.label.trim()),
+      );
+      if (valid.length > 0) return valid;
+    }
+  } catch { /* ignore storage errors */ }
+  return DEFAULT_MATCH_TOPICS;
+}
+
+export function writeMatchTopics(topics: MatchTopic[]) {
+  try {
+    localStorage.setItem(MATCH_TOPICS_STORAGE_KEY, JSON.stringify(topics));
+  } catch { /* ignore storage errors */ }
+}
+
+export function addMatchTopic(topics: MatchTopic[], label: string): { topic: MatchTopic; topics: MatchTopic[] } {
+  const trimmed = label.trim();
+  const slug = trimmed.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "topic";
+  const id = `custom-match-${slug}-${Date.now().toString(36)}`;
+  const topic: MatchTopic = { id, label: trimmed, scope: "both" };
+  const next = [...topics, topic];
+  writeMatchTopics(next);
+  return { topic, topics: next };
+}
+
+export function readActiveMatchTopicId(topics: MatchTopic[]): string {
+  try {
+    const saved = localStorage.getItem(MATCH_ACTIVE_TOPIC_STORAGE_KEY);
+    if (saved && topics.some((t) => t.id === saved)) return saved;
+  } catch { /* ignore storage errors */ }
+  return topics[0]?.id ?? "general";
+}
+
+export function writeActiveMatchTopicId(id: string) {
+  try {
+    localStorage.setItem(MATCH_ACTIVE_TOPIC_STORAGE_KEY, id);
+  } catch { /* ignore storage errors */ }
+}
+
 export interface MatchProfile {
   id: string;
   name: string;
@@ -163,10 +220,19 @@ const LEGACY_PROFILE_IDS = new Set([
   "strict-manglik-7th",
 ]);
 
-export function readMatchProfiles(): MatchProfile[] {
+function profilesStorageKey(topicId: string) {
+  return topicId === "general" ? MATCH_PROFILES_STORAGE_KEY : `${MATCH_PROFILES_STORAGE_KEY}:${topicId}`;
+}
+
+function activeProfileStorageKey(topicId: string) {
+  return topicId === "general" ? ACTIVE_MATCH_PROFILE_STORAGE_KEY : `${ACTIVE_MATCH_PROFILE_STORAGE_KEY}:${topicId}`;
+}
+
+export function readMatchProfiles(topicId = "general"): MatchProfile[] {
   try {
     if (typeof localStorage === "undefined") return BUILTIN_MATCH_PROFILES;
-    const raw = localStorage.getItem(MATCH_PROFILES_STORAGE_KEY);
+    const key = profilesStorageKey(topicId);
+    const raw = localStorage.getItem(key);
     if (!raw) return BUILTIN_MATCH_PROFILES;
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed) || parsed.length === 0) return BUILTIN_MATCH_PROFILES;
@@ -219,36 +285,36 @@ export function readMatchProfiles(): MatchProfile[] {
 
     const result: MatchProfile[] = [defaultProfile, ...normalizedCustom];
     // Sync cleaned profiles to storage
-    localStorage.setItem(MATCH_PROFILES_STORAGE_KEY, JSON.stringify(result));
+    localStorage.setItem(key, JSON.stringify(result));
     return result;
   } catch {
     return BUILTIN_MATCH_PROFILES;
   }
 }
 
-export function writeMatchProfiles(profiles: MatchProfile[]): boolean {
+export function writeMatchProfiles(profiles: MatchProfile[], topicId = "general"): boolean {
   try {
     if (typeof localStorage === "undefined") return false;
-    localStorage.setItem(MATCH_PROFILES_STORAGE_KEY, JSON.stringify(profiles));
+    localStorage.setItem(profilesStorageKey(topicId), JSON.stringify(profiles));
     return true;
   } catch {
     return false;
   }
 }
 
-export function readActiveMatchProfileId(profiles: MatchProfile[]): string {
+export function readActiveMatchProfileId(profiles: MatchProfile[], topicId = "general"): string {
   try {
     if (typeof localStorage === "undefined") return profiles[0]?.id ?? "default";
-    const raw = localStorage.getItem(ACTIVE_MATCH_PROFILE_STORAGE_KEY);
+    const raw = localStorage.getItem(activeProfileStorageKey(topicId));
     if (raw && !LEGACY_PROFILE_IDS.has(raw) && profiles.some((p) => p.id === raw)) return raw;
   } catch { /* ignore */ }
   return profiles[0]?.id ?? "default";
 }
 
-export function writeActiveMatchProfileId(id: string): boolean {
+export function writeActiveMatchProfileId(id: string, topicId = "general"): boolean {
   try {
     if (typeof localStorage === "undefined") return false;
-    localStorage.setItem(ACTIVE_MATCH_PROFILE_STORAGE_KEY, id);
+    localStorage.setItem(activeProfileStorageKey(topicId), id);
     return true;
   } catch {
     return false;
@@ -472,6 +538,7 @@ export function evaluateAllMatchConditions(
   bothBhavaRules: BhavaSelections = {},
   targetScope: ConditionTargetScope = "both",
   customRules: FinderCustomRule[] = [],
+  activeTopicId?: string,
 ): MatchEvaluationSummary {
   const items: MatchConditionResult[] = [];
   const enabledKutas = marriageRules.enabledKutas || DEFAULT_ENABLED_KUTAS;
@@ -923,14 +990,21 @@ export function evaluateAllMatchConditions(
   // 6. CUSTOM CONDITIONS EVALUATION (Categorized: custom)
   // --------------------------------------------------------------------------
   if (customRules && customRules.length > 0) {
-    const activeCustomRules = customRules.filter(
-      (r) => r.events.length === 0 || r.events.includes("marriage" as any),
-    );
-
     const evaluateCustomForPerson = (
       person: PersonCalculatedData,
       targetLabel: "Bride" | "Groom",
     ) => {
+      const scopeEvent = targetLabel === "Bride" ? "custom-match-bride" : "custom-match-groom";
+      const personRules = customRules.filter(
+        (r) =>
+          r.events.length === 0 ||
+          r.events.includes("marriage" as any) ||
+          r.events.includes("custom-match-both" as any) ||
+          r.events.includes(scopeEvent as any) ||
+          Boolean(activeTopicId && r.events.includes(activeTopicId as any)),
+      );
+      if (personRules.length === 0) return;
+
       const planetsForBhava = person.planets.map((p) => ({
         name: p.name,
         longitude: p.fullLongitude,
@@ -945,7 +1019,7 @@ export function evaluateAllMatchConditions(
         rashi: person.rashiIndex + 1,
       };
 
-      for (const rule of activeCustomRules) {
+      for (const rule of personRules) {
         const result = evaluateCustomRule(rule, sunriseValues, bhavaEvaluator);
         const passed = result.status === true;
         items.push({

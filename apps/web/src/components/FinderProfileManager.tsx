@@ -19,6 +19,8 @@ type Props = {
   onImport: (profile: FinderProfile) => void;
   onUpdate: (profiles: FinderProfile[]) => void;
   onDelete: (id: string) => void;
+  onExportBackup?: (profile: FinderProfile) => unknown;
+  onRestoreBackup?: (input: unknown) => FinderProfile;
 };
 
 export default function FinderProfileManager({
@@ -32,6 +34,8 @@ export default function FinderProfileManager({
   onImport,
   onUpdate,
   onDelete,
+  onExportBackup,
+  onRestoreBackup,
 }: Props) {
   const [label, setLabel] = useState("");
   const [editing, setEditing] = useState<string>();
@@ -52,13 +56,20 @@ export default function FinderProfileManager({
     try {
       const activeProf = profiles.find((p) => p.id === activeProfileId) ?? profiles[0];
       if (!activeProf) return;
-      const backup = createSingleProfileBackup(event, activeProf, eventLabel);
+      const backup = onExportBackup
+        ? onExportBackup(activeProf)
+        : createSingleProfileBackup(event, activeProf, eventLabel);
       const code = btoa(unescape(encodeURIComponent(JSON.stringify(backup))));
-      await navigator.clipboard.writeText(code);
-      setStatus(`Copied share code for profile "${activeProf.label}"!`);
+      try {
+        await navigator.clipboard.writeText(code);
+        setStatus(`Copied share code for profile "${activeProf.label}"!`);
+      } catch {
+        window.prompt(`Copy share code for profile "${activeProf.label}":`, code);
+        setStatus(`Share code ready for profile "${activeProf.label}".`);
+      }
       setError("");
     } catch {
-      setError("Failed to copy share code to clipboard.");
+      setError("Failed to generate share code.");
       setStatus("");
     }
   }
@@ -68,9 +79,11 @@ export default function FinderProfileManager({
     if (!raw?.trim()) return;
     try {
       const json = JSON.parse(decodeURIComponent(escape(atob(raw.trim()))));
-      const res = restoreSingleProfileBackup(json, event);
-      onImport(res.profile);
-      setStatus(`Profile "${res.profile.label}" imported from share code!`);
+      const imported = onRestoreBackup
+        ? onRestoreBackup(json)
+        : restoreSingleProfileBackup(json, event).profile;
+      onImport(imported);
+      setStatus(`Profile "${imported.label}" imported from share code!`);
       setError("");
     } catch {
       setError("Invalid or corrupt Profile Share Code.");
@@ -105,7 +118,9 @@ export default function FinderProfileManager({
 
   function handleExport(profile: FinderProfile) {
     try {
-      const backup = createSingleProfileBackup(event, profile, eventLabel);
+      const backup = onExportBackup
+        ? onExportBackup(profile)
+        : createSingleProfileBackup(event, profile, eventLabel);
       const safeEvent = event.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
       const safeLabel = profile.label.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
       downloadJsonFile(`ejataka-profile-${safeEvent}-${safeLabel}.json`, backup);
@@ -123,9 +138,11 @@ export default function FinderProfileManager({
     if (!file) return;
     try {
       const text = await file.text();
-      const res = restoreSingleProfileBackup(text, event);
-      onImport(res.profile);
-      setStatus(`Profile "${res.profile.label}" imported successfully!`);
+      const imported = onRestoreBackup
+        ? onRestoreBackup(text)
+        : restoreSingleProfileBackup(text, event).profile;
+      onImport(imported);
+      setStatus(`Profile "${imported.label}" imported successfully!`);
       setError("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not import the profile.");

@@ -15,7 +15,7 @@ export function bhavaFromLagna(rasiIndex: number, lagnaRasiIndex: number): numbe
 
 // Full aspects: the seventh and the special aspects documented by Drik Bala.
 // The transit rules also use these whole-sign offsets for Jupiter and Saturn.
-// Rahu and Ketu have no defined whole-sign Graha Drishti rule here.
+// Rahu and Ketu use the default 7th whole-sign aspect.
 const FULL_ASPECTS: Readonly<Record<string, readonly number[]>> = {
   Sun: [7],
   Moon: [7],
@@ -24,6 +24,8 @@ const FULL_ASPECTS: Readonly<Record<string, readonly number[]>> = {
   Jupiter: [5, 7, 9],
   Venus: [7],
   Saturn: [3, 7, 10],
+  Rahu: [7],
+  Ketu: [7],
 };
 
 export function getFullGrahaAspects(name: string): readonly number[] | undefined {

@@ -98,6 +98,9 @@ export type ExtendedConditionFlags = Partial<Record<ExtendedConditionKey, boolea
   savMinBindus?: number;
   bavPlanets?: string[];
   bavMinBindus?: number;
+  customRuleIds?: string[];
+  resultOrder?: string[];
+  resultHeaders?: { id: string; title: string; level?: 1 | 2 | 3 | 4 }[];
 };
 
 export const ASHTAKAVARGA_BAV_PLANETS = [

@@ -31,6 +31,8 @@ const AstroTerminal = lazy(() => import("./components/AstroTerminal"));
 const StudentLearningPage = lazy(() => import("./components/StudentLearningPage"));
 const DashaGocharaLab = lazy(() => import("./components/DashaGocharaLab"));
 const JatakaAnalyzerPage = lazy(() => import("./components/JatakaAnalyzerPage"));
+const RuleStudioPage = lazy(() => import("./components/RuleStudioPage"));
+import type { StudioPageModule } from "./components/RuleStudioPage";
 const AboutMePage = lazy(() => import("./components/AboutMePage"));
 const SupportPage = lazy(() => import("./components/SupportPage"));
 const PrivacyPolicyPage = lazy(() => import("./components/PrivacyPolicyPage"));
@@ -91,6 +93,7 @@ function getInitialActivePage(): AppPageId {
       p === "chart-practice" ||
       p === "dasha-gochara-lab" ||
       p === "jataka-analyzer" ||
+      p === "rule-studio" ||
       p === "jataka"
     ) {
       if (p === "clock") return "astroclock";
@@ -122,6 +125,7 @@ function getInitialActivePage(): AppPageId {
 
 export default function App() {
   const [activePage, setActivePage] = useState<AppPageId>(getInitialActivePage);
+  const [ruleStudioPage, setRuleStudioPage] = useState<StudioPageModule>("jataka-analyzer");
   const [navigationSection, setNavigationSection] = useState<NavigationSection>(() => {
     const initialSection = getPageSection(activePage);
     if (initialSection !== "shared") return initialSection;
@@ -285,7 +289,15 @@ export default function App() {
           {activePage === "live-classes" && <LiveClassesPage />}
           {activePage === "tools" && <ToolsPage />}
           {activePage === "research" && <ResearchPage />}
-          {activePage === "muhurtha-finder" && <SunriseMuhurthaFinder embedded />}
+          {activePage === "muhurtha-finder" && (
+            <SunriseMuhurthaFinder
+              embedded
+              onOpenRuleStudio={() => {
+                setRuleStudioPage("muhurtha-finder");
+                handleSelectPage("rule-studio");
+              }}
+            />
+          )}
           {activePage === "birth-death" && <BirthDeathPage />}
 
           {activePage === "matching" && (
@@ -300,6 +312,10 @@ export default function App() {
               theme={theme}
               onOpenSidebar={handleOpenSidebar}
               onNavigatePage={handleSelectPage}
+              onOpenRuleStudio={() => {
+                setRuleStudioPage("match-finder");
+                handleSelectPage("rule-studio");
+              }}
             />
           )}
 
@@ -411,7 +427,20 @@ export default function App() {
           {activePage === "student-learning" && <StudentLearningPage />}
           {activePage === "chart-practice" && <StudentLearningPage practice />}
           {activePage === "dasha-gochara-lab" && <DashaGocharaLab />}
-          {activePage === "jataka-analyzer" && <JatakaAnalyzerPage />}
+          {activePage === "jataka-analyzer" && (
+            <JatakaAnalyzerPage
+              onOpenRuleStudio={() => {
+                setRuleStudioPage("jataka-analyzer");
+                handleSelectPage("rule-studio");
+              }}
+            />
+          )}
+          {activePage === "rule-studio" && (
+            <RuleStudioPage
+              initialPage={ruleStudioPage}
+              onBack={(page) => handleSelectPage(page)}
+            />
+          )}
 
         </Suspense>
 

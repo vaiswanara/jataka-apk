@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { CheckCircle2, HelpCircle, ListChecks, Printer, Search, Settings, Users, XCircle } from "lucide-react";
+import { CheckCircle2, Code2, HelpCircle, ListChecks, Pencil, Plus, Printer, Search, Settings, Users, X, XCircle } from "lucide-react";
 import { cityByKey, getAllCities } from "../engine/cities";
 import { birthUtcOffsetHours } from "../lib/format";
 import {
@@ -75,7 +75,11 @@ const CHART_DROPDOWN_OPTIONS: ChartDropdownOption[] = [
   { key: "transit", name: "Transit", code: "T1" },
 ];
 
-export default function JatakaAnalyzerPage() {
+interface JatakaAnalyzerPageProps {
+  onOpenRuleStudio?: () => void;
+}
+
+export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerPageProps = {}) {
   const [settings] = useState(readAppSettings);
   const [birthProfiles] = useState<BirthProfile[]>(readBirthProfiles);
   const [cities] = useState(getAllCities);
@@ -118,6 +122,8 @@ export default function JatakaAnalyzerPage() {
   const batchDialog = useRef<HTMLDialogElement>(null);
   const helpDialog = useRef<HTMLDialogElement>(null);
   const [batchOpen, setBatchOpen] = useState(false);
+  const [draggedResultId, setDraggedResultId] = useState<string | null>(null);
+  const [dragOverResultId, setDragOverResultId] = useState<string | null>(null);
 
   const selectedBirthProfile = birthProfiles.find((p) => p.id === selectedBirthProfileId);
   const city = useMemo(() => cityByKey(cityKey), [cityKey]);
@@ -216,6 +222,90 @@ export default function JatakaAnalyzerPage() {
     writeAnalyzerProfiles(topicId, next);
     setProfiles(next);
     selectProfile(imported.id);
+  }
+
+  function exportAnalyzerProfileBackup(profile: FinderProfile) {
+    const conds = readAnalyzerOverrides(topicId, profile.id);
+    const selectedIds = new Set(conds.customRuleIds ?? []);
+    const includedCustomRules = customRules.filter(
+      (r) => selectedIds.has(r.id) || r.events.length === 0 || r.events.includes(topicId as SunriseEvent),
+    );
+    return {
+      type: "jataka-analyzer-single-profile",
+      version: 1,
+      topicId,
+      topicLabel,
+      profile,
+      conditions: conds,
+      customRules: includedCustomRules,
+    };
+  }
+
+  function restoreAnalyzerProfileBackup(input: unknown): FinderProfile {
+    const backup = (typeof input === "string"
+      ? JSON.parse(input.replace(/^\uFEFF/, ""))
+      : input) as Record<string, unknown> | null;
+    if (
+      !backup
+      || typeof backup !== "object"
+      || (backup.type !== "jataka-analyzer-single-profile" && backup.type !== "muhurtha-single-profile")
+      || !backup.profile
+      || typeof backup.profile !== "object"
+      || typeof (backup.profile as { label?: unknown }).label !== "string"
+      || !String((backup.profile as { label: string }).label).trim()
+      || !backup.conditions
+      || typeof backup.conditions !== "object"
+    ) {
+      throw new Error("Invalid Jataka Analyzer Profile Share Code or JSON file.");
+    }
+
+    const baseLabel = String((backup.profile as { label: string }).label).trim();
+    let uniqueLabel = baseLabel;
+    let counter = 1;
+    while (profiles.some((p) => p.label.toLowerCase() === uniqueLabel.toLowerCase())) {
+      counter += 1;
+      uniqueLabel = `${baseLabel} (${counter})`;
+    }
+
+    const newId = `imported-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const newProfile: FinderProfile = { id: newId, label: uniqueLabel };
+    const importedConditions = backup.conditions as AnalyzerConditionOverrides;
+
+    const neededRuleIds = new Set<string>(importedConditions.customRuleIds ?? []);
+    const incomingRules = Array.isArray(backup.customRules)
+      ? (backup.customRules as FinderCustomRule[]).filter((r) => r && typeof r.id === "string")
+      : [];
+    incomingRules.forEach((r) => neededRuleIds.add(r.id));
+
+    if (neededRuleIds.size > 0) {
+      let rulesChanged = false;
+      const existingIds = new Set(customRules.map((r) => r.id));
+      const updatedExisting = customRules.map((r) => {
+        if (neededRuleIds.has(r.id) && r.events.length > 0 && !r.events.includes(topicId as SunriseEvent)) {
+          rulesChanged = true;
+          return { ...r, events: [...r.events, topicId as SunriseEvent] };
+        }
+        return r;
+      });
+      const newRules = incomingRules
+        .filter((r) => !existingIds.has(r.id))
+        .map((r) => ({
+          ...r,
+          events: r.events.length === 0
+            ? []
+            : r.events.includes(topicId as SunriseEvent)
+              ? r.events
+              : [...r.events, topicId as SunriseEvent],
+        }));
+      if (newRules.length > 0) rulesChanged = true;
+      if (rulesChanged) {
+        updateCustomRules([...updatedExisting, ...newRules]);
+      }
+    }
+
+    saveAnalyzerOverrides(topicId, importedConditions, newId);
+    setTopicOverrides((prev) => ({ ...prev, [`${topicId}:${newId}`]: importedConditions }));
+    return newProfile;
   }
 
   function changeConditions(changes: Partial<AnalyzerConditionOverrides>) {
@@ -382,11 +472,79 @@ export default function JatakaAnalyzerPage() {
     );
   }, [chartState.chart, conditions, customRules, topicId, settings.planetNaming, settings.rashiNaming, overrides, transitChart, targetDateObj]);
 
-  const filteredItems = useMemo(() => {
+  const orderedEntries = useMemo(() => {
     if (!analysis) return [];
-    if (resultFilter === "all") return analysis.items;
-    return analysis.items.filter((item) => item.status === resultFilter);
-  }, [analysis, resultFilter]);
+    type ResultEntry =
+      | { kind: "item"; id: string; item: (typeof analysis.items)[number] }
+      | { kind: "header"; id: string; title: string; level: 1 | 2 | 3 | 4 };
+    const entries: ResultEntry[] = [
+      ...analysis.items.map((item) => ({ kind: "item" as const, id: item.id, item })),
+      ...(overrides?.resultHeaders ?? []).map((h) => ({ kind: "header" as const, id: h.id, title: h.title, level: (h.level ?? 3) as 1 | 2 | 3 | 4 })),
+    ];
+    const savedOrder = overrides?.resultOrder;
+    if (!savedOrder || savedOrder.length === 0) return entries;
+    const rank = new Map(savedOrder.map((id, idx) => [id, idx]));
+    return [...entries].sort((a, b) => {
+      const ra = rank.get(a.id);
+      const rb = rank.get(b.id);
+      if (ra !== undefined && rb !== undefined) return ra - rb;
+      if (ra !== undefined) return -1;
+      if (rb !== undefined) return 1;
+      return 0;
+    });
+  }, [analysis, overrides?.resultOrder, overrides?.resultHeaders]);
+
+  const filteredEntries = useMemo(() => {
+    if (resultFilter === "all") return orderedEntries;
+    return orderedEntries.filter((entry) => entry.kind === "item" && entry.item.status === resultFilter);
+  }, [orderedEntries, resultFilter]);
+
+  const handleAddSectionHeader = (level: 1 | 2 | 3 | 4) => {
+    const raw = window.prompt(`Enter H${level} header title (e.g., ${level <= 2 ? "Main Section" : "Sub Section"}):`);
+    const title = raw?.trim();
+    if (!title) return;
+    const id = `header:${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    const nextHeaders = [...(overrides?.resultHeaders ?? []), { id, title, level }];
+    const currentOrder = orderedEntries.map((e) => e.id);
+    const nextOrder = [id, ...currentOrder];
+    changeConditions({ resultHeaders: nextHeaders, resultOrder: nextOrder });
+  };
+
+  const handleRenameSectionHeader = (headerId: string, currentTitle: string) => {
+    const raw = window.prompt("Rename section header:", currentTitle);
+    const title = raw?.trim();
+    if (!title || title === currentTitle) return;
+    const nextHeaders = (overrides?.resultHeaders ?? []).map((h) => (h.id === headerId ? { ...h, title } : h));
+    changeConditions({ resultHeaders: nextHeaders });
+  };
+
+  const handleDeleteSectionHeader = (headerId: string) => {
+    const nextHeaders = (overrides?.resultHeaders ?? []).filter((h) => h.id !== headerId);
+    const nextOrder = (overrides?.resultOrder ?? []).filter((id) => id !== headerId);
+    changeConditions({ resultHeaders: nextHeaders, resultOrder: nextOrder });
+  };
+
+  const handleDropResultCard = (targetId: string) => {
+    if (!draggedResultId || draggedResultId === targetId) {
+      setDraggedResultId(null);
+      setDragOverResultId(null);
+      return;
+    }
+    const currentOrder = orderedEntries.map((entry) => entry.id);
+    const fromIdx = currentOrder.indexOf(draggedResultId);
+    const toIdx = currentOrder.indexOf(targetId);
+    if (fromIdx === -1 || toIdx === -1) {
+      setDraggedResultId(null);
+      setDragOverResultId(null);
+      return;
+    }
+    const nextOrder = [...currentOrder];
+    const [moved] = nextOrder.splice(fromIdx, 1);
+    nextOrder.splice(toIdx, 0, moved);
+    changeConditions({ resultOrder: nextOrder });
+    setDraggedResultId(null);
+    setDragOverResultId(null);
+  };
 
   const passRate = analysis && analysis.totalCount > 0
     ? Math.round((analysis.passedCount / analysis.totalCount) * 100)
@@ -404,6 +562,12 @@ export default function JatakaAnalyzerPage() {
     const empty: AnalyzerConditionOverrides = { bhavaRules: {} };
     setTopicOverrides((prev) => ({ ...prev, [profileKey]: empty }));
     saveAnalyzerOverrides(topicId, empty, activeProfileId);
+    const remainingCustomRules = customRules.filter(
+      (r) => r.events.length > 0 && !r.events.includes(topicId as never),
+    );
+    if (remainingCustomRules.length !== customRules.length) {
+      updateCustomRules(remainingCustomRules);
+    }
   };
 
   const batchResults = useMemo(() => {
@@ -859,6 +1023,18 @@ export default function JatakaAnalyzerPage() {
               <Settings size={20} aria-hidden="true" />
             </button>
 
+            {onOpenRuleStudio && (
+              <button
+                className="ja-gear-btn"
+                type="button"
+                aria-label="Open Custom Rules Studio"
+                title="Custom Rules Studio"
+                onClick={onOpenRuleStudio}
+              >
+                <Code2 size={19} aria-hidden="true" />
+              </button>
+            )}
+
             <button
               className="ja-gear-btn"
               type="button"
@@ -1079,33 +1255,134 @@ export default function JatakaAnalyzerPage() {
                     </button>
                   ))}
                 </div>
+                <div className="ja-header-btn-group" role="group" aria-label="Add section header">
+                  <span className="ja-header-group-label">
+                    <Plus size={12} aria-hidden="true" />
+                    Header
+                  </span>
+                  {([1, 2, 3, 4] as const).map((lvl) => (
+                    <button
+                      key={lvl}
+                      type="button"
+                      className={`ja-heading-btn ja-heading-btn-h${lvl}`}
+                      onClick={() => handleAddSectionHeader(lvl)}
+                      title={`Add H${lvl} ${lvl <= 2 ? "Header" : "Sub-Header"}`}
+                    >
+                      H{lvl}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               {!analysis || analysis.totalCount === 0 ? (
                 <div className="ja-empty-state">
                   No conditions enabled. Click <strong>Inline Conditions</strong>, <strong>Popup</strong>, or choose a quick preset.
                 </div>
-              ) : filteredItems.length === 0 ? (
+              ) : filteredEntries.length === 0 ? (
                 <div className="ja-empty-state">
                   No {resultFilter === "pass" ? "passed" : "failed"} conditions found.
                 </div>
               ) : (
                 <div className="ja-results-list">
-                  {filteredItems.map((item) => (
-                    <div key={item.id} className={`ja-result-item ${item.status}`}>
-                      <div className="ja-result-main">
-                        <div className="ja-result-title">{item.title}</div>
-                        <div className="ja-result-detail">{item.detail}</div>
+                  {filteredEntries.map((entry) => {
+                    if (entry.kind === "header") {
+                      return (
+                        <div
+                          key={entry.id}
+                          draggable
+                          onDragStart={(e) => {
+                            setDraggedResultId(entry.id);
+                            e.dataTransfer.effectAllowed = "move";
+                          }}
+                          onDragOver={(e) => {
+                            e.preventDefault();
+                            e.dataTransfer.dropEffect = "move";
+                            if (dragOverResultId !== entry.id) setDragOverResultId(entry.id);
+                          }}
+                          onDragLeave={() => {
+                            if (dragOverResultId === entry.id) setDragOverResultId(null);
+                          }}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            handleDropResultCard(entry.id);
+                          }}
+                          onDragEnd={() => {
+                            setDraggedResultId(null);
+                            setDragOverResultId(null);
+                          }}
+                          title="Drag to position this section header"
+                          className={`ja-result-section-header ja-header-h${entry.level}${draggedResultId === entry.id ? " ja-dragging" : ""}${dragOverResultId === entry.id && draggedResultId !== entry.id ? " ja-drag-over" : ""}`}
+                        >
+                          <span className="ja-section-header-title">{entry.title}</span>
+                          <span className="ja-section-header-actions">
+                            <button
+                              type="button"
+                              className="ja-section-icon-btn"
+                              title="Rename section header"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleRenameSectionHeader(entry.id, entry.title);
+                              }}
+                            >
+                              <Pencil size={12} aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              className="ja-section-icon-btn ja-section-del-btn"
+                              title="Remove section header"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDeleteSectionHeader(entry.id);
+                              }}
+                            >
+                              <X size={13} aria-hidden="true" />
+                            </button>
+                          </span>
+                        </div>
+                      );
+                    }
+                    const item = entry.item;
+                    return (
+                      <div
+                        key={item.id}
+                        draggable
+                        onDragStart={(e) => {
+                          setDraggedResultId(item.id);
+                          e.dataTransfer.effectAllowed = "move";
+                        }}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          e.dataTransfer.dropEffect = "move";
+                          if (dragOverResultId !== item.id) setDragOverResultId(item.id);
+                        }}
+                        onDragLeave={() => {
+                          if (dragOverResultId === item.id) setDragOverResultId(null);
+                        }}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          handleDropResultCard(item.id);
+                        }}
+                        onDragEnd={() => {
+                          setDraggedResultId(null);
+                          setDragOverResultId(null);
+                        }}
+                        title="Drag to reorder"
+                        className={`ja-result-item ${item.status}${draggedResultId === item.id ? " ja-dragging" : ""}${dragOverResultId === item.id && draggedResultId !== item.id ? " ja-drag-over" : ""}`}
+                      >
+                        <div className="ja-result-main">
+                          <div className="ja-result-title">{item.title}</div>
+                          <div className="ja-result-detail">{item.detail}</div>
+                        </div>
+                        <div className="ja-result-meta">
+                          <span className={`ja-status-badge ${item.status}`}>
+                            {item.status === "pass" ? <CheckCircle2 size={13} /> : <XCircle size={13} />}
+                            {item.status === "pass" ? "PASS" : "FAIL"}
+                          </span>
+                          <span className="ja-cat-tag">{item.categoryLabel}</span>
+                        </div>
                       </div>
-                      <div className="ja-result-meta">
-                        <span className={`ja-status-badge ${item.status}`}>
-                          {item.status === "pass" ? <CheckCircle2 size={13} /> : <XCircle size={13} />}
-                          {item.status === "pass" ? "PASS" : "FAIL"}
-                        </span>
-                        <span className="ja-cat-tag">{item.categoryLabel}</span>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </section>
@@ -1160,6 +1437,8 @@ export default function JatakaAnalyzerPage() {
         onImport={importProfile}
         onUpdate={updateProfiles}
         onDelete={deleteProfile}
+        onExportBackup={exportAnalyzerProfileBackup}
+        onRestoreBackup={restoreAnalyzerProfileBackup}
       />
 
       {/* Conditions Dialog (opened by Settings Gear icon) */}

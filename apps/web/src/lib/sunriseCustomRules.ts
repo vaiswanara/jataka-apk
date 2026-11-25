@@ -162,10 +162,28 @@ export const JATAKA_CLASSICAL_FIELD_GROUPS: { title: string; fields: Field[] }[]
       { key: "classical:dignity:planet-own", label: "Planet is in Own Sign", options: DIGNITY_PLANET_OPTIONS, chartScoped: true },
       { key: "classical:dignity:planet-exalted", label: "Planet is Exalted", options: DIGNITY_PLANET_OPTIONS, chartScoped: true },
       { key: "classical:dignity:planet-debilitated", label: "Planet is Debilitated (Neecha)", options: DIGNITY_PLANET_OPTIONS, chartScoped: true },
+      { key: "classical:dignity:planet-nat-friend", label: "Planet in Natural Friend Sign (Naisargika Mitra)", options: DIGNITY_PLANET_OPTIONS, chartScoped: true },
+      { key: "classical:dignity:planet-nat-neutral", label: "Planet in Natural Neutral Sign (Naisargika Sama)", options: DIGNITY_PLANET_OPTIONS, chartScoped: true },
+      { key: "classical:dignity:planet-nat-enemy", label: "Planet in Natural Enemy Sign (Naisargika Shatru)", options: DIGNITY_PLANET_OPTIONS, chartScoped: true },
+      { key: "classical:dignity:planet-pm-friendly", label: "Planet in Friend / Great Friend Sign (F/GF - Panchadha)", options: DIGNITY_PLANET_OPTIONS, chartScoped: true },
+      { key: "classical:dignity:planet-pm-gf", label: "Planet in Great Friend Sign (GF - Panchadha)", options: DIGNITY_PLANET_OPTIONS, chartScoped: true },
+      { key: "classical:dignity:planet-pm-friend", label: "Planet in Friend Sign (F - Panchadha)", options: DIGNITY_PLANET_OPTIONS, chartScoped: true },
+      { key: "classical:dignity:planet-pm-neutral", label: "Planet in Neutral Sign (N - Panchadha)", options: DIGNITY_PLANET_OPTIONS, chartScoped: true },
+      { key: "classical:dignity:planet-pm-enemy", label: "Planet in Enemy Sign (E - Panchadha)", options: DIGNITY_PLANET_OPTIONS, chartScoped: true },
+      { key: "classical:dignity:planet-pm-ge", label: "Planet in Great Enemy Sign (GE - Panchadha)", options: DIGNITY_PLANET_OPTIONS, chartScoped: true },
       { key: "classical:dignity:lord", label: "Bhava Lord is Exalted or Own Sign", options: DASHA_LORD_OPTIONS, chartScoped: true },
       { key: "classical:dignity:lord-own", label: "Bhava Lord is in Own Sign", options: DASHA_LORD_OPTIONS, chartScoped: true },
       { key: "classical:dignity:lord-exalted", label: "Bhava Lord is Exalted", options: DASHA_LORD_OPTIONS, chartScoped: true },
       { key: "classical:dignity:lord-debilitated", label: "Bhava Lord is Debilitated (Neecha)", options: DASHA_LORD_OPTIONS, chartScoped: true },
+      { key: "classical:dignity:lord-nat-friend", label: "Bhava Lord in Natural Friend Sign (Naisargika Mitra)", options: DASHA_LORD_OPTIONS, chartScoped: true },
+      { key: "classical:dignity:lord-nat-neutral", label: "Bhava Lord in Natural Neutral Sign (Naisargika Sama)", options: DASHA_LORD_OPTIONS, chartScoped: true },
+      { key: "classical:dignity:lord-nat-enemy", label: "Bhava Lord in Natural Enemy Sign (Naisargika Shatru)", options: DASHA_LORD_OPTIONS, chartScoped: true },
+      { key: "classical:dignity:lord-pm-friendly", label: "Bhava Lord in Friend / Great Friend Sign (F/GF - Panchadha)", options: DASHA_LORD_OPTIONS, chartScoped: true },
+      { key: "classical:dignity:lord-pm-gf", label: "Bhava Lord in Great Friend Sign (GF - Panchadha)", options: DASHA_LORD_OPTIONS, chartScoped: true },
+      { key: "classical:dignity:lord-pm-friend", label: "Bhava Lord in Friend Sign (F - Panchadha)", options: DASHA_LORD_OPTIONS, chartScoped: true },
+      { key: "classical:dignity:lord-pm-neutral", label: "Bhava Lord in Neutral Sign (N - Panchadha)", options: DASHA_LORD_OPTIONS, chartScoped: true },
+      { key: "classical:dignity:lord-pm-enemy", label: "Bhava Lord in Enemy Sign (E - Panchadha)", options: DASHA_LORD_OPTIONS, chartScoped: true },
+      { key: "classical:dignity:lord-pm-ge", label: "Bhava Lord in Great Enemy Sign (GE - Panchadha)", options: DASHA_LORD_OPTIONS, chartScoped: true },
       { key: "classical:strength:lord-strong", label: "Bhava Lord is Strong", options: DASHA_LORD_OPTIONS, chartScoped: true },
       { key: "classical:strength:lord-weak", label: "Bhava Lord is Weak", options: DASHA_LORD_OPTIONS, chartScoped: true },
       { key: "classical:house-benefic-influence", label: "Favourable (Benefic) influence on House", options: DASHA_HOUSE_OPTIONS, chartScoped: true },
@@ -179,6 +197,42 @@ export const JATAKA_CLASSICAL_FIELD_GROUPS: { title: string; fields: Field[] }[]
     fields: PLANETS.map((planet) => ({
       key: `classical:planet-assoc:${planet}`,
       label: `${formatPlanetName(planet, "sanskrit")} associated with`,
+      options: ALL_PLANET_OPTIONS,
+      chartScoped: true,
+    })),
+  },
+  {
+    title: "Planet-to-Planet Conjunction (Yuti)",
+    fields: PLANETS.map((planet) => ({
+      key: `classical:planet-conj:${planet}`,
+      label: `${formatPlanetName(planet, "sanskrit")} conjoined with`,
+      options: ALL_PLANET_OPTIONS,
+      chartScoped: true,
+    })),
+  },
+  {
+    title: "Planet-to-Planet Aspect (Drishti)",
+    fields: PLANETS.map((planet) => ({
+      key: `classical:planet-aspect:${planet}`,
+      label: `${formatPlanetName(planet, "sanskrit")} aspects Planet`,
+      options: ALL_PLANET_OPTIONS,
+      chartScoped: true,
+    })),
+  },
+  {
+    title: "Planet-to-Lord Aspect (Drishti)",
+    fields: PLANETS.map((planet) => ({
+      key: `classical:planet-aspect-lord:${planet}`,
+      label: `${formatPlanetName(planet, "sanskrit")} aspects Bhava Lord`,
+      options: DASHA_LORD_OPTIONS,
+      chartScoped: true,
+    })),
+  },
+  {
+    title: "Lord-to-Planet Aspect (Drishti)",
+    fields: LORD_NUMBERS.map((house) => ({
+      key: `classical:lord-aspect-planet:${house}`,
+      label: `${formatLordName(house)} aspects Planet`,
       options: ALL_PLANET_OPTIONS,
       chartScoped: true,
     })),
@@ -223,6 +277,24 @@ export const JATAKA_CLASSICAL_FIELD_GROUPS: { title: string; fields: Field[] }[]
     fields: LORD_NUMBERS.map((house) => ({
       key: `classical:lord-conj:${house}`,
       label: `${formatLordName(house)} conjoined with`,
+      options: DASHA_LORD_OPTIONS,
+      chartScoped: true,
+    })),
+  },
+  {
+    title: "Bhava Lord Conjoined with Planet",
+    fields: LORD_NUMBERS.map((house) => ({
+      key: `classical:lord-conj-planet:${house}`,
+      label: `${formatLordName(house)} conjoined with Planet`,
+      options: ALL_PLANET_OPTIONS,
+      chartScoped: true,
+    })),
+  },
+  {
+    title: "Planet Conjoined with Bhava Lord",
+    fields: PLANETS.map((planet) => ({
+      key: `classical:planet-conj-lord:${planet}`,
+      label: `${formatPlanetName(planet, "sanskrit")} conjoined with Bhava Lord`,
       options: DASHA_LORD_OPTIONS,
       chartScoped: true,
     })),
@@ -297,7 +369,7 @@ export function customField(key: string) {
 }
 
 export function customRuleNeedsTime(rule: FinderCustomRule) {
-  return rule.groups.some(({ clauses }) => clauses.some(({ field }) => Boolean(customField(field).bhava)));
+  return rule.groups.some(({ clauses }) => clauses.some(({ field }) => Boolean(customField(field)?.bhava)));
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -343,9 +415,59 @@ export function writeCustomRules(rules: FinderCustomRule[]) {
 
 export function customClauseLabel(clause: CustomClause) {
   const field = customField(clause.field);
-  const value = field.options.find(({ key }) => key === clause.value)?.label;
+  if (!field) return `${clause.field} ${clause.value}`;
+  const value = field.options.find(({ key }) => key === clause.value)?.label ?? String(clause.value);
   const prefix = (field.bhava || field.chartScoped) && clause.chart && clause.chart !== "D1" ? `[${clause.chart}] ` : "";
-  return `${prefix}${field.label} ${field.bhava ? "" : clause.negate ? "is not " : "is "}${value}`;
+  if (clause.field.startsWith("dasha:") && clause.field.endsWith(":lord")) {
+    const periodLabel = field.label.replace(/\s+owns$/, "");
+    return `${prefix}${periodLabel} ${clause.negate ? "does not own" : "owns"} ${value}`;
+  }
+  if (clause.field.startsWith("dasha:") && (clause.field.endsWith(":house") || clause.field.endsWith(":rashi"))) {
+    const periodLabel = field.label.replace(/\s+in\s+(?:House|Rashi)$/, "");
+    const suffix = clause.field.endsWith(":rashi") ? " Rashi" : "";
+    return `${prefix}${periodLabel} ${clause.negate ? "is not in" : "is in"} ${value}${suffix}`;
+  }
+  if (clause.field === "classical:house-benefic-influence") {
+    return `${prefix}${value} ${clause.negate ? "does not have" : "has"} Favourable (Benefic) influence`;
+  }
+  if (clause.field === "classical:pushkara:planet") {
+    return `${prefix}${value} ${clause.negate ? "is not in" : "is in"} Pushkara Navamsha`;
+  }
+  if (clause.field === "classical:bav:4plus" || clause.field === "classical:bav:5plus") {
+    const min = clause.field.endsWith("4plus") ? 4 : 5;
+    return `${prefix}${value} ${clause.negate ? `BAV < ${min} Bindus` : `BAV >= ${min} Bindus`}`;
+  }
+  if (clause.field.startsWith("classical:planet-house-assoc:")) {
+    const subj = field.label.replace(/\s+influences House$/, "");
+    return `${prefix}${subj} ${clause.negate ? "does not influence" : "influences"} ${value}`;
+  }
+  if (clause.field.startsWith("classical:dignity:") || clause.field.startsWith("classical:strength:")) {
+    const rest = field.label.replace(/^(?:Planet|Bhava Lord)\s+/, "");
+    if (rest.startsWith("is ")) {
+      return `${prefix}${value} ${clause.negate ? "is not " : "is "}${rest.slice(3)}`;
+    }
+    return `${prefix}${value} ${clause.negate ? "is not " : "is "}${rest}`;
+  }
+  const aspectMatch = /^(.+?)\s+aspects(?:\s+(?:Planet|Bhava Lord))?$/.exec(field.label);
+  if (aspectMatch) {
+    return `${prefix}${aspectMatch[1]} ${clause.negate ? "does not aspect" : "aspects"} ${value}`;
+  }
+  const relMatch = /^(.+?)\s+((?:favourably |adversely )?associated with|conjoined with)(?:\s+(?:Planet|Bhava Lord|House))?$/.exec(field.label);
+  if (relMatch) {
+    return `${prefix}${relMatch[1]} ${clause.negate ? "is not" : "is"} ${relMatch[2]} ${value}`;
+  }
+  if (clause.field.startsWith("classical:parivartana:")) {
+    const subj = field.label.replace(/\s+Parivartana with$/, "");
+    return `${prefix}${subj} ${clause.negate ? "is not in" : "is in"} Parivartana with ${value}`;
+  }
+  if (clause.field.startsWith("classical:chandra:")) {
+    return `${prefix}${field.label} ${clause.negate ? "is not in" : "is in"} ${value}`;
+  }
+  if (clause.field.startsWith("classical:sav-gt:")) {
+    const left = field.label.replace(/\s*>$/, "");
+    return `${prefix}${left} ${clause.negate ? "is not >" : ">"} ${value}`;
+  }
+  return `${prefix}${field.label}${field.bhava ? ": " : clause.negate ? " is not " : " is "}${value}`;
 }
 
 function combine(statuses: RuleStatus[], mode: "all" | "any"): RuleStatus {
@@ -364,6 +486,7 @@ export function evaluateCustomRule(
   const groups = rule.groups.map(({ mode, clauses }) => {
     const results = clauses.map((clause) => {
       const field = customField(clause.field);
+      if (!field) return { status: null, actual: undefined };
       const chartKey = clause.chart ?? "D1";
       const actual = field.chartScoped && getChartDashaValue
         ? getChartDashaValue(clause.field, chartKey)
