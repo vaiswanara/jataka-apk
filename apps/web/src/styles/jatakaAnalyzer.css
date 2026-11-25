@@ -625,6 +625,79 @@
   gap: 0.25rem 0.5rem;
 }
 
+.ja-help-dialog {
+  width: min(94vw, 54rem);
+}
+
+.ja-help-intro {
+  margin: 0.35rem 0 0.85rem;
+  font-size: 0.88rem;
+  color: #334155;
+  line-height: 1.5;
+}
+
+.ja-help-section {
+  margin-top: 1rem;
+}
+
+.ja-help-section h3 {
+  margin: 0 0 0.45rem;
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.ja-help-list {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.84rem;
+  color: #334155;
+  line-height: 1.5;
+}
+
+.ja-help-list code,
+.ja-help-card code {
+  padding: 0.05rem 0.3rem;
+  border-radius: 0.25rem;
+  background: #f1f5f9;
+  color: #0f172a;
+  font-size: 0.8rem;
+}
+
+.ja-help-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16.5rem, 1fr));
+  gap: 0.6rem;
+}
+
+.ja-help-card {
+  padding: 0.65rem 0.8rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.55rem;
+  background: #ffffff;
+}
+
+.ja-help-card-wide {
+  grid-column: 1 / -1;
+}
+
+.ja-help-card h4 {
+  margin: 0 0 0.28rem;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.ja-help-card p {
+  margin: 0;
+  font-size: 0.81rem;
+  color: #334155;
+  line-height: 1.48;
+}
+
 @media print {
   .app-sidebar,
   .app-bottom-status-bar,

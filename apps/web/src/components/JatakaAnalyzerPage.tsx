@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { CheckCircle2, ListChecks, Printer, Search, Settings, Users, XCircle } from "lucide-react";
+import { CheckCircle2, HelpCircle, ListChecks, Printer, Search, Settings, Users, XCircle } from "lucide-react";
 import { cityByKey, getAllCities } from "../engine/cities";
 import { birthUtcOffsetHours } from "../lib/format";
 import {
@@ -45,6 +45,7 @@ import FinderBhavaSettings from "./FinderBhavaSettings";
 import FinderConditionGroups from "./FinderConditionGroups";
 import FinderCustomRuleSettings from "./FinderCustomRuleSettings";
 import FinderProfileManager from "./FinderProfileManager";
+import JatakaAnalyzerHelp from "./JatakaAnalyzerHelp";
 import SouthIndianKundali, { type ChartDropdownOption } from "./SouthIndianKundali";
 import "../styles/jataka.css";
 import "../styles/sunriseMuhurtha.css";
@@ -115,6 +116,7 @@ export default function JatakaAnalyzerPage() {
   const topicManager = useRef<HTMLDialogElement>(null);
   const profileManager = useRef<HTMLDialogElement>(null);
   const batchDialog = useRef<HTMLDialogElement>(null);
+  const helpDialog = useRef<HTMLDialogElement>(null);
   const [batchOpen, setBatchOpen] = useState(false);
 
   const selectedBirthProfile = birthProfiles.find((p) => p.id === selectedBirthProfileId);
@@ -856,6 +858,17 @@ export default function JatakaAnalyzerPage() {
             >
               <Settings size={20} aria-hidden="true" />
             </button>
+
+            <button
+              className="ja-gear-btn"
+              type="button"
+              aria-label="How to use Jataka Analyzer"
+              title="Student Help Guide"
+              aria-haspopup="dialog"
+              onClick={() => helpDialog.current?.showModal()}
+            >
+              <HelpCircle size={20} aria-hidden="true" />
+            </button>
           </div>
         </header>
 
@@ -1134,6 +1147,7 @@ export default function JatakaAnalyzerPage() {
       </div>
 
       {/* Topic & Profile Managers (Muhurtha Finder style) */}
+      <JatakaAnalyzerHelp dialog={helpDialog} />
       <AnalyzerTopicManager dialog={topicManager} topics={topics} onAdd={addTopic} onUpdate={updateTopics} />
       <FinderProfileManager
         dialog={profileManager}
