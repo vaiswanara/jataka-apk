@@ -69,24 +69,27 @@ export default function FinderProfileManager({
       }
       setError("");
     } catch {
-      setError("Failed to generate share code.");
+      setError("Failed to generate profile code.");
       setStatus("");
     }
   }
 
   function importProfileShareCode() {
-    const raw = prompt("Paste the Profile Share Code (shared by teacher/student):");
+    const raw = prompt("Paste the Profile Code (plain JSON or legacy share code):");
     if (!raw?.trim()) return;
     try {
-      const json = JSON.parse(decodeURIComponent(escape(atob(raw.trim()))));
+      const trimmed = raw.trim().replace(/^\uFEFF/, "");
+      const json = trimmed.startsWith("{") || trimmed.startsWith("[")
+        ? JSON.parse(trimmed)
+        : JSON.parse(decodeURIComponent(escape(atob(trimmed))));
       const imported = onRestoreBackup
         ? onRestoreBackup(json)
         : restoreSingleProfileBackup(json, event).profile;
       onImport(imported);
-      setStatus(`Profile "${imported.label}" imported from share code!`);
+      setStatus(`Profile "${imported.label}" imported from profile code!`);
       setError("");
     } catch {
-      setError("Invalid or corrupt Profile Share Code.");
+      setError("Invalid or corrupt Profile Code.");
       setStatus("");
     }
   }

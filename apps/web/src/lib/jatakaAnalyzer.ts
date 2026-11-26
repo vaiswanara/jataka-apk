@@ -44,6 +44,7 @@ import {
   evaluateCustomRule,
   isCustomRuleList,
   type CustomChartKey,
+  type CustomClause,
   type CustomSunriseValues,
   type FinderCustomRule,
 } from "./sunriseCustomRules";
@@ -56,6 +57,7 @@ import {
   type FinderProfile,
 } from "./sunriseFinderConditions";
 import type { SunriseEvent } from "./sunriseEventRules";
+import defaultJatakaAnalyzerBackup from "../data/defaultJatakaAnalyzerBackup.json";
 
 export type JatakaConditionStatus = "pass" | "fail";
 export type AnalyzerConditionOverrides = FinderConditionOverrides & ExtendedConditionFlags;
@@ -201,7 +203,22 @@ function starterCustomRules(): FinderCustomRule[] {
 // Topics Persistence
 // ----------------------------------------------------------------------------
 
+let didCheckAnalyzerSeed = false;
+
+function ensureAnalyzerSeeded() {
+  if (didCheckAnalyzerSeed) return;
+  didCheckAnalyzerSeed = true;
+  try {
+    const hasTopics = localStorage.getItem(TOPICS_STORAGE_KEY) !== null;
+    const hasCustom = localStorage.getItem(CUSTOM_STORAGE_KEY) !== null;
+    if (!hasTopics && !hasCustom) {
+      restoreJatakaAnalyzerBackup(defaultJatakaAnalyzerBackup);
+    }
+  } catch { /* ignore storage errors */ }
+}
+
 export function readAnalyzerTopics(): AnalyzerTopic[] {
+  ensureAnalyzerSeeded();
   try {
     const raw = JSON.parse(localStorage.getItem(TOPICS_STORAGE_KEY) ?? "null");
     if (Array.isArray(raw)) {
@@ -246,6 +263,7 @@ function ensureDefaultProfile(profiles: FinderProfile[]): FinderProfile[] {
 }
 
 export function readAnalyzerProfiles(topicId: string): FinderProfile[] {
+  ensureAnalyzerSeeded();
   try {
     const raw = JSON.parse(localStorage.getItem(`${PROFILES_KEY_PREFIX}${topicId}`) ?? "null");
     if (Array.isArray(raw)) {
@@ -270,6 +288,7 @@ export function writeAnalyzerProfiles(topicId: string, profiles: FinderProfile[]
 }
 
 export function readAnalyzerActiveProfileId(topicId: string): string {
+  ensureAnalyzerSeeded();
   try {
     return localStorage.getItem(`${ACTIVE_PROFILE_KEY_PREFIX}${topicId}`) || "default";
   } catch {
@@ -309,6 +328,7 @@ function defaultAnalyzerOverrides(): AnalyzerConditionOverrides {
 }
 
 export function readAnalyzerOverrides(topicId: string, profileId = "default"): AnalyzerConditionOverrides {
+  ensureAnalyzerSeeded();
   try {
     const raw = localStorage.getItem(`${CONDITIONS_KEY_PREFIX}${topicId}:${profileId}`);
     if (raw) {
@@ -358,6 +378,7 @@ export function resolveAnalyzerConditions(
 // ----------------------------------------------------------------------------
 
 export function readAnalyzerCustomRules(): FinderCustomRule[] {
+  ensureAnalyzerSeeded();
   try {
     const stored: unknown = JSON.parse(localStorage.getItem(CUSTOM_STORAGE_KEY) ?? "null");
     if (stored && typeof stored === "object" && !Array.isArray(stored)) {
@@ -1265,9 +1286,415 @@ export function resetJatakaAnalyzerSettings() {
     localStorage.removeItem(`${PROFILES_KEY_PREFIX}${topic.id}`);
     localStorage.removeItem(`${ACTIVE_PROFILE_KEY_PREFIX}${topic.id}`);
   }
+  try {
+    restoreJatakaAnalyzerBackup(defaultJatakaAnalyzerBackup);
+    return;
+  } catch { /* fallback below */ }
   writeAnalyzerTopics(DEFAULT_ANALYZER_TOPICS);
   writeAnalyzerProfiles("general", [{ id: "default", label: "Default" }]);
   writeAnalyzerActiveProfileId("general", "default");
   saveAnalyzerOverrides("general", defaultAnalyzerOverrides(), "default");
   writeAnalyzerCustomRules(starterCustomRules());
+}
+
+export const SUTRA_PRESET_TEMPLATES = [
+  { label: "Lagna (H1 · Surya)", subject: "Lagna", house: 1, karaka: "Sun" },
+  { label: "Dhana (H2 · Guru)", subject: "Dhana", house: 2, karaka: "Jupiter" },
+  { label: "Vidya (H4 · Budha)", subject: "Vidya", house: 4, karaka: "Mercury" },
+  { label: "Santana (H5 · Guru)", subject: "Santana", house: 5, karaka: "Jupiter" },
+  { label: "Kalatra (H7 · Sukra)", subject: "Kalatra", house: 7, karaka: "Venus" },
+  { label: "Bhagya (H9 · Guru)", subject: "Bhagya", house: 9, karaka: "Jupiter" },
+  { label: "Udyoga (H10 · Shani)", subject: "Udyoga", house: 10, karaka: "Saturn" },
+] as const;
+
+const MALEFIC_PLANETS_FOR_SUTRA = ["Saturn", "Mars", "Rahu", "Ketu", "Sun"] as const;
+const COMBUST_PLANET_INDEX: Readonly<Record<string, number>> = {
+  Mars: 3,
+  Mercury: 4,
+  Jupiter: 5,
+  Venus: 6,
+  Saturn: 7,
+};
+
+const VARGAS_BY_HOUSE: Readonly<Record<number, "D2" | "D4" | "D7" | "D9" | "D10">> = {
+  2: "D2",
+  4: "D4",
+  5: "D7",
+  7: "D9",
+  10: "D10",
+};
+
+export function filterAnalyzerRulesForProfile(
+  allRules: readonly FinderCustomRule[],
+  topicId: string,
+  profileId: string,
+  selectedRuleIds?: readonly string[],
+): FinderCustomRule[] {
+  const targetKey = `${topicId}:${profileId}`;
+  const selectedSet = selectedRuleIds ? new Set(selectedRuleIds) : null;
+  return allRules.filter((r) => {
+    if (r.profileKey) return r.profileKey === targetKey;
+    const matchesTopic = r.events.length === 0 || r.events.includes(topicId as SunriseEvent);
+    if (!matchesTopic) return false;
+    return !selectedSet || selectedSet.has(r.id);
+  });
+}
+
+export function mergeAnalyzerRulesForProfile(
+  allRules: readonly FinderCustomRule[],
+  updatedProfileRules: readonly FinderCustomRule[],
+  topicId: string,
+  profileId: string,
+  selectedRuleIds?: readonly string[],
+): FinderCustomRule[] {
+  const targetKey = `${topicId}:${profileId}`;
+  const visiblePrevIds = new Set(
+    filterAnalyzerRulesForProfile(allRules, topicId, profileId, selectedRuleIds).map((r) => r.id),
+  );
+  const remaining = allRules.filter((r) => !visiblePrevIds.has(r.id));
+  const taggedUpdated = updatedProfileRules.map((r) => ({
+    ...r,
+    profileKey: targetKey,
+    events: r.events.length === 0
+      ? [topicId as SunriseEvent]
+      : r.events.includes(topicId as SunriseEvent)
+        ? r.events
+        : [...r.events, topicId as SunriseEvent],
+  }));
+  return [...remaining, ...taggedUpdated];
+}
+
+export function generate3PillarSutra(opts: {
+  subjectName: string;
+  house: number;
+  karaka: string;
+  topicId: string;
+  profileId?: string;
+  maitriMode: "panchadha" | "natural";
+  includeCombust: boolean;
+  includePositiveStrength?: boolean;
+  includeBhavatBhavamVarga?: boolean;
+  includeDashaGochara?: boolean;
+}): {
+  rules: FinderCustomRule[];
+  headers: { id: string; title: string; level: 1 | 2 | 3 | 4 }[];
+  order: string[];
+} {
+  const subj = opts.subjectName.trim() || `House ${opts.house}`;
+  const stamp = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  const karakaLabel = formatPlanetName(opts.karaka, "sanskrit");
+  const lordShort = `L${opts.house}`;
+  const ev = opts.topicId as SunriseEvent;
+  const profileKey = opts.profileId ? `${opts.topicId}:${opts.profileId}` : undefined;
+
+  const mkRule = (
+    idx: number,
+    name: string,
+    clauses: CustomClause[],
+    mode: "all" | "any" = "all",
+  ): FinderCustomRule => ({
+    id: `sutra-${stamp}-${idx}`,
+    name,
+    events: [ev],
+    ...(profileKey ? { profileKey } : {}),
+    groups: [{ mode, clauses }],
+  });
+
+  const h1Id = `header:sutra-${stamp}-sthaana`;
+  const h2Id = `header:sutra-${stamp}-karaka`;
+  const h3Id = `header:sutra-${stamp}-adhipatya`;
+
+  const headers: { id: string; title: string; level: 1 | 2 | 3 | 4 }[] = [
+    { id: h1Id, title: `${subj.toUpperCase()} STHAANA BALAM (HOUSE ${opts.house})`, level: 1 },
+    { id: h2Id, title: `${subj.toUpperCase()} KARAKA BALAM (${karakaLabel.toUpperCase()})`, level: 1 },
+    { id: h3Id, title: `${subj.toUpperCase()} ADHIPATYA BALAM (${lordShort})`, level: 1 },
+  ];
+
+  // Pillar 1: Sthaana Balam
+  const sthaanaRules: FinderCustomRule[] = [
+    mkRule(1, `${subj}: No Malefics in H${opts.house}`, [
+      { field: "bhava:placement:Malefics:exclude", value: opts.house, negate: false },
+    ]),
+    mkRule(2, `${subj}: No Malefic Aspect on H${opts.house}`, [
+      { field: "bhava:aspect:Malefics:exclude", value: opts.house, negate: false },
+    ]),
+    ...(opts.includePositiveStrength
+      ? [
+          mkRule(101, `${subj}: Benefic Influence on H${opts.house}`, [
+            { field: "classical:house-benefic-influence", value: opts.house, negate: false },
+          ]),
+        ]
+      : []),
+  ];
+
+  // Pillar 2: Karaka Balam
+  const karakaMalefics = MALEFIC_PLANETS_FOR_SUTRA.filter((p) => p !== opts.karaka);
+  const karakaRules: FinderCustomRule[] = [
+    mkRule(3, `${subj}: ${karakaLabel} Not Debilitated`, [
+      { field: "classical:dignity:planet-debilitated", value: opts.karaka, negate: true },
+    ]),
+    ...(opts.includeCombust && COMBUST_PLANET_INDEX[opts.karaka]
+      ? [
+          mkRule(4, `${subj}: ${karakaLabel} Not Combust`, [
+            { field: "bhava:avastha:planet:combust", value: COMBUST_PLANET_INDEX[opts.karaka], negate: false },
+          ]),
+        ]
+      : []),
+    mkRule(5, `${subj}: ${karakaLabel} Not in 6, 8, 12`, [
+      { field: `bhava:placement:${opts.karaka}:exclude`, value: 6, negate: false },
+      { field: `bhava:placement:${opts.karaka}:exclude`, value: 8, negate: false },
+      { field: `bhava:placement:${opts.karaka}:exclude`, value: 12, negate: false },
+    ]),
+    mkRule(
+      6,
+      `${subj}: ${karakaLabel} Not with Malefics`,
+      karakaMalefics.map((m) => ({ field: `classical:planet-conj:${opts.karaka}`, value: m, negate: true })),
+    ),
+    mkRule(
+      7,
+      `${subj}: ${karakaLabel} Not Aspected by Malefics`,
+      karakaMalefics.map((m) => ({ field: `classical:planet-aspect:${m}`, value: opts.karaka, negate: true })),
+    ),
+    mkRule(
+      8,
+      `${subj}: ${karakaLabel} Not in Enemy Sign`,
+      opts.maitriMode === "panchadha"
+        ? [
+            { field: "classical:dignity:planet-pm-enemy", value: opts.karaka, negate: true },
+            { field: "classical:dignity:planet-pm-ge", value: opts.karaka, negate: true },
+          ]
+        : [{ field: "classical:dignity:planet-nat-enemy", value: opts.karaka, negate: true }],
+    ),
+    ...(opts.includePositiveStrength
+      ? [
+          mkRule(
+            102,
+            `${subj}: ${karakaLabel} in Kendra / Trikona`,
+            [1, 4, 5, 7, 9, 10].map((h) => ({ field: `bhava:placement:${opts.karaka}:require`, value: h, negate: false })),
+            "any",
+          ),
+          mkRule(
+            103,
+            `${subj}: ${karakaLabel} Exalted / Own / Friend`,
+            [
+              { field: "classical:dignity:planet-exalted", value: opts.karaka, negate: false },
+              { field: "classical:dignity:planet-own", value: opts.karaka, negate: false },
+              {
+                field: opts.maitriMode === "panchadha" ? "classical:dignity:planet-pm-friendly" : "classical:dignity:planet-nat-friend",
+                value: opts.karaka,
+                negate: false,
+              },
+            ],
+            "any",
+          ),
+        ]
+      : []),
+  ];
+
+  // Pillar 3: Adhipatya Balam
+  const lordRules: FinderCustomRule[] = [
+    mkRule(9, `${subj}: ${lordShort} Not Debilitated`, [
+      { field: "classical:dignity:lord-debilitated", value: opts.house, negate: true },
+    ]),
+    ...(opts.includeCombust
+      ? [
+          mkRule(10, `${subj}: ${lordShort} Not Combust`, [
+            { field: "bhava:avastha:lord:combust", value: opts.house, negate: false },
+          ]),
+        ]
+      : []),
+    mkRule(11, `${subj}: ${lordShort} Not in 6, 8, 12`, [
+      { field: `bhava:lord_placement:${opts.house}:exclude`, value: 6, negate: false },
+      { field: `bhava:lord_placement:${opts.house}:exclude`, value: 8, negate: false },
+      { field: `bhava:lord_placement:${opts.house}:exclude`, value: 12, negate: false },
+    ]),
+    mkRule(
+      12,
+      `${subj}: ${lordShort} Not with Malefics`,
+      MALEFIC_PLANETS_FOR_SUTRA.map((m) => ({
+        field: `classical:lord-conj-planet:${opts.house}`,
+        value: m,
+        negate: true,
+      })),
+    ),
+    mkRule(
+      13,
+      `${subj}: ${lordShort} Not Aspected by Malefics`,
+      MALEFIC_PLANETS_FOR_SUTRA.map((m) => ({
+        field: `classical:planet-aspect-lord:${m}`,
+        value: opts.house,
+        negate: true,
+      })),
+    ),
+    mkRule(
+      14,
+      `${subj}: ${lordShort} Not in Enemy Sign`,
+      opts.maitriMode === "panchadha"
+        ? [
+            { field: "classical:dignity:lord-pm-enemy", value: opts.house, negate: true },
+            { field: "classical:dignity:lord-pm-ge", value: opts.house, negate: true },
+          ]
+        : [{ field: "classical:dignity:lord-nat-enemy", value: opts.house, negate: true }],
+    ),
+    ...(opts.includePositiveStrength
+      ? [
+          mkRule(
+            104,
+            `${subj}: ${lordShort} in Kendra / Trikona`,
+            [1, 4, 5, 7, 9, 10].map((h) => ({ field: `bhava:lord_placement:${opts.house}:require`, value: h, negate: false })),
+            "any",
+          ),
+          mkRule(105, `${subj}: ${lordShort} is Strong`, [
+            { field: "classical:strength:lord-strong", value: opts.house, negate: false },
+          ]),
+          mkRule(
+            106,
+            `${subj}: ${lordShort} Exalted / Own / Friend`,
+            [
+              { field: "classical:dignity:lord-exalted", value: opts.house, negate: false },
+              { field: "classical:dignity:lord-own", value: opts.house, negate: false },
+              {
+                field: opts.maitriMode === "panchadha" ? "classical:dignity:lord-pm-friendly" : "classical:dignity:lord-nat-friend",
+                value: opts.house,
+                negate: false,
+              },
+            ],
+            "any",
+          ),
+        ]
+      : []),
+  ];
+
+  // Optional Pillar 4: Bhavat Bhavam + Divisional Varga
+  const extraHeaders: { id: string; title: string; level: 1 | 2 | 3 | 4 }[] = [];
+  const extraRules: FinderCustomRule[] = [];
+  const extraOrder: string[] = [];
+
+  if (opts.includeBhavatBhavamVarga) {
+    const bhavatHouse = ((opts.house + opts.house - 2) % 12) + 1;
+    const varga = VARGAS_BY_HOUSE[opts.house] ?? "D9";
+    const h4Id = `header:sutra-${stamp}-varga`;
+    extraHeaders.push({
+      id: h4Id,
+      title: `${subj.toUpperCase()} BHAVAT BHAVAM (H${bhavatHouse}) & ${varga}`,
+      level: 2,
+    });
+    const vargaRules: FinderCustomRule[] = [
+      ...(bhavatHouse !== opts.house
+        ? [
+            mkRule(201, `${subj}: Bhavat Bhavam L${bhavatHouse} Not Debilitated`, [
+              { field: "classical:dignity:lord-debilitated", value: bhavatHouse, negate: true },
+            ]),
+            mkRule(202, `${subj}: Bhavat Bhavam L${bhavatHouse} Not in 6, 8, 12`, [
+              { field: `bhava:lord_placement:${bhavatHouse}:exclude`, value: 6, negate: false },
+              { field: `bhava:lord_placement:${bhavatHouse}:exclude`, value: 8, negate: false },
+              { field: `bhava:lord_placement:${bhavatHouse}:exclude`, value: 12, negate: false },
+            ]),
+          ]
+        : []),
+      mkRule(203, `${subj}: [${varga}] ${karakaLabel} Not Debilitated`, [
+        { field: "classical:dignity:planet-debilitated", value: opts.karaka, negate: true, chart: varga },
+      ]),
+      mkRule(
+        204,
+        `${subj}: [${varga}] ${karakaLabel} Not in Enemy Sign`,
+        opts.maitriMode === "panchadha"
+          ? [
+              { field: "classical:dignity:planet-pm-enemy", value: opts.karaka, negate: true, chart: varga },
+              { field: "classical:dignity:planet-pm-ge", value: opts.karaka, negate: true, chart: varga },
+            ]
+          : [{ field: "classical:dignity:planet-nat-enemy", value: opts.karaka, negate: true, chart: varga }],
+      ),
+      mkRule(205, `${subj}: [${varga}] ${lordShort} Not Debilitated`, [
+        { field: "classical:dignity:lord-debilitated", value: opts.house, negate: true, chart: varga },
+      ]),
+    ];
+    extraRules.push(...vargaRules);
+    extraOrder.push(h4Id, ...vargaRules.map((r) => `custom-${r.id}`));
+  }
+
+  // Optional Pillar 5: Dasha & Gochara Timing
+  if (opts.includeDashaGochara) {
+    const h5Id = `header:sutra-${stamp}-timing`;
+    extraHeaders.push({
+      id: h5Id,
+      title: `${subj.toUpperCase()} DASHA & GOCHARA TIMING`,
+      level: 2,
+    });
+    const timingRules: FinderCustomRule[] = [
+      mkRule(
+        301,
+        `${subj}: MD or AD Lord Owns H${opts.house}`,
+        [
+          { field: "dasha:md:lord", value: opts.house, negate: false },
+          { field: "dasha:ad:lord", value: opts.house, negate: false },
+        ],
+        "any",
+      ),
+      mkRule(
+        302,
+        `${subj}: MD or AD Lord is ${karakaLabel}`,
+        [
+          { field: "dasha:md", value: opts.karaka, negate: false },
+          { field: "dasha:ad", value: opts.karaka, negate: false },
+        ],
+        "any",
+      ),
+      mkRule(
+        303,
+        `${subj}: Transit Guru on H${opts.house}`,
+        [
+          { field: "bhava:placement:Jupiter:require", value: opts.house, negate: false, chart: "T1" },
+          { field: "bhava:aspect:Jupiter:require", value: opts.house, negate: false, chart: "T1" },
+        ],
+        "any",
+      ),
+      mkRule(
+        304,
+        `${subj}: Transit Shani on H${opts.house}`,
+        [
+          { field: "bhava:placement:Saturn:require", value: opts.house, negate: false, chart: "T1" },
+          { field: "bhava:aspect:Saturn:require", value: opts.house, negate: false, chart: "T1" },
+        ],
+        "any",
+      ),
+      {
+        id: `sutra-${stamp}-305`,
+        name: `${subj}: Double Transit (Guru & Shani on H${opts.house})`,
+        events: [ev],
+        ...(profileKey ? { profileKey } : {}),
+        groups: [
+          {
+            mode: "any",
+            clauses: [
+              { field: "bhava:placement:Jupiter:require", value: opts.house, negate: false, chart: "T1" },
+              { field: "bhava:aspect:Jupiter:require", value: opts.house, negate: false, chart: "T1" },
+            ],
+          },
+          {
+            mode: "any",
+            clauses: [
+              { field: "bhava:placement:Saturn:require", value: opts.house, negate: false, chart: "T1" },
+              { field: "bhava:aspect:Saturn:require", value: opts.house, negate: false, chart: "T1" },
+            ],
+          },
+        ],
+      },
+    ];
+    extraRules.push(...timingRules);
+    extraOrder.push(h5Id, ...timingRules.map((r) => `custom-${r.id}`));
+  }
+
+  const rules = [...sthaanaRules, ...karakaRules, ...lordRules, ...extraRules];
+  const order = [
+    h1Id,
+    ...sthaanaRules.map((r) => `custom-${r.id}`),
+    h2Id,
+    ...karakaRules.map((r) => `custom-${r.id}`),
+    h3Id,
+    ...lordRules.map((r) => `custom-${r.id}`),
+    ...extraOrder,
+  ];
+
+  return { rules, headers: [...headers, ...extraHeaders], order };
 }

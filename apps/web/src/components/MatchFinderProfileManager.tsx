@@ -196,21 +196,29 @@ export default function MatchFinderProfileManager({
         profile: activeProf,
       };
       const code = btoa(unescape(encodeURIComponent(JSON.stringify(exportData))));
-      await navigator.clipboard.writeText(code);
-      setStatus(`Copied share code for profile "${activeProf.name}"!`);
+      try {
+        await navigator.clipboard.writeText(code);
+        setStatus(`Copied share code for profile "${activeProf.name}"!`);
+      } catch {
+        window.prompt(`Copy share code for profile "${activeProf.name}":`, code);
+        setStatus(`Share code ready for profile "${activeProf.name}".`);
+      }
       setError("");
     } catch {
-      setError("Failed to copy share code to clipboard.");
+      setError("Failed to generate profile code.");
       setStatus("");
     }
   }
 
   function importProfileShareCode() {
-    const raw = prompt("Paste the Match Finder Profile Share Code:");
+    const raw = prompt("Paste the Match Finder Profile Code (plain JSON or legacy share code):");
     if (!raw?.trim()) return;
 
     try {
-      const json = JSON.parse(decodeURIComponent(escape(atob(raw.trim()))));
+      const trimmed = raw.trim().replace(/^\uFEFF/, "");
+      const json = trimmed.startsWith("{") || trimmed.startsWith("[")
+        ? JSON.parse(trimmed)
+        : JSON.parse(decodeURIComponent(escape(atob(trimmed))));
       const importedProf: MatchProfile = json.profile || json;
 
       if (!importedProf.name || !importedProf.rules) {

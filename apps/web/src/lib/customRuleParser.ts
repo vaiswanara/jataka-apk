@@ -277,14 +277,21 @@ function parseSingleAtom(rawAtom: string): { clauses: CustomClause[]; multiGroup
     }
   }
 
-  // 9. Dignity & Strength: <Lord|Planet> is [not] Strong|Weak|Own|Exalted|Debilitated|F|GF|N|E|GE|Friendly|Friend|Neutral|Enemy|NatFriend|NatNeutral|NatEnemy
-  const stateMatch = /^([a-z0-9]+)\s+(?:is\s+)(not\s+)?(strong|weak|own(?:\s+sign)?|swakshetra|exalted|uccha|uchcha|debilitated|neecha|great\s+friend|gf|friendly|friend|mitra|neutral|sama|great\s+enemy|ge|enemy|shatru|natural\s+friend|natfriend|nf|natural\s+neutral|natneutral|nn|natural\s+enemy|natenemy|ne|f|n|e)$/i.exec(body);
+  // 9. Dignity & Strength: <Lord|Planet> is [not] Strong|Weak|Own|Exalted|Debilitated|Combust|Retrograde|F|GF|N|E|GE|Friendly|Friend|Neutral|Enemy|NatFriend|NatNeutral|NatEnemy
+  const stateMatch = /^([a-z0-9]+)\s+(?:is\s+)(not\s+)?(strong|weak|own(?:\s+sign)?|swakshetra|exalted|uccha|uchcha|debilitated|neecha|combust|astangata|ashtangatha|retrograde|vakri|great\s+friend|gf|friendly|friend|mitra|neutral|sama|great\s+enemy|ge|enemy|shatru|natural\s+friend|natfriend|nf|natural\s+neutral|natneutral|nn|natural\s+enemy|natenemy|ne|f|n|e)$/i.exec(body);
   if (stateMatch) {
     const subj = stateMatch[1];
     const negate = Boolean(stateMatch[2]);
     const state = stateMatch[3].toLowerCase().replace(/\s+/g, " ");
     const lord = parseLord(subj);
     const planet = parsePlanet(subj);
+    const avasthaPlanetIdx: Readonly<Record<string, number>> = {
+      Mars: 3,
+      Mercury: 4,
+      Jupiter: 5,
+      Venus: 6,
+      Saturn: 7,
+    };
 
     const maitriSuffix =
       state === "great friend" || state === "gf" ? "pm-gf"
@@ -304,12 +311,24 @@ function parseSingleAtom(rawAtom: string): { clauses: CustomClause[]; multiGroup
       if (state.startsWith("own") || state === "swakshetra") return { clauses: [withChart({ field: "classical:dignity:lord-own", value: lord, negate }, chart)] };
       if (state === "exalted" || state === "uccha" || state === "uchcha") return { clauses: [withChart({ field: "classical:dignity:lord-exalted", value: lord, negate }, chart)] };
       if (state === "debilitated" || state === "neecha") return { clauses: [withChart({ field: "classical:dignity:lord-debilitated", value: lord, negate }, chart)] };
+      if (negate && (state === "combust" || state === "astangata" || state === "ashtangatha")) {
+        return { clauses: [withChart({ field: "bhava:avastha:lord:combust", value: lord, negate: false }, chart)] };
+      }
+      if (negate && (state === "retrograde" || state === "vakri")) {
+        return { clauses: [withChart({ field: "bhava:avastha:lord:retrograde", value: lord, negate: false }, chart)] };
+      }
       if (maitriSuffix) return { clauses: [withChart({ field: `classical:dignity:lord-${maitriSuffix}`, value: lord, negate }, chart)] };
     }
     if (planet && !["Rahu", "Ketu"].includes(planet)) {
       if (state.startsWith("own") || state === "swakshetra") return { clauses: [withChart({ field: "classical:dignity:planet-own", value: planet, negate }, chart)] };
       if (state === "exalted" || state === "uccha" || state === "uchcha") return { clauses: [withChart({ field: "classical:dignity:planet-exalted", value: planet, negate }, chart)] };
       if (state === "debilitated" || state === "neecha") return { clauses: [withChart({ field: "classical:dignity:planet-debilitated", value: planet, negate }, chart)] };
+      if (negate && avasthaPlanetIdx[planet] && (state === "combust" || state === "astangata" || state === "ashtangatha")) {
+        return { clauses: [withChart({ field: "bhava:avastha:planet:combust", value: avasthaPlanetIdx[planet], negate: false }, chart)] };
+      }
+      if (negate && avasthaPlanetIdx[planet] && (state === "retrograde" || state === "vakri")) {
+        return { clauses: [withChart({ field: "bhava:avastha:planet:retrograde", value: avasthaPlanetIdx[planet], negate: false }, chart)] };
+      }
       if (maitriSuffix) return { clauses: [withChart({ field: `classical:dignity:planet-${maitriSuffix}`, value: planet, negate }, chart)] };
     }
   }
@@ -538,6 +557,15 @@ export function formatClauseToFormula(clause: CustomClause): string | null {
     if (kind === "lord_aspect" && /^\d+$/.test(target)) {
       return `${prefix}L${target} ${req ? "aspects" : "notaspects"} H${v}`;
     }
+  }
+
+  const avasthaMatch = /^bhava:avastha:(lord|planet):(combust|retrograde)$/.exec(f);
+  if (avasthaMatch) {
+    const [, who, kind] = avasthaMatch;
+    const stateWord = kind === "combust" ? "Combust" : "Retrograde";
+    if (who === "lord") return `${prefix}L${v} is not ${stateWord}`;
+    const shortByIdx = ["Su", "Ch", "Ku", "Bu", "Gu", "Sk", "Sa", "Ra", "Ke"][Number(v) - 1];
+    return shortByIdx ? `${prefix}${shortByIdx} is not ${stateWord}` : null;
   }
 
   const lordAspect = /^classical:lord-aspect:(\d+)$/.exec(f);

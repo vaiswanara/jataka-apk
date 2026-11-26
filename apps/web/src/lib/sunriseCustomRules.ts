@@ -57,7 +57,7 @@ type Field = {
 };
 export type CustomClause = { field: string; value: Value; negate: boolean; chart?: CustomChartKey };
 export type CustomGroup = { mode: "all" | "any"; clauses: CustomClause[] };
-export type FinderCustomRule = { id: string; name: string; note?: string; groups: CustomGroup[]; events: SunriseEvent[] };
+export type FinderCustomRule = { id: string; name: string; note?: string; groups: CustomGroup[]; events: SunriseEvent[]; profileKey?: string };
 export type CustomSunriseValues = Record<string, Value | Value[]>;
 export type RuleStatus = boolean | null;
 

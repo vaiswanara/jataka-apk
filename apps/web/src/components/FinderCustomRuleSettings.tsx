@@ -43,6 +43,7 @@ export default function FinderCustomRuleSettings({ rules, event, date, placeLabe
   const [quickOpen, setQuickOpen] = useState(false);
   const [quickText, setQuickText] = useState("");
   const [editingFormulaRuleId, setEditingFormulaRuleId] = useState<string | null>(null);
+  const [formulaCopyMsg, setFormulaCopyMsg] = useState("");
   const [testDate, setTestDate] = useState(date);
   const [time, setTime] = useState("12:00");
   const [preview, setPreview] = useState<Preview>();
@@ -295,15 +296,48 @@ export default function FinderCustomRuleSettings({ rules, event, date, placeLabe
         <button type="button" className="finder-save-button rs-btn-primary" onClick={() => {
           setTestDate(date);
           setFieldQuery("");
+          setFormulaCopyMsg("");
           change({ id: crypto.randomUUID?.() ?? `rule-${Date.now()}-${Math.random()}`, name: "", groups: [newGroup()], events: [event] });
         }}>+ Add Condition</button>
         <button type="button" className={`finder-save-button rs-btn-formula${quickOpen ? " rs-btn-active" : ""}`} onClick={() => {
           setEditingFormulaRuleId(null);
+          setFormulaCopyMsg("");
           if (quickOpen) setQuickText("");
           setQuickOpen((v) => !v);
         }}>
           {quickOpen ? "Close Quick Formula" : "Quick Formula / Bulk"}
         </button>
+        {rules.length > 0 && (
+          <button
+            type="button"
+            className="finder-save-button rs-btn-edit"
+            title="Copy all selected condition formulas as plain text (Name | Formula)"
+            onClick={async () => {
+              const targetRules = enabledCount > 0 ? rules.filter(isRuleChecked) : rules;
+              const lines = targetRules
+                .map((r) => {
+                  const formula = formatRuleToFormula(r);
+                  if (!formula) return null;
+                  return r.name && r.name !== formula ? `${r.name} | ${formula}` : formula;
+                })
+                .filter((line): line is string => Boolean(line));
+              if (lines.length === 0) {
+                setFormulaCopyMsg("No shorthand-compatible formulas found in the selected rules.");
+                return;
+              }
+              const text = lines.join("\n");
+              try {
+                await navigator.clipboard.writeText(text);
+                setFormulaCopyMsg(`Copied ${lines.length} plain-text formula(s) to clipboard! Paste into Quick Formula / Bulk to import anywhere.`);
+              } catch {
+                window.prompt(`Copy ${lines.length} formula(s):`, text);
+                setFormulaCopyMsg(`Prepared ${lines.length} plain-text formula(s).`);
+              }
+            }}
+          >
+            Copy All Formulas
+          </button>
+        )}
         {!savedListBelow && enabledCount > 0 && <button type="button" className="finder-save-button rs-btn-danger" onClick={() => {
           if (window.confirm(`Delete ${enabledCount} selected custom condition${enabledCount === 1 ? "" : "s"}? This cannot be undone.`)) {
             persist(rules.filter((rule) => !rule.events.includes(event)));
@@ -312,6 +346,11 @@ export default function FinderCustomRuleSettings({ rules, event, date, placeLabe
         {extraAction && <button type="button" className="finder-save-button"
           onClick={extraAction.onClick}>{extraAction.label}</button>}
       </div>}
+      {!draft && formulaCopyMsg && (
+        <p style={{ margin: "0.35rem 0 0", fontSize: "0.8rem", color: "#15803d", fontWeight: 500 }}>
+          {formulaCopyMsg}
+        </p>
+      )}
       {!draft && quickOpen && <div className="finder-custom-editor" style={{ marginTop: "0.5rem" }}>
         {editingFormulaRuleId && (
           <p style={{ margin: "0 0 0.35rem", fontSize: "0.82rem", fontWeight: 600 }}>
@@ -319,7 +358,7 @@ export default function FinderCustomRuleSettings({ rules, event, date, placeLabe
           </p>
         )}
         <p style={{ margin: "0 0 0.35rem", fontSize: "0.82rem" }}>
-          <strong>Shorthand:</strong> Planets <code>Su, Ch, Ku, Bu, Gu, Sk, Sa, Ra, Ke</code> · Houses <code>H1..H12</code> · Rashis <code>R1..R12</code> · Lords <code>L1..L12</code> · Ops <code>in, notin, aspects, notaspects, conjunct, noconjunct, from Ch in, is Strong/Weak/Own/Exalted/Debilitated, AND, OR</code> · Chart prefix <code>D9:</code> / <code>T1:</code>.
+          <strong>Shorthand:</strong> Planets <code>Su, Ch, Ku, Bu, Gu, Sk, Sa, Ra, Ke</code> · Houses <code>H1..H12</code> · Rashis <code>R1..R12</code> · Lords <code>L1..L12</code> · Ops <code>in, notin, aspects, notaspects, conjunct, noconjunct, from Ch in, is Strong/Weak/Own/Exalted/Debilitated/GF/F/N/E/GE/NatFriend/NatNeutral/NatEnemy, AND, OR</code> · Chart prefix <code>D9:</code> / <code>T1:</code>.
         </p>
         <p style={{ margin: "0 0 0.35rem", fontSize: "0.78rem" }}>
           One rule per line: <code>Formula</code> or <code>Name | Formula</code> or <code>ID | Name | Formula</code> (also supports Tab-separated paste from Excel).

@@ -14,10 +14,13 @@ import {
   CUSTOM_CHART_OPTIONS,
   evaluateJatakaConditions,
   EXTENDED_CONDITION_GROUPS,
+  filterAnalyzerRulesForProfile,
   findDashaAtDate,
+  generate3PillarSutra,
   getJatakaConditionGroups,
   JATAKA_ANALYZER_PRESETS,
   JATAKA_CUSTOM_FIELD_GROUPS,
+  mergeAnalyzerRulesForProfile,
   previewJatakaCustomRule,
   readAnalyzerActiveProfileId,
   readAnalyzerCustomRules,
@@ -27,6 +30,7 @@ import {
   removeAnalyzerProfileOverrides,
   resolveAnalyzerConditions,
   saveAnalyzerOverrides,
+  SUTRA_PRESET_TEMPLATES,
   writeAnalyzerActiveProfileId,
   writeAnalyzerCustomRules,
   writeAnalyzerProfiles,
@@ -121,6 +125,20 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
   const profileManager = useRef<HTMLDialogElement>(null);
   const batchDialog = useRef<HTMLDialogElement>(null);
   const helpDialog = useRef<HTMLDialogElement>(null);
+  const sutraDialog = useRef<HTMLDialogElement>(null);
+  const [sutraSubject, setSutraSubject] = useState("Kalatra");
+  const [sutraHouse, setSutraHouse] = useState(7);
+  const [sutraKaraka, setSutraKaraka] = useState("Venus");
+  const [sutraMaitri, setSutraMaitri] = useState<"panchadha" | "natural">("panchadha");
+  const [sutraCombust, setSutraCombust] = useState(true);
+  const [sutraPositive, setSutraPositive] = useState(false);
+  const [sutraBhavatVarga, setSutraBhavatVarga] = useState(false);
+  const [sutraDashaGochara, setSutraDashaGochara] = useState(false);
+  const [sutraAppend, setSutraAppend] = useState(true);
+  const organizeDialog = useRef<HTMLDialogElement>(null);
+  const [organizeDraftOrder, setOrganizeDraftOrder] = useState<string[]>([]);
+  const [draggedOrgId, setDraggedOrgId] = useState<string | null>(null);
+  const [dragOverOrgId, setDragOverOrgId] = useState<string | null>(null);
   const [batchOpen, setBatchOpen] = useState(false);
   const [draggedResultId, setDraggedResultId] = useState<string | null>(null);
   const [dragOverResultId, setDragOverResultId] = useState<string | null>(null);
@@ -287,12 +305,14 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
         }
         return r;
       });
+      const targetKey = `${topicId}:${newId}`;
       const newRules = incomingRules
         .filter((r) => !existingIds.has(r.id))
         .map((r) => ({
           ...r,
+          profileKey: targetKey,
           events: r.events.length === 0
-            ? []
+            ? [topicId as SunriseEvent]
             : r.events.includes(topicId as SunriseEvent)
               ? r.events
               : [...r.events, topicId as SunriseEvent],
@@ -922,14 +942,23 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
       />
       <FinderCustomRuleSettings
         key={`${scopeKey}-custom-${topicId}-${activeProfileId}`}
-        rules={customRules}
+        rules={filterAnalyzerRulesForProfile(customRules, topicId, activeProfileId, overrides.customRuleIds)}
         event={topicId as SunriseEvent}
         date={date}
         placeLabel={chartState.placeLabel ?? city.name}
         fieldGroups={JATAKA_CUSTOM_FIELD_GROUPS}
         chartOptions={CUSTOM_CHART_OPTIONS}
         previewNote="Tests this custom rule across D1-D60 and T1-T60 charts for the selected birth chart and Transit date."
-        onSave={updateCustomRules}
+        onSave={(updated) => {
+          const merged = mergeAnalyzerRulesForProfile(
+            customRules,
+            updated,
+            topicId,
+            activeProfileId,
+            overrides.customRuleIds,
+          );
+          updateCustomRules(merged);
+        }}
         onPreview={async (rule) => {
           if (!chartState.chart) return { status: null, groups: [] };
           return previewJatakaCustomRule(rule, chartState.chart, transitChart, targetDateObj);
@@ -1207,6 +1236,15 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
                       {preset.label}
                     </button>
                   ))}
+                  <button
+                    type="button"
+                    className="ja-chip-btn"
+                    style={{ borderColor: "#2563eb", color: "#1d4ed8", fontWeight: 600 }}
+                    onClick={() => sutraDialog.current?.showModal()}
+                    title="Generate 3-Pillar Sutra (Sthaana • Karaka • Adhipatya)"
+                  >
+                    + 3-Pillar Sutra
+                  </button>
                 </div>
               </section>
             )}
@@ -1272,6 +1310,20 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
                     </button>
                   ))}
                 </div>
+                {orderedEntries.length > 1 && (
+                  <button
+                    type="button"
+                    className="ja-mode-btn"
+                    onClick={() => {
+                      setOrganizeDraftOrder(orderedEntries.map((e) => e.id));
+                      organizeDialog.current?.showModal();
+                    }}
+                    title="Open compact list to sort or jump items by row number"
+                  >
+                    <ListChecks size={13} aria-hidden="true" />
+                    Organize
+                  </button>
+                )}
               </div>
 
               {!analysis || analysis.totalCount === 0 ? (
@@ -1468,7 +1520,280 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
         </div>
       </dialog>
 
+      {/* Organize Results Order Dialog */}
+      <dialog
+        ref={organizeDialog}
+        className="finder-condition-dialog ja-organize-dialog"
+        aria-labelledby="ja-organize-title"
+      >
+        <div className="finder-condition-content">
+          <h2 id="ja-organize-title">Organize Conditions &amp; Headers</h2>
+          <p className="ja-sutra-subtitle">
+            Drag any row to reorder, or type a new row number (e.g. <code>3</code>) and press <strong>Enter</strong> to jump immediately.
+          </p>
+          <div className="ja-organize-list">
+            {organizeDraftOrder.map((entryId, idx) => {
+              const entry = orderedEntries.find((e) => e.id === entryId);
+              if (!entry) return null;
+              const isHeader = entry.kind === "header";
+              const commitRowJump = (rawVal: string) => {
+                const parsed = Number(rawVal);
+                if (!Number.isFinite(parsed)) return;
+                const clamped = Math.max(1, Math.min(organizeDraftOrder.length, Math.round(parsed)));
+                if (clamped - 1 === idx) return;
+                setOrganizeDraftOrder((prev) => {
+                  const next = [...prev];
+                  const [moved] = next.splice(idx, 1);
+                  next.splice(clamped - 1, 0, moved);
+                  return next;
+                });
+              };
+              return (
+                <div
+                  key={`${entryId}-${idx}`}
+                  draggable
+                  onDragStart={(e) => {
+                    setDraggedOrgId(entryId);
+                    e.dataTransfer.effectAllowed = "move";
+                  }}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = "move";
+                    if (dragOverOrgId !== entryId) setDragOverOrgId(entryId);
+                  }}
+                  onDragLeave={() => {
+                    if (dragOverOrgId === entryId) setDragOverOrgId(null);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (draggedOrgId && draggedOrgId !== entryId) {
+                      setOrganizeDraftOrder((prev) => {
+                        const from = prev.indexOf(draggedOrgId);
+                        const to = prev.indexOf(entryId);
+                        if (from === -1 || to === -1) return prev;
+                        const next = [...prev];
+                        const [moved] = next.splice(from, 1);
+                        next.splice(to, 0, moved);
+                        return next;
+                      });
+                    }
+                    setDraggedOrgId(null);
+                    setDragOverOrgId(null);
+                  }}
+                  onDragEnd={() => {
+                    setDraggedOrgId(null);
+                    setDragOverOrgId(null);
+                  }}
+                  className={`ja-organize-row${isHeader ? ` is-header ja-org-h${entry.level}` : ""}${draggedOrgId === entryId ? " ja-dragging" : ""}${dragOverOrgId === entryId && draggedOrgId !== entryId ? " ja-drag-over" : ""}`}
+                >
+                  <input
+                    type="number"
+                    className="ja-organize-pos-input"
+                    min={1}
+                    max={organizeDraftOrder.length}
+                    defaultValue={idx + 1}
+                    title="Type target row # and press Enter"
+                    onClick={(e) => e.stopPropagation()}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        commitRowJump((e.target as HTMLInputElement).value);
+                      }
+                    }}
+                    onBlur={(e) => commitRowJump(e.target.value)}
+                  />
+                  {isHeader ? (
+                    <span className="ja-org-badge-header">H{entry.level}</span>
+                  ) : (
+                    <span className={`ja-org-badge-status ${entry.item.status}`}>
+                      {entry.item.status === "pass" ? "PASS" : "FAIL"}
+                    </span>
+                  )}
+                  <span className="ja-organize-title">
+                    {isHeader ? entry.title : entry.item.title}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+        <div className="finder-condition-footer">
+          <button type="button" className="finder-cancel-btn" onClick={() => organizeDialog.current?.close()}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="finder-done-btn"
+            onClick={() => {
+              changeConditions({ resultOrder: organizeDraftOrder });
+              organizeDialog.current?.close();
+            }}
+          >
+            Save Order
+          </button>
+        </div>
+      </dialog>
+
       {/* Batch Compare Dialog */}
+      <dialog
+        ref={sutraDialog}
+        className="finder-condition-dialog ja-sutra-dialog"
+        aria-labelledby="ja-sutra-title"
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const generated = generate3PillarSutra({
+              subjectName: sutraSubject,
+              house: sutraHouse,
+              karaka: sutraKaraka,
+              topicId,
+              profileId: activeProfileId,
+              maitriMode: sutraMaitri,
+              includeCombust: sutraCombust,
+              includePositiveStrength: sutraPositive,
+              includeBhavatBhavamVarga: sutraBhavatVarga,
+              includeDashaGochara: sutraDashaGochara,
+            });
+            const nextRules = [...customRules, ...generated.rules];
+            updateCustomRules(nextRules);
+            const existingRuleIds = sutraAppend
+              ? (overrides.customRuleIds ??
+                customRules
+                  .filter((r) => r.events.length === 0 || r.events.includes(topicId as SunriseEvent))
+                  .map((r) => r.id))
+              : [];
+            const nextRuleIds = [...existingRuleIds, ...generated.rules.map((r) => r.id)];
+            const nextHeaders = sutraAppend
+              ? [...(overrides.resultHeaders ?? []), ...generated.headers]
+              : generated.headers;
+            const nextOrder = sutraAppend
+              ? [...(overrides.resultOrder ?? orderedEntries.map((x) => x.id)), ...generated.order]
+              : generated.order;
+            changeConditions({
+              ...(sutraAppend ? {} : { bhavaRules: {} }),
+              customRuleIds: nextRuleIds,
+              resultHeaders: nextHeaders,
+              resultOrder: nextOrder,
+            });
+            sutraDialog.current?.close();
+          }}
+        >
+          <div className="finder-condition-content ja-sutra-content">
+            <h2 id="ja-sutra-title">3-Pillar Sutra Generator</h2>
+            <p className="ja-sutra-subtitle">
+              Generates <strong>Sthaana Balam</strong>, <strong>Karaka Balam</strong>, and <strong>Adhipatya Balam</strong> conditions with section headers for this profile.
+            </p>
+            <div className="ja-sutra-presets">
+              {SUTRA_PRESET_TEMPLATES.map((tpl) => (
+                <button
+                  key={tpl.subject}
+                  type="button"
+                  className={`ja-chip-btn${sutraSubject === tpl.subject && sutraHouse === tpl.house ? " active" : ""}`}
+                  onClick={() => {
+                    setSutraSubject(tpl.subject);
+                    setSutraHouse(tpl.house);
+                    setSutraKaraka(tpl.karaka);
+                  }}
+                >
+                  {tpl.label}
+                </button>
+              ))}
+            </div>
+            <div className="ja-sutra-grid">
+              <label className="ja-sutra-field">
+                <span>Subject / Topic Label</span>
+                <input
+                  type="text"
+                  required
+                  maxLength={32}
+                  value={sutraSubject}
+                  onChange={(e) => setSutraSubject(e.target.value)}
+                  placeholder="e.g. Kalatra, Santana, Vidya"
+                />
+              </label>
+              <label className="ja-sutra-field">
+                <span>Bhava (House)</span>
+                <select value={sutraHouse} onChange={(e) => setSutraHouse(Number(e.target.value))}>
+                  {Array.from({ length: 12 }, (_, i) => i + 1).map((h) => (
+                    <option key={h} value={h}>
+                      House {h} (H{h} &amp; L{h})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="ja-sutra-field">
+                <span>Karaka Planet</span>
+                <select value={sutraKaraka} onChange={(e) => setSutraKaraka(e.target.value)}>
+                  {["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"].map((p) => (
+                    <option key={p} value={p}>
+                      {formatPlanetName(p, settings.planetNaming)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="ja-sutra-field">
+                <span>Enemy Sign Rule</span>
+                <select value={sutraMaitri} onChange={(e) => setSutraMaitri(e.target.value as "panchadha" | "natural")}>
+                  <option value="panchadha">Panchadha Maitri (E &amp; GE)</option>
+                  <option value="natural">Naisargika (Natural Enemy)</option>
+                </select>
+              </label>
+            </div>
+            <div className="ja-sutra-options">
+              <label className="ja-sutra-checkbox">
+                <input
+                  type="checkbox"
+                  checked={sutraCombust}
+                  onChange={(e) => setSutraCombust(e.target.checked)}
+                />
+                <span>Include Not Combust (Astangata)</span>
+              </label>
+              <label className="ja-sutra-checkbox">
+                <input
+                  type="checkbox"
+                  checked={sutraPositive}
+                  onChange={(e) => setSutraPositive(e.target.checked)}
+                />
+                <span>Include Positive Strength (Kendra/Trikona, Exalted/Own/Friend, Benefic)</span>
+              </label>
+              <label className="ja-sutra-checkbox">
+                <input
+                  type="checkbox"
+                  checked={sutraBhavatVarga}
+                  onChange={(e) => setSutraBhavatVarga(e.target.checked)}
+                />
+                <span>Include Bhavat Bhavam &amp; Divisional Chart (D9/D7/D10)</span>
+              </label>
+              <label className="ja-sutra-checkbox">
+                <input
+                  type="checkbox"
+                  checked={sutraDashaGochara}
+                  onChange={(e) => setSutraDashaGochara(e.target.checked)}
+                />
+                <span>Include Dasha &amp; Gochara Timing (MD/AD &amp; Transit Guru/Shani)</span>
+              </label>
+              <label className="ja-sutra-checkbox">
+                <input
+                  type="checkbox"
+                  checked={sutraAppend}
+                  onChange={(e) => setSutraAppend(e.target.checked)}
+                />
+                <span>Append to existing conditions in this profile</span>
+              </label>
+            </div>
+          </div>
+          <div className="finder-condition-footer">
+            <button type="button" className="finder-cancel-btn" onClick={() => sutraDialog.current?.close()}>
+              Cancel
+            </button>
+            <button type="submit" className="finder-done-btn">
+              Generate 3-Pillar Sutra
+            </button>
+          </div>
+        </form>
+      </dialog>
+
       <dialog
         ref={batchDialog}
         className="finder-condition-dialog ja-conditions-dialog ja-batch-dialog"

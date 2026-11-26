@@ -11,8 +11,10 @@ import {
 } from "../lib/jataka";
 import {
   CUSTOM_CHART_OPTIONS,
+  filterAnalyzerRulesForProfile,
   findDashaAtDate,
   JATAKA_CUSTOM_FIELD_GROUPS,
+  mergeAnalyzerRulesForProfile,
   previewJatakaCustomRule,
   readAnalyzerActiveProfileId,
   readAnalyzerCustomRules,
@@ -252,9 +254,20 @@ export default function RuleStudioPage({ initialPage = "jataka-analyzer", onBack
 
   const activeMatchProfile = matchProfiles.find((p) => p.id === matchProfileId);
 
+  const profileAnalyzerRules = useMemo(
+    () =>
+      filterAnalyzerRulesForProfile(
+        analyzerRules,
+        analyzerTopicId,
+        analyzerProfileId,
+        analyzerOverrides.customRuleIds,
+      ),
+    [analyzerRules, analyzerTopicId, analyzerProfileId, analyzerOverrides.customRuleIds],
+  );
+
   const activeRules: FinderCustomRule[] =
     studioPage === "jataka-analyzer"
-      ? analyzerRules
+      ? profileAnalyzerRules
       : studioPage === "match-finder"
         ? (activeMatchProfile?.customRules ?? finderRules)
         : finderRules;
@@ -264,22 +277,16 @@ export default function RuleStudioPage({ initialPage = "jataka-analyzer", onBack
     if (Array.isArray(analyzerOverrides.customRuleIds)) {
       return analyzerOverrides.customRuleIds;
     }
-    return analyzerRules
-      .filter((r) => r.events.length === 0 || r.events.includes(analyzerTopicId as SunriseEvent))
-      .map((r) => r.id);
-  }, [studioPage, analyzerOverrides.customRuleIds, analyzerRules, analyzerTopicId]);
+    return profileAnalyzerRules.map((r) => r.id);
+  }, [studioPage, analyzerOverrides.customRuleIds, profileAnalyzerRules]);
 
   const liveEvaluatedRules = useMemo(() => {
     if (studioPage === "jataka-analyzer") {
       const idSet = selectedAnalyzerRuleIds ? new Set(selectedAnalyzerRuleIds) : null;
-      return analyzerRules.filter(
-        (r) =>
-          (r.events.length === 0 || r.events.includes(analyzerTopicId as SunriseEvent)) &&
-          (!idSet || idSet.has(r.id)),
-      );
+      return profileAnalyzerRules.filter((r) => !idSet || idSet.has(r.id));
     }
     return activeRules.filter((r) => r.events.includes(currentTopicId as SunriseEvent));
-  }, [studioPage, analyzerRules, analyzerTopicId, selectedAnalyzerRuleIds, activeRules, currentTopicId]);
+  }, [studioPage, profileAnalyzerRules, selectedAnalyzerRuleIds, activeRules, currentTopicId]);
 
   const liveSummary = useMemo(() => {
     let passed = 0;
@@ -338,10 +345,17 @@ export default function RuleStudioPage({ initialPage = "jataka-analyzer", onBack
 
   function handleSaveRules(next: FinderCustomRule[]) {
     if (studioPage === "jataka-analyzer") {
-      const prevIds = new Set(analyzerRules.map((r) => r.id));
+      const prevIds = new Set(profileAnalyzerRules.map((r) => r.id));
       const addedIds = next.filter((r) => !prevIds.has(r.id)).map((r) => r.id);
-      setAnalyzerRules(next);
-      writeAnalyzerCustomRules(next);
+      const merged = mergeAnalyzerRulesForProfile(
+        analyzerRules,
+        next,
+        analyzerTopicId,
+        analyzerProfileId,
+        analyzerOverrides.customRuleIds,
+      );
+      setAnalyzerRules(merged);
+      writeAnalyzerCustomRules(merged);
       if (addedIds.length > 0 && selectedAnalyzerRuleIds) {
         const nextIds = Array.from(new Set([...selectedAnalyzerRuleIds, ...addedIds]));
         const nextOv = { ...analyzerOverrides, customRuleIds: nextIds };

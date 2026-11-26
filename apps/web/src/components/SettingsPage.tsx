@@ -27,12 +27,17 @@ import {
   setUseLocalFiles,
 } from "../lib/config";
 import {
-  readMatchProfiles,
-  writeMatchProfiles,
   readActiveMatchProfileId,
+  readActiveMatchTopicId,
+  readMatchProfiles,
+  readMatchTopics,
   writeActiveMatchProfileId,
+  writeActiveMatchTopicId,
+  writeMatchProfiles,
+  writeMatchTopics,
   BUILTIN_MATCH_PROFILES,
   type MatchProfile,
+  type MatchTopic,
 } from "../lib/matchConditions";
 import "../styles/backup.css";
 
@@ -510,20 +515,127 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
   };
 
   // 5b. Matchmaking Profiles & Rules Backup & Restore
+  const buildMatchFinderFullBackup = () => {
+    const topics = readMatchTopics();
+    const activeTopicId = readActiveMatchTopicId(topics);
+    const profilesByTopic: Record<string, MatchProfile[]> = {};
+    const activeProfileByTopic: Record<string, string> = {};
+    for (const t of topics) {
+      const list = readMatchProfiles(t.id);
+      profilesByTopic[t.id] = list;
+      activeProfileByTopic[t.id] = readActiveMatchProfileId(list, t.id);
+    }
+    const defaultProfiles = profilesByTopic.both ?? readMatchProfiles();
+    return {
+      appName: "e-Jataka",
+      version: "1.0",
+      type: "match-profiles-backup",
+      exportedAt: new Date().toISOString(),
+      activeTopicId,
+      topics,
+      profilesByTopic,
+      activeProfileByTopic,
+      activeProfileId: activeProfileByTopic[activeTopicId] ?? readActiveMatchProfileId(defaultProfiles),
+      profiles: defaultProfiles,
+    };
+  };
+
+  const restoreMatchFinderFullBackup = (parsed: unknown): { added: number; updated: number; topicsCount: number } => {
+    const obj = parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : null;
+
+    // Multi-topic format
+    if (obj && Array.isArray(obj.topics) && obj.profilesByTopic && typeof obj.profilesByTopic === "object") {
+      const validTopics = (obj.topics as MatchTopic[]).filter(
+        (t) => t && typeof t.id === "string" && t.id && typeof t.label === "string" && t.label.trim(),
+      );
+      if (validTopics.length > 0) {
+        writeMatchTopics(validTopics);
+        if (typeof obj.activeTopicId === "string" && validTopics.some((t) => t.id === obj.activeTopicId)) {
+          writeActiveMatchTopicId(obj.activeTopicId);
+        }
+        const byTopic = obj.profilesByTopic as Record<string, MatchProfile[]>;
+        const activeByTopic = (obj.activeProfileByTopic ?? {}) as Record<string, string>;
+        let added = 0;
+        let updated = 0;
+        for (const t of validTopics) {
+          const incoming = Array.isArray(byTopic[t.id]) ? byTopic[t.id] : [];
+          const existing = readMatchProfiles(t.id);
+          const merged = [...existing];
+          for (const item of incoming) {
+            if (!item || !item.id || !item.name) continue;
+            const idx = merged.findIndex((p) => p.id === item.id);
+            if (idx >= 0) {
+              merged[idx] = item;
+              updated++;
+            } else {
+              merged.push(item);
+              added++;
+            }
+          }
+          writeMatchProfiles(merged, t.id);
+          const actId = activeByTopic[t.id];
+          if (typeof actId === "string" && merged.some((p) => p.id === actId)) {
+            writeActiveMatchProfileId(actId, t.id);
+          }
+        }
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new Event("ejataka-match-profiles-changed"));
+        }
+        return { added, updated, topicsCount: validTopics.length };
+      }
+    }
+
+    // Legacy single-list format
+    const incomingList: MatchProfile[] | null = Array.isArray(parsed)
+      ? (parsed as MatchProfile[])
+      : obj && Array.isArray(obj.profiles)
+        ? (obj.profiles as MatchProfile[])
+        : obj && obj.data && typeof obj.data === "object" && Array.isArray((obj.data as Record<string, unknown>).profiles)
+          ? ((obj.data as Record<string, unknown>).profiles as MatchProfile[])
+          : null;
+
+    if (!incomingList || incomingList.length === 0) {
+      throw new Error("Invalid backup: No match profiles found in JSON file.");
+    }
+
+    const existing = readMatchProfiles();
+    const merged = [...existing];
+    let added = 0;
+    let updated = 0;
+
+    for (const item of incomingList) {
+      if (!item || !item.id || !item.name) continue;
+      const idx = merged.findIndex((p) => p.id === item.id);
+      if (idx >= 0) {
+        merged[idx] = item;
+        updated++;
+      } else {
+        merged.push(item);
+        added++;
+      }
+    }
+
+    writeMatchProfiles(merged);
+    if (obj && typeof obj.activeProfileId === "string" && merged.some((p) => p.id === obj.activeProfileId)) {
+      writeActiveMatchProfileId(obj.activeProfileId);
+    }
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new Event("ejataka-match-profiles-changed"));
+    }
+    return { added, updated, topicsCount: 1 };
+  };
+
+  // 5. Match Finder Profiles & Topics Backup & Restore
   const exportMatchProfilesBackup = () => {
     try {
-      const profiles = readMatchProfiles();
-      const activeId = readActiveMatchProfileId(profiles);
-      const backup = {
-        appName: "e-Jataka",
-        version: "1.0",
-        type: "match-profiles-backup",
-        exportedAt: new Date().toISOString(),
-        activeProfileId: activeId,
-        profiles,
-      };
+      const backup = buildMatchFinderFullBackup();
       downloadJsonFile(`ejataka-match-profiles-${getTodayDateStr()}.json`, backup);
-      showStatus(`✓ Match Profiles exported successfully (${profiles.length} profile${profiles.length === 1 ? "" : "s"}).`, "success");
+      showStatus(
+        `✓ Match Finder Topics (${backup.topics.length}) & Profiles exported successfully!`,
+        "success",
+      );
     } catch {
       showStatus("Failed to export Match Profiles.", "error");
     }
@@ -534,43 +646,11 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
     try {
       const text = await file.text();
       const parsed = JSON.parse(text);
-      const incomingList: MatchProfile[] = Array.isArray(parsed)
-        ? parsed
-        : Array.isArray(parsed?.profiles)
-        ? parsed.profiles
-        : Array.isArray(parsed?.data?.profiles)
-        ? parsed.data.profiles
-        : null;
-
-      if (!incomingList || incomingList.length === 0) {
-        throw new Error("Invalid backup: No match profiles found in JSON file.");
-      }
-
-      const existing = readMatchProfiles();
-      const merged = [...existing];
-      let added = 0;
-      let updated = 0;
-
-      for (const item of incomingList) {
-        if (!item || !item.id || !item.name) continue;
-        const idx = merged.findIndex((p) => p.id === item.id);
-        if (idx >= 0) {
-          merged[idx] = item;
-          updated++;
-        } else {
-          merged.push(item);
-          added++;
-        }
-      }
-
-      writeMatchProfiles(merged);
-      if (parsed?.activeProfileId && merged.some((p) => p.id === parsed.activeProfileId)) {
-        writeActiveMatchProfileId(parsed.activeProfileId);
-      }
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(new Event("ejataka-match-profiles-changed"));
-      }
-      showStatus(`✓ Match Profiles restored successfully! (${added} added, ${updated} updated).`, "success");
+      const { added, updated, topicsCount } = restoreMatchFinderFullBackup(parsed);
+      showStatus(
+        `✓ Match Finder restored across ${topicsCount} topic(s)! (${added} added, ${updated} updated).`,
+        "success",
+      );
     } catch (err) {
       showStatus(err instanceof Error ? `Match Profiles restore failed: ${err.message}` : "Failed to restore match profiles.", "error");
     }
@@ -611,6 +691,7 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
           epataLastLessonId: localStorage.getItem("epata_last_lesson_id"),
           matchProfiles: localStorage.getItem("ejataka-match-finder-profiles"),
           activeMatchProfileId: localStorage.getItem("ejataka-match-finder-active-profile"),
+          matchFinder: buildMatchFinderFullBackup(),
           jatakaAnalyzer: createJatakaAnalyzerBackup(),
         },
       };
@@ -659,7 +740,9 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
       if (typeof data.epataBookmarks === "string") localStorage.setItem("epata_bookmarks", data.epataBookmarks);
       if (typeof data.epataLastPlaylist === "string") localStorage.setItem("epata_last_playlist", data.epataLastPlaylist);
       if (typeof data.epataLastLessonId === "string") localStorage.setItem("epata_last_lesson_id", data.epataLastLessonId);
-      if (typeof data.matchProfiles === "string") {
+      if (Object.hasOwn(data, "matchFinder")) {
+        restoreMatchFinderFullBackup(data.matchFinder);
+      } else if (typeof data.matchProfiles === "string") {
         localStorage.setItem("ejataka-match-finder-profiles", data.matchProfiles);
         if (typeof data.activeMatchProfileId === "string") {
           localStorage.setItem("ejataka-match-finder-active-profile", data.activeMatchProfileId);

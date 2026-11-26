@@ -313,6 +313,40 @@ export default function MatchFinderPage({
   const [dialogTargetTab, setDialogTargetTab] = useState<ConditionTargetScope>("both");
   const [conditionSearchQuery, setConditionSearchQuery] = useState("");
   const [conditionActiveOnly, setConditionActiveOnly] = useState(false);
+  const [sutraAppliedMsg, setSutraAppliedMsg] = useState("");
+
+  const applyMatch3PillarSutra = (label: string, house: number, karaka: string, karakaIdx: number) => {
+    const mergeRule = (
+      prev: BhavaSelections,
+      key: string,
+      addHouses: number[],
+    ): BhavaSelections[string] => {
+      const existing = prev[key]?.enabled ? prev[key].houses : [];
+      const merged = Array.from(new Set([...existing, ...addHouses])).sort((a, b) => a - b);
+      return { enabled: true, houses: merged };
+    };
+    const setter =
+      dialogTargetTab === "both"
+        ? setBothBhavaRules
+        : dialogTargetTab === "bride"
+          ? setBrideBhavaRules
+          : setGroomBhavaRules;
+    setter((prev) => ({
+      ...prev,
+      "placement:Malefics:exclude": mergeRule(prev, "placement:Malefics:exclude", [house]),
+      "aspect:Malefics:exclude": mergeRule(prev, "aspect:Malefics:exclude", [house]),
+      [`lord_placement:${house}:exclude`]: mergeRule(prev, `lord_placement:${house}:exclude`, [6, 8, 12]),
+      "avastha:lord:neecha": mergeRule(prev, "avastha:lord:neecha", [house]),
+      "avastha:lord:combust": mergeRule(prev, "avastha:lord:combust", [house]),
+      [`placement:${karaka}:exclude`]: mergeRule(prev, `placement:${karaka}:exclude`, [6, 8, 12]),
+      "avastha:planet:neecha": mergeRule(prev, "avastha:planet:neecha", [karakaIdx]),
+      ...(karakaIdx >= 3 && karakaIdx <= 7
+        ? { "avastha:planet:combust": mergeRule(prev, "avastha:planet:combust", [karakaIdx]) }
+        : {}),
+    }));
+    const targetName = dialogTargetTab === "both" ? "Both" : dialogTargetTab === "bride" ? "Bride" : "Groom";
+    setSutraAppliedMsg(`Applied ${label} 3-Pillar Sutra to ${targetName}!`);
+  };
 
   // Initialize rules from active profile
   const initialActiveProfile = useMemo(() => {
@@ -1518,7 +1552,7 @@ export default function MatchFinderPage({
               </div>
 
               {/* Target Tab Switcher inside Dialog */}
-              <div className="mf-dialog-target-tabs" style={{ marginBottom: "1rem" }}>
+              <div className="mf-dialog-target-tabs" style={{ marginBottom: "0.65rem" }}>
                 <button
                   type="button"
                   className={`mf-dialog-target-tab ${dialogTargetTab === "both" ? "is-active" : ""}`}
@@ -1540,6 +1574,45 @@ export default function MatchFinderPage({
                 >
                   👦 Groom Specific Rules
                 </button>
+              </div>
+
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  gap: "0.4rem",
+                  marginBottom: "0.9rem",
+                  padding: "0.5rem 0.65rem",
+                  borderRadius: "0.45rem",
+                  background: "#f8fafc",
+                  border: "1px solid #e2e8f0",
+                }}
+              >
+                <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#1e293b" }}>
+                  3-Pillar Sutra ({dialogTargetTab === "both" ? "Both" : dialogTargetTab === "bride" ? "Bride" : "Groom"}):
+                </span>
+                {[
+                  { label: "Lagna (H1 · Su)", house: 1, karaka: "Sun", idx: 1 },
+                  { label: "Dhana (H2 · Gu)", house: 2, karaka: "Jupiter", idx: 5 },
+                  { label: "Santana (H5 · Gu)", house: 5, karaka: "Jupiter", idx: 5 },
+                  { label: "Kalatra (H7 · Sk)", house: 7, karaka: "Venus", idx: 6 },
+                  { label: "Ayushya (H8 · Sa)", house: 8, karaka: "Saturn", idx: 7 },
+                ].map((tpl) => (
+                  <button
+                    key={tpl.label}
+                    type="button"
+                    className="finder-chip"
+                    onClick={() => applyMatch3PillarSutra(tpl.label, tpl.house, tpl.karaka, tpl.idx)}
+                  >
+                    + {tpl.label}
+                  </button>
+                ))}
+                {sutraAppliedMsg && (
+                  <span style={{ fontSize: "0.76rem", color: "#15803d", fontWeight: 600, marginLeft: "auto" }}>
+                    {sutraAppliedMsg}
+                  </span>
+                )}
               </div>
 
               {/* TAB: BOTH & ASHTAKUTA RULES */}
