@@ -38,6 +38,18 @@ export const CUSTOM_CHART_OPTIONS = [
   { key: "T24", label: "T24 (Transit Chaturvimshamsha)" },
   { key: "T30", label: "T30 (Transit Trimshamsha)" },
   { key: "T60", label: "T60 (Transit Shashtiamsha)" },
+  { key: "P1", label: "P1 (Prashna Rashi)" },
+  { key: "P2", label: "P2 (Prashna Hora)" },
+  { key: "P3", label: "P3 (Prashna Drekkana)" },
+  { key: "P4", label: "P4 (Prashna Chaturthamsha)" },
+  { key: "P7", label: "P7 (Prashna Saptamsha)" },
+  { key: "P9", label: "P9 (Prashna Navamsha)" },
+  { key: "P10", label: "P10 (Prashna Dashamsha)" },
+  { key: "P12", label: "P12 (Prashna Dwadashamsha)" },
+  { key: "P16", label: "P16 (Prashna Shodashamsha)" },
+  { key: "P24", label: "P24 (Prashna Chaturvimshamsha)" },
+  { key: "P30", label: "P30 (Prashna Trimshamsha)" },
+  { key: "P60", label: "P60 (Prashna Shashtiamsha)" },
 ] as const;
 
 export type CustomChartKey = (typeof CUSTOM_CHART_OPTIONS)[number]["key"];
@@ -318,13 +330,31 @@ export const JATAKA_CLASSICAL_FIELD_GROUPS: { title: string; fields: Field[] }[]
     })),
   },
   {
-    title: "Placement from Chandra (Moon)",
-    fields: PLANETS.map((planet) => ({
-      key: `classical:chandra:${planet}`,
-      label: `${formatPlanetName(planet, "sanskrit")} from Chandra`,
-      options: DASHA_HOUSE_OPTIONS,
-      chartScoped: true,
-    })),
+    title: "Placement from Janma Rashi / Lagna / Transit / Prashna",
+    fields: [
+      ...PLANETS.map((planet) => ({
+        key: `classical:chandra:${planet}`,
+        label: `${formatPlanetName(planet, "sanskrit")} from Janma Rashi (JR)`,
+        options: DASHA_HOUSE_OPTIONS,
+        chartScoped: true,
+      })),
+      ...(
+        [
+          ["jl", "Janma Lagna (JL)"],
+          ["tr", "Transit Rashi (TR)"],
+          ["tl", "Transit Lagna (TL)"],
+          ["pr", "Prashna Rashi (PR)"],
+          ["pl", "Prashna Lagna (PL)"],
+        ] as const
+      ).flatMap(([anchor, anchorLabel]) =>
+        PLANETS.map((planet) => ({
+          key: `classical:from-${anchor}:${planet}`,
+          label: `${formatPlanetName(planet, "sanskrit")} from ${anchorLabel}`,
+          options: DASHA_HOUSE_OPTIONS,
+          chartScoped: true,
+        })),
+      ),
+    ],
   },
   {
     title: "Ashtakavarga SAV Comparison",
@@ -333,6 +363,35 @@ export const JATAKA_CLASSICAL_FIELD_GROUPS: { title: string; fields: Field[] }[]
       label: `House ${house} SAV >`,
       options: DASHA_HOUSE_OPTIONS,
     })),
+  },
+  {
+    title: "Transit Panchanga & Tara Bala",
+    fields: [
+      {
+        key: "classical:transit:tara",
+        label: "Transit Tara Bala",
+        options: TARA_NAMES.map((label, idx) => ({ key: idx + 1, label: `${idx + 1}. ${label}` })),
+        chartScoped: true,
+      },
+      {
+        key: "classical:transit:vara",
+        label: "Transit Vara (Weekday)",
+        options: PANCHANGA_OPTIONS.vara,
+        chartScoped: true,
+      },
+      {
+        key: "classical:transit:tithi",
+        label: "Transit Tithi",
+        options: PANCHANGA_OPTIONS.tithi,
+        chartScoped: true,
+      },
+      {
+        key: "classical:transit:nakshatra",
+        label: "Transit Nakshatra",
+        options: PANCHANGA_OPTIONS.nakshatra,
+        chartScoped: true,
+      },
+    ],
   },
 ];
 
@@ -364,8 +423,46 @@ function starterRules(): FinderCustomRule[] {
   }];
 }
 
-export function customField(key: string) {
-  return fields.get(key)!;
+export function customField(key: string): Field {
+  const staticField = fields.get(key);
+  if (staticField) return staticField;
+  if (key.startsWith("xchart:")) {
+    const [, leftChart, rightChart, op, subj] = key.split(":");
+    if (leftChart && rightChart && op && subj) {
+      const subjLabel = /^L(\d+)$/.test(subj) ? formatLordName(Number(subj.slice(1))) : formatPlanetName(subj, "sanskrit");
+      if (op === "in-house" || op === "aspects-house" || op === "conj-house" || op === "from-lagna" || op === "from-ch") {
+        const verb =
+          op === "in-house" ? `in ${rightChart}`
+            : op === "aspects-house" ? `aspects ${rightChart}`
+              : op === "conj-house" ? `conjunct ${rightChart}`
+                : op === "from-lagna" ? `from ${rightChart} Lagna`
+                  : `from ${rightChart} Chandra`;
+        return {
+          key,
+          label: `${leftChart}.${subjLabel} ${verb}`,
+          options: DASHA_HOUSE_OPTIONS,
+          chartScoped: true,
+        };
+      }
+      if (op === "aspects-planet" || op === "conj-planet") {
+        return {
+          key,
+          label: `${leftChart}.${subjLabel} ${op === "aspects-planet" ? "aspects" : "conjunct"} ${rightChart}`,
+          options: DASHA_PLANET_OPTIONS,
+          chartScoped: true,
+        };
+      }
+      if (op === "aspects-lord" || op === "conj-lord") {
+        return {
+          key,
+          label: `${leftChart}.${subjLabel} ${op === "aspects-lord" ? "aspects" : "conjunct"} ${rightChart}`,
+          options: DASHA_LORD_OPTIONS,
+          chartScoped: true,
+        };
+      }
+    }
+  }
+  return undefined as unknown as Field;
 }
 
 export function customRuleNeedsTime(rule: FinderCustomRule) {
@@ -379,7 +476,7 @@ function isObject(value: unknown): value is Record<string, unknown> {
 function isClause(value: unknown): value is CustomClause {
   if (!isObject(value) || typeof value.field !== "string" || typeof value.negate !== "boolean") return false;
   if (value.chart !== undefined && !isCustomChartKey(value.chart)) return false;
-  const field = fields.get(value.field);
+  const field = customField(value.field);
   return Boolean(field && !(field.bhava && value.negate) && field.options.some(({ key }) => key === value.value));
 }
 
@@ -460,7 +557,17 @@ export function customClauseLabel(clause: CustomClause) {
     const subj = field.label.replace(/\s+Parivartana with$/, "");
     return `${prefix}${subj} ${clause.negate ? "is not in" : "is in"} Parivartana with ${value}`;
   }
-  if (clause.field.startsWith("classical:chandra:")) {
+  if (clause.field.startsWith("xchart:")) {
+    const [, , , op] = clause.field.split(":");
+    if (op === "in-house" || op === "from-lagna" || op === "from-ch") {
+      return `${field.label} ${clause.negate ? "notin" : "in"} ${value}`;
+    }
+    if (op === "aspects-house" || op === "aspects-planet" || op === "aspects-lord") {
+      return `${field.label}.${value}${clause.negate ? " (not)" : ""}`;
+    }
+    return `${field.label}.${value}${clause.negate ? " (not)" : ""}`;
+  }
+  if (clause.field.startsWith("classical:chandra:") || clause.field.startsWith("classical:from-")) {
     return `${prefix}${field.label} ${clause.negate ? "is not in" : "is in"} ${value}`;
   }
   if (clause.field.startsWith("classical:sav-gt:")) {

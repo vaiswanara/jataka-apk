@@ -66,14 +66,14 @@ function parseLord(token: string): number | null {
 }
 
 function extractChartPrefix(raw: string): { chart?: CustomChartKey; body: string } {
-  const bracketMatch = /^\[(D\d+|T\d+)\]\s*(.+)$/i.exec(raw.trim());
+  const bracketMatch = /^\[([DTP]\d+)\]\s*(.+)$/i.exec(raw.trim());
   if (bracketMatch) {
     const key = bracketMatch[1].toUpperCase();
     if (VALID_CHARTS.has(key)) {
       return { chart: key === "D1" ? undefined : (key as CustomChartKey), body: bracketMatch[2].trim() };
     }
   }
-  const colonMatch = /^(D\d+|T\d+)\s*:\s*(.+)$/i.exec(raw.trim());
+  const colonMatch = /^([DTP]\d+)\s*:\s*(.+)$/i.exec(raw.trim());
   if (colonMatch) {
     const key = colonMatch[1].toUpperCase();
     if (VALID_CHARTS.has(key)) {
@@ -81,6 +81,19 @@ function extractChartPrefix(raw: string): { chart?: CustomChartKey; body: string
     }
   }
   return { body: raw.trim() };
+}
+
+function parseScopedToken(rawToken: string): { chart?: CustomChartKey; token: string } {
+  const m = /^(n|d|t|p|[dtp]\d+)\.([a-z0-9]+)$/i.exec(rawToken.trim());
+  if (!m) return { token: rawToken.trim() };
+  const prefix = m[1].toUpperCase();
+  const normalized =
+    prefix === "N" || prefix === "D" ? "D1"
+      : prefix === "T" ? "T1"
+        : prefix === "P" ? "P1"
+          : prefix;
+  if (!VALID_CHARTS.has(normalized)) return { token: rawToken.trim() };
+  return { chart: normalized as CustomChartKey, token: m[2] };
 }
 
 function withChart(clause: CustomClause, chart?: CustomChartKey): CustomClause {
@@ -172,115 +185,247 @@ function parseSingleAtom(rawAtom: string): { clauses: CustomClause[]; multiGroup
     }
   }
 
-  // 5b. Placement from Chandra (Moon): <Planet> from Ch in|notin H<n> (supports T1: for Transit from Natal Ch)
-  const chandraMatch = /^([a-z0-9]+)\s+from\s+(?:ch|moon|chandra)\s+(notin|not\s+in|in)\s+(h\d+)$/i.exec(body);
-  if (chandraMatch) {
-    const planet = parsePlanet(chandraMatch[1]);
-    const op = chandraMatch[2].toLowerCase();
-    const negate = op !== "in";
-    const house = parseHouse(chandraMatch[3]);
-    if (planet && house) {
-      return { clauses: [withChart({ field: `classical:chandra:${planet}`, value: house, negate }, chart)] };
+  // 5a. Transit Panchanga & Tara Bala: Tara|Vara|Tithi|Nakshatra in|notin <value>
+  const panMatch = /^(tara|vara|tithi|nakshatra)\s+(is\s+not|notin|not\s+in|is|in)\s+([a-z0-9\s-]+)$/i.exec(body);
+  if (panMatch) {
+    const kind = panMatch[1].toLowerCase();
+    const op = panMatch[2].toLowerCase();
+    const negate = op === "notin" || op === "not in" || op === "is not";
+    const rawVal = panMatch[3].trim();
+    const valNorm = rawVal.toLowerCase().replace(/[\s_-]+/g, "");
+
+    if (kind === "tara") {
+      if (valNorm === "good" || valNorm === "favorable") {
+        const goodNums = [2, 4, 6, 8, 9];
+        if (!negate) {
+          return {
+            clauses: [],
+            multiGroup: [{ mode: "any", clauses: goodNums.map((v) => ({ field: "classical:transit:tara", value: v, negate: false })) }],
+          };
+        }
+        return { clauses: [1, 3, 5, 7].map((v) => ({ field: "classical:transit:tara", value: v, negate: false })) };
+      }
+      const taraMap: Record<string, number> = {
+        "1": 1, janma: 1, "2": 2, sampat: 2, "3": 3, vipat: 3, "4": 4, kshema: 4,
+        "5": 5, pratyak: 5, pratyari: 5, "6": 6, sadhana: 6, "7": 7, naidhana: 7, vadha: 7,
+        "8": 8, mitra: 8, "9": 9, paramamitra: 9,
+      };
+      const num = taraMap[valNorm];
+      if (num) return { clauses: [{ field: "classical:transit:tara", value: num, negate }] };
+    }
+
+    if (kind === "vara") {
+      const varaMap: Record<string, string> = {
+        sun: "Ravivara", sunday: "Ravivara", ravi: "Ravivara", ravivara: "Ravivara",
+        mon: "Somavara", monday: "Somavara", soma: "Somavara", somavara: "Somavara",
+        tue: "Mangalavara", tuesday: "Mangalavara", mangala: "Mangalavara", mangalavara: "Mangalavara", kuja: "Mangalavara",
+        wed: "Budhavara", wednesday: "Budhavara", budha: "Budhavara", budhavara: "Budhavara",
+        thu: "Guruvara", thursday: "Guruvara", guru: "Guruvara", guruvara: "Guruvara",
+        fri: "Shukravara", friday: "Shukravara", shukra: "Shukravara", shukravara: "Shukravara",
+        sat: "Shanivara", saturday: "Shanivara", shani: "Shanivara", shanivara: "Shanivara",
+      };
+      const vName = varaMap[valNorm];
+      if (vName) return { clauses: [{ field: "classical:transit:vara", value: vName, negate }] };
+    }
+
+    if (kind === "tithi") {
+      const num = Number(rawVal);
+      if (Number.isInteger(num) && num >= 1 && num <= 30) {
+        return { clauses: [{ field: "classical:transit:tithi", value: num, negate }] };
+      }
+    }
+
+    if (kind === "nakshatra") {
+      const nakList = [
+        "ashwini", "bharani", "krittika", "rohini", "mrigashirsha", "ardra", "punarvasu", "pushya", "ashlesha",
+        "magha", "purvaphalguni", "uttaraphalguni", "hasta", "chitra", "swati", "vishakha", "anuradha", "jyeshtha",
+        "mula", "purvaashadha", "uttaraashadha", "shravana", "dhanishta", "shatabhisha", "purvabhadrapada", "uttarabhadrapada", "revati",
+      ];
+      const num = Number(rawVal);
+      if (Number.isInteger(num) && num >= 1 && num <= 27) {
+        return { clauses: [{ field: "classical:transit:nakshatra", value: num, negate }] };
+      }
+      const idx = nakList.indexOf(valNorm);
+      if (idx !== -1) {
+        return { clauses: [{ field: "classical:transit:nakshatra", value: idx + 1, negate }] };
+      }
     }
   }
 
-  // 6. Placement: <Planet|Lord> in|notin <H1..H12 | R1..R12>
-  const placeMatch = /^([a-z0-9]+)\s+(notin|not\s+in|in)\s+([hr]\d+)$/i.exec(body);
+  // 5b. Placement from Reference Anchor: <Planet> from JR|JL|TR|TL|PR|PL|Ch|[DTP]9.L|[DTP]9.Ch in|notin H<n>
+  const chandraMatch = /^([a-z0-9.]+)\s+from\s+([a-z0-9.]+)\s+(notin|not\s+in|in)\s+(h\d+)$/i.exec(body);
+  if (chandraMatch) {
+    const subjScoped = parseScopedToken(chandraMatch[1]);
+    const planet = parsePlanet(subjScoped.token);
+    const anchorRaw = chandraMatch[2];
+    const anchorScoped = parseScopedToken(anchorRaw);
+    const anchorToken = anchorScoped.token.toLowerCase();
+    const op = chandraMatch[3].toLowerCase();
+    const negate = op !== "in";
+    const house = parseHouse(chandraMatch[4]);
+    if (planet && house) {
+      if (anchorScoped.chart && (anchorToken === "l" || anchorToken === "lagna" || anchorToken === "ch" || anchorToken === "moon" || anchorToken === "chandra")) {
+        const leftChart = subjScoped.chart ?? chart ?? "D1";
+        const kind = anchorToken === "l" || anchorToken === "lagna" ? "from-lagna" : "from-ch";
+        return { clauses: [{ field: `xchart:${leftChart}:${anchorScoped.chart}:${kind}:${planet}`, value: house, negate }] };
+      }
+      if (/^(jr|jl|tr|tl|pr|pl|ch|moon|chandra)$/i.test(anchorRaw)) {
+        const field = (anchorToken === "jr" || anchorToken === "ch" || anchorToken === "moon" || anchorToken === "chandra")
+          ? `classical:chandra:${planet}`
+          : `classical:from-${anchorToken}:${planet}`;
+        return { clauses: [withChart({ field, value: house, negate }, subjScoped.chart ?? chart)] };
+      }
+    }
+  }
+
+  // 6. Placement: <Planet|Lord> in|notin <H1..H12 | R1..R12> (supports dot-notation e.g. T.Gu in N.H5)
+  const placeMatch = /^([a-z0-9.]+)\s+(notin|not\s+in|in)\s+([a-z0-9.]+)$/i.exec(body);
   if (placeMatch) {
-    const subj = placeMatch[1];
+    const subjScoped = parseScopedToken(placeMatch[1]);
+    const targetScoped = parseScopedToken(placeMatch[3]);
     const op = placeMatch[2].toLowerCase();
     const required = op === "in";
-    const target = placeMatch[3];
-    const house = parseHouse(target);
-    const rashi = parseRashi(target);
-    const planet = parsePlanet(subj);
-    const lord = parseLord(subj);
+    const house = parseHouse(targetScoped.token);
+    const rashi = parseRashi(targetScoped.token);
+    const planet = parsePlanet(subjScoped.token);
+    const lord = parseLord(subjScoped.token);
 
+    if ((planet || lord) && house && (subjScoped.chart || targetScoped.chart)) {
+      const leftChart = subjScoped.chart ?? chart ?? "D1";
+      const rightChart = targetScoped.chart ?? chart ?? "D1";
+      if (leftChart !== rightChart || targetScoped.chart?.startsWith("T") || targetScoped.chart?.startsWith("P")) {
+        const subjCode = planet ?? `L${lord}`;
+        return { clauses: [{ field: `xchart:${leftChart}:${rightChart}:in-house:${subjCode}`, value: house, negate: !required }] };
+      }
+    }
+
+    const effChart = subjScoped.chart ?? targetScoped.chart ?? chart;
     if (planet && house) {
-      return { clauses: [withChart({ field: `bhava:placement:${planet}:${required ? "require" : "exclude"}`, value: house, negate: false }, chart)] };
+      return { clauses: [withChart({ field: `bhava:placement:${planet}:${required ? "require" : "exclude"}`, value: house, negate: false }, effChart)] };
     }
     if (lord && house) {
-      return { clauses: [withChart({ field: `bhava:lord_placement:${lord}:${required ? "require" : "exclude"}`, value: house, negate: false }, chart)] };
+      return { clauses: [withChart({ field: `bhava:lord_placement:${lord}:${required ? "require" : "exclude"}`, value: house, negate: false }, effChart)] };
     }
     if (planet && rashi) {
-      return { clauses: [withChart({ field: `bhava:rashi:${planet}:${required ? "require" : "exclude"}`, value: rashi, negate: false }, chart)] };
+      return { clauses: [withChart({ field: `bhava:rashi:${planet}:${required ? "require" : "exclude"}`, value: rashi, negate: false }, effChart)] };
     }
     if (lord && rashi) {
-      return { clauses: [withChart({ field: `bhava:lord_rashi:${lord}:${required ? "require" : "exclude"}`, value: rashi, negate: false }, chart)] };
+      return { clauses: [withChart({ field: `bhava:lord_rashi:${lord}:${required ? "require" : "exclude"}`, value: rashi, negate: false }, effChart)] };
     }
   }
 
-  // 7. Aspect: <Planet|Lord> aspects|notaspects <H1..H12 | L1..L12 | Planet>
-  const aspectMatch = /^([a-z0-9]+)\s+(notaspects|not\s+aspects|aspects|aspect)\s+([a-z0-9]+)$/i.exec(body);
+  // 7. Aspect: <Planet|Lord> aspects|notaspects <H1..H12 | L1..L12 | Planet> (supports dot-notation e.g. T9.Gu aspects D9.Sk)
+  const aspectMatch = /^([a-z0-9.]+)\s+(notaspects|not\s+aspects|aspects|aspect)\s+([a-z0-9.]+)$/i.exec(body);
   if (aspectMatch) {
-    const subj = aspectMatch[1];
+    const subjScoped = parseScopedToken(aspectMatch[1]);
+    const targetScoped = parseScopedToken(aspectMatch[3]);
     const op = aspectMatch[2].toLowerCase();
     const required = !op.startsWith("not");
-    const target = aspectMatch[3];
-    const house = parseHouse(target);
-    const planet = parsePlanet(subj);
-    const lord = parseLord(subj);
-    const targetLord = parseLord(target);
-    const targetPlanet = parsePlanet(target);
+    const house = parseHouse(targetScoped.token);
+    const planet = parsePlanet(subjScoped.token);
+    const lord = parseLord(subjScoped.token);
+    const targetLord = parseLord(targetScoped.token);
+    const targetPlanet = parsePlanet(targetScoped.token);
 
+    if ((planet || lord) && (subjScoped.chart || targetScoped.chart)) {
+      const leftChart = subjScoped.chart ?? chart ?? "D1";
+      const rightChart = targetScoped.chart ?? chart ?? "D1";
+      if (leftChart !== rightChart || (house && (targetScoped.chart?.startsWith("T") || targetScoped.chart?.startsWith("P")))) {
+        const subjCode = planet ?? `L${lord}`;
+        if (house) {
+          return { clauses: [{ field: `xchart:${leftChart}:${rightChart}:aspects-house:${subjCode}`, value: house, negate: !required }] };
+        }
+        if (targetPlanet) {
+          return { clauses: [{ field: `xchart:${leftChart}:${rightChart}:aspects-planet:${subjCode}`, value: targetPlanet, negate: !required }] };
+        }
+        if (targetLord) {
+          return { clauses: [{ field: `xchart:${leftChart}:${rightChart}:aspects-lord:${subjCode}`, value: targetLord, negate: !required }] };
+        }
+      }
+    }
+
+    const effChart = subjScoped.chart ?? targetScoped.chart ?? chart;
     if (planet && house) {
       const fieldKey = `bhava:aspect:${planet}:${required ? "require" : "exclude"}`;
       if (!customField(fieldKey)) {
         return { error: `${planet} does not have Graha Drishti (house aspect) defined in this system.` };
       }
-      return { clauses: [withChart({ field: fieldKey, value: house, negate: false }, chart)] };
+      return { clauses: [withChart({ field: fieldKey, value: house, negate: false }, effChart)] };
     }
     if (lord && house) {
-      return { clauses: [withChart({ field: `bhava:lord_aspect:${lord}:${required ? "require" : "exclude"}`, value: house, negate: false }, chart)] };
+      return { clauses: [withChart({ field: `bhava:lord_aspect:${lord}:${required ? "require" : "exclude"}`, value: house, negate: false }, effChart)] };
     }
     if (lord && targetLord) {
-      return { clauses: [withChart({ field: `classical:lord-aspect:${lord}`, value: targetLord, negate: !required }, chart)] };
+      return { clauses: [withChart({ field: `classical:lord-aspect:${lord}`, value: targetLord, negate: !required }, effChart)] };
     }
     if (planet && targetPlanet) {
-      return { clauses: [withChart({ field: `classical:planet-aspect:${planet}`, value: targetPlanet, negate: !required }, chart)] };
+      return { clauses: [withChart({ field: `classical:planet-aspect:${planet}`, value: targetPlanet, negate: !required }, effChart)] };
     }
     if (planet && targetLord) {
-      return { clauses: [withChart({ field: `classical:planet-aspect-lord:${planet}`, value: targetLord, negate: !required }, chart)] };
+      return { clauses: [withChart({ field: `classical:planet-aspect-lord:${planet}`, value: targetLord, negate: !required }, effChart)] };
     }
     if (lord && targetPlanet) {
-      return { clauses: [withChart({ field: `classical:lord-aspect-planet:${lord}`, value: targetPlanet, negate: !required }, chart)] };
+      return { clauses: [withChart({ field: `classical:lord-aspect-planet:${lord}`, value: targetPlanet, negate: !required }, effChart)] };
     }
   }
 
   // 8. Conjunction: <LordA> conjunct|noconjunct <LordB> | <PlanetA> conjunct|noconjunct <PlanetB> | <Planet|Lord> conjunct|noconjunct H<n>
-  const conjMatch = /^([a-z0-9]+)\s+(noconjunct|not\s+conjunct|notconjunct|conjunct|conj|with)\s+([a-z0-9]+)$/i.exec(body);
+  const conjMatch = /^([a-z0-9.]+)\s+(noconjunct|not\s+conjunct|notconjunct|conjunct|conj|with)\s+([a-z0-9.]+)$/i.exec(body);
   if (conjMatch) {
+    const subjScoped = parseScopedToken(conjMatch[1]);
+    const targetScoped = parseScopedToken(conjMatch[3]);
     const op = conjMatch[2].toLowerCase();
     const required = !op.startsWith("no");
-    const house = parseHouse(conjMatch[3]);
-    const p1 = parsePlanet(conjMatch[1]);
-    const l1 = parseLord(conjMatch[1]);
+    const house = parseHouse(targetScoped.token);
+    const p1 = parsePlanet(subjScoped.token);
+    const l1 = parseLord(subjScoped.token);
+    const l2 = parseLord(targetScoped.token);
+    const p2 = parsePlanet(targetScoped.token);
+
+    if ((p1 || l1) && (subjScoped.chart || targetScoped.chart)) {
+      const leftChart = subjScoped.chart ?? chart ?? "D1";
+      const rightChart = targetScoped.chart ?? chart ?? "D1";
+      if (leftChart !== rightChart || (house && (targetScoped.chart?.startsWith("T") || targetScoped.chart?.startsWith("P")))) {
+        const subjCode = p1 ?? `L${l1}`;
+        if (house) {
+          return { clauses: [{ field: `xchart:${leftChart}:${rightChart}:conj-house:${subjCode}`, value: house, negate: !required }] };
+        }
+        if (p2) {
+          return { clauses: [{ field: `xchart:${leftChart}:${rightChart}:conj-planet:${subjCode}`, value: p2, negate: !required }] };
+        }
+        if (l2) {
+          return { clauses: [{ field: `xchart:${leftChart}:${rightChart}:conj-lord:${subjCode}`, value: l2, negate: !required }] };
+        }
+      }
+    }
+
+    const effChart = subjScoped.chart ?? targetScoped.chart ?? chart;
     if (p1 && house) {
-      return { clauses: [withChart({ field: `bhava:conjunction:${p1}:${required ? "require" : "exclude"}`, value: house, negate: false }, chart)] };
+      return { clauses: [withChart({ field: `bhava:conjunction:${p1}:${required ? "require" : "exclude"}`, value: house, negate: false }, effChart)] };
     }
     if (l1 && house) {
-      return { clauses: [withChart({ field: `bhava:lord_conjunction:${l1}:${required ? "require" : "exclude"}`, value: house, negate: false }, chart)] };
+      return { clauses: [withChart({ field: `bhava:lord_conjunction:${l1}:${required ? "require" : "exclude"}`, value: house, negate: false }, effChart)] };
     }
-    const l2 = parseLord(conjMatch[3]);
     if (l1 && l2) {
-      return { clauses: [withChart({ field: `classical:lord-conj:${l1}`, value: l2, negate: !required }, chart)] };
+      return { clauses: [withChart({ field: `classical:lord-conj:${l1}`, value: l2, negate: !required }, effChart)] };
     }
-    const p2 = parsePlanet(conjMatch[3]);
     if (p1 && p2) {
-      return { clauses: [withChart({ field: `classical:planet-conj:${p1}`, value: p2, negate: !required }, chart)] };
+      return { clauses: [withChart({ field: `classical:planet-conj:${p1}`, value: p2, negate: !required }, effChart)] };
     }
     if (l1 && p2) {
-      return { clauses: [withChart({ field: `classical:lord-conj-planet:${l1}`, value: p2, negate: !required }, chart)] };
+      return { clauses: [withChart({ field: `classical:lord-conj-planet:${l1}`, value: p2, negate: !required }, effChart)] };
     }
     if (p1 && l2) {
-      return { clauses: [withChart({ field: `classical:planet-conj-lord:${p1}`, value: l2, negate: !required }, chart)] };
+      return { clauses: [withChart({ field: `classical:planet-conj-lord:${p1}`, value: l2, negate: !required }, effChart)] };
     }
   }
 
   // 9. Dignity & Strength: <Lord|Planet> is [not] Strong|Weak|Own|Exalted|Debilitated|Combust|Retrograde|F|GF|N|E|GE|Friendly|Friend|Neutral|Enemy|NatFriend|NatNeutral|NatEnemy
-  const stateMatch = /^([a-z0-9]+)\s+(?:is\s+)(not\s+)?(strong|weak|own(?:\s+sign)?|swakshetra|exalted|uccha|uchcha|debilitated|neecha|combust|astangata|ashtangatha|retrograde|vakri|great\s+friend|gf|friendly|friend|mitra|neutral|sama|great\s+enemy|ge|enemy|shatru|natural\s+friend|natfriend|nf|natural\s+neutral|natneutral|nn|natural\s+enemy|natenemy|ne|f|n|e)$/i.exec(body);
+  const stateMatch = /^([a-z0-9.]+)\s+(?:is\s+)(not\s+)?(strong|weak|own(?:\s+sign)?|swakshetra|exalted|uccha|uchcha|debilitated|neecha|combust|astangata|ashtangatha|retrograde|vakri|great\s+friend|gf|friendly|friend|mitra|neutral|sama|great\s+enemy|ge|enemy|shatru|natural\s+friend|natfriend|nf|natural\s+neutral|natneutral|nn|natural\s+enemy|natenemy|ne|f|n|e)$/i.exec(body);
   if (stateMatch) {
-    const subj = stateMatch[1];
+    const subjScoped = parseScopedToken(stateMatch[1]);
+    const effChart = subjScoped.chart ?? chart;
+    const subj = subjScoped.token;
     const negate = Boolean(stateMatch[2]);
     const state = stateMatch[3].toLowerCase().replace(/\s+/g, " ");
     const lord = parseLord(subj);
@@ -306,30 +451,30 @@ function parseSingleAtom(rawAtom: string): { clauses: CustomClause[]; multiGroup
                         : null;
 
     if (lord) {
-      if (state === "strong") return { clauses: [withChart({ field: "classical:strength:lord-strong", value: lord, negate }, chart)] };
-      if (state === "weak") return { clauses: [withChart({ field: "classical:strength:lord-weak", value: lord, negate }, chart)] };
-      if (state.startsWith("own") || state === "swakshetra") return { clauses: [withChart({ field: "classical:dignity:lord-own", value: lord, negate }, chart)] };
-      if (state === "exalted" || state === "uccha" || state === "uchcha") return { clauses: [withChart({ field: "classical:dignity:lord-exalted", value: lord, negate }, chart)] };
-      if (state === "debilitated" || state === "neecha") return { clauses: [withChart({ field: "classical:dignity:lord-debilitated", value: lord, negate }, chart)] };
+      if (state === "strong") return { clauses: [withChart({ field: "classical:strength:lord-strong", value: lord, negate }, effChart)] };
+      if (state === "weak") return { clauses: [withChart({ field: "classical:strength:lord-weak", value: lord, negate }, effChart)] };
+      if (state.startsWith("own") || state === "swakshetra") return { clauses: [withChart({ field: "classical:dignity:lord-own", value: lord, negate }, effChart)] };
+      if (state === "exalted" || state === "uccha" || state === "uchcha") return { clauses: [withChart({ field: "classical:dignity:lord-exalted", value: lord, negate }, effChart)] };
+      if (state === "debilitated" || state === "neecha") return { clauses: [withChart({ field: "classical:dignity:lord-debilitated", value: lord, negate }, effChart)] };
       if (negate && (state === "combust" || state === "astangata" || state === "ashtangatha")) {
-        return { clauses: [withChart({ field: "bhava:avastha:lord:combust", value: lord, negate: false }, chart)] };
+        return { clauses: [withChart({ field: "bhava:avastha:lord:combust", value: lord, negate: false }, effChart)] };
       }
       if (negate && (state === "retrograde" || state === "vakri")) {
-        return { clauses: [withChart({ field: "bhava:avastha:lord:retrograde", value: lord, negate: false }, chart)] };
+        return { clauses: [withChart({ field: "bhava:avastha:lord:retrograde", value: lord, negate: false }, effChart)] };
       }
-      if (maitriSuffix) return { clauses: [withChart({ field: `classical:dignity:lord-${maitriSuffix}`, value: lord, negate }, chart)] };
+      if (maitriSuffix) return { clauses: [withChart({ field: `classical:dignity:lord-${maitriSuffix}`, value: lord, negate }, effChart)] };
     }
     if (planet && !["Rahu", "Ketu"].includes(planet)) {
-      if (state.startsWith("own") || state === "swakshetra") return { clauses: [withChart({ field: "classical:dignity:planet-own", value: planet, negate }, chart)] };
-      if (state === "exalted" || state === "uccha" || state === "uchcha") return { clauses: [withChart({ field: "classical:dignity:planet-exalted", value: planet, negate }, chart)] };
-      if (state === "debilitated" || state === "neecha") return { clauses: [withChart({ field: "classical:dignity:planet-debilitated", value: planet, negate }, chart)] };
+      if (state.startsWith("own") || state === "swakshetra") return { clauses: [withChart({ field: "classical:dignity:planet-own", value: planet, negate }, effChart)] };
+      if (state === "exalted" || state === "uccha" || state === "uchcha") return { clauses: [withChart({ field: "classical:dignity:planet-exalted", value: planet, negate }, effChart)] };
+      if (state === "debilitated" || state === "neecha") return { clauses: [withChart({ field: "classical:dignity:planet-debilitated", value: planet, negate }, effChart)] };
       if (negate && avasthaPlanetIdx[planet] && (state === "combust" || state === "astangata" || state === "ashtangatha")) {
-        return { clauses: [withChart({ field: "bhava:avastha:planet:combust", value: avasthaPlanetIdx[planet], negate: false }, chart)] };
+        return { clauses: [withChart({ field: "bhava:avastha:planet:combust", value: avasthaPlanetIdx[planet], negate: false }, effChart)] };
       }
       if (negate && avasthaPlanetIdx[planet] && (state === "retrograde" || state === "vakri")) {
-        return { clauses: [withChart({ field: "bhava:avastha:planet:retrograde", value: avasthaPlanetIdx[planet], negate: false }, chart)] };
+        return { clauses: [withChart({ field: "bhava:avastha:planet:retrograde", value: avasthaPlanetIdx[planet], negate: false }, effChart)] };
       }
-      if (maitriSuffix) return { clauses: [withChart({ field: `classical:dignity:planet-${maitriSuffix}`, value: planet, negate }, chart)] };
+      if (maitriSuffix) return { clauses: [withChart({ field: `classical:dignity:planet-${maitriSuffix}`, value: planet, negate }, effChart)] };
     }
   }
 
@@ -533,10 +678,43 @@ export function formatClauseToFormula(clause: CustomClause): string | null {
     return `SAV H${savGt[1]} > H${v}`;
   }
 
+  const transitPan = /^classical:transit:(tara|vara|tithi|nakshatra)$/.exec(f);
+  if (transitPan) {
+    const name = transitPan[1][0].toUpperCase() + transitPan[1].slice(1);
+    return `${name} ${neg ? "notin" : "in"} ${v}`;
+  }
+
   const chandra = /^classical:chandra:([A-Za-z]+)$/.exec(f);
   if (chandra) {
     const p = PLANET_SHORTHAND[chandra[1]];
-    return p ? `${prefix}${p} from Ch ${neg ? "notin" : "in"} H${v}` : null;
+    return p ? `${prefix}${p} from JR ${neg ? "notin" : "in"} H${v}` : null;
+  }
+
+  const fromAnchor = /^classical:from-(jl|tr|tl|pr|pl):([A-Za-z]+)$/.exec(f);
+  if (fromAnchor) {
+    const p = PLANET_SHORTHAND[fromAnchor[2]];
+    return p ? `${prefix}${p} from ${fromAnchor[1].toUpperCase()} ${neg ? "notin" : "in"} H${v}` : null;
+  }
+
+  if (f.startsWith("xchart:")) {
+    const [, leftChart, rightChart, op, subj] = f.split(":");
+    const subjText = /^L\d+$/.test(subj) ? subj : PLANET_SHORTHAND[subj];
+    if (!subjText) return null;
+    if (op === "in-house") return `${leftChart}.${subjText} ${neg ? "notin" : "in"} ${rightChart}.H${v}`;
+    if (op === "from-lagna") return `${leftChart}.${subjText} from ${rightChart}.L ${neg ? "notin" : "in"} H${v}`;
+    if (op === "from-ch") return `${leftChart}.${subjText} from ${rightChart}.Ch ${neg ? "notin" : "in"} H${v}`;
+    if (op === "aspects-house") return `${leftChart}.${subjText} ${neg ? "notaspects" : "aspects"} ${rightChart}.H${v}`;
+    if (op === "aspects-planet") {
+      const p2 = PLANET_SHORTHAND[String(v)];
+      return p2 ? `${leftChart}.${subjText} ${neg ? "notaspects" : "aspects"} ${rightChart}.${p2}` : null;
+    }
+    if (op === "aspects-lord") return `${leftChart}.${subjText} ${neg ? "notaspects" : "aspects"} ${rightChart}.L${v}`;
+    if (op === "conj-house") return `${leftChart}.${subjText} ${neg ? "noconjunct" : "conjunct"} ${rightChart}.H${v}`;
+    if (op === "conj-planet") {
+      const p2 = PLANET_SHORTHAND[String(v)];
+      return p2 ? `${leftChart}.${subjText} ${neg ? "noconjunct" : "conjunct"} ${rightChart}.${p2}` : null;
+    }
+    if (op === "conj-lord") return `${leftChart}.${subjText} ${neg ? "noconjunct" : "conjunct"} ${rightChart}.L${v}`;
   }
 
   const bhavaMatch = /^bhava:(placement|lord_placement|rashi|lord_rashi|aspect|lord_aspect):([A-Za-z0-9]+):(require|exclude)$/.exec(f);

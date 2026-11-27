@@ -1,7 +1,10 @@
 import { bhavaFromLagna, getFullGrahaAspects } from "./bhavaExplorer";
 import { BIRTH_DOSHA_FILTERS, type BirthDoshaChecks } from "./birthSearchConditions";
+import { cityByKey } from "../engine/cities";
+import { computePanchang } from "../engine/panchangam";
 import {
   computeDivisionalChart,
+  computeTransitChart,
   type DetailedPlanetPosition,
   type JatakaCalculationResult,
   type TransitCalculationResult,
@@ -19,6 +22,7 @@ import {
   PANCHANGA_OPTIONS,
   formatPlanetName,
   formatRashiName,
+  readAppSettings,
   type NamingLanguageMode,
 } from "./settings";
 import {
@@ -487,21 +491,26 @@ function resolveChartPositions(
   chart: JatakaCalculationResult,
   chartKey: CustomChartKey,
   transitChart?: TransitCalculationResult | null,
+  prashnaChart?: TransitCalculationResult | null,
+  useOwnAscendant = false,
 ) {
   const isTransit = chartKey.startsWith("T");
+  const isPrashna = chartKey.startsWith("P");
   const varga = Number(chartKey.slice(1));
-  if (!isTransit) {
+  if (!isTransit && !isPrashna) {
     if (varga === 1) {
       return { ascRasi: chart.ascendant.rasiIndex, planets: chart.planets };
     }
     const div = computeDivisionalChart(varga, chart.ascendant, chart.planets);
     return { ascRasi: div.ascendantRasiIndex, planets: Object.values(div.rasiMap).flat() };
   }
-  if (!transitChart) return null;
+  const srcChart = isPrashna ? prashnaChart : transitChart;
+  if (!srcChart) return null;
+  const refAsc = useOwnAscendant ? srcChart.ascendant : chart.ascendant;
   if (varga === 1) {
-    return { ascRasi: chart.ascendant.rasiIndex, planets: transitChart.planets };
+    return { ascRasi: refAsc.rasiIndex, planets: srcChart.planets };
   }
-  const div = computeDivisionalChart(varga, chart.ascendant, transitChart.planets);
+  const div = computeDivisionalChart(varga, refAsc, srcChart.planets);
   return { ascRasi: div.ascendantRasiIndex, planets: Object.values(div.rasiMap).flat() };
 }
 
@@ -511,8 +520,119 @@ function createChartScopedValueLookup(
   transitChart?: TransitCalculationResult | null,
 ) {
   const dasha = findDashaAtDate(chart, targetDate);
+  let cachedPrashna: TransitCalculationResult | null | undefined;
+  const getPrashnaChart = () => {
+    if (cachedPrashna !== undefined) return cachedPrashna;
+    const defaultCity = cityByKey(readAppSettings().defaultCityKey);
+    cachedPrashna = computeTransitChart({
+      date: new Date(),
+      latitude: defaultCity.latitude,
+      longitude: defaultCity.longitude,
+      ayanamsha: chart.ayanamshaMode,
+    });
+    return cachedPrashna;
+  };
+  let cachedTargetPanchang: ReturnType<typeof computePanchang> | undefined;
+  const getTargetPanchang = () => {
+    if (cachedTargetPanchang) return cachedTargetPanchang;
+    const defaultCity = cityByKey(readAppSettings().defaultCityKey);
+    cachedTargetPanchang = computePanchang(
+      targetDate.getFullYear(),
+      targetDate.getMonth() + 1,
+      targetDate.getDate(),
+      defaultCity.latitude,
+      defaultCity.longitude,
+      defaultCity.altitude,
+      chart.ayanamshaMode,
+    );
+    return cachedTargetPanchang;
+  };
   return (fieldKey: string, chartKey: CustomChartKey): string | number | (string | number)[] | undefined => {
-    const resolved = resolveChartPositions(chart, chartKey, transitChart);
+    if (fieldKey.startsWith("classical:transit:")) {
+      const kind = fieldKey.split(":")[2];
+      if (kind === "tara") {
+        const defaultCity = cityByKey(readAppSettings().defaultCityKey);
+        const tChart = transitChart ?? computeTransitChart({
+          date: targetDate,
+          latitude: defaultCity.latitude,
+          longitude: defaultCity.longitude,
+          ayanamsha: chart.ayanamshaMode,
+        });
+        const tMoon = tChart.planets.find((p) => p.name === "Moon");
+        if (!tMoon) return undefined;
+        return ((tMoon.nakshatraIndex - chart.moonPosition.nakshatraIndex + 27) % 9) + 1;
+      }
+      const pan = getTargetPanchang();
+      if (kind === "vara") return pan.vara;
+      if (kind === "tithi") return pan.tithi.index;
+      if (kind === "nakshatra") return pan.nakshatra.index;
+      return undefined;
+    }
+    const prashna = chartKey.startsWith("P") || fieldKey.startsWith("xchart:") ? getPrashnaChart() : null;
+    if (fieldKey.startsWith("xchart:")) {
+      const [, leftKey, rightKey, op, subj] = fieldKey.split(":");
+      const leftPos = resolveChartPositions(chart, leftKey as CustomChartKey, transitChart, prashna, true);
+      const rightPos = resolveChartPositions(chart, rightKey as CustomChartKey, transitChart, prashna, true);
+      if (!leftPos || !rightPos) return undefined;
+
+      const resolveSubj = (pos: { ascRasi: number; planets: DetailedPlanetPosition[] }, token: string) => {
+        if (/^L\d+$/.test(token)) {
+          const lordName = getHouseLord(Number(token.slice(1)), pos.ascRasi);
+          return pos.planets.find((p) => p.name === lordName);
+        }
+        return pos.planets.find((p) => p.name === token);
+      };
+
+      const leftPlanet = resolveSubj(leftPos, subj);
+      if (!leftPlanet) return undefined;
+
+      if (op === "in-house" || op === "from-lagna") {
+        return bhavaFromLagna(leftPlanet.rasiIndex, rightPos.ascRasi);
+      }
+      if (op === "from-ch") {
+        const rightMoon = rightPos.planets.find((p) => p.name === "Moon")?.rasiIndex;
+        return rightMoon === undefined ? undefined : bhavaFromLagna(leftPlanet.rasiIndex, rightMoon);
+      }
+      if (op === "aspects-house") {
+        return (getFullGrahaAspects(leftPlanet.name) ?? []).map((off) =>
+          bhavaFromLagna((leftPlanet.rasiIndex + off - 1) % 12, rightPos.ascRasi),
+        );
+      }
+      if (op === "conj-house") {
+        return bhavaFromLagna(leftPlanet.rasiIndex, rightPos.ascRasi);
+      }
+      if (op === "aspects-planet") {
+        const aspectedRasis = new Set(
+          (getFullGrahaAspects(leftPlanet.name) ?? []).map((off) => (leftPlanet.rasiIndex + off - 1) % 12),
+        );
+        return rightPos.planets.filter((p) => aspectedRasis.has(p.rasiIndex)).map((p) => p.name);
+      }
+      if (op === "aspects-lord") {
+        const aspectedRasis = new Set(
+          (getFullGrahaAspects(leftPlanet.name) ?? []).map((off) => (leftPlanet.rasiIndex + off - 1) % 12),
+        );
+        const lords: number[] = [];
+        for (let h = 1; h <= 12; h++) {
+          const lordPos = resolveSubj(rightPos, `L${h}`);
+          if (lordPos && aspectedRasis.has(lordPos.rasiIndex)) lords.push(h);
+        }
+        return lords;
+      }
+      if (op === "conj-planet") {
+        return rightPos.planets.filter((p) => p.rasiIndex === leftPlanet.rasiIndex).map((p) => p.name);
+      }
+      if (op === "conj-lord") {
+        const lords: number[] = [];
+        for (let h = 1; h <= 12; h++) {
+          const lordPos = resolveSubj(rightPos, `L${h}`);
+          if (lordPos && lordPos.rasiIndex === leftPlanet.rasiIndex) lords.push(h);
+        }
+        return lords;
+      }
+      return undefined;
+    }
+
+    const resolved = resolveChartPositions(chart, chartKey, transitChart, prashna);
     if (!resolved) return undefined;
     const { ascRasi, planets } = resolved;
 
@@ -618,25 +738,55 @@ function createChartScopedValueLookup(
       return exchanged;
     }
 
-    if (fieldKey.startsWith("classical:chandra:")) {
-      const planetName = fieldKey.split(":")[2];
+    if (fieldKey.startsWith("classical:chandra:") || fieldKey.startsWith("classical:from-")) {
+      const parts = fieldKey.split(":");
+      const anchor = fieldKey.startsWith("classical:chandra:") ? "jr" : parts[1].replace("from-", "");
+      const planetName = parts[2];
       const p = planets.find((row) => row.name === planetName);
       if (!p) return undefined;
       const isTransit = chartKey.startsWith("T");
       const varga = Number(chartKey.slice(1));
-      let moonRasi: number | undefined;
-      if (isTransit) {
+
+      const resolveAnchorFromSource = (
+        srcAsc: DetailedPlanetPosition,
+        srcPlanets: DetailedPlanetPosition[],
+        wantMoon: boolean,
+      ): number | undefined => {
         if (varga === 1) {
-          moonRasi = chart.moonPosition.rasiIndex;
-        } else {
-          const natalDiv = computeDivisionalChart(varga, chart.ascendant, chart.planets);
-          moonRasi = Object.values(natalDiv.rasiMap).flat().find((row) => row.name === "Moon")?.rasiIndex;
+          return wantMoon
+            ? srcPlanets.find((row) => row.name === "Moon")?.rasiIndex
+            : srcAsc.rasiIndex;
         }
-      } else {
-        moonRasi = planets.find((row) => row.name === "Moon")?.rasiIndex;
+        const div = computeDivisionalChart(varga, srcAsc, srcPlanets);
+        if (!wantMoon) return div.ascendantRasiIndex;
+        return Object.values(div.rasiMap).flat().find((row) => row.name === "Moon")?.rasiIndex;
+      };
+
+      let anchorRasi: number | undefined;
+      if (anchor === "jr" || anchor === "jl") {
+        anchorRasi = resolveAnchorFromSource(chart.ascendant, chart.planets, anchor === "jr");
+      } else if (anchor === "tr" || anchor === "tl") {
+        const defaultCity = cityByKey(readAppSettings().defaultCityKey);
+        const tChart = transitChart ?? computeTransitChart({
+          date: targetDate,
+          latitude: defaultCity.latitude,
+          longitude: defaultCity.longitude,
+          ayanamsha: chart.ayanamshaMode,
+        });
+        anchorRasi = resolveAnchorFromSource(tChart.ascendant, tChart.planets, anchor === "tr");
+      } else if (anchor === "pr" || anchor === "pl") {
+        const defaultCity = cityByKey(readAppSettings().defaultCityKey);
+        const pChart = computeTransitChart({
+          date: new Date(),
+          latitude: defaultCity.latitude,
+          longitude: defaultCity.longitude,
+          ayanamsha: chart.ayanamshaMode,
+        });
+        anchorRasi = resolveAnchorFromSource(pChart.ascendant, pChart.planets, anchor === "pr");
       }
-      if (moonRasi === undefined) return undefined;
-      return bhavaFromLagna(p.rasiIndex, moonRasi);
+
+      if (anchorRasi === undefined) return undefined;
+      return bhavaFromLagna(p.rasiIndex, anchorRasi);
     }
 
     // Helper predicates for classical strength, dignity, and associations

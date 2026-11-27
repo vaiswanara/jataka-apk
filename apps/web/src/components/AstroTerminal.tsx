@@ -1,5 +1,5 @@
-import React, { useState, useLayoutEffect, useRef } from "react";
-import { ArrowDown, Copy, Maximize2, Minimize2, Play, Settings2, Terminal, Trash2, X } from "lucide-react";
+import React, { useState, useLayoutEffect, useEffect, useRef } from "react";
+import { ArrowDown, ChevronDown, Copy, Maximize2, Minimize2, Play, Settings2, Terminal, Trash2, X } from "lucide-react";
 import { type AppPageId } from "./Sidebar";
 import MapLocationModal from "./MapLocationModal";
 import AstroTerminalHelp from "./AstroTerminalHelp";
@@ -26,20 +26,84 @@ import { EVENT_RULES, MAX_MUHURTHA_SEARCH_DAYS, scanPanchangaDates, type EventTy
 import { formatPlanetName, formatPlanetShortName, formatRashiName, readAppSettings, SANSKRIT_PLANET_SHORT } from "../lib/settings";
 import { buildManualLearningChart, calculateProfileLearningChart } from "../lib/studentLearningChart";
 import { formatTerminalLearning, resolveTerminalGraha } from "../lib/terminalLearning";
+import { parseCustomRuleFormula } from "../lib/customRuleParser";
+import {
+  compareTerminalProfiles,
+  evaluateTerminalFormula,
+  evaluateTerminalSavedRules,
+  explainTerminalFormula,
+  extractDateFlag,
+  findWhenFormulaMatches,
+  findWhenSavedRuleMatches,
+  formatTerminalTaraBala,
+  formatTerminalTemplatesList,
+  formatTerminalTimeline,
+  resolveTerminalChartContext,
+  resolveTerminalTemplate,
+  saveTerminalCustomRule,
+  scanTerminalProfiles,
+} from "../lib/terminalCustomCommands";
 import "../styles/astroTerminal.css";
 
 export type TerminalTheme = "matrix" | "amber" | "cyber" | "classic";
 
 const TERMINAL_THEMES = ["classic", "matrix", "amber", "cyber"] as const;
-const QUICK_COMMANDS = [
-  { label: "Birth Chart", command: "chart" },
-  { label: "Panchanga", command: "panchang" },
-  { label: "Muhurtha", command: "muhurtha today" },
-  { label: "Find Muhurtha", command: "finder --event marriage" },
-  { label: "Planets", command: "planets" },
-  { label: "Saved Profiles", command: "profiles" },
-  { label: "Student Commands", command: "learn" },
-  { label: "Command Help", command: "help" },
+interface CommandMenuItem {
+  label: string;
+  command?: string;
+  action?: "match-picker";
+}
+
+interface CommandMenuGroup {
+  id: string;
+  label: string;
+  items: CommandMenuItem[];
+}
+
+const COMMAND_MENUS: readonly CommandMenuGroup[] = [
+  {
+    id: "charts",
+    label: "Charts",
+    items: [
+      { label: "Birth Chart", command: "chart" },
+      { label: "Transit Chart", command: "tchart" },
+      { label: "Prashna Chart", command: "pchart" },
+      { label: "Planets / Grahas", command: "planets" },
+      { label: "Vimshottari Dasha", command: "dasha" },
+    ],
+  },
+  {
+    id: "almanac",
+    label: "Almanac",
+    items: [
+      { label: "Panchanga", command: "panchang" },
+      { label: "Muhurtha", command: "muhurtha" },
+      { label: "Find Muhurtha", command: "finder --event marriage" },
+      { label: "Find Place", command: "place" },
+    ],
+  },
+  {
+    id: "analysis",
+    label: "Analysis",
+    items: [
+      { label: "Event Templates", command: "templates" },
+      { label: "10-Year Timeline", command: "timeline 10" },
+      { label: "Tara & Chandra Bala", command: "tara" },
+      { label: "Saved Rules", command: "rules" },
+      { label: "Passed Rules", command: "rules --passed" },
+      { label: "Export Log (.md)", command: "export md" },
+      { label: "Student Commands", command: "learn" },
+      { label: "Command Help", command: "help" },
+    ],
+  },
+  {
+    id: "profiles",
+    label: "Profiles",
+    items: [
+      { label: "Saved Profiles", command: "profiles" },
+      { label: "Match Profiles", action: "match-picker" },
+    ],
+  },
 ];
 
 const STUDENT_COMMAND_HELP = `Student practice
@@ -59,12 +123,16 @@ Before running bhava, graha or strength, use chart, load <number>, or practice.`
 
 const TERMINAL_COMMAND_HELP = `e-Jataka Astro Terminal
 
-Birth charts and places
+Birth charts, transit, prashna and places
   chart [YYYY-MM-DD] [HH:mm[:ss]] [place] [--navamsha]
     Calculate a birth chart. Use --navamsha or --d9 to also show D9.
     Example: chart 2000-04-01 14:00 Mantralaya
     An unknown place opens the location picker. Select a result to resume the chart.
     With no arguments, chart uses the loaded profile or the current date and time.
+  tchart [YYYY-MM-DD] [HH:mm[:ss]] [place] [--navamsha]
+    Calculate a Transit (Gocharam) chart for today or the given date, without replacing the loaded birth profile.
+  pchart [place] [--navamsha]
+    Calculate an instant Prashna chart for the current system date and time.
   place [name]
     Open OpenStreetMap search or enter coordinates manually. Example: place Mantralaya
     After selecting a place, run chart 2000-04-01 14:00 to use it.
@@ -91,23 +159,58 @@ Other astrology commands
   match [profile number] [profile number]
     Run Ashtakuta matching for two saved profiles. Example: match 1 2
     With no arguments, match uses the first two saved profiles when available.
-  panchang [YYYY-MM-DD] [city]
-    Show daily Panchanga. Example: panchang 2026-11-25 tirupati
+  panchang [YYYY-MM-DD|today] [city]
+    Show Panchanga for the loaded profile's birth date/place, or for today / a given date. Example: panchang today
   muhurtha [YYYY-MM-DD|today] [city]
-    Show daily time windows. Example: muhurtha today
+    Show time windows for the loaded profile's birth date/place, or for today / a given date. Example: muhurtha today
   finder [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--event type] [--city city]
     Screen dates for Panchanga Shuddhi and event conditions. Both dates count (maximum ${MAX_MUHURTHA_SEARCH_DAYS} days).
     The default range is 30 days from the starting date. Events: ${Object.keys(EVENT_RULES).join(", ")}.
     Example: finder --event marriage --from 2026-11-25 --to 2026-12-31 --city hyderabad
     Short form: finder 2026-11-25 2026-12-31
     Panchanga, Muhurtha and Finder use the place selected with place, or the default city in Settings.
-  planets [YYYY-MM-DD] [HH:mm]
-    Show planetary positions, retrogression, speeds and dignities.
+  planets [YYYY-MM-DD|today] [HH:mm]
+    Show planetary positions for the loaded profile, today, or a given date/time.
   dasha
     Show the Vimshottari Mahadasha schedule.
   MD <Graha>
     Show the Antardashas of a Mahadasha. Use Su, Ch, Ku, Bu, Gu, Sk, Sa, Ra or Ke.
     Examples: MD Guru · MD Gu
+
+Custom Jataka Analysis formulas
+  check <formula> [--date YYYY-MM-DD]
+    Evaluate any Jataka Analyzer custom formula against the active profile or last chart.
+    You can also type a valid formula directly without 'check'.
+    Examples: check L1 is Strong AND Gu aspects H7
+              D9: Sk in R12 OR MD in Gu
+              check --date 2026-12-01 T1: Gu from Ch in H5
+  rules [--passed|--failed] [--date YYYY-MM-DD] [filter]
+    Run all saved Jataka Analyzer custom rules against the active profile or last chart.
+    Aliases: check = rule, eval
+  scan <formula> [--date YYYY-MM-DD]
+    Scan ALL saved birth profiles and list those that satisfy the formula.
+    Example: scan Parivartana between L1 and L9
+  when <formula|template> [--from YYYY-MM-DD] [--to YYYY-MM-DD]
+    Find date windows (up to 30 years, default 180 days) when a transit/dasha formula or built-in template passes.
+    Example: when gurubalam --from 2026-11-27 --to 2031-11-27
+  when-rule <saved-rule-name> [--from YYYY-MM-DD] [--to YYYY-MM-DD]
+    Find date windows for any saved Jataka Analyzer custom rule.
+  templates [key]
+    List all built-in timing & transit templates (gurubalam, sadesati, ashtama, ardhashtama, dusthana, vivaha, career, santana, dhana, health, property, foreign, education).
+  save-rule <Name> | <Formula> [| Note]
+    Save a tested formula directly into Jataka Analyzer custom rules.
+    Example: save-rule Dhana Yoga | L2 in H11 AND L11 in H2
+  compare <profile1> <profile2> <formula|rules> [--date YYYY-MM-DD]
+    Compare two saved profiles side-by-side on a formula or all saved rules.
+    Example: compare 1 2 L1 is Strong
+  explain <formula> [--date YYYY-MM-DD]
+    Evaluate a formula and show underlying Lagna, Dasha, House Lord and SAV facts.
+  tara [YYYY-MM-DD|today]
+    Show Tara Bala, Chandra Bala and Panchanga for the loaded profile on the given date.
+  timeline [years] [--from YYYY-MM-DD]
+    Show a multi-year (default 10 years, max 30) Guru Balam, Shani transits and MD/AD Dasha timeline.
+  export [md|txt]
+    Download the current terminal session results as a Markdown (.md) or text (.txt) file.
 
 Terminal controls
   help                       Show this command reference.
@@ -118,7 +221,7 @@ Terminal controls
   clear / cls                Clear the results.
   exit / quit                Leave the terminal.
 
-Aliases: chart = jataka, kundali, rasi · load = profile · match = vivaha, guna
+Aliases: chart = jataka, kundali, rasi · tchart = transit, gochara · pchart = prashna · load = profile · match = ashta_kuta, guna
 panchang = panchanga · finder = mf, find-muhurtha · planets = grahas · dasha = vimshottari`;
 
 interface CommandOutput {
@@ -208,12 +311,32 @@ export default function AstroTerminal({
   const [copyStatus, setCopyStatus] = useState<{ id: string; copied: boolean } | null>(null);
   const [placePicker, setPlacePicker] = useState<{ query: string; command?: string } | null>(null);
   const [selectedPlace, setSelectedPlace] = useState<City | null>(null);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
 
+  const menuBarRef = useRef<HTMLDivElement>(null);
   const terminalBodyRef = useRef<HTMLDivElement>(null);
   const followLatest = useRef(true);
   const learningChart = useRef<{ chart: ExplorerChart; profileId?: string } | null>(null);
   const birthDraft = useRef<Omit<BirthProfile, "id" | "name"> | null>(null);
   const pendingDeletion = useRef<Pick<BirthProfile, "id" | "updatedAt"> | null>(null);
+
+  useEffect(() => {
+    if (!openMenuId) return;
+    const handleOutside = (event: MouseEvent) => {
+      if (menuBarRef.current && !menuBarRef.current.contains(event.target as Node)) {
+        setOpenMenuId(null);
+      }
+    };
+    const handleEsc = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpenMenuId(null);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEsc);
+    };
+  }, [openMenuId]);
 
   function jumpToLatest() {
     followLatest.current = true;
@@ -361,12 +484,83 @@ export default function AstroTerminal({
       return null;
     }
 
+    function resolveProfileCity(profile: BirthProfile): City {
+      const base = cityByKey(profile.cityKey);
+      if (profile.manualCoords || base.key !== profile.cityKey) {
+        return {
+          ...base,
+          name: profile.placeName || base.name,
+          latitude: profile.latitude ?? base.latitude,
+          longitude: profile.longitude ?? base.longitude,
+        };
+      }
+      return base;
+    }
+
     function resolveDailyContext() {
       const first = args[0] ?? "";
+      const isToday = first.toLowerCase() === "today";
       const hasDate = /^\d{4}-\d{2}-\d{2}$/.test(first);
-      const city = resolveAlmanacPlace(args.slice(hasDate || first.toLowerCase() === "today" ? 1 : 0).join(" "));
+      const cityQuery = args.slice(hasDate || isToday ? 1 : 0).join(" ");
+      if (!hasDate && !isToday && !cityQuery && !chosenCity && activeProfile) {
+        return {
+          city: resolveProfileCity(activeProfile),
+          targetDate: activeProfile.date,
+          profileName: activeProfile.name,
+        };
+      }
+      const city = resolveAlmanacPlace(cityQuery);
       if (!city) return null;
-      return { city, targetDate: hasDate ? first : todayIso(city.timeZone) };
+      return {
+        city,
+        targetDate: hasDate ? first : todayIso(city.timeZone),
+        profileName: undefined as string | undefined,
+      };
+    }
+
+    function buildChartCells(
+      result: ReturnType<typeof calculateProfileLearningChart>["chart"],
+      showNavamsha: boolean,
+    ) {
+      const cells = Array.from({ length: 12 }, (_, rasiIdx) => {
+        const planetsInRasi: Array<{
+          name: string;
+          deg: string;
+          isLagna?: boolean;
+          isRetro?: boolean;
+          dignity?: string;
+        }> = result.planets
+          .filter((p) => p.rasiIndex === rasiIdx)
+          .map((p) => ({
+            name: p.name,
+            deg: `${p.degInRasi.toFixed(1)}°`,
+            isRetro: p.isRetrograde,
+            dignity: p.dignity,
+          }));
+
+        if (result.ascendant.rasiIndex === rasiIdx) {
+          planetsInRasi.unshift({
+            name: "Lagna",
+            deg: `${result.ascendant.degInRasi.toFixed(1)}°`,
+            isLagna: true,
+          });
+        }
+        return { rasiIndex: rasiIdx, planets: planetsInRasi };
+      });
+
+      let navamshaCells: NonNullable<CommandOutput["chartData"]>["navamshaCells"];
+      if (showNavamsha) {
+        navamshaCells = Array.from({ length: 12 }, (_, rasiIdx) => {
+          const planetsInNav: Array<{ name: string; deg: string; isLagna?: boolean }> = result.planets
+            .filter((p) => p.navamshaRasiIndex === rasiIdx)
+            .map((p) => ({ name: p.name, deg: "" }));
+          if (result.ascendant.navamshaRasiIndex === rasiIdx) {
+            planetsInNav.unshift({ name: "Lagna", deg: "", isLagna: true });
+          }
+          return { rasiIndex: rasiIdx, planets: planetsInNav };
+        });
+      }
+      return { cells, navamshaCells };
     }
 
     if (action === "place") {
@@ -670,6 +864,96 @@ export default function AstroTerminal({
       return;
     }
 
+    // 7b. TRANSIT CHART (`tchart` / `transit` / `gochara`) & PRASHNA CHART (`pchart` / `prashna`)
+    if (
+      action === "tchart" ||
+      action === "transit" ||
+      action === "gochara" ||
+      action === "pchart" ||
+      action === "prashna"
+    ) {
+      const isPrashna = action === "pchart" || action === "prashna";
+      const showNavamsha = args.some((a) => a === "--navamsha" || a === "--d9");
+      const cleanArgs = args.filter((a) => !a.startsWith("--"));
+
+      const now = new Date();
+      let targetDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+      let targetTime = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+      let explicitCityQuery = "";
+
+      if (isPrashna) {
+        explicitCityQuery = cleanArgs.join(" ");
+      } else if (cleanArgs.length >= 3) {
+        targetDate = cleanArgs[0];
+        targetTime = cleanArgs[1];
+        explicitCityQuery = cleanArgs.slice(2).join(" ");
+      } else if (cleanArgs.length === 2 && cleanArgs[0].includes("-") && cleanArgs[1].includes(":")) {
+        targetDate = cleanArgs[0];
+        targetTime = cleanArgs[1];
+      } else if (cleanArgs.length >= 1 && cleanArgs[0].includes("-")) {
+        targetDate = cleanArgs[0];
+        if (cleanArgs[1] && cleanArgs[1].includes(":")) {
+          targetTime = cleanArgs[1];
+          explicitCityQuery = cleanArgs.slice(2).join(" ");
+        } else {
+          explicitCityQuery = cleanArgs.slice(1).join(" ");
+        }
+      } else {
+        explicitCityQuery = cleanArgs.join(" ");
+      }
+
+      try {
+        const city = chosenCity ?? (explicitCityQuery
+          ? resolveAlmanacPlace(explicitCityQuery)
+          : selectedPlace ?? (activeProfile ? resolveProfileCity(activeProfile) : defaultPlace()));
+        if (!city) return;
+
+        const profile = {
+          id: "", name: "", gender: "Male", date: targetDate, time: targetTime, cityKey: city.key,
+          ...(city.isCustom ? {
+            placeName: city.name,
+            latitude: city.latitude,
+            longitude: city.longitude,
+            timezoneOffset: birthUtcOffsetHours(targetDate, targetTime, city.timeZone),
+          } : {}),
+        };
+        const { chart: result, placeName } = calculateProfileLearningChart(profile, readAppSettings().ayanamsha);
+        const { cells, navamshaCells } = buildChartCells(result, showNavamsha);
+
+        let referenceLine: string | undefined;
+        if (!isPrashna && activeProfile) {
+          const natal = calculateProfileLearningChart(activeProfile, readAppSettings().ayanamsha).chart;
+          referenceLine = `Natal Ref (${activeProfile.name}): Lagna ${formatRashiName(natal.ascendant.rasiIndex, "sanskrit")} · Chandra ${formatRashiName(natal.moonPosition.rasiIndex, "sanskrit")}`;
+        }
+
+        setOutputs((prev) => [
+          ...prev,
+          {
+            id: String(Date.now()),
+            command: trimmed,
+            timestamp: nowTime(),
+            type: "chart",
+            chartData: {
+              title: isPrashna
+                ? "Prashna Chart (Instant Horary)"
+                : activeProfile
+                  ? `Transit Chart (Gocharam) · Ref: ${activeProfile.name}`
+                  : "Transit Chart (Gocharam)",
+              date: targetDate,
+              time: targetTime,
+              city: placeName,
+              cells,
+              navamshaCells,
+              dashaSummary: referenceLine,
+            },
+          },
+        ]);
+      } catch (err: unknown) {
+        report(`Failed to calculate chart: ${err instanceof Error ? err.message : String(err)}`, "error");
+      }
+      return;
+    }
+
     // 8. JATAKA / CHART / KUNDALI
     if (
       action === "chart" ||
@@ -742,66 +1026,7 @@ export default function AstroTerminal({
           };
         }
 
-        // Cells for 12 Rashis (0 = Mesha to 11 = Meena)
-        const cells = Array.from({ length: 12 }, (_, rasiIdx) => {
-          const planetsInRasi: Array<{
-            name: string;
-            deg: string;
-            isLagna?: boolean;
-            isRetro?: boolean;
-            dignity?: string;
-          }> = result.planets
-            .filter((p) => p.rasiIndex === rasiIdx)
-            .map((p) => ({
-              name: p.name,
-              deg: `${p.degInRasi.toFixed(1)}°`,
-              isRetro: p.isRetrograde,
-              dignity: p.dignity,
-            }));
-
-          const isLagnaHere = result.ascendant.rasiIndex === rasiIdx;
-          if (isLagnaHere) {
-            planetsInRasi.unshift({
-              name: "Lagna",
-              deg: `${result.ascendant.degInRasi.toFixed(1)}°`,
-              isLagna: true,
-            });
-          }
-
-          return {
-            rasiIndex: rasiIdx,
-            planets: planetsInRasi,
-          };
-        });
-
-        let navamshaCells: NonNullable<CommandOutput["chartData"]>["navamshaCells"];
-        if (showNavamsha) {
-          navamshaCells = Array.from({ length: 12 }, (_, rasiIdx) => {
-            const planetsInNav: Array<{
-              name: string;
-              deg: string;
-              isLagna?: boolean;
-            }> = result.planets
-              .filter((p) => p.navamshaRasiIndex === rasiIdx)
-              .map((p) => ({
-                name: p.name,
-                deg: "",
-              }));
-
-            if (result.ascendant.navamshaRasiIndex === rasiIdx) {
-              planetsInNav.unshift({
-                name: "Lagna",
-                deg: "",
-                isLagna: true,
-              });
-            }
-
-            return {
-              rasiIndex: rasiIdx,
-              planets: planetsInNav,
-            };
-          });
-        }
+        const { cells, navamshaCells } = buildChartCells(result, showNavamsha);
 
         const curDasha = result.currentDasha;
         const dashaSummary = curDasha
@@ -841,8 +1066,8 @@ export default function AstroTerminal({
       return;
     }
 
-    // 9. MARRIAGE MATCHING (`match` / `vivaha` / `guna`)
-    if (action === "match" || action === "vivaha" || action === "guna") {
+    // 9. MARRIAGE MATCHING (`match` / `ashta_kuta` / `guna`)
+    if (action === "match" || action === "ashta_kuta" || action === "guna") {
       const profiles = readBirthProfiles();
       const indices = args.slice(0, 2).map((arg) => parseInt(arg, 10) - 1);
       const hasIndices = indices.length === 2 && indices.every(Number.isInteger);
@@ -935,7 +1160,7 @@ export default function AstroTerminal({
           panchangData: {
             date: targetDate,
             city: city.name,
-            tithi: `${pan.tithi.name} (Tithi #${pan.tithi.index})`,
+            tithi: `${pan.tithi.index <= 15 ? "Shukla" : "Krishna"}-${pan.tithi.name} (Tithi #${pan.tithi.index})`,
             vaara: pan.vara,
             nakshatra: `${pan.nakshatra.name} (Nakshatra #${pan.nakshatra.index})`,
             yoga: pan.yoga.name,
@@ -1066,21 +1291,40 @@ export default function AstroTerminal({
 
     // 13. PLANETS / GRAHAS
     if (action === "planets" || action === "grahas") {
-      let targetDate =
-        args[0] && args[0].includes("-") ? args[0] : "";
-      let targetTime =
-        args[1] && args[1].includes(":") ? args[1] : "12:00";
-      if (!targetDate) {
+      const isToday = args[0]?.toLowerCase() === "today";
+      const hasExplicitDate = Boolean(args[0] && args[0].includes("-"));
+      const useProfile = !isToday && !hasExplicitDate && Boolean(activeProfile);
+
+      let targetDate = hasExplicitDate ? args[0] : "";
+      let targetTime = args[1] && args[1].includes(":") ? args[1] : "";
+      let tzOffset = 5.5;
+      let contextLabel = "";
+
+      if (useProfile && activeProfile) {
+        targetDate = activeProfile.date;
+        targetTime = activeProfile.time;
+        const pCity = resolveProfileCity(activeProfile);
+        tzOffset = birthUtcOffsetHours(targetDate, targetTime, pCity.timeZone, activeProfile.manualCoords ? activeProfile.timezoneOffset : undefined);
+        contextLabel = ` · ${activeProfile.name}`;
+      } else {
         const now = new Date();
-        targetDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+        if (!targetDate) {
+          targetDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+        }
+        if (!targetTime) {
+          targetTime = isToday || !hasExplicitDate
+            ? `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
+            : "12:00";
+        }
       }
+
       const [y, m, d] = targetDate.split("-").map(Number);
       const [hh, mm] = targetTime.split(":").map(Number);
-      const utHour = hh + mm / 60.0 - 5.5;
+      const utHour = hh + mm / 60.0 - tzOffset;
       const jd = julianDay(y, m, d, utHour);
-      const planets = computePlanets(jd, 1);
+      const planets = computePlanets(jd, readAppSettings().ayanamsha);
 
-      let text = `🪐 Planetary Ephemeris Longitudes (${targetDate} ${targetTime} IST):\n`;
+      let text = `🪐 Planetary Ephemeris Longitudes (${targetDate} ${targetTime}${contextLabel}):\n`;
       text += `────────────────────────────────────────────────────────────────────────────\n`;
       text += `Graha       Longitude    Rashi         Deg in Rashi  Retrograde  Dignity\n`;
       text += `────────────────────────────────────────────────────────────────────────────\n`;
@@ -1104,6 +1348,171 @@ export default function AstroTerminal({
           content: text,
         },
       ]);
+      return;
+    }
+
+    // CUSTOM FORMULA / SAVED RULES (check, rule, eval, rules, or Dasha formula like MD in Gu / MD-AD)
+    const isDashaFormula =
+      action === "md-ad" ||
+      (action === "md" && /^(is|in|notin|not)$/i.test(args[0] ?? ""));
+
+    if (action === "check" || action === "rule" || action === "eval" || isDashaFormula) {
+      const rawFormula = isDashaFormula ? trimmed : args.join(" ");
+      const { text: formulaText, targetDate, dateLabel } = extractDateFlag(rawFormula);
+      if (!formulaText) {
+        report("Usage: check <custom formula> [--date YYYY-MM-DD]\nExample: check L1 is Strong AND Gu aspects H7", "error");
+        return;
+      }
+      const ctx = resolveTerminalChartContext(activeProfile, birthDraft.current, targetDate);
+      if (!ctx) {
+        report("No active birth chart. Run 'load <number>' or 'chart <YYYY-MM-DD> <HH:mm> <city>' first.", "error");
+        return;
+      }
+      const res = evaluateTerminalFormula(formulaText, ctx, dateLabel);
+      report(res.output, res.ok ? "text" : "error");
+      return;
+    }
+
+    if (action === "rules") {
+      const { text: rest, targetDate, dateLabel } = extractDateFlag(args.join(" "));
+      const tokens = rest.split(/\s+/).filter(Boolean);
+      let filterMode: "all" | "passed" | "failed" = "all";
+      const queryTokens: string[] = [];
+      for (const tok of tokens) {
+        const lower = tok.toLowerCase();
+        if (lower === "--passed" || lower === "--pass") filterMode = "passed";
+        else if (lower === "--failed" || lower === "--fail") filterMode = "failed";
+        else queryTokens.push(tok);
+      }
+      const ctx = resolveTerminalChartContext(activeProfile, birthDraft.current, targetDate);
+      if (!ctx) {
+        report("No active birth chart. Run 'load <number>' or 'chart <YYYY-MM-DD> <HH:mm> <city>' first.", "error");
+        return;
+      }
+      report(evaluateTerminalSavedRules(ctx, dateLabel, filterMode, queryTokens.join(" ")));
+      return;
+    }
+
+    if (action === "scan" || action === "find") {
+      const { text: formulaText, targetDate, dateLabel } = extractDateFlag(args.join(" "));
+      if (!formulaText) {
+        report("Usage: scan <formula> [--date YYYY-MM-DD]\nExample: scan Parivartana between L1 and L9", "error");
+        return;
+      }
+      const res = scanTerminalProfiles(formulaText, targetDate, dateLabel);
+      report(res.output, res.ok ? "text" : "error");
+      return;
+    }
+
+    if (action === "templates" || action === "template") {
+      report(formatTerminalTemplatesList(args.join(" ")));
+      return;
+    }
+
+    if (action === "when") {
+      const ctx = resolveTerminalChartContext(activeProfile, birthDraft.current, new Date());
+      if (!ctx) {
+        report("No active birth chart. Run 'load <number>' or 'chart <YYYY-MM-DD> <HH:mm> <city>' first.", "error");
+        return;
+      }
+      const res = findWhenFormulaMatches(args.join(" "), ctx);
+      report(res.output, res.ok ? "text" : "error");
+      return;
+    }
+
+    if (action === "when-rule" || action === "whenrule") {
+      const ctx = resolveTerminalChartContext(activeProfile, birthDraft.current, new Date());
+      if (!ctx) {
+        report("No active birth chart. Run 'load <number>' or 'chart <YYYY-MM-DD> <HH:mm> <city>' first.", "error");
+        return;
+      }
+      const res = findWhenSavedRuleMatches(args.join(" "), ctx);
+      report(res.output, res.ok ? "text" : "error");
+      return;
+    }
+
+    if (action === "save-rule" || action === "saverule") {
+      const res = saveTerminalCustomRule(args.join(" "));
+      report(res.output, res.ok ? "text" : "error");
+      return;
+    }
+
+    if (action === "compare") {
+      const { text: rest, targetDate, dateLabel } = extractDateFlag(args.join(" "));
+      const cParts = rest.split(/\s+/);
+      const p1 = Number(cParts[0]);
+      const p2 = Number(cParts[1]);
+      const targetText = cParts.slice(2).join(" ");
+      if (!Number.isInteger(p1) || !Number.isInteger(p2) || p1 < 1 || p2 < 1 || !targetText) {
+        report("Usage: compare <profile1> <profile2> <formula|rules> [--date YYYY-MM-DD]\nExample: compare 1 2 L1 is Strong", "error");
+        return;
+      }
+      const res = compareTerminalProfiles(p1, p2, targetText, targetDate, dateLabel);
+      report(res.output, res.ok ? "text" : "error");
+      return;
+    }
+
+    if (action === "tara" || action === "tarabala") {
+      const argDate = args[0] && /^\d{4}-\d{2}-\d{2}$/.test(args[0]) ? args[0] : undefined;
+      const targetDate = argDate ? new Date(`${argDate}T12:00:00`) : new Date();
+      const dateLabel = argDate ?? `${targetDate.getFullYear()}-${String(targetDate.getMonth() + 1).padStart(2, "0")}-${String(targetDate.getDate()).padStart(2, "0")}`;
+      const ctx = resolveTerminalChartContext(activeProfile, birthDraft.current, targetDate);
+      if (!ctx) {
+        report("No active birth chart. Run 'load <number>' or 'chart <YYYY-MM-DD> <HH:mm> <city>' first.", "error");
+        return;
+      }
+      report(formatTerminalTaraBala(ctx, dateLabel));
+      return;
+    }
+
+    if (action === "timeline") {
+      const ctx = resolveTerminalChartContext(activeProfile, birthDraft.current, new Date());
+      if (!ctx) {
+        report("No active birth chart. Run 'load <number>' or 'chart <YYYY-MM-DD> <HH:mm> <city>' first.", "error");
+        return;
+      }
+      const res = formatTerminalTimeline(args.join(" "), ctx);
+      report(res.output, res.ok ? "text" : "error");
+      return;
+    }
+
+    if (action === "export") {
+      const fmt = args[0]?.toLowerCase() === "txt" ? "txt" : "md";
+      if (outputs.length === 0) {
+        report("Nothing to export yet. Run some commands first.", "error");
+        return;
+      }
+      const blocks = outputs.map((o) => {
+        if (o.content) {
+          return fmt === "md" ? `### $ ${o.command}\n\n\`\`\`text\n${o.content}\n\`\`\`` : `$ ${o.command}\n${o.content}`;
+        }
+        return fmt === "md" ? `### $ ${o.command}\n\n_(Visual ${o.type} output — ${o.timestamp})_` : `$ ${o.command}\n[${o.type} output - ${o.timestamp}]`;
+      });
+      const body = (fmt === "md" ? `# Astro Terminal Session\n\n` : `Astro Terminal Session\n======================\n\n`) + blocks.join("\n\n");
+      const blob = new Blob([body], { type: fmt === "md" ? "text/markdown;charset=utf-8" : "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `e-jataka-terminal-${new Date().toISOString().slice(0, 10)}.${fmt}`;
+      a.click();
+      URL.revokeObjectURL(url);
+      report(`✓ Exported ${outputs.length} terminal result(s) to ${a.download}`);
+      return;
+    }
+
+    if (action === "explain") {
+      const { text: formulaText, targetDate, dateLabel } = extractDateFlag(args.join(" "));
+      if (!formulaText) {
+        report("Usage: explain <formula> [--date YYYY-MM-DD]\nExample: explain L2 in H11 AND SAV H11 > H12", "error");
+        return;
+      }
+      const ctx = resolveTerminalChartContext(activeProfile, birthDraft.current, targetDate);
+      if (!ctx) {
+        report("No active birth chart. Run 'load <number>' or 'chart <YYYY-MM-DD> <HH:mm> <city>' first.", "error");
+        return;
+      }
+      const res = explainTerminalFormula(formulaText, ctx, dateLabel);
+      report(res.output, res.ok ? "text" : "error");
       return;
     }
 
@@ -1236,6 +1645,21 @@ export default function AstroTerminal({
       return;
     }
 
+    // Auto-detect direct custom formula or template key (e.g. "L1 is Strong" or "vivaha" or "gurubalam")
+    const directFormula = extractDateFlag(trimmed);
+    const directTpl = resolveTerminalTemplate(directFormula.text);
+    const directParsed = directTpl ? null : parseCustomRuleFormula(directFormula.text);
+    if (directTpl || (directParsed && !("error" in directParsed))) {
+      const ctx = resolveTerminalChartContext(activeProfile, birthDraft.current, directFormula.targetDate);
+      if (!ctx) {
+        report("No active birth chart. Run 'load <number>' or 'chart <YYYY-MM-DD> <HH:mm> <city>' first.", "error");
+        return;
+      }
+      const res = evaluateTerminalFormula(directFormula.text, ctx, directFormula.dateLabel);
+      report(res.output, res.ok ? "text" : "error");
+      return;
+    }
+
     // Default: Unknown Command
     setOutputs((prev) => [
       ...prev,
@@ -1319,12 +1743,57 @@ export default function AstroTerminal({
       >
         <header className="astro-terminal-header">
           <div className="astro-terminal-title">
-            <span className="astro-terminal-icon"><Terminal size={20} aria-hidden="true" /></span>
-            <div>
-              <h1>Astro Terminal</h1>
-              <p>Local command console</p>
-            </div>
+            <span className="astro-terminal-icon"><Terminal size={18} aria-hidden="true" /></span>
+            <h1>Astro Terminal</h1>
           </div>
+
+          <nav className="astro-terminal-menubar" ref={menuBarRef} aria-label="Command categories">
+            {COMMAND_MENUS.map((menu) => {
+              const isOpen = openMenuId === menu.id;
+              return (
+                <div className="astro-menu-group" key={menu.id}>
+                  <button
+                    type="button"
+                    className={`astro-menu-trigger${isOpen ? " is-open" : ""}`}
+                    aria-expanded={isOpen}
+                    aria-haspopup="menu"
+                    onClick={() => setOpenMenuId(isOpen ? null : menu.id)}
+                  >
+                    <span>{menu.label}</span>
+                    <ChevronDown size={14} aria-hidden="true" />
+                  </button>
+                  {isOpen && (
+                    <div className="astro-menu-dropdown" role="menu">
+                      {menu.items.map((item) => (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          key={item.label}
+                          className="astro-menu-item"
+                          title={item.command ?? item.label}
+                          onClick={() => {
+                            setOpenMenuId(null);
+                            if (item.action === "match-picker") {
+                              setMatchProfiles(matchProfiles === null ? readBirthProfiles() : null);
+                              setGroomId("");
+                              setBrideId("");
+                              setMatchNotice("");
+                            } else if (item.command) {
+                              executeCommand(item.command);
+                            }
+                          }}
+                        >
+                          <span>{item.label}</span>
+                          {item.command && <code>{item.command}</code>}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </nav>
+
           <div className="astro-terminal-actions">
             <AstroTerminalHelp />
             <details className="astro-terminal-settings">
@@ -1355,22 +1824,6 @@ export default function AstroTerminal({
             </button>
           </div>
         </header>
-
-        <div className="astro-terminal-toolbar" role="group" aria-label="Command shortcuts">
-          {QUICK_COMMANDS.map(({ label, command }) => (
-            <button type="button" className="astro-quick-chip" key={command}
-              onClick={() => executeCommand(command)} title={command}>
-              {label}
-            </button>
-          ))}
-          <button type="button" className="astro-quick-chip" aria-expanded={matchProfiles !== null} onClick={() => {
-            setMatchProfiles(matchProfiles === null ? readBirthProfiles() : null);
-            setGroomId("");
-            setBrideId("");
-            setMatchNotice("");
-          }}>Match Profiles</button>
-          <button type="button" className="astro-quick-chip" onClick={() => executeCommand("place")}>Find Place</button>
-        </div>
 
         {selectedPlace && (
           <p className="astro-terminal-place" role="status">Selected place · {selectedPlace.name} ({selectedPlace.timeZone})</p>
