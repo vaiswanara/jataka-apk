@@ -136,10 +136,10 @@ const groups: readonly CommandExample[][] = [
       kn: "Jataka Analyzerನಲ್ಲಿ ಉಳಿಸಿದ ಎಲ್ಲಾ ಕಸ್ಟಮ್ ನಿಯಮಗಳನ್ನು ಒಮ್ಮೆಲೇ ರನ್ ಮಾಡಿ. ಫಲಿತಾಂಶಗಳನ್ನು ಫಿಲ್ಟರ್ ಮಾಡಲು --passed, --failed, --date ಅಥವಾ ಹುಡುಕಾಟ ಪದವನ್ನು (ಉದಾ: rules career) ಬಳಸಿ.",
       en: "Run all saved Jataka Analyzer custom rules at once. Filter results with --passed, --failed, --date YYYY-MM-DD, or a keyword (for example, rules career).",
     } },
-    { command: "scan Parivartana between L1 and L9", text: {
-      te: "సేవ్ చేసిన అన్ని జాతకాలపై ఒకేసారి కస్టమ్ ఫార్ములాను పరీక్షించి, సరిపోయిన ప్రొఫైల్స్ జాబితాను చూపిస్తుంది.",
-      kn: "ಉಳಿಸಿದ ಎಲ್ಲಾ ಜಾತಕಗಳ ಮೇಲೆ ಒಮ್ಮೆಲೇ ಕಸ್ಟಮ್ ಫಾರ್ಮುಲಾವನ್ನು ಪರೀಕ್ಷಿಸಿ, ಹೊಂದುವ ಪ್ರೊಫೈಲ್‌ಗಳ ಪಟ್ಟಿಯನ್ನು ತೋರಿಸುತ್ತದೆ.",
-      en: "Scan all saved birth profiles at once and list every profile that satisfies the formula.",
+    { command: "scan Parivartana between L1 and L9 / who Gu is Exalted", text: {
+      te: "సేవ్ చేసిన అన్ని జాతకాలపై ఒకేసారి కస్టమ్ ఫార్ములాను పరీక్షించి, సరిపోయిన ప్రొఫైల్స్ జాబితాను చూపిస్తుంది (scan కు who మరియు find అలియాస్‌లు).",
+      kn: "ಉಳಿಸಿದ ಎಲ್ಲಾ ಜಾತಕಗಳ ಮೇಲೆ ಒಮ್ಮೆಲೇ ಕಸ್ಟಮ್ ಫಾರ್ಮುಲಾವನ್ನು ಪರೀಕ್ಷಿಸಿ, ಹೊಂದುವ ಪ್ರೊಫೈಲ್‌ಗಳ ಪಟ್ಟಿಯನ್ನು ತೋರಿಸುತ್ತದೆ (scan ಗೆ who ಮತ್ತು find ಅಲಿಯಾಸ್‌ಗಳು).",
+      en: "Scan all saved birth profiles at once and list every profile that satisfies the formula (who and find are aliases for scan).",
     } },
     { command: "when gurubalam --from 2026-11-27 --to 2031-11-27", text: {
       te: "రాబోయే తేదీల పరిధిలో గోచార, దశ నియమాలు లేదా రెడీమేడ్ టెంప్లేట్లు (gurubalam, sadesati, ashtama, ardhashtama, dusthana, vivaha, career, santana, dhana, health మొదలైనవి) ఎప్పుడు PASS అవుతాయో వెతుకుతుంది. అన్ని టెంప్లేట్లకు templates ఇవ్వండి. సేవ్ చేసిన రూల్స్‌కు when-rule <పేరు> వాడండి.",
@@ -156,20 +156,40 @@ const groups: readonly CommandExample[][] = [
       kn: "ಉಳಿಸಿದ ಇಬ್ಬರು ವ್ಯಕ್ತಿಗಳ ಜಾತಕಗಳನ್ನು ಅಕ್ಕಪಕ್ಕ ಹೋಲಿಸಿ ತೋರಿಸುತ್ತದೆ. ಫಾರ್ಮುಲಾ ಬದಲು rules ಎಂದೂ ನೀಡಬಹುದು.",
       en: "Compare two saved profiles side-by-side on a formula, or pass rules to compare all saved rules.",
     } },
-    { command: "explain L2 in H11 AND SAV H11 > H12", text: {
-      te: "ఫలితంతో పాటు లగ్నం, ప్రస్తుత దశ, భావాధిపతి స్థితి మరియు SAV బిందువుల వివరాలను చూపిస్తుంది.",
-      kn: "ಫಲಿತಾಂಶದೊಂದಿಗೆ ಲಗ್ನ, ಪ್ರಸ್ತುತ ದಶೆ, ಭಾವಾಧಿಪತಿ ಸ್ಥಾನ ಮತ್ತು SAV ಬಿಂದುಗಳ ವಿವರಗಳನ್ನು ತೋರಿಸುತ್ತದೆ.",
-      en: "Evaluate a formula and display underlying Lagna, active Dasha, House Lord placement and SAV bindu facts.",
+    { command: "explain / why L2 in H11 AND SAV H11 > H12", text: {
+      te: "ఫలితంతో పాటు లగ్నం, ప్రస్తుత దశ, భావాధిపతి స్థితి మరియు SAV బిందువుల వివరాలను చూపిస్తుంది (explain కు why అలియాస్).",
+      kn: "ಫಲಿತಾಂಶದೊಂದಿಗೆ ಲಗ್ನ, ಪ್ರಸ್ತುತ ದಶೆ, ಭಾವಾಧಿಪತಿ ಸ್ಥಾನ ಮತ್ತು SAV ಬಿಂದುಗಳ ವಿವರಗಳನ್ನು ತೋರಿಸುತ್ತದೆ (explain ಗೆ why ಅಲಿಯಾಸ್).",
+      en: "Evaluate a formula and display underlying Lagna, active Dasha, House Lord placement and SAV bindu facts (why is an alias for explain).",
     } },
     { command: "tara", text: {
       te: "లోడ్ చేసిన జాతకానికి నేటి (లేదా ఇచ్చిన తేదీ) తారా బలం, చంద్ర బలం మరియు పంచాంగాన్ని చూపిస్తుంది.",
       kn: "ಲೋಡ್ ಮಾಡಿದ ಜಾತಕಕ್ಕೆ ಇಂದಿನ (ಅಥವಾ ನೀಡಿದ ದಿನಾಂಕದ) ತಾರಾ ಬಲ, ಚಂದ್ರ ಬಲ ಮತ್ತು ಪಂಚಾಂಗವನ್ನು ತೋರಿಸುತ್ತದೆ.",
       en: "Show Tara Bala, Chandra Bala and Panchanga for the loaded profile today or on a given date.",
     } },
+    { command: "where Gu / where L7 / where L1 is Strong", text: {
+      te: "ఒక గ్రహం లేదా భావాధిపతి (Gu, L7, L10, L5, L4) D1–D60, గోచార (T1), ప్రశ్న (P1) చక్రాలలో ఎక్కడ ఉన్నారో చూపిస్తుంది; లేదా ఫార్ములా ఇస్తే (where L1 is Strong, where Gu is Exalted, where Association between L9 and L10) ఏయే వర్గ చక్రాలలో PASS అయిందో వెతుకుతుంది. --transit లేదా --prashna కూడా వాడవచ్చు.",
+      kn: "ಒಂದು ಗ್ರಹ ಅಥವಾ ಭಾವಾಧಿಪತಿ (Gu, L7, L10, L5, L4) D1–D60, ಗೋಚಾರ (T1), ಪ್ರಶ್ನ (P1) ಚಕ್ರಗಳಲ್ಲಿ ಎಲ್ಲಿದ್ದಾರೆ ಎಂದು ತೋರಿಸುತ್ತದೆ; ಅಥವಾ ಫಾರ್ಮುಲಾ ನೀಡಿದರೆ (where L1 is Strong, where Gu is Exalted, where Association between L9 and L10) ಯಾವ ವರ್ಗ ಚಕ್ರಗಳಲ್ಲಿ PASS ಆಗಿದೆ ಎಂದು ಹುಡುಕುತ್ತದೆ. --transit ಅಥವಾ --prashna ಸಹ ಬಳಸಬಹುದು.",
+      en: "Show where a planet or house lord (Gu, L7, L10, L5, L4) sits across D1–D60, T1 and P1, or pass a formula (where L1 is Strong, where Gu is Exalted, where Association between L9 and L10) to scan which divisional charts satisfy it. Also supports --transit and --prashna.",
+    } },
     { command: "timeline 10", text: {
       te: "రాబోయే 10 ఏళ్ల (లేదా 1–30 ఏళ్ల) గురు బలం, ఏల్నాటి/అష్టమ/అర్ధాష్టమ శని మరియు MD-AD దశల క్యాలెండర్ చూపిస్తుంది.",
       kn: "ಮುಂದಿನ 10 ವರ್ಷಗಳ (ಅಥವಾ 1–30 ವರ್ಷಗಳ) ಗುರು ಬಲ, ಸಾಡೇಸಾತಿ/ಅಷ್ಟಮ/ಅರ್ಧಾಷ್ಟಮ ಶನಿ ಮತ್ತು MD-AD ದಶಾ ಕಾಲರೇಖೆಯನ್ನು ತೋರಿಸುತ್ತದೆ.",
       en: "Show a multi-year (1–30 years) Guru Balam, Shani transits and MD-AD Dasha timeline.",
+    } },
+    { command: "what / what 2026-12-15", text: {
+      te: "లోడ్ చేసిన జాతకానికి ఆ రోజు నడుస్తున్న MD/AD/PD, గురు బలం, శని గోచారాలు, తారా బలం, పంచాంగం అన్నీ ఒకే రిపోర్ట్‌లో చూపిస్తుంది.",
+      kn: "ಲೋಡ್ ಮಾಡಿದ ಜಾತಕಕ್ಕೆ ಆ ದಿನ ನಡೆಯುತ್ತಿರುವ MD/AD/PD, ಗುರು ಬಲ, ಶನಿ ಗೋಚಾರ, ತಾರಾ ಬಲ, ಪಂಚಾಂಗ ಎಲ್ಲವನ್ನೂ ಒಂದೇ ವರದಿಯಲ್ಲಿ ತೋರಿಸುತ್ತದೆ.",
+      en: "Show a complete daily snapshot (active MD/AD/PD, Guru Balam, Shani transits, Tara Bala, Panchanga and passing rules) for today or a given date.",
+    } },
+    { command: "sav", text: {
+      te: "లోడ్ చేసిన జాతకంలోని 12 భావాల సర్వాష్టకవర్గ (SAV) బిందువుల పట్టికను చూపిస్తుంది.",
+      kn: "ಲೋಡ್ ಮಾಡಿದ ಜಾತಕದ 12 ಭಾವಗಳ ಸರ್ವಾಷ್ಟಕವರ್ಗ (SAV) ಬಿಂದುಗಳ ಪಟ್ಟಿಯನ್ನು ತೋರಿಸುತ್ತದೆ.",
+      en: "Show the 12-house Sarvashtakavarga (SAV) bindus table for the loaded chart.",
+    } },
+    { command: "yogas", text: {
+      te: "జాతకంలో గజకేసరి, బుధాదిత్య, పంచ మహాపురుష, పరివర్తన యోగాలు మరియు కుజ దోషం వంటివి ఏమున్నాయో చూపిస్తుంది.",
+      kn: "ಜಾತಕದಲ್ಲಿ ಗಜಕೇಸರಿ, ಬುಧಾದಿತ್ಯ, ಪಂಚ ಮಹಾಪುರುಷ, ಪರಿವರ್ತನ ಯೋಗಗಳು ಮತ್ತು ಕುಜ ದೋಷ ಮುಂತಾದವುಗಳನ್ನು ತೋರಿಸುತ್ತದೆ.",
+      en: "Scan the loaded chart for classical yogas (Gajakesari, Budhaditya, Pancha Mahapurusha, Rajayogas, Parivartana) and Kuja Dosha.",
     } },
     { command: "export md", text: {
       te: "ప్రస్తుత టెర్మినల్ ఫలితాలను Markdown (.md) లేదా టెక్స్ట్ (.txt) ఫైల్‌గా డౌన్‌లోడ్ చేస్తుంది.",

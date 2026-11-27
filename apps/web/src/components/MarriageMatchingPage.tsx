@@ -311,7 +311,7 @@ export default function MarriageMatchingPage({
       if (raw) {
         return JSON.parse(raw);
       }
-    } catch {}
+    } catch { }
     return null;
   }, []);
 
@@ -363,10 +363,10 @@ export default function MarriageMatchingPage({
     }
     return {
       id: "bride-initial",
-      name: "Bride",
+      name: "Sample Bride",
       gender: "Female",
-      date: "1998-07-20",
-      time: "14:30:00",
+      date: "2000-05-10",
+      time: "09:15:00",
       cityKey: bengaluruCity.key,
       manualCoords: false,
       placeName: bengaluruCity.name,
@@ -418,10 +418,10 @@ export default function MarriageMatchingPage({
     }
     return {
       id: "groom-initial",
-      name: "Groom",
+      name: "Sample Groom",
       gender: "Male",
-      date: "1995-11-12",
-      time: "10:15:00",
+      date: "1998-02-18",
+      time: "16:40:00",
       cityKey: bengaluruCity.key,
       manualCoords: false,
       placeName: bengaluruCity.name,
@@ -441,7 +441,7 @@ export default function MarriageMatchingPage({
           if (parsed?.bride?.date) setBride(parsed.bride);
           if (parsed?.groom?.date) setGroom(parsed.groom);
         }
-      } catch {}
+      } catch { }
     };
     window.addEventListener("ejataka-matching-pair-changed", handlePairChanged);
     return () => window.removeEventListener("ejataka-matching-pair-changed", handlePairChanged);

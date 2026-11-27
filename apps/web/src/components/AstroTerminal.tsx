@@ -31,13 +31,18 @@ import {
   compareTerminalProfiles,
   evaluateTerminalFormula,
   evaluateTerminalSavedRules,
+  evaluateTerminalWhere,
   explainTerminalFormula,
   extractDateFlag,
   findWhenFormulaMatches,
   findWhenSavedRuleMatches,
+  formatTerminalSav,
   formatTerminalTaraBala,
   formatTerminalTemplatesList,
   formatTerminalTimeline,
+  formatTerminalWhat,
+  formatTerminalYogas,
+  getTerminalAutocompleteSuggestions,
   resolveTerminalChartContext,
   resolveTerminalTemplate,
   saveTerminalCustomRule,
@@ -86,6 +91,9 @@ const COMMAND_MENUS: readonly CommandMenuGroup[] = [
     id: "analysis",
     label: "Analysis",
     items: [
+      { label: "Daily Snapshot (what)", command: "what" },
+      { label: "Classical Yogas", command: "yogas" },
+      { label: "SAV Bindus Table", command: "sav" },
       { label: "Event Templates", command: "templates" },
       { label: "10-Year Timeline", command: "timeline 10" },
       { label: "Tara & Chandra Bala", command: "tara" },
@@ -188,11 +196,15 @@ Custom Jataka Analysis formulas
     Run all saved Jataka Analyzer custom rules against the active profile or last chart.
     Aliases: check = rule, eval
   scan <formula> [--date YYYY-MM-DD]
-    Scan ALL saved birth profiles and list those that satisfy the formula.
-    Example: scan Parivartana between L1 and L9
+    Scan ALL saved birth profiles and list those that satisfy the formula. (Aliases: who, find)
+    Example: who Parivartana between L1 and L9
   when <formula|template> [--from YYYY-MM-DD] [--to YYYY-MM-DD]
     Find date windows (up to 30 years, default 180 days) when a transit/dasha formula or built-in template passes.
     Example: when gurubalam --from 2026-11-27 --to 2031-11-27
+  where <Planet|Lx|formula> [--date YYYY-MM-DD] [--transit|--prashna]
+    Show where a planet/lord sits across D1..D60, T1 and P1, or scan which varga charts satisfy a formula.
+    Examples: where Gu · where L7 · where L10 · where L1 is Strong · where Gu is Exalted
+              where Association between L9 and L10 · where Gu in H5 --transit · where L1 in H1 --prashna
   when-rule <saved-rule-name> [--from YYYY-MM-DD] [--to YYYY-MM-DD]
     Find date windows for any saved Jataka Analyzer custom rule.
   templates [key]
@@ -204,13 +216,19 @@ Custom Jataka Analysis formulas
     Compare two saved profiles side-by-side on a formula or all saved rules.
     Example: compare 1 2 L1 is Strong
   explain <formula> [--date YYYY-MM-DD]
-    Evaluate a formula and show underlying Lagna, Dasha, House Lord and SAV facts.
+    Evaluate a formula and show underlying Lagna, Dasha, House Lord and SAV facts. (Alias: why)
   tara [YYYY-MM-DD|today]
     Show Tara Bala, Chandra Bala and Panchanga for the loaded profile on the given date.
   timeline [years] [--from YYYY-MM-DD]
     Show a multi-year (default 10 years, max 30) Guru Balam, Shani transits and MD/AD Dasha timeline.
   export [md|txt]
     Download the current terminal session results as a Markdown (.md) or text (.txt) file.
+  what [YYYY-MM-DD]
+    Show a complete daily snapshot (Dasha MD/AD/PD, Guru Balam, Shani transits, Tara Bala, Panchanga, and passing rules).
+  sav
+    Show the 12-house Sarvashtakavarga (SAV) bindus table for the loaded chart.
+  yogas
+    Scan the loaded chart (D1) for classical Rajayogas, Pancha Mahapurusha Yogas, Parivartana, and Kuja Dosha.
 
 Terminal controls
   help                       Show this command reference.
@@ -247,7 +265,7 @@ interface CommandOutput {
     }>;
     navamshaCells?: Array<{
       rasiIndex: number;
-      planets: Array<{ name: string; deg: string; isLagna?: boolean }>;
+      planets: Array<{ name: string; deg: string; isLagna?: boolean; dignity?: string }>;
     }>;
     dashaSummary?: string;
   };
@@ -312,8 +330,11 @@ export default function AstroTerminal({
   const [placePicker, setPlacePicker] = useState<{ query: string; command?: string } | null>(null);
   const [selectedPlace, setSelectedPlace] = useState<City | null>(null);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [suggestDismissed, setSuggestDismissed] = useState(false);
+  const [suggestIndex, setSuggestIndex] = useState(-1);
 
   const menuBarRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const terminalBodyRef = useRef<HTMLDivElement>(null);
   const followLatest = useRef(true);
   const learningChart = useRef<{ chart: ExplorerChart; profileId?: string } | null>(null);
@@ -1393,7 +1414,7 @@ export default function AstroTerminal({
       return;
     }
 
-    if (action === "scan" || action === "find") {
+    if (action === "scan" || action === "find" || action === "who") {
       const { text: formulaText, targetDate, dateLabel } = extractDateFlag(args.join(" "));
       if (!formulaText) {
         report("Usage: scan <formula> [--date YYYY-MM-DD]\nExample: scan Parivartana between L1 and L9", "error");
@@ -1406,6 +1427,51 @@ export default function AstroTerminal({
 
     if (action === "templates" || action === "template") {
       report(formatTerminalTemplatesList(args.join(" ")));
+      return;
+    }
+
+    if (action === "what") {
+      const argDate = args[0] && /^\d{4}-\d{2}-\d{2}$/.test(args[0]) ? args[0] : undefined;
+      const targetDate = argDate ? new Date(`${argDate}T12:00:00`) : new Date();
+      const dateLabel = argDate ?? `${targetDate.getFullYear()}-${String(targetDate.getMonth() + 1).padStart(2, "0")}-${String(targetDate.getDate()).padStart(2, "0")}`;
+      const ctx = resolveTerminalChartContext(activeProfile, birthDraft.current, targetDate);
+      if (!ctx) {
+        report("No active birth chart. Run 'load <number>' or 'chart <YYYY-MM-DD> <HH:mm> <city>' first.", "error");
+        return;
+      }
+      report(formatTerminalWhat(ctx, dateLabel));
+      return;
+    }
+
+    if (action === "sav" || action === "ashtakavarga") {
+      const ctx = resolveTerminalChartContext(activeProfile, birthDraft.current, new Date());
+      if (!ctx) {
+        report("No active birth chart. Run 'load <number>' or 'chart <YYYY-MM-DD> <HH:mm> <city>' first.", "error");
+        return;
+      }
+      report(formatTerminalSav(ctx));
+      return;
+    }
+
+    if (action === "yogas" || action === "yoga") {
+      const ctx = resolveTerminalChartContext(activeProfile, birthDraft.current, new Date());
+      if (!ctx) {
+        report("No active birth chart. Run 'load <number>' or 'chart <YYYY-MM-DD> <HH:mm> <city>' first.", "error");
+        return;
+      }
+      report(formatTerminalYogas(ctx));
+      return;
+    }
+
+    if (action === "where") {
+      const { text: rest, targetDate, dateLabel } = extractDateFlag(args.join(" "));
+      const ctx = resolveTerminalChartContext(activeProfile, birthDraft.current, targetDate);
+      if (!ctx) {
+        report("No active birth chart. Run 'load <number>' or 'chart <YYYY-MM-DD> <HH:mm> <city>' first.", "error");
+        return;
+      }
+      const res = evaluateTerminalWhere(rest, ctx, dateLabel);
+      report(res.output, res.ok ? "text" : "error");
       return;
     }
 
@@ -1500,7 +1566,7 @@ export default function AstroTerminal({
       return;
     }
 
-    if (action === "explain") {
+    if (action === "explain" || action === "why") {
       const { text: formulaText, targetDate, dateLabel } = extractDateFlag(args.join(" "));
       if (!formulaText) {
         report("Usage: explain <formula> [--date YYYY-MM-DD]\nExample: explain L2 in H11 AND SAV H11 > H12", "error");
@@ -1673,8 +1739,38 @@ export default function AstroTerminal({
     ]);
   };
 
+  const suggestions = suggestDismissed ? [] : getTerminalAutocompleteSuggestions(inputVal);
+
+  const applySuggestion = (insertText: string) => {
+    setInputVal(insertText);
+    setSuggestIndex(-1);
+    setSuggestDismissed(false);
+    inputRef.current?.focus();
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.nativeEvent.isComposing) return;
+    if (e.key === "Escape" && suggestions.length > 0) {
+      e.preventDefault();
+      setSuggestDismissed(true);
+      setSuggestIndex(-1);
+      return;
+    }
+    if (e.key === "ArrowDown" && suggestions.length > 0) {
+      e.preventDefault();
+      setSuggestIndex((prev) => (prev + 1) % suggestions.length);
+      return;
+    }
+    if (e.key === "ArrowUp" && suggestions.length > 0 && (suggestIndex >= 0 || inputVal.trim().length > 0)) {
+      e.preventDefault();
+      setSuggestIndex((prev) => (prev <= 0 ? suggestions.length - 1 : prev - 1));
+      return;
+    }
+    if (e.key === "Enter" && suggestions.length > 0 && suggestIndex >= 0) {
+      e.preventDefault();
+      applySuggestion(suggestions[suggestIndex].insertText);
+      return;
+    }
     if (e.key === "ArrowUp") {
       e.preventDefault();
       if (history.length > 0) {
@@ -1698,38 +1794,10 @@ export default function AstroTerminal({
         }
       }
     } else if (e.key === "Tab" && !e.shiftKey) {
-      const prefix = inputVal.trim().toLowerCase();
-      if (!prefix || /\s/.test(prefix)) return;
-      const commands = [
-        "help",
-        "chart",
-        "match",
-        "panchang",
-        "muhurtha",
-        "finder",
-        "planets",
-        "dasha",
-        "profiles",
-        "load",
-        "save",
-        "edit",
-        "delete",
-        "learn",
-        "practice",
-        "bhava",
-        "graha",
-        "strength",
-        "cities",
-        "place",
-        "theme",
-        "clear",
-        "banner",
-        "exit",
-      ];
-      const match = commands.find((c) => c.startsWith(prefix) && c !== prefix);
-      if (match) {
+      if (suggestions.length > 0) {
         e.preventDefault();
-        setInputVal(match + " ");
+        const chosen = suggestIndex >= 0 ? suggestions[suggestIndex] : suggestions[0];
+        applySuggestion(chosen.insertText);
       }
     }
   };
@@ -1895,33 +1963,42 @@ export default function AstroTerminal({
                       {out.chartData.time} ({out.chartData.city})
                     </div>
 
-                    <div className="term-kundali-grid">
-                      <div className="term-kundali-center">
-                        <div className="center-title">Rashi Chart (D1)</div>
-                        {out.chartData.dashaSummary && (
-                          <div className="term-kundali-dasha">{out.chartData.dashaSummary}</div>
-                        )}
-                      </div>
-                      {[11, 0, 1, 2, 10, 3, 9, 4, 8, 7, 6, 5].map((rashi) => {
-                        const planets = out.chartData?.cells[rashi]?.planets ?? [];
-                        return (
-                          <div key={rashi}
-                            className={`term-rasi-cell${planets.some((planet) => planet.isLagna) ? " has-lagna" : ""}`}>
-                            <div className="term-rasi-planets">
-                              {planets.map(({ name, deg, dignity }) => (
-                                <span key={name} className={`term-planet-tag ${getPlanetColorClass(name)}`}>
-                                  <span className="name">{formatPlanetShortName(name, "sanskrit")}</span>
-                                  <span className="deg">{deg}</span>
-                                  {dignity && dignity !== "Neutral" && (
-                                    <span className={`dignity-badge ${dignity.toLowerCase()}`}>{dignity}</span>
-                                  )}
-                                </span>
-                              ))}
+                    {(
+                      [
+                        { label: "Rashi Chart (D1)", cells: out.chartData.cells, dasha: out.chartData.dashaSummary },
+                        ...(out.chartData.navamshaCells
+                          ? [{ label: "Navamsha Chart (D9)", cells: out.chartData.navamshaCells, dasha: undefined }]
+                          : []),
+                      ]
+                    ).map((grid) => (
+                      <div className="term-kundali-grid" key={grid.label} style={grid.label.includes("D9") ? { marginTop: "0.85rem" } : undefined}>
+                        <div className="term-kundali-center">
+                          <div className="center-title">{grid.label}</div>
+                          {grid.dasha && (
+                            <div className="term-kundali-dasha">{grid.dasha}</div>
+                          )}
+                        </div>
+                        {[11, 0, 1, 2, 10, 3, 9, 4, 8, 7, 6, 5].map((rashi) => {
+                          const planets = grid.cells[rashi]?.planets ?? [];
+                          return (
+                            <div key={rashi}
+                              className={`term-rasi-cell${planets.some((planet) => planet.isLagna) ? " has-lagna" : ""}`}>
+                              <div className="term-rasi-planets">
+                                {planets.map(({ name, deg, dignity }) => (
+                                  <span key={name} className={`term-planet-tag ${getPlanetColorClass(name)}`}>
+                                    <span className="name">{formatPlanetShortName(name, "sanskrit")}</span>
+                                    {deg && <span className="deg">{deg}</span>}
+                                    {dignity && dignity !== "Neutral" && (
+                                      <span className={`dignity-badge ${dignity.toLowerCase()}`}>{dignity}</span>
+                                    )}
+                                  </span>
+                                ))}
+                              </div>
                             </div>
-                          </div>
-                        );
-                      })}
-                    </div>
+                          );
+                        })}
+                      </div>
+                    ))}
                   </div>
                 )}
 
@@ -2090,32 +2167,62 @@ export default function AstroTerminal({
           </div>
         )}
 
-        <form className="astro-terminal-prompt-line" onSubmit={(event) => {
-          event.preventDefault();
-          executeCommand(inputVal);
-          setInputVal("");
-        }}>
-          <div className="astro-terminal-prompt-label" aria-hidden="true">
-            <span className="user">epata@vaiswanara</span>
-            <span className="symbol">$</span>
-          </div>
-          <input
-            type="text"
-            className="astro-terminal-input"
-            value={inputVal}
-            onChange={(event) => setInputVal(event.target.value)}
-            onKeyDown={handleKeyDown}
-            aria-label="Terminal command"
-            autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            enterKeyHint="go"
-            placeholder="Type a command…"
-          />
-          <button className="astro-term-run" type="submit" disabled={!inputVal.trim()}>
-            <Play size={16} aria-hidden="true" /> Run
-          </button>
-        </form>
+        <div className="astro-terminal-input-wrap">
+          {suggestions.length > 0 && (
+            <div className="astro-terminal-suggest" role="listbox" aria-label="Command suggestions">
+              {suggestions.map((s, idx) => (
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={idx === suggestIndex}
+                  key={s.label}
+                  className={`astro-suggest-item${idx === suggestIndex ? " is-active" : ""}`}
+                  onMouseDown={(event) => {
+                    event.preventDefault();
+                    applySuggestion(s.insertText);
+                  }}
+                >
+                  <span className="astro-suggest-cmd">{s.label}</span>
+                  <span className="astro-suggest-desc">{s.description}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          <form className="astro-terminal-prompt-line" onSubmit={(event) => {
+            event.preventDefault();
+            executeCommand(inputVal);
+            setInputVal("");
+            setSuggestIndex(-1);
+            setSuggestDismissed(false);
+          }}>
+            <div className="astro-terminal-prompt-label" aria-hidden="true">
+              <span className="user">epata@vaiswanara</span>
+              <span className="symbol">$</span>
+            </div>
+            <input
+              ref={inputRef}
+              type="text"
+              className="astro-terminal-input"
+              value={inputVal}
+              onChange={(event) => {
+                setInputVal(event.target.value);
+                setSuggestDismissed(false);
+                setSuggestIndex(-1);
+              }}
+              onKeyDown={handleKeyDown}
+              aria-label="Terminal command"
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              enterKeyHint="go"
+              placeholder="Type a command…"
+            />
+            <button className="astro-term-run" type="submit" disabled={!inputVal.trim()}>
+              <Play size={16} aria-hidden="true" /> Run
+            </button>
+          </form>
+        </div>
       </div>
       {placePicker && (
         <MapLocationModal

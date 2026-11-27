@@ -209,13 +209,21 @@ First activate a chart in the Terminal with `load <number>` or `chart <YYYY-MM-D
   when sadesati --from 2025-01-01 --to 2045-01-01
   when-rule Dhana Yoga --from 2026-11-27 --to 2030-11-27
   templates
+  what
+  what 2026-12-15
+  who Gu is Exalted
+  sav
+  yogas
   tara
   timeline 10
+  where Gu
+  where L1 is Strong
   export md
   save-rule Dhana Yoga | L2 in H11 AND L11 in H2
   compare 1 2 L1 is Strong
   compare 1 2 rules
   explain L2 in H11 AND SAV H11 > H12
+  why L2 in H11 AND SAV H11 > H12
   ```
 - **Transit Panchanga & Tara Bala Filters (can be combined in `when` / `check`):**
   ```text

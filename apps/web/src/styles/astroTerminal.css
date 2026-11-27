@@ -784,6 +784,70 @@
 }
 
 /* Command input */
+.astro-terminal-input-wrap {
+  position: relative;
+  z-index: 25;
+}
+
+.astro-terminal-suggest {
+  position: absolute;
+  bottom: calc(100% + 0.25rem);
+  left: 0.85rem;
+  right: 0.85rem;
+  max-height: 15.5rem;
+  overflow-y: auto;
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.35rem;
+  background: var(--term-header-bg);
+  border: 1px solid var(--term-border);
+  border-radius: 0.65rem;
+  box-shadow: 0 -10px 26px #0008;
+  z-index: 45;
+}
+
+.astro-suggest-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  width: 100%;
+  padding: 0.42rem 0.65rem;
+  border: none;
+  border-radius: 0.45rem;
+  background: transparent;
+  color: var(--term-text);
+  font: inherit;
+  font-size: 0.82rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.astro-suggest-cmd {
+  font-family: var(--term-mono);
+  font-weight: 700;
+  color: var(--term-accent);
+  white-space: nowrap;
+}
+
+.astro-suggest-desc {
+  color: var(--term-text-muted);
+  font-size: 0.78rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.astro-suggest-item:hover,
+.astro-suggest-item.is-active {
+  background: var(--term-bg);
+}
+
+.astro-suggest-item:hover .astro-suggest-desc,
+.astro-suggest-item.is-active .astro-suggest-desc {
+  color: var(--term-text);
+}
+
 .astro-terminal-prompt-line {
   display: flex;
   align-items: center;
