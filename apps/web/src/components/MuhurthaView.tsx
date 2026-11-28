@@ -416,9 +416,8 @@ export default function MuhurthaView({
   const [chartOptions, setChartOptions] = useState<ChartDisplayOptions>(readChartDisplayOptions);
   const [chartCollapsed, setChartCollapsed] = usePersistentCollapse("chart");
   const [showChartSettings, setShowChartSettings] = useState(false);
-  const [showBalaSettings, setShowBalaSettings] = useState(false);
+  const [showSecondBalaPerson, setShowSecondBalaPerson] = useState(false);
   const [balaPeople, setBalaPeople] = useState<[BalaPerson, BalaPerson]>([emptyBalaPerson(), emptyBalaPerson()]);
-  const balaSettingsRef = useRef<HTMLDivElement>(null);
   const chartSettingsRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     localStorage.setItem("ejataka-chart-options", JSON.stringify(chartOptions));
@@ -438,21 +437,6 @@ export default function MuhurthaView({
       document.removeEventListener("keydown", closeOnEscape);
     };
   }, [showChartSettings]);
-  useEffect(() => {
-    if (!showBalaSettings) return;
-    const closeOnOutsideClick = (event: PointerEvent) => {
-      if (!balaSettingsRef.current?.contains(event.target as Node)) setShowBalaSettings(false);
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setShowBalaSettings(false);
-    };
-    document.addEventListener("pointerdown", closeOnOutsideClick);
-    document.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.removeEventListener("pointerdown", closeOnOutsideClick);
-      document.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [showBalaSettings]);
   const city = cityByKey(cityKey);
   const initial = nowLocal(city.timeZone);
   const [dateStr, setDateStr] = useState(initial.date);
@@ -863,19 +847,7 @@ export default function MuhurthaView({
           </div>
 
           <div className="muhurtha-middle-column">
-            <CollapsibleSection id="lagna-details" title="Lagna details" className="info-panel" headerActions={<div className="bala-settings-anchor" ref={balaSettingsRef}>
-                <button className="chart-settings-button" type="button" aria-label="Tarabala and Chandrabala settings" title="Tarabala and Chandrabala" aria-expanded={showBalaSettings} onClick={() => setShowBalaSettings((open) => !open)}>⚙</button>
-                {showBalaSettings && <div className="bala-settings-popover" role="dialog" aria-label="Tarabala and Chandrabala settings">
-                  <strong>Tarabala &amp; Chandrabala</strong>
-                  <button className="bala-clear-button" type="button" onClick={() => setBalaPeople([emptyBalaPerson(), emptyBalaPerson()])}>Clear all</button>
-                  {[0, 1].map((personIndex) => <div className="bala-person-fields" key={personIndex}>
-                    <span>{personIndex === 0 ? "1st person" : "2nd person"}</span>
-                    <label><span>Nakshatra</span><select aria-label={`${personIndex === 0 ? "1st" : "2nd"} person Nakshatra`} value={balaPeople[personIndex].nakshatra} onChange={(event) => setBalaPeople((current) => current.map((person, index) => index === personIndex ? { ...person, nakshatra: event.target.value } : person) as [BalaPerson, BalaPerson])}><option value="">Optional</option>{NAKSHATRAS.map((name) => <option key={name}>{name}</option>)}</select></label>
-                    <label><span>Pada</span><select aria-label={`${personIndex === 0 ? "1st" : "2nd"} person Pada`} value={balaPeople[personIndex].pada} onChange={(event) => setBalaPeople((current) => current.map((person, index) => index === personIndex ? { ...person, pada: event.target.value ? Number(event.target.value) : "" } : person) as [BalaPerson, BalaPerson])}><option value="">Optional</option>{PADAS.map((pada) => <option key={pada} value={pada}>{pada}</option>)}</select></label>
-                  </div>)}
-                  <small>Choose both details for a person to see their bala. Rashi is derived from Nakshatra and Pada.</small>
-                </div>}
-              </div>}>
+            <CollapsibleSection id="lagna-details" title="Lagna details" className="info-panel">
               <div className="text-list">
                 <div className="data-row"><span>Lagna long</span><strong>{lagnaHouseLongitude}</strong></div>
                 <div className="data-row"><span>Lagna span</span><strong>{typeof lagnaTimes === "string" ? lagnaTimes : lagnaTimes.span}</strong></div>
@@ -883,6 +855,27 @@ export default function MuhurthaView({
                 {currentMuhurtha && <div className={`data-row muhurtha-quality-${currentMuhurtha.qualityClass}`}><span>Muhurtha</span><div className="data-value"><strong>{currentMuhurtha.name} <small className="muhurtha-quality-label">({currentMuhurtha.quality})</small></strong><small>{formatClock(currentMuhurtha.start, city.timeZone)} to {formatClock(currentMuhurtha.end, city.timeZone)}</small></div></div>}
                 {panchaka && settings.muhurtha.badPanchakam && <div className={`data-row muhurtha-quality-${panchaka.isRahita ? "good" : "bad"}`}><span>Panchaka</span><div className="data-value"><strong>{panchaka.name}</strong><small>{panchaka.isRahita ? "Auspicious" : "Inauspicious"} · remainder {panchaka.remainder}</small></div></div>}
                 {personBala.map((bala, index) => bala && <div className="data-row bala-row" key={index}><span className="bala-person-label">{index === 0 ? "1st person" : "2nd person"}<small>{balaPeople[index].nakshatra}-{balaPeople[index].pada}</small></span><div className="data-value"><strong>Tarabala: {bala.taraName} ({bala.taraNumber})</strong><small><span className={bala.taraGood ? "bala-good" : "bala-bad"}>{bala.taraGood ? "Favourable" : "Unfavourable"}</span> · Chandrabala: {ordinal(bala.chandraNumber)} from birth Rashi (<span className={bala.chandraGood ? "bala-good" : "bala-bad"}>{bala.chandraGood ? "Favourable" : "Unfavourable"}</span>)</small></div></div>)}
+              </div>
+              <div className="bala-inline-section" aria-label="Tarabala and Chandrabala input">
+                <div className="bala-inline-header">
+                  <strong>Tarabala &amp; Chandrabala</strong>
+                  <div className="bala-inline-actions">
+                    {!showSecondBalaPerson && !balaPeople[1].nakshatra && !balaPeople[1].pada && (
+                      <button className="bala-inline-toggle" type="button" onClick={() => setShowSecondBalaPerson(true)}>+ 2nd person</button>
+                    )}
+                    {(balaPeople[0].nakshatra || balaPeople[0].pada || balaPeople[1].nakshatra || balaPeople[1].pada) && (
+                      <button className="bala-clear-button" type="button" onClick={() => { setBalaPeople([emptyBalaPerson(), emptyBalaPerson()]); setShowSecondBalaPerson(false); }}>Clear all</button>
+                    )}
+                  </div>
+                </div>
+                {(showSecondBalaPerson || balaPeople[1].nakshatra || balaPeople[1].pada ? [0, 1] : [0]).map((personIndex) => (
+                  <div className="bala-person-fields" key={personIndex}>
+                    <span>{personIndex === 0 ? "1st person" : "2nd person"}</span>
+                    <label><span>Nakshatra</span><select aria-label={`${personIndex === 0 ? "1st" : "2nd"} person Nakshatra`} value={balaPeople[personIndex].nakshatra} onChange={(event) => setBalaPeople((current) => current.map((person, index) => index === personIndex ? { ...person, nakshatra: event.target.value } : person) as [BalaPerson, BalaPerson])}><option value="">Select Nakshatra</option>{NAKSHATRAS.map((name) => <option key={name}>{name}</option>)}</select></label>
+                    <label><span>Pada</span><select aria-label={`${personIndex === 0 ? "1st" : "2nd"} person Pada`} value={balaPeople[personIndex].pada} onChange={(event) => setBalaPeople((current) => current.map((person, index) => index === personIndex ? { ...person, pada: event.target.value ? Number(event.target.value) : "" } : person) as [BalaPerson, BalaPerson])}><option value="">Pada</option>{PADAS.map((pada) => <option key={pada} value={pada}>{pada}</option>)}</select></label>
+                  </div>
+                ))}
+                <small className="bala-inline-hint">Choose Nakshatra &amp; Pada to check Tarabala and Chandrabala.</small>
               </div>
             </CollapsibleSection>
 

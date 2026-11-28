@@ -430,6 +430,13 @@ body {
 .bala-person-fields label { display: grid; gap: 4px; color: var(--muted); font-size: 11px; }
 .bala-person-fields select { min-width: 0; width: 100%; padding: 7px 6px; border: 1px solid var(--border); border-radius: 7px; background: var(--bg-2); color: var(--text); }
 .bala-settings-popover > small { display: block; margin-top: 8px; color: var(--muted); line-height: 1.4; }
+.bala-inline-section { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+.bala-inline-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.bala-inline-header strong { font-size: 13px; color: var(--gold); }
+.bala-inline-actions { display: flex; align-items: center; gap: 6px; }
+.bala-inline-toggle { padding: 3px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-2); color: var(--text); font-size: 11px; cursor: pointer; }
+.bala-inline-toggle:hover { border-color: var(--gold); }
+.bala-inline-hint { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; line-height: 1.35; }
 .bala-row { align-items: flex-start; }
 .bala-person-label { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .data-row .bala-person-label small { justify-self: start; color: var(--muted); font-size: 11px; letter-spacing: 0; text-align: left; text-transform: none; }
