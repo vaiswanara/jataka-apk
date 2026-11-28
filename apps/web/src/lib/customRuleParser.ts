@@ -149,11 +149,20 @@ function parseSingleAtom(rawAtom: string): { clauses: CustomClause[]; multiGroup
     }
   }
 
-  // 4. Association between Lx and Ly OR P1 and P2
-  const assocMatch = /^association\s+(?:between\s+)?([a-z0-9]+)\s+(?:and|&|with)\s+([a-z0-9]+)$/i.exec(body);
+  // 4. Association / PAC / Relation between <Lord|Planet|House|Rashi> and <Lord|Planet|House|Rashi>
+  const assocMatch = /^(?:association|pac|relation)\s+(?:between\s+)?([a-z0-9]+)\s+(?:and|&|with)\s+([a-z0-9]+)$/i.exec(body);
   if (assocMatch) {
-    const l1 = parseLord(assocMatch[1]);
-    const l2 = parseLord(assocMatch[2]);
+    const t1 = assocMatch[1];
+    const t2 = assocMatch[2];
+    const l1 = parseLord(t1);
+    const l2 = parseLord(t2);
+    const p1 = parsePlanet(t1);
+    const p2 = parsePlanet(t2);
+    const h1 = parseHouse(t1);
+    const h2 = parseHouse(t2);
+    const r1 = parseRashi(t1);
+    const r2 = parseRashi(t2);
+
     if (l1 && l2) {
       return {
         clauses: [],
@@ -163,15 +172,85 @@ function parseSingleAtom(rawAtom: string): { clauses: CustomClause[]; multiGroup
             withChart({ field: `classical:lord-conj:${l1}`, value: l2, negate: false }, chart),
             withChart({ field: `classical:lord-aspect:${l1}`, value: l2, negate: false }, chart),
             withChart({ field: `classical:lord-aspect:${l2}`, value: l1, negate: false }, chart),
+            withChart({ field: `classical:lord-in-sign:${l1}`, value: l2, negate: false }, chart),
+            withChart({ field: `classical:lord-in-sign:${l2}`, value: l1, negate: false }, chart),
             withChart({ field: `classical:parivartana:${l1}`, value: l2, negate: false }, chart),
           ],
         }],
       };
     }
-    const p1 = parsePlanet(assocMatch[1]);
-    const p2 = parsePlanet(assocMatch[2]);
     if (p1 && p2) {
       return { clauses: [withChart({ field: `classical:planet-assoc:${p1}`, value: p2, negate: false }, chart)] };
+    }
+    const lord = l1 ?? l2;
+    const planet = p1 ?? p2;
+    if (lord && planet) {
+      return {
+        clauses: [],
+        multiGroup: [{
+          mode: "any",
+          clauses: [
+            withChart({ field: `classical:lord-is-planet:${lord}`, value: planet, negate: false }, chart),
+            withChart({ field: `classical:lord-conj-planet:${lord}`, value: planet, negate: false }, chart),
+            withChart({ field: `classical:lord-aspect-planet:${lord}`, value: planet, negate: false }, chart),
+            withChart({ field: `classical:planet-aspect-lord:${planet}`, value: lord, negate: false }, chart),
+            withChart({ field: `classical:planet-in-lord-sign:${planet}`, value: lord, negate: false }, chart),
+            withChart({ field: `classical:lord-in-planet-sign:${lord}`, value: planet, negate: false }, chart),
+          ],
+        }],
+      };
+    }
+    const house = h1 ?? h2;
+    if (lord && house) {
+      return {
+        clauses: [],
+        multiGroup: [{
+          mode: "any",
+          clauses: [
+            withChart({ field: `bhava:lord_placement:${lord}:require`, value: house, negate: false }, chart),
+            withChart({ field: `bhava:lord_aspect:${lord}:require`, value: house, negate: false }, chart),
+            withChart({ field: `classical:lord-owns-house:${lord}`, value: house, negate: false }, chart),
+          ],
+        }],
+      };
+    }
+    const rashi = r1 ?? r2;
+    if (lord && rashi) {
+      return {
+        clauses: [],
+        multiGroup: [{
+          mode: "any",
+          clauses: [
+            withChart({ field: `bhava:lord_rashi:${lord}:require`, value: rashi, negate: false }, chart),
+            withChart({ field: `classical:lord-aspect-rashi:${lord}`, value: rashi, negate: false }, chart),
+            withChart({ field: `classical:lord-owns-rashi:${lord}`, value: rashi, negate: false }, chart),
+          ],
+        }],
+      };
+    }
+    if (planet && house) {
+      const clauses: CustomClause[] = [
+        withChart({ field: `bhava:placement:${planet}:require`, value: house, negate: false }, chart),
+      ];
+      const aspectKey = `bhava:aspect:${planet}:require`;
+      if (customField(aspectKey)) {
+        clauses.push(withChart({ field: aspectKey, value: house, negate: false }, chart));
+      }
+      clauses.push(withChart({ field: `classical:planet-owns-house:${planet}`, value: house, negate: false }, chart));
+      return { clauses: [], multiGroup: [{ mode: "any", clauses }] };
+    }
+    if (planet && rashi) {
+      return {
+        clauses: [],
+        multiGroup: [{
+          mode: "any",
+          clauses: [
+            withChart({ field: `bhava:rashi:${planet}:require`, value: rashi, negate: false }, chart),
+            withChart({ field: `classical:planet-aspect-rashi:${planet}`, value: rashi, negate: false }, chart),
+            withChart({ field: `classical:planet-owns-rashi:${planet}`, value: rashi, negate: false }, chart),
+          ],
+        }],
+      };
     }
   }
 
@@ -314,7 +393,7 @@ function parseSingleAtom(rawAtom: string): { clauses: CustomClause[]; multiGroup
     }
   }
 
-  // 7. Aspect: <Planet|Lord> aspects|notaspects <H1..H12 | L1..L12 | Planet> (supports dot-notation e.g. T9.Gu aspects D9.Sk)
+  // 7. Aspect: <Planet|Lord> aspects|notaspects <H1..H12 | R1..R12 | L1..L12 | Planet> (supports dot-notation e.g. T9.Gu aspects D9.Sk)
   const aspectMatch = /^([a-z0-9.]+)\s+(notaspects|not\s+aspects|aspects|aspect)\s+([a-z0-9.]+)$/i.exec(body);
   if (aspectMatch) {
     const subjScoped = parseScopedToken(aspectMatch[1]);
@@ -322,6 +401,7 @@ function parseSingleAtom(rawAtom: string): { clauses: CustomClause[]; multiGroup
     const op = aspectMatch[2].toLowerCase();
     const required = !op.startsWith("not");
     const house = parseHouse(targetScoped.token);
+    const rashi = parseRashi(targetScoped.token);
     const planet = parsePlanet(subjScoped.token);
     const lord = parseLord(subjScoped.token);
     const targetLord = parseLord(targetScoped.token);
@@ -351,6 +431,12 @@ function parseSingleAtom(rawAtom: string): { clauses: CustomClause[]; multiGroup
         return { error: `${planet} does not have Graha Drishti (house aspect) defined in this system.` };
       }
       return { clauses: [withChart({ field: fieldKey, value: house, negate: false }, effChart)] };
+    }
+    if (planet && rashi) {
+      return { clauses: [withChart({ field: `classical:planet-aspect-rashi:${planet}`, value: rashi, negate: !required }, effChart)] };
+    }
+    if (lord && rashi) {
+      return { clauses: [withChart({ field: `classical:lord-aspect-rashi:${lord}`, value: rashi, negate: !required }, effChart)] };
     }
     if (lord && house) {
       return { clauses: [withChart({ field: `bhava:lord_aspect:${lord}:${required ? "require" : "exclude"}`, value: house, negate: false }, effChart)] };
@@ -456,11 +542,11 @@ function parseSingleAtom(rawAtom: string): { clauses: CustomClause[]; multiGroup
       if (state.startsWith("own") || state === "swakshetra") return { clauses: [withChart({ field: "classical:dignity:lord-own", value: lord, negate }, effChart)] };
       if (state === "exalted" || state === "uccha" || state === "uchcha") return { clauses: [withChart({ field: "classical:dignity:lord-exalted", value: lord, negate }, effChart)] };
       if (state === "debilitated" || state === "neecha") return { clauses: [withChart({ field: "classical:dignity:lord-debilitated", value: lord, negate }, effChart)] };
-      if (negate && (state === "combust" || state === "astangata" || state === "ashtangatha")) {
-        return { clauses: [withChart({ field: "bhava:avastha:lord:combust", value: lord, negate: false }, effChart)] };
+      if (state === "combust" || state === "astangata" || state === "ashtangatha") {
+        return { clauses: [withChart({ field: "classical:dignity:lord-combust", value: lord, negate }, effChart)] };
       }
-      if (negate && (state === "retrograde" || state === "vakri")) {
-        return { clauses: [withChart({ field: "bhava:avastha:lord:retrograde", value: lord, negate: false }, effChart)] };
+      if (state === "retrograde" || state === "vakri") {
+        return { clauses: [withChart({ field: "classical:dignity:lord-retrograde", value: lord, negate }, effChart)] };
       }
       if (maitriSuffix) return { clauses: [withChart({ field: `classical:dignity:lord-${maitriSuffix}`, value: lord, negate }, effChart)] };
     }
@@ -468,11 +554,11 @@ function parseSingleAtom(rawAtom: string): { clauses: CustomClause[]; multiGroup
       if (state.startsWith("own") || state === "swakshetra") return { clauses: [withChart({ field: "classical:dignity:planet-own", value: planet, negate }, effChart)] };
       if (state === "exalted" || state === "uccha" || state === "uchcha") return { clauses: [withChart({ field: "classical:dignity:planet-exalted", value: planet, negate }, effChart)] };
       if (state === "debilitated" || state === "neecha") return { clauses: [withChart({ field: "classical:dignity:planet-debilitated", value: planet, negate }, effChart)] };
-      if (negate && avasthaPlanetIdx[planet] && (state === "combust" || state === "astangata" || state === "ashtangatha")) {
-        return { clauses: [withChart({ field: "bhava:avastha:planet:combust", value: avasthaPlanetIdx[planet], negate: false }, effChart)] };
+      if (state === "combust" || state === "astangata" || state === "ashtangatha") {
+        return { clauses: [withChart({ field: "classical:dignity:planet-combust", value: planet, negate }, effChart)] };
       }
-      if (negate && avasthaPlanetIdx[planet] && (state === "retrograde" || state === "vakri")) {
-        return { clauses: [withChart({ field: "bhava:avastha:planet:retrograde", value: avasthaPlanetIdx[planet], negate: false }, effChart)] };
+      if (state === "retrograde" || state === "vakri") {
+        return { clauses: [withChart({ field: "classical:dignity:planet-retrograde", value: planet, negate }, effChart)] };
       }
       if (maitriSuffix) return { clauses: [withChart({ field: `classical:dignity:planet-${maitriSuffix}`, value: planet, negate }, effChart)] };
     }
@@ -764,13 +850,24 @@ export function formatClauseToFormula(clause: CustomClause): string | null {
     return p1 ? `${prefix}${p1} ${neg ? "notaspects" : "aspects"} L${v}` : null;
   }
 
+  const planetAspectRashi = /^classical:planet-aspect-rashi:([A-Za-z]+)$/.exec(f);
+  if (planetAspectRashi) {
+    const p1 = PLANET_SHORTHAND[planetAspectRashi[1]];
+    return p1 ? `${prefix}${p1} ${neg ? "notaspects" : "aspects"} R${v}` : null;
+  }
+
+  const lordAspectRashi = /^classical:lord-aspect-rashi:(\d+)$/.exec(f);
+  if (lordAspectRashi) {
+    return `${prefix}L${lordAspectRashi[1]} ${neg ? "notaspects" : "aspects"} R${v}`;
+  }
+
   const lordAspectPlanet = /^classical:lord-aspect-planet:(\d+)$/.exec(f);
   if (lordAspectPlanet) {
     const p2 = PLANET_SHORTHAND[String(v)];
     return p2 ? `${prefix}L${lordAspectPlanet[1]} ${neg ? "notaspects" : "aspects"} ${p2}` : null;
   }
 
-  const strengthLord = /^classical:(?:strength|dignity):lord-(strong|weak|own|exalted|debilitated|nat-friend|nat-neutral|nat-enemy|pm-friendly|pm-gf|pm-friend|pm-neutral|pm-enemy|pm-ge)$/.exec(f);
+  const strengthLord = /^classical:(?:strength|dignity):lord-(strong|weak|own|exalted|debilitated|combust|retrograde|nat-friend|nat-neutral|nat-enemy|pm-friendly|pm-gf|pm-friend|pm-neutral|pm-enemy|pm-ge)$/.exec(f);
   if (strengthLord) {
     const labelMap: Record<string, string> = {
       strong: "Strong",
@@ -778,6 +875,8 @@ export function formatClauseToFormula(clause: CustomClause): string | null {
       own: "Own",
       exalted: "Exalted",
       debilitated: "Debilitated",
+      combust: "Combust",
+      retrograde: "Retrograde",
       "nat-friend": "NatFriend",
       "nat-neutral": "NatNeutral",
       "nat-enemy": "NatEnemy",
@@ -791,13 +890,15 @@ export function formatClauseToFormula(clause: CustomClause): string | null {
     return `${prefix}L${v} is ${neg ? "not " : ""}${labelMap[strengthLord[1]]}`;
   }
 
-  const dignityPlanet = /^classical:dignity:planet-(own|exalted|debilitated|nat-friend|nat-neutral|nat-enemy|pm-friendly|pm-gf|pm-friend|pm-neutral|pm-enemy|pm-ge)$/.exec(f);
+  const dignityPlanet = /^classical:dignity:planet-(own|exalted|debilitated|combust|retrograde|nat-friend|nat-neutral|nat-enemy|pm-friendly|pm-gf|pm-friend|pm-neutral|pm-enemy|pm-ge)$/.exec(f);
   if (dignityPlanet) {
     const p = PLANET_SHORTHAND[String(v)];
     const labelMap: Record<string, string> = {
       own: "Own",
       exalted: "Exalted",
       debilitated: "Debilitated",
+      combust: "Combust",
+      retrograde: "Retrograde",
       "nat-friend": "NatFriend",
       "nat-neutral": "NatNeutral",
       "nat-enemy": "NatEnemy",

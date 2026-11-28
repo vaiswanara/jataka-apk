@@ -1,0 +1,13 @@
+{
+  "name": "ejataka-cli",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Standalone Windows CMD / Node.js CLI for e-Jataka Astro Terminal commands",
+  "bin": {
+    "ejataka": "./dist/ejataka.mjs"
+  },
+  "scripts": {
+    "build": "node ./build.mjs"
+  }
+}

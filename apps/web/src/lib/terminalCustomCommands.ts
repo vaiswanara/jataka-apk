@@ -1214,6 +1214,9 @@ const COMMAND_CATALOG: readonly TerminalSuggestion[] = [
   { label: "where", insertText: "where ", description: "Locate planet/lord across D1-D60, T1, P1 or scan varga charts" },
   { label: "who", insertText: "who ", description: "Scan all saved profiles matching a formula" },
   { label: "why", insertText: "why ", description: "Evaluate formula with Lagna, Dasha, House Lord & SAV facts" },
+  { label: "if", insertText: "if (", description: "Conditional branch: if (<cond>) then <msg|cmd> elif (...) then ... else ..." },
+  { label: "pac", insertText: "PAC between ", description: "Position, Aspect & Conjunction: PAC between L5 and L10" },
+  { label: "relation", insertText: "Relation between ", description: "Relationship check (PAC): Relation between L5 and L10" },
   { label: "explain", insertText: "explain ", description: "Detailed explanation of a formula or template" },
   { label: "check", insertText: "check ", description: "Test any custom formula on the active chart" },
   { label: "when-rule", insertText: "when-rule ", description: "Scan date windows for a saved Jataka Analyzer rule" },
@@ -1334,5 +1337,220 @@ export function getTerminalAutocompleteSuggestions(input: string): TerminalSugge
       .map((t) => ({ label: `theme ${t}`, insertText: `theme ${t}`, description: `Switch to ${t} theme` }));
   }
 
+  if (action === "if" && (!restLower || restLower === "(")) {
+    return [
+      {
+        label: 'if (Gu is Combust) then "..." else "..."',
+        insertText: 'if (Gu is Combust) then "Guru is Astangata" else "Guru is Clear"',
+        description: "Conditional message based on a chart rule",
+      },
+      {
+        label: 'if (L10 in H10) then "..." elif (...) else "..."',
+        insertText: 'if (L10 in H10) then "Strong Karma Yoga" elif (L10 in H6) then "Service Career" else "General Career"',
+        description: "Multi-branch if / elif / else decision tree",
+      },
+      {
+        label: "if (MD is Gu) then (when Gu aspects H10) else (when Sa aspects H10)",
+        insertText: "if (MD is Gu) then (when Gu aspects H10) else (when Sa aspects H10)",
+        description: "Run different terminal commands conditionally",
+      },
+    ];
+  }
+
   return [];
+}
+
+export interface TerminalIfEvalResult {
+  ok: boolean;
+  output: string;
+  actionType?: "message" | "command";
+  actionValue?: string;
+}
+
+function stripOuterParens(text: string): string {
+  const t = text.trim();
+  if (!t.startsWith("(") || !t.endsWith(")")) return t;
+  let depth = 0;
+  let quote: string | null = null;
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i];
+    if (quote) {
+      if (ch === quote && t[i - 1] !== "\\") quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      continue;
+    }
+    if (ch === "(") depth++;
+    else if (ch === ")") {
+      depth--;
+      if (depth === 0 && i < t.length - 1) return t;
+    }
+  }
+  return depth === 0 ? t.slice(1, -1).trim() : t;
+}
+
+function findTopLevelKeyword(input: string, keywords: string[], fromIndex: number): { index: number; keyword: string } | null {
+  let depth = 0;
+  let quote: string | null = null;
+  const lower = input.toLowerCase();
+
+  for (let i = fromIndex; i < input.length; i++) {
+    const ch = input[i];
+    if (quote) {
+      if (ch === quote && input[i - 1] !== "\\") quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      continue;
+    }
+    if (ch === "(") {
+      depth++;
+      continue;
+    }
+    if (ch === ")") {
+      depth = Math.max(0, depth - 1);
+      continue;
+    }
+    if (depth !== 0) continue;
+
+    for (const kw of keywords) {
+      if (!lower.startsWith(kw, i)) continue;
+      const before = i === 0 ? " " : input[i - 1];
+      const after = i + kw.length >= input.length ? " " : input[i + kw.length];
+      if ((/\s|\)/.test(before)) && (/\s|\(|['"]/.test(after))) {
+        return { index: i, keyword: kw };
+      }
+    }
+  }
+  return null;
+}
+
+function parseIfActionToken(rawAction: string): { actionType: "message" | "command"; actionValue: string } {
+  const t = rawAction.trim();
+  if ((t.startsWith('"') && t.endsWith('"')) || (t.startsWith("'") && t.endsWith("'"))) {
+    return { actionType: "message", actionValue: t.slice(1, -1) };
+  }
+  const inner = stripOuterParens(t);
+  if ((inner.startsWith('"') && inner.endsWith('"')) || (inner.startsWith("'") && inner.endsWith("'"))) {
+    return { actionType: "message", actionValue: inner.slice(1, -1) };
+  }
+  return { actionType: "command", actionValue: inner };
+}
+
+export function evaluateTerminalIfCommand(
+  rawBody: string,
+  ctx: TerminalChartContext,
+  dateLabel: string,
+): TerminalIfEvalResult {
+  const input = rawBody.trim();
+  if (!input) {
+    return {
+      ok: false,
+      output: 'Usage: if (<condition>) then <"message" | (command)> [elif (<condition>) then ...] [else ...]',
+    };
+  }
+
+  const branches: Array<{ condition?: string; actionRaw: string; label: string }> = [];
+  let cursor = 0;
+  let branchIdx = 0;
+
+  while (cursor < input.length) {
+    const thenMatch = findTopLevelKeyword(input, ["then"], cursor);
+    if (!thenMatch) {
+      return { ok: false, output: "Syntax error: expected 'then' after condition." };
+    }
+    const conditionRaw = stripOuterParens(input.slice(cursor, thenMatch.index));
+    if (!conditionRaw) {
+      return { ok: false, output: "Syntax error: empty condition before 'then'." };
+    }
+    const actionStart = thenMatch.index + thenMatch.keyword.length;
+    const nextBranch = findTopLevelKeyword(input, ["else if", "elif", "else"], actionStart);
+    const actionEnd = nextBranch ? nextBranch.index : input.length;
+    const actionRaw = input.slice(actionStart, actionEnd).trim();
+    if (!actionRaw) {
+      return { ok: false, output: "Syntax error: empty action after 'then'." };
+    }
+
+    branches.push({
+      condition: conditionRaw,
+      actionRaw,
+      label: branchIdx === 0 ? "IF" : `ELIF #${branchIdx}`,
+    });
+    branchIdx++;
+
+    if (!nextBranch) break;
+    if (nextBranch.keyword === "else") {
+      const elseAction = input.slice(nextBranch.index + nextBranch.keyword.length).trim();
+      if (!elseAction) {
+        return { ok: false, output: "Syntax error: empty action after 'else'." };
+      }
+      branches.push({ actionRaw: elseAction, label: "ELSE" });
+      break;
+    }
+    cursor = nextBranch.index + nextBranch.keyword.length;
+  }
+
+  const traceLines: string[] = [];
+  for (const branch of branches) {
+    if (!branch.condition) {
+      const parsedAction = parseIfActionToken(branch.actionRaw);
+      traceLines.push(`[ELSE]  Matched fallback branch`);
+      const bodyLines = parsedAction.actionType === "message" ? ["", `Result: ${parsedAction.actionValue}`] : [];
+      return {
+        ok: true,
+        output: [
+          `Conditional Evaluation | Chart: ${ctx.label} | Ref Date: ${dateLabel}`,
+          SEP,
+          ...traceLines,
+          ...bodyLines,
+        ].join("\n"),
+        ...parsedAction,
+      };
+    }
+
+    const tpl = resolveTerminalTemplate(branch.condition);
+    const formula = tpl ? tpl.formula : branch.condition;
+    const parsed = parseCustomRuleFormula(formula);
+    if ("error" in parsed) {
+      return { ok: false, output: `Condition error (${branch.label}): ${parsed.error}` };
+    }
+
+    const tempRule: FinderCustomRule = {
+      id: "terminal-if",
+      name: branch.condition,
+      events: [],
+      groups: parsed.groups,
+    };
+    const evalRes = formatRuleEvaluation(tempRule, ctx);
+    traceLines.push(`[${evalRes.passed ? "TRUE " : "FALSE"}] ${branch.label}: ${branch.condition}`);
+
+    if (evalRes.passed) {
+      const parsedAction = parseIfActionToken(branch.actionRaw);
+      const bodyLines = parsedAction.actionType === "message" ? ["", `Result: ${parsedAction.actionValue}`] : [];
+      return {
+        ok: true,
+        output: [
+          `Conditional Evaluation | Chart: ${ctx.label} | Ref Date: ${dateLabel}`,
+          SEP,
+          ...traceLines,
+          ...bodyLines,
+        ].join("\n"),
+        ...parsedAction,
+      };
+    }
+  }
+
+  return {
+    ok: true,
+    output: [
+      `Conditional Evaluation | Chart: ${ctx.label} | Ref Date: ${dateLabel}`,
+      SEP,
+      ...traceLines,
+      "",
+      "Result: No branch matched (no 'else' clause provided).",
+    ].join("\n"),
+  };
 }

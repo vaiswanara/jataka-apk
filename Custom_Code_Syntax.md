@@ -78,11 +78,12 @@ Checks whether a planet is in (or not in) a specific house counted from a refere
   ```
 
 ### 3. Aspect (Graha Drishti)
-Checks if a planet or house lord aspects (or does not aspect) a House, another Planet, or another House Lord.
-- **Syntax:** `[Chart:] <Planet|Lx> <aspects|aspect|notaspects|not aspects> <Hx|Ly|Planet>`
+Checks if a planet or house lord aspects (or does not aspect) a House, Rashi (Sign), another Planet, or another House Lord.
+- **Syntax:** `[Chart:] <Planet|Lx> <aspects|aspect|notaspects|not aspects> <Hx|Rx|Ly|Planet>`
 - **Examples:**
   ```text
   Gu aspects H7
+  Gu aspects R11
   L10 aspects L1
   Sa notaspects Ch
   ```
@@ -129,7 +130,9 @@ Checks strength, sign dignity, Panchadha/Natural Maitri, or non-combust / non-re
   ```text
   L1 is Strong
   Gu is Exalted
+  Gu is Combust
   Sk is not Combust
+  Bu is Retrograde
   L10 is GF
   ```
 
@@ -224,6 +227,9 @@ First activate a chart in the Terminal with `load <number>` or `chart <YYYY-MM-D
   compare 1 2 rules
   explain L2 in H11 AND SAV H11 > H12
   why L2 in H11 AND SAV H11 > H12
+  if (Gu is Combust) then "Guru is Astangata" else "Guru is Clear"
+  if (L10 in H10) then "Strong Karma Yoga" elif (L10 in H6) then "Service Career" else "General Career"
+  if (MD is Gu) then (when Gu aspects H10) else (when Sa aspects H10)
   ```
 - **Transit Panchanga & Tara Bala Filters (can be combined in `when` / `check`):**
   ```text

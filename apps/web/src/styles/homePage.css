@@ -276,6 +276,7 @@
 .home-learning-grid [data-module="jataka-analyzer"] { --module-start: #0f766e; --module-end: #115e59; }
 .home-learning-grid [data-module="tools"] { --module-start: #bf6818; --module-end: #974008; }
 .home-learning-grid [data-module="research"] { --module-start: #0e7490; --module-end: #155e75; }
+.home-learning-grid [data-module="terminal"] { --module-start: #1e293b; --module-end: #0f172a; }
 
 .home-learning-grid .home-icon-glyph {
   border-radius: 28%;

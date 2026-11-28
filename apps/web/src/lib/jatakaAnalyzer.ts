@@ -717,12 +717,89 @@ function createChartScopedValueLookup(
       return aspectedLords;
     }
 
+    if (fieldKey.startsWith("classical:lord-in-sign:")) {
+      const h1 = Number(fieldKey.split(":")[2]);
+      const lord1 = getHouseLord(h1, ascRasi);
+      const p1 = planets.find((row) => row.name === lord1);
+      if (!p1) return undefined;
+      const dispositor = RASHI_LORDS[p1.rasiIndex];
+      const matched: number[] = [];
+      for (let h2 = 1; h2 <= 12; h2++) {
+        if (h2 === h1) continue;
+        if (getHouseLord(h2, ascRasi) === dispositor) matched.push(h2);
+      }
+      return matched;
+    }
+
+    if (fieldKey.startsWith("classical:planet-in-lord-sign:")) {
+      const pName = fieldKey.split(":")[2];
+      const p1 = planets.find((row) => row.name === pName);
+      if (!p1) return undefined;
+      const dispositor = RASHI_LORDS[p1.rasiIndex];
+      const matched: number[] = [];
+      for (let h2 = 1; h2 <= 12; h2++) {
+        if (getHouseLord(h2, ascRasi) === dispositor) matched.push(h2);
+      }
+      return matched;
+    }
+
+    if (fieldKey.startsWith("classical:lord-in-planet-sign:")) {
+      const h1 = Number(fieldKey.split(":")[2]);
+      const lord1 = getHouseLord(h1, ascRasi);
+      const p1 = planets.find((row) => row.name === lord1);
+      if (!p1) return undefined;
+      const dispositor = RASHI_LORDS[p1.rasiIndex];
+      return dispositor !== lord1 ? [dispositor] : [];
+    }
+
+    if (fieldKey.startsWith("classical:lord-owns-rashi:")) {
+      const h1 = Number(fieldKey.split(":")[2]);
+      const lord1 = getHouseLord(h1, ascRasi);
+      const owned: number[] = [];
+      for (let r = 1; r <= 12; r++) {
+        if (RASHI_LORDS[r - 1] === lord1) owned.push(r);
+      }
+      return owned;
+    }
+
+    if (fieldKey.startsWith("classical:planet-owns-rashi:")) {
+      const pName = fieldKey.split(":")[2];
+      const owned: number[] = [];
+      for (let r = 1; r <= 12; r++) {
+        if (RASHI_LORDS[r - 1] === pName) owned.push(r);
+      }
+      return owned;
+    }
+
+    if (fieldKey.startsWith("classical:lord-owns-house:")) {
+      const h1 = Number(fieldKey.split(":")[2]);
+      const lord1 = getHouseLord(h1, ascRasi);
+      const owned: number[] = [];
+      for (let h = 1; h <= 12; h++) {
+        if (getHouseLord(h, ascRasi) === lord1) owned.push(h);
+      }
+      return owned;
+    }
+
+    if (fieldKey.startsWith("classical:planet-owns-house:")) {
+      const pName = fieldKey.split(":")[2];
+      const owned: number[] = [];
+      for (let h = 1; h <= 12; h++) {
+        if (getHouseLord(h, ascRasi) === pName) owned.push(h);
+      }
+      return owned;
+    }
+
+    if (fieldKey.startsWith("classical:lord-is-planet:")) {
+      const h1 = Number(fieldKey.split(":")[2]);
+      return getHouseLord(h1, ascRasi);
+    }
+
     if (fieldKey.startsWith("classical:parivartana:")) {
       const h1 = Number(fieldKey.split(":")[2]);
       const lord1 = getHouseLord(h1, ascRasi);
       const p1 = planets.find((row) => row.name === lord1);
       if (!p1) return undefined;
-      const houseOfP1 = bhavaFromLagna(p1.rasiIndex, ascRasi);
       const exchanged: number[] = [];
       for (let h2 = 1; h2 <= 12; h2++) {
         if (h2 === h1) continue;
@@ -730,8 +807,7 @@ function createChartScopedValueLookup(
         if (lord2 === lord1) continue;
         const p2 = planets.find((row) => row.name === lord2);
         if (!p2) continue;
-        const houseOfP2 = bhavaFromLagna(p2.rasiIndex, ascRasi);
-        if (houseOfP1 === h2 && houseOfP2 === h1) {
+        if (RASHI_LORDS[p1.rasiIndex] === lord2 && RASHI_LORDS[p2.rasiIndex] === lord1) {
           exchanged.push(h2);
         }
       }
@@ -858,7 +934,7 @@ function createChartScopedValueLookup(
       const hA = bhavaFromLagna(a.rasiIndex, ascRasi);
       const hB = bhavaFromLagna(b.rasiIndex, ascRasi);
       if (aspectsHouseNum(a, hB) || aspectsHouseNum(b, hA)) return true;
-      return RASHI_LORDS[b.rasiIndex] === a.name && RASHI_LORDS[a.rasiIndex] === b.name && a.rasiIndex !== b.rasiIndex;
+      return RASHI_LORDS[b.rasiIndex] === a.name || RASHI_LORDS[a.rasiIndex] === b.name;
     };
     const isPlanetLinkedToHouse = (p: DetailedPlanetPosition, house: number) => {
       if (bhavaFromLagna(p.rasiIndex, ascRasi) === house || aspectsHouseNum(p, house)) return true;
@@ -875,6 +951,12 @@ function createChartScopedValueLookup(
     }
     if (fieldKey === "classical:dignity:planet-debilitated") {
       return planets.filter(isDebil).map((p) => p.name);
+    }
+    if (fieldKey === "classical:dignity:planet-combust") {
+      return planets.filter((p) => Boolean(p.isCombust)).map((p) => p.name);
+    }
+    if (fieldKey === "classical:dignity:planet-retrograde") {
+      return planets.filter((p) => Boolean(p.isRetrograde)).map((p) => p.name);
     }
     if (fieldKey.startsWith("classical:dignity:planet-")) {
       const suffix = fieldKey.slice("classical:dignity:planet-".length);
@@ -895,6 +977,8 @@ function createChartScopedValueLookup(
       fieldKey === "classical:dignity:lord-own" ||
       fieldKey === "classical:dignity:lord-exalted" ||
       fieldKey === "classical:dignity:lord-debilitated" ||
+      fieldKey === "classical:dignity:lord-combust" ||
+      fieldKey === "classical:dignity:lord-retrograde" ||
       fieldKey === "classical:strength:lord-strong" ||
       fieldKey === "classical:strength:lord-weak"
     ) {
@@ -906,6 +990,8 @@ function createChartScopedValueLookup(
           fieldKey === "classical:dignity:lord-own" ? isOwn(p) :
           fieldKey === "classical:dignity:lord-exalted" ? isExalt(p) :
           fieldKey === "classical:dignity:lord-debilitated" ? isDebil(p) :
+          fieldKey === "classical:dignity:lord-combust" ? Boolean(p.isCombust) :
+          fieldKey === "classical:dignity:lord-retrograde" ? Boolean(p.isRetrograde) :
           fieldKey === "classical:strength:lord-strong" ? isStrongPlanet(p) :
           isWeakPlanet(p);
         if (ok) matched.push(h);
@@ -970,6 +1056,21 @@ function createChartScopedValueLookup(
       return planets
         .filter((p2) => p2.name !== pName1 && aspectsHouseNum(p1, bhavaFromLagna(p2.rasiIndex, ascRasi)))
         .map((p2) => p2.name);
+    }
+
+    if (fieldKey.startsWith("classical:planet-aspect-rashi:")) {
+      const pName = fieldKey.split(":")[2];
+      const p1 = planets.find((row) => row.name === pName);
+      if (!p1) return undefined;
+      return (getFullGrahaAspects(p1.name) ?? []).map((off) => ((p1.rasiIndex + off - 1) % 12) + 1);
+    }
+
+    if (fieldKey.startsWith("classical:lord-aspect-rashi:")) {
+      const house1 = Number(fieldKey.split(":")[2]);
+      const lord1 = getHouseLord(house1, ascRasi);
+      const p1 = planets.find((row) => row.name === lord1);
+      if (!p1) return undefined;
+      return (getFullGrahaAspects(p1.name) ?? []).map((off) => ((p1.rasiIndex + off - 1) % 12) + 1);
     }
 
     if (fieldKey.startsWith("classical:planet-aspect-lord:")) {

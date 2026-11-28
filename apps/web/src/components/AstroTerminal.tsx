@@ -30,6 +30,7 @@ import { parseCustomRuleFormula } from "../lib/customRuleParser";
 import {
   compareTerminalProfiles,
   evaluateTerminalFormula,
+  evaluateTerminalIfCommand,
   evaluateTerminalSavedRules,
   evaluateTerminalWhere,
   explainTerminalFormula,
@@ -217,6 +218,9 @@ Custom Jataka Analysis formulas
     Example: compare 1 2 L1 is Strong
   explain <formula> [--date YYYY-MM-DD]
     Evaluate a formula and show underlying Lagna, Dasha, House Lord and SAV facts. (Alias: why)
+  if (<cond>) then <"msg"|(cmd)> [elif (<cond>) then ...] [else ...] [--date YYYY-MM-DD]
+    Evaluate conditional branches (if / elif / else if / else) and print a message or run a command.
+    Example: if (Gu is Combust) then "Astangata" else "Clear"
   tara [YYYY-MM-DD|today]
     Show Tara Bala, Chandra Bala and Panchanga for the loaded profile on the given date.
   timeline [years] [--from YYYY-MM-DD]
@@ -332,6 +336,24 @@ export default function AstroTerminal({
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [suggestDismissed, setSuggestDismissed] = useState(false);
   const [suggestIndex, setSuggestIndex] = useState(-1);
+  const [fontSizePx, setFontSizePx] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem("ejataka-terminal-font-size"));
+      return Number.isFinite(saved) && saved >= 11 && saved <= 24 ? saved : 15;
+    } catch {
+      return 15;
+    }
+  });
+
+  const adjustFontSize = (delta: number) => {
+    setFontSizePx((prev) => {
+      const next = Math.min(24, Math.max(11, prev + delta));
+      try {
+        localStorage.setItem("ejataka-terminal-font-size", String(next));
+      } catch {}
+      return next;
+    });
+  };
 
   const menuBarRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -470,12 +492,12 @@ export default function AstroTerminal({
   };
 
   // Parse and execute command
-  const executeCommand = (cmdText: string, chosenCity?: City) => {
+  const executeCommand = (cmdText: string, chosenCity?: City, depth = 0) => {
     const trimmed = cmdText.trim();
     if (!trimmed) return;
 
     // Add to history
-    if (!chosenCity) {
+    if (!chosenCity && depth === 0) {
       setHistory((prev) => [...prev, trimmed]);
       setHistoryIndex(-1);
     }
@@ -1712,6 +1734,26 @@ export default function AstroTerminal({
     }
 
     // Auto-detect direct custom formula or template key (e.g. "L1 is Strong" or "vivaha" or "gurubalam")
+    if (action === "if") {
+      if (depth >= 3) {
+        report("Conditional command nesting limit (3) reached.", "error");
+        return;
+      }
+      const rawIfBody = trimmed.slice(2).trim();
+      const { text: ifBody, targetDate, dateLabel } = extractDateFlag(rawIfBody);
+      const ctx = resolveTerminalChartContext(activeProfile, birthDraft.current, targetDate);
+      if (!ctx) {
+        report("No active birth chart. Run 'load <number>' or 'chart <YYYY-MM-DD> <HH:mm> <city>' first.", "error");
+        return;
+      }
+      const res = evaluateTerminalIfCommand(ifBody, ctx, dateLabel);
+      report(res.output, res.ok ? "text" : "error");
+      if (res.ok && res.actionType === "command" && res.actionValue) {
+        executeCommand(res.actionValue, undefined, depth + 1);
+      }
+      return;
+    }
+
     const directFormula = extractDateFlag(trimmed);
     const directTpl = resolveTerminalTemplate(directFormula.text);
     const directParsed = directTpl ? null : parseCustomRuleFormula(directFormula.text);
@@ -1808,6 +1850,7 @@ export default function AstroTerminal({
     >
       <div
         className={`astro-terminal-window theme-${theme} ${crtEffect ? "crt-effect" : ""}`}
+        style={{ "--term-output-font-size": `${fontSizePx}px` } as React.CSSProperties}
       >
         <header className="astro-terminal-header">
           <div className="astro-terminal-title">
@@ -1863,6 +1906,26 @@ export default function AstroTerminal({
           </nav>
 
           <div className="astro-terminal-actions">
+            <button
+              className="astro-term-btn astro-term-font-btn"
+              type="button"
+              onClick={() => adjustFontSize(-1)}
+              disabled={fontSizePx <= 11}
+              aria-label="Decrease font size"
+              title={`Decrease font size (${fontSizePx}px)`}
+            >
+              A-
+            </button>
+            <button
+              className="astro-term-btn astro-term-font-btn"
+              type="button"
+              onClick={() => adjustFontSize(1)}
+              disabled={fontSizePx >= 24}
+              aria-label="Increase font size"
+              title={`Increase font size (${fontSizePx}px)`}
+            >
+              A+
+            </button>
             <AstroTerminalHelp />
             <details className="astro-terminal-settings">
               <summary className="astro-term-btn" aria-label="Terminal settings"><Settings2 size={18} aria-hidden="true" /> <span>Settings</span></summary>

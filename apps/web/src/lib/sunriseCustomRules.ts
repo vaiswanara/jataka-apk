@@ -129,7 +129,7 @@ const DASHA_LORD_OPTIONS = LORD_NUMBERS.map((key) => ({
 }));
 
 const DASHA_RASHI_OPTIONS = RASHI_NAMES.map(({ index, name }) => ({
-  key: index + 1,
+  key: index,
   label: name,
 }));
 
@@ -174,6 +174,8 @@ export const JATAKA_CLASSICAL_FIELD_GROUPS: { title: string; fields: Field[] }[]
       { key: "classical:dignity:planet-own", label: "Planet is in Own Sign", options: DIGNITY_PLANET_OPTIONS, chartScoped: true },
       { key: "classical:dignity:planet-exalted", label: "Planet is Exalted", options: DIGNITY_PLANET_OPTIONS, chartScoped: true },
       { key: "classical:dignity:planet-debilitated", label: "Planet is Debilitated (Neecha)", options: DIGNITY_PLANET_OPTIONS, chartScoped: true },
+      { key: "classical:dignity:planet-combust", label: "Planet is Combust (Astangata)", options: DIGNITY_PLANET_OPTIONS, chartScoped: true },
+      { key: "classical:dignity:planet-retrograde", label: "Planet is Retrograde (Vakri)", options: DIGNITY_PLANET_OPTIONS, chartScoped: true },
       { key: "classical:dignity:planet-nat-friend", label: "Planet in Natural Friend Sign (Naisargika Mitra)", options: DIGNITY_PLANET_OPTIONS, chartScoped: true },
       { key: "classical:dignity:planet-nat-neutral", label: "Planet in Natural Neutral Sign (Naisargika Sama)", options: DIGNITY_PLANET_OPTIONS, chartScoped: true },
       { key: "classical:dignity:planet-nat-enemy", label: "Planet in Natural Enemy Sign (Naisargika Shatru)", options: DIGNITY_PLANET_OPTIONS, chartScoped: true },
@@ -187,6 +189,8 @@ export const JATAKA_CLASSICAL_FIELD_GROUPS: { title: string; fields: Field[] }[]
       { key: "classical:dignity:lord-own", label: "Bhava Lord is in Own Sign", options: DASHA_LORD_OPTIONS, chartScoped: true },
       { key: "classical:dignity:lord-exalted", label: "Bhava Lord is Exalted", options: DASHA_LORD_OPTIONS, chartScoped: true },
       { key: "classical:dignity:lord-debilitated", label: "Bhava Lord is Debilitated (Neecha)", options: DASHA_LORD_OPTIONS, chartScoped: true },
+      { key: "classical:dignity:lord-combust", label: "Bhava Lord is Combust (Astangata)", options: DASHA_LORD_OPTIONS, chartScoped: true },
+      { key: "classical:dignity:lord-retrograde", label: "Bhava Lord is Retrograde (Vakri)", options: DASHA_LORD_OPTIONS, chartScoped: true },
       { key: "classical:dignity:lord-nat-friend", label: "Bhava Lord in Natural Friend Sign (Naisargika Mitra)", options: DASHA_LORD_OPTIONS, chartScoped: true },
       { key: "classical:dignity:lord-nat-neutral", label: "Bhava Lord in Natural Neutral Sign (Naisargika Sama)", options: DASHA_LORD_OPTIONS, chartScoped: true },
       { key: "classical:dignity:lord-nat-enemy", label: "Bhava Lord in Natural Enemy Sign (Naisargika Shatru)", options: DASHA_LORD_OPTIONS, chartScoped: true },
@@ -241,6 +245,23 @@ export const JATAKA_CLASSICAL_FIELD_GROUPS: { title: string; fields: Field[] }[]
     })),
   },
   {
+    title: "Planet/Lord-to-Rashi Aspect (Drishti)",
+    fields: [
+      ...PLANETS.map((planet) => ({
+        key: `classical:planet-aspect-rashi:${planet}`,
+        label: `${formatPlanetName(planet, "sanskrit")} aspects Rashi`,
+        options: DASHA_RASHI_OPTIONS,
+        chartScoped: true,
+      })),
+      ...BHAVA_NUMBERS.map((house) => ({
+        key: `classical:lord-aspect-rashi:${house}`,
+        label: `${formatLordName(house)} aspects Rashi`,
+        options: DASHA_RASHI_OPTIONS,
+        chartScoped: true,
+      })),
+    ],
+  },
+  {
     title: "Lord-to-Planet Aspect (Drishti)",
     fields: LORD_NUMBERS.map((house) => ({
       key: `classical:lord-aspect-planet:${house}`,
@@ -292,6 +313,59 @@ export const JATAKA_CLASSICAL_FIELD_GROUPS: { title: string; fields: Field[] }[]
       options: DASHA_LORD_OPTIONS,
       chartScoped: true,
     })),
+  },
+  {
+    title: "Lord-to-Lord Placement (Own Sign / Dispositor)",
+    fields: [
+      ...LORD_NUMBERS.map((house) => ({
+        key: `classical:lord-in-sign:${house}`,
+        label: `${formatLordName(house)} placed in own sign of`,
+        options: DASHA_LORD_OPTIONS,
+        chartScoped: true,
+      })),
+      ...PLANETS.map((planet) => ({
+        key: `classical:planet-in-lord-sign:${planet}`,
+        label: `${formatPlanetName(planet, "sanskrit")} placed in own sign of`,
+        options: DASHA_LORD_OPTIONS,
+        chartScoped: true,
+      })),
+      ...LORD_NUMBERS.map((house) => ({
+        key: `classical:lord-in-planet-sign:${house}`,
+        label: `${formatLordName(house)} placed in own sign of`,
+        options: ALL_PLANET_OPTIONS,
+        chartScoped: true,
+      })),
+      ...LORD_NUMBERS.map((house) => ({
+        key: `classical:lord-owns-rashi:${house}`,
+        label: `${formatLordName(house)} owns Rashi`,
+        options: DASHA_RASHI_OPTIONS,
+        chartScoped: true,
+      })),
+      ...PLANETS.map((planet) => ({
+        key: `classical:planet-owns-rashi:${planet}`,
+        label: `${formatPlanetName(planet, "sanskrit")} owns Rashi`,
+        options: DASHA_RASHI_OPTIONS,
+        chartScoped: true,
+      })),
+      ...LORD_NUMBERS.map((house) => ({
+        key: `classical:lord-owns-house:${house}`,
+        label: `${formatLordName(house)} owns House`,
+        options: DASHA_HOUSE_OPTIONS,
+        chartScoped: true,
+      })),
+      ...PLANETS.map((planet) => ({
+        key: `classical:planet-owns-house:${planet}`,
+        label: `${formatPlanetName(planet, "sanskrit")} owns House`,
+        options: DASHA_HOUSE_OPTIONS,
+        chartScoped: true,
+      })),
+      ...LORD_NUMBERS.map((house) => ({
+        key: `classical:lord-is-planet:${house}`,
+        label: `${formatLordName(house)} is Planet`,
+        options: ALL_PLANET_OPTIONS,
+        chartScoped: true,
+      })),
+    ],
   },
   {
     title: "Bhava Lord Conjoined with Planet",
@@ -552,6 +626,18 @@ export function customClauseLabel(clause: CustomClause) {
   const relMatch = /^(.+?)\s+((?:favourably |adversely )?associated with|conjoined with)(?:\s+(?:Planet|Bhava Lord|House))?$/.exec(field.label);
   if (relMatch) {
     return `${prefix}${relMatch[1]} ${clause.negate ? "is not" : "is"} ${relMatch[2]} ${value}`;
+  }
+  if (clause.field.startsWith("classical:lord-is-planet:")) {
+    const subj = field.label.replace(/\s+is Planet$/, "");
+    return `${prefix}${subj} ${clause.negate ? "is not" : "is"} ${value}`;
+  }
+  if (
+    clause.field.startsWith("classical:lord-in-sign:") ||
+    clause.field.startsWith("classical:planet-in-lord-sign:") ||
+    clause.field.startsWith("classical:lord-in-planet-sign:")
+  ) {
+    const subj = field.label.replace(/\s+placed in own sign of$/, "");
+    return `${prefix}${subj} ${clause.negate ? "is not placed in own sign of" : "is placed in own sign of"} ${value}`;
   }
   if (clause.field.startsWith("classical:parivartana:")) {
     const subj = field.label.replace(/\s+Parivartana with$/, "");
