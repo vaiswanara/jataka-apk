@@ -955,12 +955,140 @@ export function evaluateAllMatchConditions(
           catLabel = "Dignity & Avasthas";
         }
 
+        const formatHouseList = (houses: number[]) =>
+          houses.length === 1 ? `House ${houses[0]}` : `Houses ${houses.join(", ")}`;
+        const formatRashiList = (houses: number[]) =>
+          houses.map((r) => BHAVA_RASHI_NAMES[r - 1]?.name ?? String(r)).join(", ");
+        const formatConjunctionList = (houses: number[]) =>
+          houses
+            .map((id) => CONJUNCTION_OPTIONS.find((o) => o.id === id)?.name ?? String(id))
+            .join(", ");
+        const formatAvasthaList = (kind: string, houses: number[]) =>
+          kind === "avastha_lord"
+            ? houses.map((h) => formatLordName(h)).join(", ")
+            : houses.map((p) => formatPlanetName(PLANETS[p - 1] ?? "", "sanskrit")).join(", ");
+
+        let titleSuffix = "";
+        if (rule.kind === "rashi" || rule.kind === "lord_rashi") {
+          titleSuffix = ` ${formatRashiList(selection.houses)}`;
+        } else if (rule.kind === "conjunction" || rule.kind === "lord_conjunction") {
+          titleSuffix = ` ${formatConjunctionList(selection.houses)}`;
+        } else if (rule.kind === "avastha_lord" || rule.kind === "avastha_planet") {
+          titleSuffix = `: ${formatAvasthaList(rule.kind, selection.houses)}`;
+        } else {
+          titleSuffix = ` ${formatHouseList(selection.houses)}`;
+        }
+
+        const formatPassDetail = (): string => {
+          const isGroupTarget = rule.target === "Benefics" || rule.target === "Malefics";
+
+          if (rule.kind === "placement" && rule.target) {
+            if (!isGroupTarget) {
+              const p = person.planets.find((pl) => pl.name === rule.target);
+              if (p) {
+                const rashiIdx = getRashiFromDegree(p.fullLongitude);
+                const house = getHouseFrom(rashiIdx, person.ascendantRasiIndex);
+                const pName = formatPlanetName(rule.target, "sanskrit");
+                const houseText = formatHouseList(selection.houses);
+                return rule.required
+                  ? `${pName} is in House ${house} (${RASHI_NAMES[rashiIdx]}) — satisfies required ${houseText}.`
+                  : `${pName} is in House ${house} (${RASHI_NAMES[rashiIdx]}) — clear of restricted ${houseText}.`;
+              }
+            }
+            const houseText = formatHouseList(selection.houses);
+            return rule.required
+              ? `${rule.target} occupy ${houseText} in ${targetLabel}'s chart.`
+              : `No ${rule.target.toLowerCase()} occupy ${houseText} in ${targetLabel}'s chart.`;
+          }
+
+          if (rule.kind === "lord_placement" && rule.target) {
+            const lordHouseNum = Number(rule.target);
+            const lordName = formatLordName(lordHouseNum);
+            const lordSignIdx = (person.ascendantRasiIndex + lordHouseNum - 1) % 12;
+            const lordPlanetName = RASHI_LORDS[lordSignIdx];
+            const lordPlanet = person.planets.find((pl) => pl.name === lordPlanetName);
+            if (lordPlanet) {
+              const rashiIdx = getRashiFromDegree(lordPlanet.fullLongitude);
+              const house = getHouseFrom(rashiIdx, person.ascendantRasiIndex);
+              const lordDisplay = formatPlanetName(lordPlanetName, "sanskrit");
+              const houseText = formatHouseList(selection.houses);
+              return rule.required
+                ? `${lordName} (${lordDisplay}) is in House ${house} (${RASHI_NAMES[rashiIdx]}) — satisfies required ${houseText}.`
+                : `${lordName} (${lordDisplay}) is in House ${house} (${RASHI_NAMES[rashiIdx]}) — clear of restricted ${houseText}.`;
+            }
+          }
+
+          if (rule.kind === "rashi" && rule.target) {
+            const rashiText = formatRashiList(selection.houses);
+            if (!isGroupTarget) {
+              const p = person.planets.find((pl) => pl.name === rule.target);
+              if (p) {
+                const rashiIdx = getRashiFromDegree(p.fullLongitude);
+                const pName = formatPlanetName(rule.target, "sanskrit");
+                return rule.required
+                  ? `${pName} is in ${RASHI_NAMES[rashiIdx]} — satisfies required ${rashiText}.`
+                  : `${pName} is in ${RASHI_NAMES[rashiIdx]} — clear of restricted ${rashiText}.`;
+              }
+            }
+            return rule.required
+              ? `${rule.target} occupy ${rashiText} in ${targetLabel}'s chart.`
+              : `No ${rule.target.toLowerCase()} occupy ${rashiText} in ${targetLabel}'s chart.`;
+          }
+
+          if (rule.kind === "lord_rashi" && rule.target) {
+            const lordHouseNum = Number(rule.target);
+            const lordName = formatLordName(lordHouseNum);
+            const lordSignIdx = (person.ascendantRasiIndex + lordHouseNum - 1) % 12;
+            const lordPlanetName = RASHI_LORDS[lordSignIdx];
+            const lordPlanet = person.planets.find((pl) => pl.name === lordPlanetName);
+            if (lordPlanet) {
+              const rashiIdx = getRashiFromDegree(lordPlanet.fullLongitude);
+              const lordDisplay = formatPlanetName(lordPlanetName, "sanskrit");
+              const rashiText = formatRashiList(selection.houses);
+              return rule.required
+                ? `${lordName} (${lordDisplay}) is in ${RASHI_NAMES[rashiIdx]} — satisfies required ${rashiText}.`
+                : `${lordName} (${lordDisplay}) is in ${RASHI_NAMES[rashiIdx]} — clear of restricted ${rashiText}.`;
+            }
+          }
+
+          if (rule.kind === "aspect" || rule.kind === "lord_aspect") {
+            const houseText = formatHouseList(selection.houses);
+            return rule.required
+              ? `Aspects required ${houseText} in ${targetLabel}'s chart.`
+              : `Does not aspect restricted ${houseText} in ${targetLabel}'s chart.`;
+          }
+
+          if (rule.kind === "conjunction" || rule.kind === "lord_conjunction") {
+            const conjText = formatConjunctionList(selection.houses);
+            return rule.required
+              ? `Conjoined with required ${conjText} in ${targetLabel}'s chart.`
+              : `Not conjoined with restricted ${conjText} in ${targetLabel}'s chart.`;
+          }
+
+          if (rule.kind === "avastha_lord" || rule.kind === "avastha_planet") {
+            const targetsText = formatAvasthaList(rule.kind, selection.houses);
+            const avasthaWord =
+              rule.target === "neecha"
+                ? "Debilitated (Neecha)"
+                : rule.target === "combust"
+                  ? "Combust (Astangata)"
+                  : "Retrograde (Vakri)";
+            return `${targetsText} not ${avasthaWord} in ${targetLabel}'s chart.`;
+          }
+
+          return `Rule satisfied in ${targetLabel}'s chart.`;
+        };
+
+        const cleanIssues = issues
+          .map((iss) => (iss.startsWith(`${rule.label}: `) ? iss.slice(rule.label.length + 2) : iss))
+          .join("; ");
+
         items.push({
           id: `${targetLabel.toLowerCase()}-${rule.key}`,
           category: catKey,
           categoryLabel: catLabel,
-          title: `${targetLabel}: ${rule.label}`,
-          detail: passed ? `Rule satisfied in ${targetLabel}'s chart.` : issues.join("; "),
+          title: `${targetLabel}: ${rule.label}${titleSuffix}`,
+          detail: passed ? formatPassDetail() : cleanIssues,
           status: passed ? "pass" : "fail",
           target: targetLabel,
         });

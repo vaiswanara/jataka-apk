@@ -89,6 +89,62 @@
   --term-highlight: #f8fafc;
 }
 
+.astro-terminal-window.theme-light {
+  --term-bg: #ffffff;
+  --term-header-bg: #f8fafc;
+  --term-border: #111827;
+  --term-text: #0f172a;
+  --term-text-muted: #475569;
+  --term-accent: #9a3412;
+  --term-gold: #9a3412;
+  --term-prompt: #111827;
+  --term-table-border: #111827;
+  --term-chart-bg: #ffffff;
+  --term-chart-border: #111827;
+  --term-highlight: #000000;
+}
+
+.astro-terminal-window.theme-light select {
+  color-scheme: light;
+}
+
+.astro-terminal-window.theme-light .term-rasi-cell {
+  border-color: #111827;
+}
+
+.astro-terminal-window.theme-light .term-rasi-cell.has-lagna {
+  background: #fef3c7;
+  border: 2px solid #111827;
+}
+
+.astro-terminal-window.theme-light .term-planet-tag .deg { color: #166534; }
+.astro-terminal-window.theme-light .term-planet-tag.p-sun .name { color: #b45309; }
+.astro-terminal-window.theme-light .term-planet-tag.p-moon .name { color: #1e293b; }
+.astro-terminal-window.theme-light .term-planet-tag.p-mars .name { color: #b91c1c; }
+.astro-terminal-window.theme-light .term-planet-tag.p-mercury .name { color: #15803d; }
+.astro-terminal-window.theme-light .term-planet-tag.p-jupiter .name { color: #a16207; }
+.astro-terminal-window.theme-light .term-planet-tag.p-venus .name { color: #be185d; }
+.astro-terminal-window.theme-light .term-planet-tag.p-saturn .name { color: #1d4ed8; }
+.astro-terminal-window.theme-light .term-planet-tag.p-rahu .name { color: #6d28d9; }
+.astro-terminal-window.theme-light .term-planet-tag.p-ketu .name { color: #c2410c; }
+.astro-terminal-window.theme-light .term-planet-tag.lagna-tag { color: #991b1b; }
+
+.astro-terminal-window.theme-light .term-planet-tag .dignity-badge.exalted {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #166534;
+}
+.astro-terminal-window.theme-light .term-planet-tag .dignity-badge.debilitated {
+  background: #fee2e2;
+  color: #991b1b;
+  border-color: #991b1b;
+}
+.astro-terminal-window.theme-light .term-planet-tag .dignity-badge.own {
+  background: #dbeafe;
+  color: #1e40af;
+  border-color: #1e40af;
+}
+
 /* Terminal Window Frame */
 .astro-terminal-window {
   display: flex;
@@ -541,6 +597,19 @@
   overflow-wrap: anywhere;
 }
 
+.term-text-flow {
+  display: grid;
+  gap: 0;
+}
+
+.term-divider {
+  border: none;
+  border-top: 1px solid var(--term-border);
+  opacity: 0.45;
+  margin: 0.45rem 0;
+  width: 100%;
+}
+
 .astro-cmd-result .term-banner-pre {
   color: var(--term-gold);
   font: 0.78rem/1.4 var(--term-mono);
@@ -582,9 +651,11 @@
 
 .term-rasi-cell {
   background: var(--term-bg);
-  padding: 6px;
+  padding: 5px;
   display: flex;
   flex-direction: column;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
   font-size: 11px;
   border: 1px solid rgba(255, 255, 255, 0.05);
@@ -597,13 +668,18 @@
 
 .term-rasi-planets {
   display: flex;
-  flex-direction: column;
-  gap: 2.5px;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  align-content: center;
+  gap: 4px 8px;
+  width: 100%;
+  max-height: 100%;
   overflow-y: auto;
 }
 
 .term-planet-tag {
-  font-size: 10.5px;
+  font-size: calc(var(--term-output-font-size, 15px) * 0.85);
   line-height: 1.25;
   white-space: nowrap;
   display: flex;
@@ -613,7 +689,7 @@
 
 .term-planet-tag .deg {
   color: #76ff03;
-  font-size: 9.5px;
+  font-size: calc(var(--term-output-font-size, 15px) * 0.72);
 }
 
 /* Individual Planet Colors */
@@ -673,7 +749,7 @@
 .term-kundali-dasha {
   font-size: 11px;
   margin-top: 6px;
-  color: #ffd700;
+  color: var(--term-gold);
   font-weight: 600;
 }
 
@@ -776,7 +852,7 @@
 }
 
 .term-panchang-value {
-  color: #ffd700;
+  color: var(--term-gold);
   font-weight: 500;
   flex: 1;
 }
@@ -830,7 +906,7 @@
   background: transparent;
   color: var(--term-text);
   font: inherit;
-  font-size: 0.82rem;
+  font-size: var(--term-output-font-size, 0.82rem);
   text-align: left;
   cursor: pointer;
 }
@@ -844,7 +920,7 @@
 
 .astro-suggest-desc {
   color: var(--term-text-muted);
-  font-size: 0.78rem;
+  font-size: calc(var(--term-output-font-size, 0.82rem) * 0.9);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -875,7 +951,7 @@
   align-items: center;
   gap: 0.4rem;
   color: var(--term-prompt);
-  font: 650 0.85rem/1.2 var(--term-mono);
+  font: 650 var(--term-output-font-size, 0.85rem)/1.2 var(--term-mono);
   white-space: nowrap;
 }
 
@@ -888,7 +964,7 @@
   border-radius: 0.6rem;
   background: var(--term-bg);
   color: var(--term-highlight);
-  font: 400 1rem/1.3 var(--term-mono);
+  font: 400 var(--term-output-font-size, 1rem)/1.3 var(--term-mono);
 }
 
 .astro-terminal-input::placeholder {
@@ -987,5 +1063,356 @@
 
   .astro-terminal-icon {
     display: none;
+  }
+}
+
+/* Desktop-only Split Workbench (>= 1024px) */
+.astro-terminal-workspace {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.astro-terminal-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.astro-terminal-sidebar,
+.astro-terminal-workbench-toggle {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .astro-terminal-workbench-toggle {
+    display: inline-flex;
+  }
+
+  .astro-terminal-workspace.has-sidebar {
+    display: grid;
+    grid-template-columns: minmax(0, 40fr) minmax(0, 60fr);
+    min-height: 0;
+  }
+
+  .astro-terminal-workspace.has-sidebar .astro-terminal-main .term-kundali-grid {
+    display: none;
+  }
+
+  .astro-terminal-workspace.has-sidebar .astro-terminal-main .term-kundali-wrap {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    max-width: none;
+  }
+
+  .astro-terminal-workspace.has-sidebar .astro-terminal-main .term-kundali-header {
+    text-align: left;
+    text-transform: none;
+    letter-spacing: normal;
+    font-size: inherit;
+    font-weight: 500;
+    margin: 0;
+    color: var(--term-gold);
+  }
+
+  .astro-terminal-sidebar {
+    order: -1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    padding: 0.75rem;
+    background: var(--term-header-bg);
+    border-right: 1px solid var(--term-border);
+    overflow-y: auto;
+    min-height: 0;
+  }
+
+  .astro-side-chart-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.4rem;
+    margin-bottom: 0.35rem;
+  }
+
+  .astro-side-chart-header h3 {
+    margin: 0;
+  }
+
+  .astro-side-ctx-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    font-size: 0.88rem;
+    color: var(--term-text-muted);
+  }
+
+  .astro-side-ctx-pills span {
+    background: var(--term-header-bg);
+    border: 1px solid var(--term-border);
+    border-radius: 999px;
+    padding: 0.14rem 0.55rem;
+    color: var(--term-text);
+  }
+
+  .astro-side-chart-sub {
+    font-size: 0.92rem;
+    color: var(--term-text-muted);
+    margin-bottom: 0.45rem;
+  }
+
+  .astro-side-kundali {
+    margin: 0;
+    grid-template-rows: repeat(4, 86px);
+  }
+
+  .astro-side-kundali .term-planet-tag {
+    font-size: calc(var(--term-output-font-size, 15px) * 0.9);
+    line-height: 1.3;
+  }
+
+  .astro-side-kundali .term-planet-tag .deg {
+    font-size: calc(var(--term-output-font-size, 15px) * 0.78);
+  }
+
+  .astro-side-dasha {
+    margin-top: 0.45rem;
+    font-size: 0.9rem;
+    color: var(--term-gold);
+    font-family: var(--term-mono);
+  }
+
+  .astro-side-empty-chart p {
+    margin: 0 0 0.5rem;
+    font-size: 0.96rem;
+    color: var(--term-text-muted);
+  }
+
+  .astro-side-guide {
+    display: grid;
+    gap: 0.45rem;
+  }
+
+  .astro-side-syntax {
+    display: block;
+    padding: 0.45rem 0.6rem;
+    border-radius: 0.45rem;
+    background: var(--term-header-bg);
+    border: 1px solid var(--term-border);
+    color: var(--term-gold);
+    font-family: var(--term-mono);
+    font-size: 0.94rem;
+    word-break: break-word;
+  }
+
+  .astro-side-summary {
+    margin: 0;
+    font-size: 0.96rem;
+    color: var(--term-text);
+    line-height: 1.45;
+  }
+
+  .astro-side-example {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.4rem;
+    width: 100%;
+    text-align: left;
+    padding: 0.4rem 0.6rem;
+    border-radius: 0.45rem;
+    border: 1px dashed var(--term-border);
+    background: transparent;
+    color: var(--term-text-muted);
+    font-size: 0.91rem;
+    cursor: pointer;
+  }
+
+  .astro-side-guide-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.4rem;
+    margin-bottom: 0.45rem;
+  }
+
+  .astro-side-guide-head h3 {
+    margin: 0;
+  }
+
+  .astro-side-guide-title {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--term-highlight);
+  }
+
+  .astro-side-how {
+    margin: 0;
+    padding-left: 1.15rem;
+    font-size: 0.88rem;
+    color: var(--term-text-muted);
+    display: grid;
+    gap: 0.2rem;
+    line-height: 1.4;
+  }
+
+  .astro-side-aliases {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.85rem;
+    color: var(--term-text-muted);
+  }
+
+  .astro-side-aliases code {
+    padding: 0.1rem 0.4rem;
+    border-radius: 0.3rem;
+    background: var(--term-header-bg);
+    border: 1px solid var(--term-border);
+    color: var(--term-text);
+    font-family: var(--term-mono);
+  }
+
+  .astro-side-examples {
+    display: grid;
+    gap: 0.35rem;
+    margin-top: 0.25rem;
+  }
+
+  .astro-side-example-note {
+    font-size: 0.84rem;
+    color: var(--term-text-muted);
+  }
+
+  .astro-side-chip.is-selected {
+    border-color: var(--term-accent);
+    color: var(--term-highlight);
+    font-weight: 700;
+  }
+
+  .astro-side-example code {
+    color: var(--term-accent);
+    font-family: var(--term-mono);
+  }
+
+  .astro-side-example:hover {
+    border-color: var(--term-accent);
+    color: var(--term-highlight);
+  }
+
+  .astro-side-suggestions {
+    margin-top: 0.65rem;
+    padding-top: 0.55rem;
+    border-top: 1px dashed var(--term-border);
+  }
+
+  .astro-side-card {
+    background: var(--term-bg);
+    border: 1px solid var(--term-border);
+    border-radius: 0.6rem;
+    padding: 0.65rem 0.75rem;
+  }
+
+  .astro-side-card h3 {
+    margin: 0 0 0.5rem;
+    font-size: 0.86rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--term-accent);
+  }
+
+  .astro-side-kv {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.94rem;
+    padding: 0.22rem 0;
+    border-bottom: 1px dashed var(--term-border);
+  }
+
+  .astro-side-kv:last-child {
+    border-bottom: none;
+  }
+
+  .astro-side-kv span {
+    color: var(--term-text-muted);
+  }
+
+  .astro-side-kv strong {
+    color: var(--term-highlight);
+    text-align: right;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .astro-side-groups {
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .astro-side-group-title {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--term-text-muted);
+    margin-bottom: 0.3rem;
+  }
+
+  .astro-side-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .astro-side-chip {
+    padding: 0.28rem 0.55rem;
+    border-radius: 0.4rem;
+    border: 1px solid var(--term-border);
+    background: var(--term-header-bg);
+    color: var(--term-text);
+    font: 500 0.9rem/1.2 inherit;
+    cursor: pointer;
+    transition: border-color 0.15s, color 0.15s;
+  }
+
+  .astro-side-chip:hover {
+    border-color: var(--term-accent);
+    color: var(--term-highlight);
+  }
+
+  .astro-side-history {
+    display: grid;
+    gap: 0.3rem;
+  }
+
+  .astro-side-history-item {
+    width: 100%;
+    text-align: left;
+    padding: 0.35rem 0.5rem;
+    border-radius: 0.4rem;
+    border: 1px solid transparent;
+    background: var(--term-header-bg);
+    color: var(--term-text);
+    font: 400 0.91rem/1.25 var(--term-mono);
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .astro-side-history-item:hover {
+    border-color: var(--term-accent);
+    color: var(--term-highlight);
   }
 }

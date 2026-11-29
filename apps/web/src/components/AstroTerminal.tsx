@@ -1,5 +1,5 @@
 import React, { useState, useLayoutEffect, useEffect, useRef } from "react";
-import { ArrowDown, ChevronDown, Copy, Maximize2, Minimize2, Play, Settings2, Terminal, Trash2, X } from "lucide-react";
+import { ArrowDown, ChevronDown, Copy, Maximize2, Minimize2, PanelRightClose, PanelRightOpen, Play, Settings2, Terminal, Trash2, X } from "lucide-react";
 import { type AppPageId } from "./Sidebar";
 import MapLocationModal from "./MapLocationModal";
 import AstroTerminalHelp from "./AstroTerminalHelp";
@@ -19,6 +19,8 @@ import { calculateAshtakuta, type AshtakutaCalculation } from "../lib/ashtakuta"
 import {
   buildPlanetPosition,
   calculateJataka,
+  computeDivisionalChart,
+  DIVISIONAL_CHARTS,
   VIMSHOTTARI_LORDS,
 } from "../lib/jataka";
 import { birthUtcOffsetHours, formatClock, todayIso } from "../lib/format";
@@ -49,11 +51,13 @@ import {
   saveTerminalCustomRule,
   scanTerminalProfiles,
 } from "../lib/terminalCustomCommands";
+import { COMMAND_GUIDES, GUIDE_ALIASES } from "../lib/terminalCommandGuide";
 import "../styles/astroTerminal.css";
 
-export type TerminalTheme = "matrix" | "amber" | "cyber" | "classic";
+export type TerminalTheme = "matrix" | "amber" | "cyber" | "classic" | "light";
 
-const TERMINAL_THEMES = ["classic", "matrix", "amber", "cyber"] as const;
+const TERMINAL_THEMES = ["classic", "light", "matrix", "amber", "cyber"] as const;
+
 interface CommandMenuItem {
   label: string;
   command?: string;
@@ -254,6 +258,8 @@ interface CommandOutput {
   content?: string;
   chartData?: {
     title: string;
+    vargaLabel?: string;
+    showDegrees?: boolean;
     date: string;
     time: string;
     city: string;
@@ -336,6 +342,23 @@ export default function AstroTerminal({
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [suggestDismissed, setSuggestDismissed] = useState(false);
   const [suggestIndex, setSuggestIndex] = useState(-1);
+  const [selectedGuideId, setSelectedGuideId] = useState<string | null>(null);
+  const [showWorkbench, setShowWorkbench] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("ejataka-terminal-workbench") !== "0";
+    } catch {
+      return true;
+    }
+  });
+  const toggleWorkbench = () => {
+    setShowWorkbench((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("ejataka-terminal-workbench", next ? "1" : "0");
+      } catch { }
+      return next;
+    });
+  };
   const [fontSizePx, setFontSizePx] = useState<number>(() => {
     try {
       const saved = Number(localStorage.getItem("ejataka-terminal-font-size"));
@@ -350,7 +373,7 @@ export default function AstroTerminal({
       const next = Math.min(24, Math.max(11, prev + delta));
       try {
         localStorage.setItem("ejataka-terminal-font-size", String(next));
-      } catch {}
+      } catch { }
       return next;
     });
   };
@@ -559,6 +582,41 @@ export default function AstroTerminal({
         targetDate: hasDate ? first : todayIso(city.timeZone),
         profileName: undefined as string | undefined,
       };
+    }
+
+    function parseVargaFlag(cmdArgs: string[]): number {
+      for (const arg of cmdArgs) {
+        if (arg === "--navamsha" || arg === "--d9") return 9;
+        const m = /^--d(\d+)$/i.exec(arg);
+        if (m) {
+          const v = Number(m[1]);
+          if (DIVISIONAL_CHARTS.some((c) => c.varga === v)) return v;
+        }
+      }
+      return 1;
+    }
+
+    function buildVargaCells(
+      result: ReturnType<typeof calculateProfileLearningChart>["chart"],
+      varga: number,
+    ) {
+      if (varga <= 1) {
+        return buildChartCells(result, false).cells;
+      }
+      const div = computeDivisionalChart(varga, result.ascendant, result.planets);
+      return Array.from({ length: 12 }, (_, rasiIdx) => {
+        const list = div.rasiMap[rasiIdx] || [];
+        return {
+          rasiIndex: rasiIdx,
+          planets: list.map((p) => ({
+            name: p.name,
+            deg: p.name === "Lagna" ? `${p.degInRasi.toFixed(1)}°` : `${p.degInRasi.toFixed(1)}°`,
+            isLagna: p.name === "Lagna",
+            isRetro: p.isRetrograde,
+            dignity: p.dignity,
+          })),
+        };
+      });
     }
 
     function buildChartCells(
@@ -866,16 +924,44 @@ export default function AstroTerminal({
       setActiveProfile(selected);
       learningChart.current = null;
       birthDraft.current = null;
-      setOutputs((prev) => [
-        ...prev,
-        {
-          id: String(Date.now()),
-          command: trimmed,
-          timestamp: nowTime(),
-          type: "text",
-          content: `✓ Activated profile: ${selected.name} (${selected.date} ${selected.time}, ${selected.placeName || selected.cityKey})\nRun 'chart' or 'dasha' to inspect!`,
-        },
-      ]);
+      try {
+        const { chart: result, placeName } = calculateProfileLearningChart(selected, readAppSettings().ayanamsha);
+        learningChart.current = { chart: result, profileId: selected.id };
+        const { cells } = buildChartCells(result, false);
+        const curDasha = result.currentDasha;
+        const dashaSummary = curDasha
+          ? `Current Running Dasha: ${formatPlanetShortName(curDasha.mahadasha, "sanskrit")} MD - ${formatPlanetShortName(curDasha.antardasha, "sanskrit")} AD`
+          : undefined;
+        setOutputs((prev) => [
+          ...prev,
+          {
+            id: String(Date.now()),
+            command: trimmed,
+            timestamp: nowTime(),
+            type: "chart",
+            chartData: {
+              title: `Vedic Birth Chart for ${selected.name}`,
+              vargaLabel: "Rashi Chart (D1)",
+              date: selected.date,
+              time: selected.time,
+              city: placeName,
+              cells,
+              dashaSummary,
+            },
+          },
+        ]);
+      } catch {
+        setOutputs((prev) => [
+          ...prev,
+          {
+            id: String(Date.now()),
+            command: trimmed,
+            timestamp: nowTime(),
+            type: "text",
+            content: `✓ Activated profile: ${selected.name} (${selected.date} ${selected.time}, ${selected.placeName || selected.cityKey})`,
+          },
+        ]);
+      }
       return;
     }
 
@@ -916,7 +1002,10 @@ export default function AstroTerminal({
       action === "prashna"
     ) {
       const isPrashna = action === "pchart" || action === "prashna";
-      const showNavamsha = args.some((a) => a === "--navamsha" || a === "--d9");
+      const varga = parseVargaFlag(args);
+      const vargaInfo = DIVISIONAL_CHARTS.find((c) => c.varga === varga);
+      const showNavamsha = varga === 9;
+      const showDegrees = args.some((a) => a === "--deg" || a === "--degrees");
       const cleanArgs = args.filter((a) => !a.startsWith("--"));
 
       const now = new Date();
@@ -961,7 +1050,8 @@ export default function AstroTerminal({
           } : {}),
         };
         const { chart: result, placeName } = calculateProfileLearningChart(profile, readAppSettings().ayanamsha);
-        const { cells, navamshaCells } = buildChartCells(result, showNavamsha);
+        const cells = buildVargaCells(result, varga);
+        const navamshaCells = showNavamsha ? cells : undefined;
 
         let referenceLine: string | undefined;
         if (!isPrashna && activeProfile) {
@@ -982,6 +1072,8 @@ export default function AstroTerminal({
                 : activeProfile
                   ? `Transit Chart (Gocharam) · Ref: ${activeProfile.name}`
                   : "Transit Chart (Gocharam)",
+              vargaLabel: vargaInfo ? `${vargaInfo.name} (${vargaInfo.label})` : "Rashi Chart (D1)",
+              showDegrees,
               date: targetDate,
               time: targetTime,
               city: placeName,
@@ -1007,9 +1099,10 @@ export default function AstroTerminal({
       let targetDate = "";
       let targetTime = "";
       let cityName = "";
-      const showNavamsha = args.some(
-        (a) => a === "--navamsha" || a === "--d9"
-      );
+      const varga = parseVargaFlag(args);
+      const vargaInfo = DIVISIONAL_CHARTS.find((c) => c.varga === varga);
+      const showNavamsha = varga === 9;
+      const showDegrees = args.some((a) => a === "--deg" || a === "--degrees");
 
       const cleanArgs = args.filter((a) => !a.startsWith("--"));
 
@@ -1069,7 +1162,8 @@ export default function AstroTerminal({
           };
         }
 
-        const { cells, navamshaCells } = buildChartCells(result, showNavamsha);
+        const cells = buildVargaCells(result, varga);
+        const navamshaCells = showNavamsha ? cells : undefined;
 
         const curDasha = result.currentDasha;
         const dashaSummary = curDasha
@@ -1085,6 +1179,8 @@ export default function AstroTerminal({
             type: "chart",
             chartData: {
               title: loadedProfile ? `Vedic Birth Chart for ${loadedProfile.name}` : "Vedic Birth Chart",
+              vargaLabel: vargaInfo ? `${vargaInfo.name} (${vargaInfo.label})` : "Rashi Chart (D1)",
+              showDegrees,
               date: targetDate,
               time: targetTime,
               city: placeName,
@@ -1844,6 +1940,16 @@ export default function AstroTerminal({
     }
   };
 
+  const latestChartOutput = [...outputs].reverse().find((o) => o.type === "chart" && o.chartData);
+  const activeChart = latestChartOutput?.chartData;
+  const sideGridCells = activeChart ? activeChart.cells : null;
+
+  const typedCmdToken = inputVal.trim().split(/\s+/)[0].toLowerCase();
+  const lastCmdToken = (outputs[outputs.length - 1]?.command?.trim().split(/\s+/)[0] || "").toLowerCase();
+  const activeCmdToken = typedCmdToken || selectedGuideId || lastCmdToken || "chart";
+  const guideKey = GUIDE_ALIASES[activeCmdToken] || activeCmdToken;
+  const activeGuide = COMMAND_GUIDES[guideKey] || COMMAND_GUIDES.chart;
+
   return (
     <div
       className={`astro-terminal-container ${isFullscreen ? "fullscreen" : ""}`}
@@ -1942,6 +2048,15 @@ export default function AstroTerminal({
                 </label>
               </div>
             </details>
+            <button
+              className="astro-term-btn astro-terminal-workbench-toggle"
+              type="button"
+              onClick={toggleWorkbench}
+              aria-label={showWorkbench ? "Hide side panel" : "Show side panel"}
+              title={showWorkbench ? "Hide side panel" : "Show side panel"}
+            >
+              {showWorkbench ? <PanelRightClose size={18} aria-hidden="true" /> : <PanelRightOpen size={18} aria-hidden="true" />}
+            </button>
             <button className="astro-term-btn" type="button" onClick={() => setOutputs([])} aria-label="Clear output" title="Clear output">
               <Trash2 size={18} aria-hidden="true" />
             </button>
@@ -1956,335 +2071,485 @@ export default function AstroTerminal({
           </div>
         </header>
 
-        {selectedPlace && (
-          <p className="astro-terminal-place" role="status">Selected place · {selectedPlace.name} ({selectedPlace.timeZone})</p>
-        )}
-
-        {matchProfiles && (
-          <form className="astro-terminal-match-picker" onSubmit={insertMatchCommand} aria-label="Select profiles to match">
-            {matchProfiles.length < 2 ? <p>Save at least two birth profiles to use this shortcut.</p> : (
-              <>
-                <label>Groom
-                  <select value={groomId} onChange={(event) => setGroomId(event.target.value)}>
-                    <option value="">Select a profile</option>
-                    {matchProfiles.map(({ id, name, date }) => <option key={id} value={id} disabled={id === brideId}>{name} · {date}</option>)}
-                  </select>
-                </label>
-                <label>Bride
-                  <select value={brideId} onChange={(event) => setBrideId(event.target.value)}>
-                    <option value="">Select a profile</option>
-                    {matchProfiles.map(({ id, name, date }) => <option key={id} value={id} disabled={id === groomId}>{name} · {date}</option>)}
-                  </select>
-                </label>
-                <button type="submit" className="astro-term-run" disabled={!groomId || !brideId}>Insert command</button>
-              </>
+        <div className={`astro-terminal-workspace${showWorkbench ? " has-sidebar" : ""}`}>
+          <div className="astro-terminal-main">
+            {selectedPlace && (
+              <p className="astro-terminal-place" role="status">Selected place · {selectedPlace.name} ({selectedPlace.timeZone})</p>
             )}
-            {matchNotice && <p role="status">{matchNotice}</p>}
-          </form>
-        )}
 
-        <div className="astro-terminal-body" ref={terminalBodyRef} onScroll={handleOutputScroll}
-          role="log" aria-label="Command results" tabIndex={0}>
-          {outputs.length === 0 && (
-            <div className="astro-terminal-empty">
-              <Terminal size={26} aria-hidden="true" />
-              <h2>Ready for a command</h2>
-              <p>Choose a shortcut above or type <code>help</code> to see all commands.</p>
-            </div>
-          )}
-          {outputs.map((out) => (
-            <article key={out.id} className="astro-cmd-record">
-              <header className="astro-cmd-prompt-echo">
-                <span className="echo-prompt" aria-hidden="true">$</span>
-                <code className="echo-text">{out.command}</code>
-                <span className="echo-time">{out.timestamp}</span>
-                <button type="button" className="astro-term-btn astro-term-copy" onClick={(event) => void copyResult(event, out.id)}
-                  aria-label={`Copy result for ${out.command}`} title="Copy result">
-                  <Copy size={16} aria-hidden="true" />
-                  <span>Copy</span>
-                </button>
-              </header>
-              {copyStatus?.id === out.id && (
-                <p className="astro-terminal-copy-status" role="status">{copyStatus.copied ? "Result copied." : "Clipboard unavailable. Select the result to copy it."}</p>
+            {matchProfiles && (
+              <form className="astro-terminal-match-picker" onSubmit={insertMatchCommand} aria-label="Select profiles to match">
+                {matchProfiles.length < 2 ? <p>Save at least two birth profiles to use this shortcut.</p> : (
+                  <>
+                    <label>Groom
+                      <select value={groomId} onChange={(event) => setGroomId(event.target.value)}>
+                        <option value="">Select a profile</option>
+                        {matchProfiles.map(({ id, name, date }) => <option key={id} value={id} disabled={id === brideId}>{name} · {date}</option>)}
+                      </select>
+                    </label>
+                    <label>Bride
+                      <select value={brideId} onChange={(event) => setBrideId(event.target.value)}>
+                        <option value="">Select a profile</option>
+                        {matchProfiles.map(({ id, name, date }) => <option key={id} value={id} disabled={id === groomId}>{name} · {date}</option>)}
+                      </select>
+                    </label>
+                    <button type="submit" className="astro-term-run" disabled={!groomId || !brideId}>Insert command</button>
+                  </>
+                )}
+                {matchNotice && <p role="status">{matchNotice}</p>}
+              </form>
+            )}
+
+            <div className="astro-terminal-body" ref={terminalBodyRef} onScroll={handleOutputScroll}
+              role="log" aria-label="Command results" tabIndex={0}>
+              {outputs.length === 0 && (
+                <div className="astro-terminal-empty">
+                  <Terminal size={26} aria-hidden="true" />
+                  <h2>Ready for a command</h2>
+                  <p>Choose a shortcut above or type <code>help</code> to see all commands.</p>
+                </div>
               )}
+              {outputs.map((out) => (
+                <article key={out.id} className="astro-cmd-record">
+                  <header className="astro-cmd-prompt-echo">
+                    <span className="echo-prompt" aria-hidden="true">$</span>
+                    <code className="echo-text">{out.command}</code>
+                    <span className="echo-time">{out.timestamp}</span>
+                    <button type="button" className="astro-term-btn astro-term-copy" onClick={(event) => void copyResult(event, out.id)}
+                      aria-label={`Copy result for ${out.command}`} title="Copy result">
+                      <Copy size={16} aria-hidden="true" />
+                      <span>Copy</span>
+                    </button>
+                  </header>
+                  {copyStatus?.id === out.id && (
+                    <p className="astro-terminal-copy-status" role="status">{copyStatus.copied ? "Result copied." : "Clipboard unavailable. Select the result to copy it."}</p>
+                  )}
 
-              <div className="astro-cmd-result">
-                {out.type === "banner" && <pre className="term-banner-pre">{out.content}</pre>}
-                {out.type === "text" && <pre>{out.content}</pre>}
+                  <div className="astro-cmd-result">
+                    {out.type === "banner" && <pre className="term-banner-pre">{out.content}</pre>}
+                    {out.type === "text" && (
+                      <div className="term-text-flow">
+                        {String(out.content || "").split("\n").map((line, idx) =>
+                          /^\s*[─━\-=]{8,}\s*$/.test(line) ? (
+                            <hr key={idx} className="term-divider" />
+                          ) : (
+                            <pre key={idx}>{line || "\u00A0"}</pre>
+                          ),
+                        )}
+                      </div>
+                    )}
 
-                {out.type === "error" && (
-                  <pre style={{ color: "#ff5f56", fontWeight: "bold" }}>
-                    {out.content}
-                  </pre>
-                )}
+                    {out.type === "error" && (
+                      <pre style={{ color: "#ff5f56", fontWeight: "bold" }}>
+                        {out.content}
+                      </pre>
+                    )}
 
-                {/* Rich Chart Output */}
-                {out.type === "chart" && out.chartData && (
-                  <div className="term-kundali-wrap">
-                    <div className="term-kundali-header">
-                      {out.chartData.title} — {out.chartData.date}{" "}
-                      {out.chartData.time} ({out.chartData.city})
-                    </div>
-
-                    {(
-                      [
-                        { label: "Rashi Chart (D1)", cells: out.chartData.cells, dasha: out.chartData.dashaSummary },
-                        ...(out.chartData.navamshaCells
-                          ? [{ label: "Navamsha Chart (D9)", cells: out.chartData.navamshaCells, dasha: undefined }]
-                          : []),
-                      ]
-                    ).map((grid) => (
-                      <div className="term-kundali-grid" key={grid.label} style={grid.label.includes("D9") ? { marginTop: "0.85rem" } : undefined}>
-                        <div className="term-kundali-center">
-                          <div className="center-title">{grid.label}</div>
-                          {grid.dasha && (
-                            <div className="term-kundali-dasha">{grid.dasha}</div>
-                          )}
+                    {/* Rich Chart Output */}
+                    {out.type === "chart" && out.chartData && (
+                      <div className="term-kundali-wrap">
+                        <div className="term-kundali-header">
+                          {out.chartData.title} — {out.chartData.date}{" "}
+                          {out.chartData.time} ({out.chartData.city})
                         </div>
-                        {[11, 0, 1, 2, 10, 3, 9, 4, 8, 7, 6, 5].map((rashi) => {
-                          const planets = grid.cells[rashi]?.planets ?? [];
-                          return (
-                            <div key={rashi}
-                              className={`term-rasi-cell${planets.some((planet) => planet.isLagna) ? " has-lagna" : ""}`}>
-                              <div className="term-rasi-planets">
-                                {planets.map(({ name, deg, dignity }) => (
-                                  <span key={name} className={`term-planet-tag ${getPlanetColorClass(name)}`}>
-                                    <span className="name">{formatPlanetShortName(name, "sanskrit")}</span>
-                                    {deg && <span className="deg">{deg}</span>}
-                                    {dignity && dignity !== "Neutral" && (
-                                      <span className={`dignity-badge ${dignity.toLowerCase()}`}>{dignity}</span>
-                                    )}
-                                  </span>
-                                ))}
-                              </div>
+
+                        {(
+                          [
+                            { label: "Rashi Chart (D1)", cells: out.chartData.cells, dasha: out.chartData.dashaSummary },
+                            ...(out.chartData.navamshaCells
+                              ? [{ label: "Navamsha Chart (D9)", cells: out.chartData.navamshaCells, dasha: undefined }]
+                              : []),
+                          ]
+                        ).map((grid) => (
+                          <div className="term-kundali-grid" key={grid.label} style={grid.label.includes("D9") ? { marginTop: "0.85rem" } : undefined}>
+                            <div className="term-kundali-center">
+                              <div className="center-title">{grid.label}</div>
+                              {grid.dasha && (
+                                <div className="term-kundali-dasha">{grid.dasha}</div>
+                              )}
                             </div>
-                          );
-                        })}
+                            {[11, 0, 1, 2, 10, 3, 9, 4, 8, 7, 6, 5].map((rashi) => {
+                              const planets = grid.cells[rashi]?.planets ?? [];
+                              return (
+                                <div key={rashi}
+                                  className={`term-rasi-cell${planets.some((planet) => planet.isLagna) ? " has-lagna" : ""}`}>
+                                  <div className="term-rasi-planets">
+                                    {planets.map(({ name, deg }) => (
+                                      <span key={name} className={`term-planet-tag ${getPlanetColorClass(name)}`}>
+                                        <span className="name">{formatPlanetShortName(name, "sanskrit")}</span>
+                                        {out.chartData?.showDegrees && deg && <span className="deg">{deg}</span>}
+                                      </span>
+                                    ))}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ))}
                       </div>
-                    ))}
-                  </div>
-                )}
+                    )}
 
-                {/* Rich Marriage Match Output */}
-                {out.type === "match" && out.matchData && (
-                  <div className="term-match-card">
-                    <div className="term-match-header">
-                      <div>
-                        💑 <b style={{ color: "#ffd700" }}>Ashtakuta 36-Guna Marriage Scorecard</b>
-                        <div
-                          style={{
-                            color: "var(--term-text-muted)",
-                            fontSize: "11px",
-                            marginTop: "2px",
-                          }}
-                        >
-                          Groom: <b style={{ color: "#82b1ff" }}>{out.matchData.boyName}</b> | Bride:{" "}
-                          <b style={{ color: "#ff66c4" }}>{out.matchData.girlName}</b>
-                        </div>
-                      </div>
-                      <div className="score-box" style={{ color: out.matchData.calculation.totalScore >= 18 ? "#00e676" : "#ff5252" }}>
-                        {out.matchData.calculation.totalScore} /{" "}
-                        {out.matchData.calculation.maxScore} (
-                        {out.matchData.calculation.percentage}%)
-                      </div>
-                    </div>
-
-                    <table className="term-score-table">
-                      <thead>
-                        <tr>
-                          <th>Kuta Name</th>
-                          <th>Bride</th>
-                          <th>Groom</th>
-                          <th>Score</th>
-                          <th>Max</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {out.matchData.calculation.kutas.map((k, idx) => (
-                          <tr key={idx}>
-                            <td style={{ color: "#00f0ff", fontWeight: "600" }}>{k.name}</td>
-                            <td>{k.brideVal}</td>
-                            <td>{k.groomVal}</td>
-                            <td
+                    {/* Rich Marriage Match Output */}
+                    {out.type === "match" && out.matchData && (
+                      <div className="term-match-card">
+                        <div className="term-match-header">
+                          <div>
+                            💑 <b style={{ color: "var(--term-gold)" }}>Ashtakuta 36-Guna Marriage Scorecard</b>
+                            <div
                               style={{
-                                fontWeight: "bold",
-                                color:
-                                  k.score === k.max
-                                    ? "#00e676"
-                                    : k.score > 0
-                                      ? "#ffd700"
-                                      : "#ff5252",
+                                color: "var(--term-text-muted)",
+                                fontSize: "11px",
+                                marginTop: "2px",
                               }}
                             >
-                              {k.score}
-                            </td>
-                            <td style={{ opacity: 0.7 }}>{k.max}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                              Groom: <b style={{ color: "#82b1ff" }}>{out.matchData.boyName}</b> | Bride:{" "}
+                              <b style={{ color: "#ff66c4" }}>{out.matchData.girlName}</b>
+                            </div>
+                          </div>
+                          <div className="score-box" style={{ color: out.matchData.calculation.totalScore >= 18 ? "#00e676" : "#ff5252" }}>
+                            {out.matchData.calculation.totalScore} /{" "}
+                            {out.matchData.calculation.maxScore} (
+                            {out.matchData.calculation.percentage}%)
+                          </div>
+                        </div>
 
-                    <div
-                      className={`term-match-verdict ${out.matchData.calculation.totalScore >= 24
-                          ? "good"
-                          : out.matchData.calculation.totalScore >= 18
-                            ? "average"
-                            : "poor"
-                        }`}
-                    >
-                      <span>Verdict: {out.matchData.calculation.verdict}</span>
-                      <span>
-                        {out.matchData.calculation.totalScore >= 24
-                          ? "✅ Highly Favorable Match"
-                          : out.matchData.calculation.totalScore >= 18
-                            ? "⚠️ Average / Acceptable Match"
-                            : "❌ Inauspicious Match (Remedies required)"}
-                      </span>
-                    </div>
+                        <table className="term-score-table">
+                          <thead>
+                            <tr>
+                              <th>Kuta Name</th>
+                              <th>Bride</th>
+                              <th>Groom</th>
+                              <th>Score</th>
+                              <th>Max</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {out.matchData.calculation.kutas.map((k, idx) => (
+                              <tr key={idx}>
+                                <td style={{ color: "#00f0ff", fontWeight: "600" }}>{k.name}</td>
+                                <td>{k.brideVal}</td>
+                                <td>{k.groomVal}</td>
+                                <td
+                                  style={{
+                                    fontWeight: "bold",
+                                    color:
+                                      k.score === k.max
+                                        ? "#00e676"
+                                        : k.score > 0
+                                          ? "var(--term-gold)"
+                                          : "#ff5252",
+                                  }}
+                                >
+                                  {k.score}
+                                </td>
+                                <td style={{ opacity: 0.7 }}>{k.max}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+
+                        <div
+                          className={`term-match-verdict ${out.matchData.calculation.totalScore >= 24
+                            ? "good"
+                            : out.matchData.calculation.totalScore >= 18
+                              ? "average"
+                              : "poor"
+                            }`}
+                        >
+                          <span>Verdict: {out.matchData.calculation.verdict}</span>
+                          <span>
+                            {out.matchData.calculation.totalScore >= 24
+                              ? "✅ Highly Favorable Match"
+                              : out.matchData.calculation.totalScore >= 18
+                                ? "⚠️ Average / Acceptable Match"
+                                : "❌ Inauspicious Match (Remedies required)"}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Rich Panchanga Output */}
+                    {out.type === "panchang" && out.panchangData && (
+                      <div className="term-panchang-box">
+                        <div
+                          style={{
+                            fontSize: "12.5px",
+                            fontWeight: "bold",
+                            color: "var(--term-gold)",
+                            marginBottom: "10px",
+                            letterSpacing: "0.5px",
+                          }}
+                        >
+                          🗓️ Daily Panchangam — {out.panchangData.date} (
+                          {out.panchangData.vaara}) | {out.panchangData.city}
+                        </div>
+
+                        <div className="term-panchang-row">
+                          <div className="term-panchang-label">Tithi</div>
+                          <div className="term-panchang-value" style={{ color: "var(--term-gold)" }}>
+                            {out.panchangData.tithi}
+                          </div>
+                        </div>
+                        <div className="term-panchang-row">
+                          <div className="term-panchang-label">Nakshatra</div>
+                          <div className="term-panchang-value" style={{ color: "#00e676" }}>
+                            {out.panchangData.nakshatra}
+                          </div>
+                        </div>
+                        <div className="term-panchang-row">
+                          <div className="term-panchang-label">Yoga</div>
+                          <div className="term-panchang-value" style={{ color: "#b388ff" }}>
+                            {out.panchangData.yoga}
+                          </div>
+                        </div>
+                        <div className="term-panchang-row">
+                          <div className="term-panchang-label">Karana</div>
+                          <div className="term-panchang-value" style={{ color: "#82b1ff" }}>
+                            {out.panchangData.karana}
+                          </div>
+                        </div>
+                        <div className="term-panchang-row">
+                          <div className="term-panchang-label">Sunrise / Sunset</div>
+                          <div className="term-panchang-value">
+                            <span style={{ color: "var(--term-gold)" }}>☀️ {out.panchangData.sunrise}</span> —{" "}
+                            <span style={{ color: "#ff66c4" }}>🌙 {out.panchangData.sunset}</span>
+                          </div>
+                        </div>
+                        <div className="term-panchang-row">
+                          <div className="term-panchang-label">Rahu Kalam</div>
+                          <div className="term-panchang-value highlight-red">
+                            {out.panchangData.rahuKalam} [Inauspicious]
+                          </div>
+                        </div>
+                        <div className="term-panchang-row">
+                          <div className="term-panchang-label">Yamagandam</div>
+                          <div className="term-panchang-value" style={{ color: "#ff9100" }}>
+                            {out.panchangData.yamagandam}
+                          </div>
+                        </div>
+                        <div className="term-panchang-row">
+                          <div className="term-panchang-label">Gulika Kalam</div>
+                          <div className="term-panchang-value" style={{ color: "#ffca28" }}>
+                            {out.panchangData.gulikaKalam}
+                          </div>
+                        </div>
+                        <div className="term-panchang-row">
+                          <div className="term-panchang-label">Abhijit Muhurtha</div>
+                          <div className="term-panchang-value highlight-green">
+                            {out.panchangData.abhijit} [Highly Auspicious]
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
-                )}
-
-                {/* Rich Panchanga Output */}
-                {out.type === "panchang" && out.panchangData && (
-                  <div className="term-panchang-box">
-                    <div
-                      style={{
-                        fontSize: "12.5px",
-                        fontWeight: "bold",
-                        color: "#ffd700",
-                        marginBottom: "10px",
-                        letterSpacing: "0.5px",
-                      }}
-                    >
-                      🗓️ Daily Panchangam — {out.panchangData.date} (
-                      {out.panchangData.vaara}) | {out.panchangData.city}
-                    </div>
-
-                    <div className="term-panchang-row">
-                      <div className="term-panchang-label">Tithi</div>
-                      <div className="term-panchang-value" style={{ color: "#ffd700" }}>
-                        {out.panchangData.tithi}
-                      </div>
-                    </div>
-                    <div className="term-panchang-row">
-                      <div className="term-panchang-label">Nakshatra</div>
-                      <div className="term-panchang-value" style={{ color: "#00e676" }}>
-                        {out.panchangData.nakshatra}
-                      </div>
-                    </div>
-                    <div className="term-panchang-row">
-                      <div className="term-panchang-label">Yoga</div>
-                      <div className="term-panchang-value" style={{ color: "#b388ff" }}>
-                        {out.panchangData.yoga}
-                      </div>
-                    </div>
-                    <div className="term-panchang-row">
-                      <div className="term-panchang-label">Karana</div>
-                      <div className="term-panchang-value" style={{ color: "#82b1ff" }}>
-                        {out.panchangData.karana}
-                      </div>
-                    </div>
-                    <div className="term-panchang-row">
-                      <div className="term-panchang-label">Sunrise / Sunset</div>
-                      <div className="term-panchang-value">
-                        <span style={{ color: "#ffd700" }}>☀️ {out.panchangData.sunrise}</span> —{" "}
-                        <span style={{ color: "#ff66c4" }}>🌙 {out.panchangData.sunset}</span>
-                      </div>
-                    </div>
-                    <div className="term-panchang-row">
-                      <div className="term-panchang-label">Rahu Kalam</div>
-                      <div className="term-panchang-value highlight-red">
-                        {out.panchangData.rahuKalam} [Inauspicious]
-                      </div>
-                    </div>
-                    <div className="term-panchang-row">
-                      <div className="term-panchang-label">Yamagandam</div>
-                      <div className="term-panchang-value" style={{ color: "#ff9100" }}>
-                        {out.panchangData.yamagandam}
-                      </div>
-                    </div>
-                    <div className="term-panchang-row">
-                      <div className="term-panchang-label">Gulika Kalam</div>
-                      <div className="term-panchang-value" style={{ color: "#ffca28" }}>
-                        {out.panchangData.gulikaKalam}
-                      </div>
-                    </div>
-                    <div className="term-panchang-row">
-                      <div className="term-panchang-label">Abhijit Muhurtha</div>
-                      <div className="term-panchang-value highlight-green">
-                        {out.panchangData.abhijit} [Highly Auspicious]
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </article>
-          ))}
-        </div>
-
-        {!isAtLatest && (
-          <div className="astro-terminal-latest">
-            <button type="button" className="astro-term-btn" onClick={jumpToLatest}>
-              <ArrowDown size={16} aria-hidden="true" /> Latest result
-            </button>
-          </div>
-        )}
-
-        <div className="astro-terminal-input-wrap">
-          {suggestions.length > 0 && (
-            <div className="astro-terminal-suggest" role="listbox" aria-label="Command suggestions">
-              {suggestions.map((s, idx) => (
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={idx === suggestIndex}
-                  key={s.label}
-                  className={`astro-suggest-item${idx === suggestIndex ? " is-active" : ""}`}
-                  onMouseDown={(event) => {
-                    event.preventDefault();
-                    applySuggestion(s.insertText);
-                  }}
-                >
-                  <span className="astro-suggest-cmd">{s.label}</span>
-                  <span className="astro-suggest-desc">{s.description}</span>
-                </button>
+                </article>
               ))}
             </div>
-          )}
 
-          <form className="astro-terminal-prompt-line" onSubmit={(event) => {
-            event.preventDefault();
-            executeCommand(inputVal);
-            setInputVal("");
-            setSuggestIndex(-1);
-            setSuggestDismissed(false);
-          }}>
-            <div className="astro-terminal-prompt-label" aria-hidden="true">
-              <span className="user">epata@vaiswanara</span>
-              <span className="symbol">$</span>
-            </div>
-            <input
-              ref={inputRef}
-              type="text"
-              className="astro-terminal-input"
-              value={inputVal}
-              onChange={(event) => {
-                setInputVal(event.target.value);
-                setSuggestDismissed(false);
+            {!isAtLatest && (
+              <div className="astro-terminal-latest">
+                <button type="button" className="astro-term-btn" onClick={jumpToLatest}>
+                  <ArrowDown size={16} aria-hidden="true" /> Latest result
+                </button>
+              </div>
+            )}
+
+            <div className="astro-terminal-input-wrap">
+              {suggestions.length > 0 && (
+                <div className="astro-terminal-suggest" role="listbox" aria-label="Command suggestions">
+                  {suggestions.map((s, idx) => (
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={idx === suggestIndex}
+                      key={s.label}
+                      className={`astro-suggest-item${idx === suggestIndex ? " is-active" : ""}`}
+                      onMouseDown={(event) => {
+                        event.preventDefault();
+                        applySuggestion(s.insertText);
+                      }}
+                    >
+                      <span className="astro-suggest-cmd">{s.label}</span>
+                      <span className="astro-suggest-desc">{s.description}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <form className="astro-terminal-prompt-line" onSubmit={(event) => {
+                event.preventDefault();
+                executeCommand(inputVal);
+                setInputVal("");
                 setSuggestIndex(-1);
-              }}
-              onKeyDown={handleKeyDown}
-              aria-label="Terminal command"
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              enterKeyHint="go"
-              placeholder="Type a command…"
-            />
-            <button className="astro-term-run" type="submit" disabled={!inputVal.trim()}>
-              <Play size={16} aria-hidden="true" /> Run
-            </button>
-          </form>
+                setSuggestDismissed(false);
+              }}>
+                <div className="astro-terminal-prompt-label" aria-hidden="true">
+                  <span className="user">epata</span>
+                  <span className="symbol">$</span>
+                </div>
+                <input
+                  ref={inputRef}
+                  type="text"
+                  className="astro-terminal-input"
+                  value={inputVal}
+                  onChange={(event) => {
+                    setInputVal(event.target.value);
+                    setSuggestDismissed(false);
+                    setSuggestIndex(-1);
+                  }}
+                  onKeyDown={handleKeyDown}
+                  aria-label="Terminal command"
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  enterKeyHint="go"
+                  placeholder="Type a command…"
+                />
+                <button className="astro-term-run" type="submit" disabled={!inputVal.trim()}>
+                  <Play size={16} aria-hidden="true" /> Run
+                </button>
+              </form>
+            </div>
+          </div>
+
+          {showWorkbench && (
+            <aside className="astro-terminal-sidebar" aria-label="Terminal workbench">
+              <section className="astro-side-card astro-side-chart-card">
+                <div className="astro-side-chart-header">
+                  <h3>{activeChart ? (activeChart.vargaLabel || "Rashi Chart (D1)") : "Active Chart"}</h3>
+                  <div className="astro-side-ctx-pills">
+                    <span title="Selected Place">📍 {selectedPlace ? selectedPlace.name : "Default"}</span>
+                    {activeProfile && <span title="Loaded Profile">👤 {activeProfile.name}</span>}
+                  </div>
+                </div>
+
+                {activeChart && sideGridCells ? (
+                  <>
+                    <div className="astro-side-chart-sub">
+                      {activeChart.title} · {activeChart.date} {activeChart.time} ({activeChart.city})
+                    </div>
+                    <div className="term-kundali-grid astro-side-kundali">
+                      <div className="term-kundali-center">
+                        <div className="center-title">{activeChart.vargaLabel || "Rashi Chart (D1)"}</div>
+                        {activeChart.dashaSummary && (
+                          <div className="term-kundali-dasha">{activeChart.dashaSummary}</div>
+                        )}
+                      </div>
+                      {[11, 0, 1, 2, 10, 3, 9, 4, 8, 7, 6, 5].map((rashi) => {
+                        const planets = sideGridCells[rashi]?.planets ?? [];
+                        return (
+                          <div
+                            key={rashi}
+                            className={`term-rasi-cell${planets.some((planet) => planet.isLagna) ? " has-lagna" : ""}`}
+                          >
+                            <div className="term-rasi-planets">
+                              {planets.map(({ name, deg }) => (
+                                <span key={name} className={`term-planet-tag ${getPlanetColorClass(name)}`}>
+                                  <span className="name">{formatPlanetShortName(name, "sanskrit")}</span>
+                                  {activeChart.showDegrees && deg && <span className="deg">{deg}</span>}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </>
+                ) : (
+                  <div className="astro-side-empty-chart">
+                    <p>No chart loaded yet. Switch view anytime with a command:</p>
+                    <div className="astro-side-chips">
+                      <button type="button" className="astro-side-chip" onClick={() => executeCommand("chart")}>chart (D1)</button>
+                      <button type="button" className="astro-side-chip" onClick={() => executeCommand("tchart")}>tchart (Transit)</button>
+                      <button type="button" className="astro-side-chip" onClick={() => executeCommand("pchart")}>pchart (Prashna)</button>
+                      <button type="button" className="astro-side-chip" onClick={() => executeCommand("chart --d9")}>chart --d9</button>
+                    </div>
+                  </div>
+                )}
+              </section>
+
+              <section className="astro-side-card astro-side-guide-card">
+                <div className="astro-side-guide-head">
+                  <h3>Command Syntax &amp; Guide</h3>
+                  <span className="astro-side-guide-title">{activeGuide.title}</span>
+                </div>
+
+                <div className="astro-side-guide">
+                  <code className="astro-side-syntax">{activeGuide.syntax}</code>
+                  <p className="astro-side-summary">{activeGuide.purpose}</p>
+
+                  {activeGuide.howToUse.length > 0 && (
+                    <ul className="astro-side-how">
+                      {activeGuide.howToUse.map((step, idx) => (
+                        <li key={idx}>{step}</li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {activeGuide.aliases && activeGuide.aliases.length > 0 && (
+                    <div className="astro-side-aliases">
+                      Aliases: {activeGuide.aliases.map((a) => <code key={a}>{a}</code>)}
+                    </div>
+                  )}
+
+                  <div className="astro-side-examples">
+                    <div className="astro-side-group-title">Examples (click to insert)</div>
+                    {activeGuide.examples.map((ex) => (
+                      <button
+                        key={ex.cmd}
+                        type="button"
+                        className="astro-side-example"
+                        title={`Insert "${ex.cmd}"`}
+                        onClick={() => {
+                          setInputVal(ex.cmd);
+                          inputRef.current?.focus();
+                        }}
+                      >
+                        <code>{ex.cmd}</code>
+                        <span className="astro-side-example-note">{ex.note}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {suggestions.length > 0 && inputVal.trim().length > 0 && (
+                  <div className="astro-side-suggestions">
+                    <div className="astro-side-group-title">Matching Commands</div>
+                    <div className="astro-side-chips">
+                      {suggestions.slice(0, 6).map((s) => (
+                        <button
+                          key={s.label}
+                          type="button"
+                          className="astro-side-chip"
+                          title={s.description}
+                          onClick={() => applySuggestion(s.insertText)}
+                        >
+                          {s.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="astro-side-suggestions">
+                  <div className="astro-side-group-title">Browse All Commands</div>
+                  <div className="astro-side-chips">
+                    {Object.values(COMMAND_GUIDES).map((g) => (
+                      <button
+                        key={g.id}
+                        type="button"
+                        className={`astro-side-chip${activeGuide.id === g.id ? " is-selected" : ""}`}
+                        title={g.title}
+                        onClick={() => setSelectedGuideId(g.id)}
+                      >
+                        {g.id}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </section>
+            </aside>
+          )}
         </div>
       </div>
       {placePicker && (
