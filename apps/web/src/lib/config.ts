@@ -11,9 +11,9 @@ export interface AppConfig {
 }
 
 export const DEFAULT_CONFIG: AppConfig = {
-  broadcastFeedUrl: "https://vaiswanara.com/jataka/broadcast.json",
-  lessonsFeedUrl: "https://vaiswanara.com/jataka/lessons.json",
-  liveClassesFeedUrl: "https://vaiswanara.com/jataka/live-classes.json",
+  broadcastFeedUrl: "https://vaiswanara.github.io/epata-data/broadcast.json",
+  lessonsFeedUrl: "https://vaiswanara.github.io/epata-data/lessons.json",
+  liveClassesFeedUrl: "https://vaiswanara.github.io/epata-data/live-classes.json",
 };
 
 export const LOCAL_FEED_CONFIG: AppConfig = {

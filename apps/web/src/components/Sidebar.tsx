@@ -471,11 +471,11 @@ export default function Sidebar({
         className={`sidebar-drawer ${isOpen ? "open" : ""}`}
         aria-label="Application Navigation Sidebar"
       >
-        {/* Top Header: Small logo and "e-JATAKA" text. No subtitle/caption. */}
+        {/* Top Header: Small logo and "Vaiswanara" text. No subtitle/caption. */}
         <div className="sidebar-header">
           <div className="sidebar-brand">
-            <img src="./logo.png" alt="e-JATAKA" className="sidebar-logo-img" />
-            <h2 className="sidebar-brand-title">e-JATAKA</h2>
+            <img src="./logo.png" alt="Vaiswanara" className="sidebar-logo-img" />
+            <h2 className="sidebar-brand-title">Vaiswanara</h2>
           </div>
           <button
             type="button"

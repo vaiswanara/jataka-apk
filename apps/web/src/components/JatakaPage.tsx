@@ -670,7 +670,7 @@ export default function JatakaPage({
             <img src="./logo.png" alt="e-Jataka Logo" className="brand-logo-img" />
           </div>
           <div>
-            <h1 className="brand-title">e-Jataka</h1>
+            <h1 className="brand-title">Vaiswanara</h1>
             <p className="brand-subtitle">Offline App</p>
           </div>
         </div>

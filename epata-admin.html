@@ -1,0 +1,1696 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vaiswanara — e-PATA Data Admin</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #d97706;
+      --primary-hover: #b45309;
+      --primary-soft: #fef3c7;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --success: #16a34a;
+      --success-soft: #dcfce7;
+      --info: #2563eb;
+      --info-soft: #dbeafe;
+      --radius: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .brand span {
+      font-size: 0.8rem;
+      color: var(--muted);
+      background: var(--bg);
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 18px 16px 60px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .conn-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: flex-end;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+      min-width: 160px;
+    }
+
+    .field label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    input,
+    select,
+    textarea {
+      font: inherit;
+      font-size: 0.9rem;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+      width: 100%;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: 2px solid var(--primary-soft);
+      border-color: var(--primary);
+    }
+
+    textarea {
+      min-height: 82px;
+      resize: vertical;
+    }
+
+    button {
+      font: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    button:hover {
+      background: var(--bg);
+    }
+
+    button.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    button.primary:hover {
+      background: var(--primary-hover);
+    }
+
+    button.success {
+      background: var(--success);
+      border-color: var(--success);
+      color: #fff;
+    }
+
+    button.danger {
+      background: #fff;
+      border-color: #fecaca;
+      color: var(--danger);
+    }
+
+    button.danger:hover {
+      background: var(--danger-soft);
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .tab-btn {
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .tab-btn.active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: #92400e;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .badge.dirty {
+      background: var(--primary-soft);
+      border-color: #fcd34d;
+      color: #92400e;
+    }
+
+    .badge.on {
+      background: var(--success-soft);
+      color: var(--success);
+      border-color: #86efac;
+    }
+
+    .badge.off {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: #fca5a5;
+    }
+
+    .badge.important {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: #fca5a5;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .toolbar-left,
+    .toolbar-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    .item-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .item-row {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      background: #fff;
+    }
+
+    .item-main {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .item-title {
+      font-weight: 600;
+      font-size: 0.96rem;
+      margin-bottom: 3px;
+      word-break: break-word;
+    }
+
+    .item-meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .item-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .status-toast {
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      margin-bottom: 14px;
+      display: none;
+    }
+
+    .status-toast.show {
+      display: block;
+    }
+
+    .status-toast.ok {
+      background: var(--success-soft);
+      color: #166534;
+      border: 1px solid #86efac;
+    }
+
+    .status-toast.err {
+      background: var(--danger-soft);
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+    }
+
+    .status-toast.info {
+      background: var(--info-soft);
+      color: #1e40af;
+      border: 1px solid #93c5fd;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: #fff;
+      border-radius: 12px;
+      max-width: 640px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 1.1rem;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 32px 16px;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+    }
+
+    .lock-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .lock-overlay.hidden {
+      display: none;
+    }
+
+    .lock-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px 24px;
+      width: 100%;
+      max-width: 380px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
+      text-align: center;
+    }
+
+    .lock-card h2 {
+      margin: 8px 0 4px;
+      font-size: 1.2rem;
+    }
+
+    .lock-card p {
+      margin: 0 0 18px;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .lock-err {
+      color: var(--danger);
+      font-size: 0.84rem;
+      margin-top: 8px;
+      min-height: 1.2em;
+    }
+
+    @media (max-width: 720px) {
+      header {
+        padding: 12px 14px;
+      }
+      .brand {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .brand h1 {
+        font-size: 1.02rem;
+      }
+      header > div:last-child {
+        width: 100%;
+      }
+      header > div:last-child button {
+        flex: 1;
+        justify-content: center;
+        padding: 8px 10px;
+        font-size: 0.82rem;
+      }
+      .container {
+        padding: 12px 10px 48px;
+      }
+      .card {
+        padding: 12px;
+      }
+      .conn-bar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .conn-bar .field {
+        max-width: 100% !important;
+        min-width: 100%;
+      }
+      .conn-bar button {
+        width: 100%;
+        justify-content: center;
+      }
+      .tabs {
+        gap: 6px;
+      }
+      .tab-btn {
+        flex: 1 1 auto;
+        justify-content: center;
+        padding: 8px 12px;
+        font-size: 0.83rem;
+      }
+      .toolbar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .toolbar-left, .toolbar-right {
+        width: 100%;
+      }
+      .toolbar-left > select,
+      .toolbar-left > input {
+        width: 100% !important;
+        min-width: 100% !important;
+      }
+      .toolbar-left > button {
+        flex: 1 1 auto;
+        justify-content: center;
+      }
+      .toolbar-right {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .toolbar-right button {
+        justify-content: center;
+        padding: 9px 10px;
+        font-size: 0.83rem;
+      }
+      #btnPublish {
+        grid-column: 1 / -1;
+      }
+      .item-row {
+        flex-direction: column;
+        gap: 10px;
+      }
+      .item-row input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+      }
+      .item-actions {
+        width: 100%;
+        flex-wrap: wrap;
+        padding-top: 8px;
+        border-top: 1px solid var(--border);
+      }
+      .item-actions button {
+        flex: 1 1 auto;
+        justify-content: center;
+        min-height: 36px;
+        padding: 6px 10px;
+        font-size: 0.82rem;
+      }
+      .modal {
+        padding: 16px;
+        max-height: 92dvh;
+      }
+      .modal-footer {
+        flex-direction: column-reverse;
+      }
+      .modal-footer button {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Password Lock Screen -->
+  <div class="lock-overlay" id="lockOverlay">
+    <form class="lock-card" onsubmit="unlockAdmin(event)">
+      <div style="font-size:2rem;">☀️</div>
+      <h2>Vaiswanara e-PATA Admin</h2>
+      <p>Enter admin password to unlock</p>
+      <input id="lockPassword" type="password" placeholder="Admin password" autocomplete="current-password" required
+        autofocus />
+      <button type="submit" class="primary" style="width:100%; justify-content:center; margin-top:12px;">🔓
+        Unlock</button>
+      <div class="lock-err" id="lockErr"></div>
+    </form>
+  </div>
+
+  <header>
+    <div class="brand">
+      <h1>🪔 Vaiswanara — e-PATA Data Admin</h1>
+      <span id="modeBadge">Not Connected</span>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button type="button" id="btnModeGithub" class="primary" onclick="setMode('github')">GitHub Direct</button>
+      <button type="button" id="btnModeLocal" onclick="setMode('local')">Local Folder</button>
+      <button type="button" onclick="lockAdmin()" title="Lock admin screen">🔒 Lock</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- Connection Card -->
+    <div class="card" id="githubPanel">
+      <div class="conn-bar">
+        <div class="field" style="max-width:170px;">
+          <label>GitHub Owner</label>
+          <input id="ghOwner" value="vaiswanara" />
+        </div>
+        <div class="field" style="max-width:170px;">
+          <label>Repo</label>
+          <input id="ghRepo" value="epata-data" />
+        </div>
+        <div class="field" style="max-width:110px;">
+          <label>Branch</label>
+          <input id="ghBranch" value="main" />
+        </div>
+        <div class="field">
+          <label>GitHub Personal Access Token (stored only in this browser)</label>
+          <input id="ghToken" type="password" placeholder="ghp_... or github_pat_..." />
+        </div>
+        <button type="button" class="primary" onclick="connectGithub()">Connect &amp; Load</button>
+        <button type="button" onclick="clearToken()">Clear Token</button>
+      </div>
+    </div>
+
+    <div class="card" id="localPanel" style="display:none;">
+      <div class="conn-bar" style="align-items:center; justify-content:space-between;">
+        <div>
+          <strong>Local Folder Mode</strong>
+          <div style="font-size:0.84rem; color:var(--muted);">
+            Select your local <code>epata-data</code> folder in Chrome/Edge to read &amp; write JSON files directly on
+            disk.
+          </div>
+        </div>
+        <button type="button" class="primary" onclick="connectLocalFolder()">Open Local Folder</button>
+      </div>
+    </div>
+
+    <div id="toast" class="status-toast"></div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button type="button" class="tab-btn active" data-tab="broadcast" onclick="switchTab('broadcast')">
+        📢 Broadcast Notices <span class="badge" id="count-broadcast">0</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="lessons" onclick="switchTab('lessons')">
+        🎓 e-PATA Lessons <span class="badge" id="count-lessons">0</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="live" onclick="switchTab('live')">
+        🎥 Live Classes <span class="badge" id="count-live">0</span>
+      </button>
+    </div>
+
+    <!-- Workspace Card -->
+    <div class="card">
+      <div class="toolbar">
+        <div class="toolbar-left" id="filterArea"></div>
+        <div class="toolbar-right">
+          <button type="button" onclick="openEditor(null)">+ Add New</button>
+          <button type="button" onclick="exportXlsx()">📊 Export XLSX</button>
+          <button type="button" onclick="triggerImportXlsx()">📥 Import XLSX</button>
+          <input type="file" id="xlsxFileInput" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handleXlsxFile(event)" />
+          <button type="button" onclick="downloadCurrentJson()">⬇ Download JSON</button>
+          <button type="button" class="success" id="btnPublish" onclick="saveCurrentTab()">💾 Save &amp;
+            Publish</button>
+        </div>
+      </div>
+      <div id="listContainer" class="item-list">
+        <div class="empty">Connect to GitHub or open your local <code>epata-data</code> folder above to load data.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import Mode Modal -->
+  <div class="modal-backdrop" id="importModalBackdrop">
+    <div class="modal" style="max-width:440px;">
+      <div class="modal-header">
+        <h2>📥 Import XLSX / Excel</h2>
+        <button type="button" onclick="closeImportModal()">✕</button>
+      </div>
+      <p id="importSummary" style="margin:0 0 16px; font-size:0.92rem; color:var(--text);"></p>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button type="button" class="primary" style="justify-content:center;" onclick="applyImportedRows('merge')">
+          ➕ Merge (Update existing by ID &amp; Add new)
+        </button>
+        <button type="button" class="danger" style="justify-content:center;" onclick="applyImportedRows('replace')">
+          ♻️ Replace All (Overwrite current tab items)
+        </button>
+        <button type="button" style="justify-content:center;" onclick="closeImportModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Editor -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">Edit Item</h2>
+        <button type="button" onclick="closeModal()">✕</button>
+      </div>
+      <form id="modalForm" onsubmit="submitModal(event)">
+        <div id="modalFields"></div>
+        <div class="modal-footer">
+          <button type="button" onclick="closeModal()">Cancel</button>
+          <button type="submit" class="primary">Apply</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const ADMIN_PASSWORD_HASH = "b8ffa75cdfcd1e2a919e55e190e4ae56968c0154e45e547a8a3ee744d3d68638";
+
+    // Pure-JS SHA-256 fallback (works even on file:// where crypto.subtle may be unavailable)
+    function sha256Fallback(ascii) {
+      function rightRotate(v, amount) { return (v >>> amount) | (v << (32 - amount)); }
+      const mathPow = Math.pow, maxWord = mathPow(2, 32), words = [];
+      const asciiBitLength = ascii.length * 8;
+      let hash = [], k = [], primeCounter = 0;
+      const isComposite = {};
+      for (let candidate = 2; primeCounter < 64; candidate++) {
+        if (!isComposite[candidate]) {
+          for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+          hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+          k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+        }
+      }
+      ascii += "\x80";
+      while ((ascii.length % 64) - 56) ascii += "\x00";
+      for (let i = 0; i < ascii.length; i++) {
+        const j = ascii.charCodeAt(i);
+        if (j >> 8) return "";
+        words[i >> 2] |= j << (((3 - i) % 4) * 8);
+      }
+      words[words.length] = (asciiBitLength / maxWord) | 0;
+      words[words.length] = asciiBitLength;
+      for (let j = 0; j < words.length;) {
+        const w = words.slice(j, (j += 16)), oldHash = hash;
+        hash = hash.slice(0, 8);
+        for (let i = 0; i < 64; i++) {
+          const w15 = w[i - 15], w2 = w[i - 2];
+          const a = hash[0], e = hash[4];
+          const temp1 = hash[7] + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) + ((e & hash[5]) ^ (~e & hash[6])) + k[i] +
+            (w[i] = i < 16 ? w[i] : (w[i - 16] + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) | 0);
+          const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+          hash = [(temp1 + temp2) | 0].concat(hash);
+          hash[4] = (hash[4] + temp1) | 0;
+        }
+        for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+      }
+      let result = "";
+      for (let i = 0; i < 8; i++) {
+        for (let j = 3; j + 1; j--) {
+          const b = (hash[i] >> (j * 8)) & 255;
+          result += (b < 16 ? 0 : "") + b.toString(16);
+        }
+      }
+      return result;
+    }
+
+    async function sha256Hex(text) {
+      if (window.crypto && window.crypto.subtle) {
+        const buf = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+        return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+      }
+      const utf8Bytes = unescape(encodeURIComponent(text));
+      return sha256Fallback(utf8Bytes);
+    }
+
+    async function unlockAdmin(e) {
+      e.preventDefault();
+      const pwd = document.getElementById("lockPassword").value;
+      const hash = await sha256Hex(pwd);
+      if (hash === ADMIN_PASSWORD_HASH) {
+        sessionStorage.setItem("epata_admin_unlocked", "1");
+        document.getElementById("lockOverlay").classList.add("hidden");
+        document.getElementById("lockPassword").value = "";
+        document.getElementById("lockErr").textContent = "";
+        if (!state.connected && localStorage.getItem("epata_gh_token")) {
+          connectGithub();
+        }
+      } else {
+        document.getElementById("lockErr").textContent = "Incorrect password. Please try again.";
+      }
+    }
+
+    function lockAdmin() {
+      sessionStorage.removeItem("epata_admin_unlocked");
+      document.getElementById("lockOverlay").classList.remove("hidden");
+      document.getElementById("lockPassword").focus();
+    }
+
+    if (sessionStorage.getItem("epata_admin_unlocked") === "1") {
+      document.getElementById("lockOverlay").classList.add("hidden");
+    }
+
+    const FILES = {
+      broadcast: "broadcast.json",
+      lessons: "lessons.json",
+      live: "live-classes.json",
+    };
+
+    const state = {
+      mode: "github",
+      connected: false,
+      activeTab: "broadcast",
+      dirHandle: null,
+      shas: { broadcast: null, lessons: null, live: null },
+      dirty: { broadcast: false, lessons: false, live: false },
+      data: { broadcast: [], lessons: [], live: [] },
+      filters: { search: "", playlist: "ALL", lessonOrder: "desc" },
+      selectedLessons: new Set(),
+      editingIndex: null,
+    };
+
+    window.addEventListener("beforeunload", (e) => {
+      if (Object.values(state.dirty).some(Boolean)) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    });
+
+    // Init saved GitHub settings
+    (function init() {
+      const savedToken = localStorage.getItem("epata_gh_token");
+      const savedOwner = localStorage.getItem("epata_gh_owner");
+      const savedRepo = localStorage.getItem("epata_gh_repo");
+      const savedBranch = localStorage.getItem("epata_gh_branch");
+      if (savedToken) document.getElementById("ghToken").value = savedToken;
+      if (savedOwner) document.getElementById("ghOwner").value = savedOwner;
+      if (savedRepo) document.getElementById("ghRepo").value = savedRepo;
+      if (savedBranch) document.getElementById("ghBranch").value = savedBranch;
+      renderFilters();
+      if (sessionStorage.getItem("epata_admin_unlocked") === "1" && savedToken) {
+        connectGithub();
+      }
+    })();
+
+    function showToast(msg, type = "info") {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = `status-toast show ${type}`;
+    }
+
+    function setMode(mode) {
+      state.mode = mode;
+      document.getElementById("githubPanel").style.display = mode === "github" ? "block" : "none";
+      document.getElementById("localPanel").style.display = mode === "local" ? "block" : "none";
+      document.getElementById("btnModeGithub").className = mode === "github" ? "primary" : "";
+      document.getElementById("btnModeLocal").className = mode === "local" ? "primary" : "";
+    }
+
+    function clearToken() {
+      localStorage.removeItem("epata_gh_token");
+      document.getElementById("ghToken").value = "";
+      showToast("Saved GitHub token cleared from browser.", "info");
+    }
+
+    // UTF-8 safe Base64 helpers (preserves Telugu & Kannada)
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = "";
+      for (const b of bytes) bin += String.fromCharCode(b);
+      return btoa(bin);
+    }
+    function base64ToUtf8(b64) {
+      const bin = atob(b64.replace(/\n/g, ""));
+      const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+      return new TextDecoder().decode(bytes);
+    }
+
+    async function ghFetch(path, options = {}) {
+      const owner = document.getElementById("ghOwner").value.trim();
+      const repo = document.getElementById("ghRepo").value.trim();
+      const token = document.getElementById("ghToken").value.trim();
+      const url = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
+      const headers = {
+        Accept: "application/vnd.github+json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(options.headers || {}),
+      };
+      return fetch(url, { ...options, headers });
+    }
+
+    async function connectGithub() {
+      const owner = document.getElementById("ghOwner").value.trim();
+      const repo = document.getElementById("ghRepo").value.trim();
+      const branch = document.getElementById("ghBranch").value.trim() || "main";
+      const token = document.getElementById("ghToken").value.trim();
+
+      if (!owner || !repo || !token) {
+        showToast("Please enter Owner, Repo, and GitHub Token.", "err");
+        return;
+      }
+
+      localStorage.setItem("epata_gh_owner", owner);
+      localStorage.setItem("epata_gh_repo", repo);
+      localStorage.setItem("epata_gh_branch", branch);
+      localStorage.setItem("epata_gh_token", token);
+
+      showToast("Loading files from GitHub...", "info");
+      try {
+        for (const [key, filename] of Object.entries(FILES)) {
+          const res = await ghFetch(`${filename}?ref=${encodeURIComponent(branch)}`);
+          if (!res.ok) throw new Error(`Failed to load ${filename} (${res.status})`);
+          const meta = await res.json();
+          state.shas[key] = meta.sha;
+          const raw = base64ToUtf8(meta.content);
+          loadParsedData(key, JSON.parse(raw));
+          state.dirty[key] = false;
+        }
+        state.connected = true;
+        document.getElementById("modeBadge").textContent = `GitHub: ${owner}/${repo}`;
+        updateCounts();
+        renderFilters();
+        renderList();
+        showToast("Connected & loaded all 3 JSON files from GitHub!", "ok");
+      } catch (err) {
+        showToast(err.message || "Failed to connect to GitHub.", "err");
+      }
+    }
+
+    async function connectLocalFolder() {
+      if (!window.showDirectoryPicker) {
+        showToast("Local Folder mode requires Chrome or Edge on desktop.", "err");
+        return;
+      }
+      try {
+        const dir = await window.showDirectoryPicker({ mode: "readwrite" });
+        state.dirHandle = dir;
+        for (const [key, filename] of Object.entries(FILES)) {
+          const fh = await dir.getFileHandle(filename);
+          const file = await fh.getFile();
+          const text = await file.text();
+          loadParsedData(key, JSON.parse(text));
+          state.dirty[key] = false;
+        }
+        state.connected = true;
+        document.getElementById("modeBadge").textContent = `Local: ${dir.name}`;
+        updateCounts();
+        renderFilters();
+        renderList();
+        showToast(`Loaded all 3 JSON files from "${dir.name}"!`, "ok");
+      } catch (err) {
+        if (err.name !== "AbortError") {
+          showToast("Could not read folder: " + err.message, "err");
+        }
+      }
+    }
+
+    function loadParsedData(key, parsed) {
+      if (key === "lessons") {
+        state.data.lessons = Array.isArray(parsed) ? parsed : (parsed.lessons || []);
+      } else {
+        state.data[key] = Array.isArray(parsed) ? parsed : [];
+      }
+    }
+
+    function serializeTab(key) {
+      if (key === "lessons") {
+        return JSON.stringify({ lessons: state.data.lessons }, null, 4) + "\n";
+      }
+      return JSON.stringify(state.data[key], null, 2) + "\n";
+    }
+
+    async function saveCurrentTab() {
+      const key = state.activeTab;
+      if (!state.connected) {
+        showToast("Please connect to GitHub or open Local Folder first.", "err");
+        return;
+      }
+      const filename = FILES[key];
+      const content = serializeTab(key);
+
+      if (state.mode === "local") {
+        try {
+          const fh = await state.dirHandle.getFileHandle(filename, { create: true });
+          const writable = await fh.createWritable();
+          await writable.write(content);
+          await writable.close();
+          state.dirty[key] = false;
+          updateCounts();
+          showToast(`Saved ${filename} to local folder!`, "ok");
+        } catch (err) {
+          showToast("Save failed: " + err.message, "err");
+        }
+        return;
+      }
+
+      // GitHub mode
+      const branch = document.getElementById("ghBranch").value.trim() || "main";
+      showToast(`Publishing ${filename} to GitHub...`, "info");
+      try {
+        const body = {
+          message: `Update ${filename} via e-PATA Admin`,
+          content: utf8ToBase64(content),
+          branch,
+          ...(state.shas[key] ? { sha: state.shas[key] } : {}),
+        };
+        const res = await ghFetch(filename, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const result = await res.json();
+        if (!res.ok) throw new Error(result.message || `GitHub error ${res.status}`);
+        state.shas[key] = result.content.sha;
+        state.dirty[key] = false;
+        updateCounts();
+        showToast(`✓ Published ${filename} to GitHub!`, "ok");
+      } catch (err) {
+        showToast("Publish failed: " + err.message, "err");
+      }
+    }
+
+    function downloadCurrentJson() {
+      const key = state.activeTab;
+      const blob = new Blob([serializeTab(key)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = FILES[key];
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    let pendingImportRows = [];
+
+    function ensureXlsxReady() {
+      if (typeof XLSX === "undefined") {
+        showToast("XLSX library could not load (internet required for first load).", "err");
+        return false;
+      }
+      return true;
+    }
+
+    function exportXlsx() {
+      if (!ensureXlsxReady()) return;
+      if (!state.connected) {
+        showToast("Please connect to GitHub or open Local Folder first.", "err");
+        return;
+      }
+      const key = state.activeTab;
+      let rows = [];
+      let sheetName = "Data";
+
+      if (key === "broadcast") {
+        sheetName = "Broadcast";
+        rows = state.data.broadcast.map((n) => ({
+          id: n.id || "",
+          date: n.date || "",
+          title: n.title || "",
+          message: n.message || "",
+          author: n.author || "",
+          priority: n.priority || "normal",
+        }));
+      } else if (key === "lessons") {
+        sheetName = "Lessons";
+        rows = state.data.lessons.map((l) => ({
+          id: l.id || "",
+          playlist: l.playlist || "",
+          title: l.title || "",
+          videoUrl: l.videoUrl || "",
+          pdfLink: l.pdfLink || "",
+          docxUrl: l.docxUrl || "",
+          url: l.url || "",
+          thumbnail: l.thumbnail || "",
+          status: l.status || "ON",
+        }));
+      } else {
+        sheetName = "LiveClasses";
+        rows = state.data.live.map((c) => ({
+          id: c.id || "",
+          title: c.title || "",
+          startTime: c.start ? toDatetimeLocalValue(c.start).replace("T", " ") : "",
+          endTime: c.end ? toDatetimeLocalValue(c.end).replace("T", " ") : "",
+          meetUrl: c.meetUrl || "",
+        }));
+      }
+
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, sheetName);
+      const baseName = FILES[key].replace(".json", "");
+      XLSX.writeFile(wb, `${baseName}.xlsx`, { compression: true });
+      showToast(`Exported ${rows.length} rows to ${baseName}.xlsx (Telugu & Kannada supported)!`, "ok");
+    }
+
+    function triggerImportXlsx() {
+      if (!ensureXlsxReady()) return;
+      if (!state.connected) {
+        showToast("Please connect to GitHub or open Local Folder first.", "err");
+        return;
+      }
+      const input = document.getElementById("xlsxFileInput");
+      input.value = "";
+      input.click();
+    }
+
+    function parseExcelDateMs(val) {
+      if (typeof val === "number" && !Number.isNaN(val)) {
+        // Excel serial date number
+        return Math.round((val - 25569) * 86400 * 1000);
+      }
+      const str = String(val || "").trim();
+      if (!str) return 0;
+      if (/^\d{12,13}$/.test(str)) return Number(str);
+      const parsed = Date.parse(str.replace(" ", "T"));
+      return Number.isNaN(parsed) ? 0 : parsed;
+    }
+
+    async function handleXlsxFile(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf, { type: "array", codepage: 65001 });
+        const firstSheet = wb.SheetNames[0];
+        if (!firstSheet) throw new Error("No sheet found in file.");
+        const rawRows = XLSX.utils.sheet_to_json(wb.Sheets[firstSheet], { defval: "" });
+        if (!rawRows.length) throw new Error("The selected spreadsheet is empty.");
+
+        const key = state.activeTab;
+        const normalized = [];
+
+        for (const r of rawRows) {
+          const get = (...names) => {
+            for (const n of names) {
+              for (const k of Object.keys(r)) {
+                if (k.trim().toLowerCase() === n.toLowerCase()) return String(r[k] ?? "").trim();
+              }
+            }
+            return "";
+          };
+
+          if (key === "broadcast") {
+            const title = get("title");
+            const message = get("message");
+            if (!title && !message) continue;
+            normalized.push({
+              id: get("id") || `notice-${Date.now()}-${normalized.length}`,
+              date: get("date") || new Date().toISOString().slice(0, 10),
+              title,
+              message,
+              author: get("author") || "Srikanth Dharmavaram",
+              priority: get("priority").toLowerCase() === "important" ? "important" : "normal",
+            });
+          } else if (key === "lessons") {
+            const title = get("title", "lesson title");
+            const videoUrl = get("videoUrl", "video url", "youtube", "youtube url");
+            const playlist = get("playlist", "course");
+            if (!title && !videoUrl) continue;
+            const ytId = extractYtId(videoUrl);
+            normalized.push({
+              id: get("id") || (ytId ? `${playlist}_${ytId}` : `${playlist || "lesson"}_${Date.now()}_${normalized.length}`),
+              playlist,
+              title,
+              videoUrl,
+              pdfLink: get("pdfLink", "pdf link", "pdf"),
+              docxUrl: get("docxUrl", "docx url", "docx"),
+              url: get("url", "extra url"),
+              thumbnail: get("thumbnail") || (ytId ? `https://img.youtube.com/vi/${ytId}/mqdefault.jpg` : ""),
+              status: get("status").toUpperCase() === "OFF" ? "OFF" : "ON",
+            });
+          } else {
+            const title = get("title", "class title");
+            const startRaw = r.startTime ?? r.start ?? r.StartTime ?? r.Start ?? "";
+            const endRaw = r.endTime ?? r.end ?? r.EndTime ?? r.End ?? "";
+            const start = parseExcelDateMs(startRaw);
+            const end = parseExcelDateMs(endRaw) || (start ? start + 3600000 : 0);
+            if (!title || !start) continue;
+            normalized.push({
+              id: get("id") || `live-${Date.now()}-${normalized.length}`,
+              title,
+              start,
+              end,
+              meetUrl: get("meetUrl", "meet url", "meet") || "https://meet.google.com/yee-uppj-for",
+            });
+          }
+        }
+
+        if (!normalized.length) {
+          showToast("No valid rows found for this tab. Check column headers by exporting a sample XLSX first.", "err");
+          return;
+        }
+
+        pendingImportRows = normalized;
+        document.getElementById("importSummary").textContent =
+          `Found ${normalized.length} valid rows in "${file.name}" for ${FILES[key]}. Choose how to import:`;
+        document.getElementById("importModalBackdrop").classList.add("open");
+      } catch (err) {
+        showToast("Import failed: " + (err.message || "Invalid file"), "err");
+      }
+    }
+
+    function closeImportModal() {
+      pendingImportRows = [];
+      document.getElementById("importModalBackdrop").classList.remove("open");
+    }
+
+    function applyImportedRows(mode) {
+      const key = state.activeTab;
+      if (!pendingImportRows.length) return;
+
+      if (mode === "replace") {
+        state.data[key] = pendingImportRows.slice();
+      } else {
+        const byId = new Map(state.data[key].map((item, idx) => [item.id, idx]));
+        for (const row of pendingImportRows) {
+          if (row.id && byId.has(row.id)) {
+            state.data[key][byId.get(row.id)] = row;
+          } else {
+            if (key === "broadcast") state.data.broadcast.unshift(row);
+            else state.data[key].push(row);
+          }
+        }
+      }
+
+      if (key === "live") {
+        state.data.live.sort((a, b) => (a.start || 0) - (b.start || 0));
+      }
+
+      const count = pendingImportRows.length;
+      state.dirty[key] = true;
+      closeImportModal();
+      updateCounts();
+      renderFilters();
+      renderList();
+      showToast(`Imported ${count} rows (${mode}). Click "Save & Publish" to commit!`, "ok");
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      state.filters.search = "";
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tab === tab);
+      });
+      renderFilters();
+      renderList();
+    }
+
+    function updateCounts() {
+      for (const key of ["broadcast", "lessons", "live"]) {
+        const el = document.getElementById(`count-${key}`);
+        el.textContent = state.data[key].length + (state.dirty[key] ? " •" : "");
+        el.className = "badge" + (state.dirty[key] ? " dirty" : "");
+      }
+    }
+
+    function renderFilters() {
+      const area = document.getElementById("filterArea");
+      if (state.activeTab === "lessons") {
+        const playlists = Array.from(new Set(state.data.lessons.map((l) => l.playlist).filter(Boolean)));
+        const selCount = state.selectedLessons.size;
+        area.innerHTML = `
+          <select id="playlistFilter" onchange="state.filters.playlist=this.value; state.selectedLessons.clear(); renderFilters(); renderList();" style="width:auto; min-width:200px;">
+            <option value="ALL">All Playlists (${state.data.lessons.length})</option>
+            ${playlists.map((p) => `<option value="${esc(p)}" ${state.filters.playlist === p ? "selected" : ""}>${esc(p)}</option>`).join("")}
+          </select>
+          <select id="lessonOrderFilter" onchange="state.filters.lessonOrder=this.value; renderList();" style="width:auto;" title="Display order">
+            <option value="desc" ${state.filters.lessonOrder === "desc" ? "selected" : ""}>Latest First (Desc)</option>
+            <option value="asc" ${state.filters.lessonOrder === "asc" ? "selected" : ""}>Course Order (Asc)</option>
+          </select>
+          <input placeholder="Search lessons..." value="${esc(state.filters.search)}" oninput="state.filters.search=this.value; renderList();" style="width:190px;" />
+          <button type="button" onclick="toggleSelectAllVisible()">☑ Select Visible</button>
+          ${selCount > 0 ? `
+            <button type="button" onclick="bulkSetLessonStatus('ON')">Bulk ON (${selCount})</button>
+            <button type="button" onclick="bulkSetLessonStatus('OFF')">Bulk OFF (${selCount})</button>
+            <button type="button" onclick="state.selectedLessons.clear(); renderFilters(); renderList();">Clear (${selCount})</button>
+          ` : ""}
+        `;
+      } else if (state.activeTab === "live") {
+        area.innerHTML = `
+          <input placeholder="Search live classes..." value="${esc(state.filters.search)}" oninput="state.filters.search=this.value; renderList();" style="width:220px;" />
+          <button type="button" class="danger" onclick="clearPastLiveClasses()">🧹 Clear Past Classes</button>
+        `;
+      } else {
+        area.innerHTML = `
+          <input placeholder="Search..." value="${esc(state.filters.search)}" oninput="state.filters.search=this.value; renderList();" style="width:240px;" />
+        `;
+      }
+    }
+
+    function renderList() {
+      const container = document.getElementById("listContainer");
+      const key = state.activeTab;
+      const q = state.filters.search.toLowerCase().trim();
+
+      if (!state.connected) {
+        container.innerHTML = `<div class="empty">Connect to GitHub or open your local <code>epata-data</code> folder above to load data.</div>`;
+        return;
+      }
+
+      const items = state.data[key].map((item, idx) => ({ item, idx })).filter(({ item }) => {
+        if (key === "lessons" && state.filters.playlist !== "ALL" && item.playlist !== state.filters.playlist) {
+          return false;
+        }
+        if (!q) return true;
+        return JSON.stringify(item).toLowerCase().includes(q);
+      });
+
+      if (key === "lessons" && state.filters.lessonOrder === "desc") {
+        items.reverse();
+      }
+
+      if (items.length === 0) {
+        container.innerHTML = `<div class="empty">No items match your filter. Click <strong>+ Add New</strong> to create one.</div>`;
+        return;
+      }
+
+      container.innerHTML = items.map(({ item, idx }, pos) => {
+        if (key === "broadcast") {
+          return `
+            <div class="item-row">
+              <div class="item-main">
+                <div class="item-title">${esc(item.title || "(Untitled)")}</div>
+                <div class="item-meta">
+                  <span>📅 ${esc(item.date || "")}</span>
+                  <span>✍️ ${esc(item.author || "")}</span>
+                  ${item.priority === "important" ? `<span class="badge important">important</span>` : `<span class="badge">normal</span>`}
+                </div>
+                <div style="font-size:0.86rem; color:#334155; margin-top:6px;">${esc(item.message || "")}</div>
+              </div>
+              <div class="item-actions">
+                <button type="button" onclick="duplicateItem(${idx})" title="Duplicate">📋</button>
+                <button type="button" onclick="openEditor(${idx})">Edit</button>
+                <button type="button" class="danger" onclick="deleteItem(${idx})">Delete</button>
+              </div>
+            </div>
+          `;
+        }
+        if (key === "lessons") {
+          const isOn = (item.status || "ON").toUpperCase() === "ON";
+          const prevIdx = pos > 0 ? items[pos - 1].idx : -1;
+          const nextIdx = pos < items.length - 1 ? items[pos + 1].idx : -1;
+          const isChecked = state.selectedLessons.has(idx);
+          return `
+            <div class="item-row">
+              <input type="checkbox" style="width:auto; margin-top:4px; cursor:pointer;" ${isChecked ? "checked" : ""} onchange="toggleLessonSelect(${idx}, this.checked)" />
+              <div class="item-main">
+                <div class="item-title">${esc(item.title || "(Untitled)")}</div>
+                <div class="item-meta">
+                  <span class="badge ${isOn ? "on" : "off"}">${isOn ? "ON" : "OFF"}</span>
+                  <span>📂 ${esc(item.playlist || "")}</span>
+                  ${item.videoUrl ? `<a href="${esc(item.videoUrl)}" target="_blank" rel="noopener">YouTube ↗</a>` : ""}
+                  ${item.pdfLink ? `<a href="${esc(item.pdfLink)}" target="_blank" rel="noopener">PDF ↗</a>` : ""}
+                  ${item.docxUrl ? `<a href="${esc(item.docxUrl)}" target="_blank" rel="noopener">DOCX ↗</a>` : ""}
+                </div>
+              </div>
+              <div class="item-actions">
+                <button type="button" onclick="moveLesson(${idx}, ${prevIdx})" ${prevIdx < 0 ? "disabled" : ""} title="Move Up">↑</button>
+                <button type="button" onclick="moveLesson(${idx}, ${nextIdx})" ${nextIdx < 0 ? "disabled" : ""} title="Move Down">↓</button>
+                <button type="button" onclick="toggleLessonStatus(${idx})">${isOn ? "Turn OFF" : "Turn ON"}</button>
+                <button type="button" onclick="duplicateItem(${idx})" title="Duplicate Lesson">📋</button>
+                <button type="button" onclick="openEditor(${idx})">Edit</button>
+                <button type="button" class="danger" onclick="deleteItem(${idx})">Delete</button>
+              </div>
+            </div>
+          `;
+        }
+        // live
+        const now = Date.now();
+        const isLiveNow = item.start && item.end && now >= item.start && now <= item.end;
+        const isPast = item.end && now > item.end;
+        const statusBadge = isLiveNow
+          ? `<span class="badge on">🔴 Live Now</span>`
+          : isPast
+            ? `<span class="badge">Past</span>`
+            : `<span class="badge" style="background:var(--info-soft); color:var(--info); border-color:#93c5fd;">Upcoming</span>`;
+        const startStr = item.start ? new Date(item.start).toLocaleString() : "";
+        const endStr = item.end ? new Date(item.end).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+        return `
+          <div class="item-row">
+            <div class="item-main">
+              <div class="item-title">${esc(item.title || "(Untitled)")}</div>
+              <div class="item-meta">
+                ${statusBadge}
+                <span>🕒 ${esc(startStr)} – ${esc(endStr)}</span>
+                ${item.meetUrl ? `<a href="${esc(item.meetUrl)}" target="_blank" rel="noopener">Meet Link ↗</a>` : ""}
+              </div>
+            </div>
+            <div class="item-actions">
+              <button type="button" onclick="duplicateItem(${idx})" title="Duplicate (+7 days)">📋 +7d</button>
+              <button type="button" onclick="openEditor(${idx})">Edit</button>
+              <button type="button" class="danger" onclick="deleteItem(${idx})">Delete</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function moveLesson(fromIdx, toIdx) {
+      if (fromIdx < 0 || toIdx < 0 || fromIdx >= state.data.lessons.length || toIdx >= state.data.lessons.length) {
+        return;
+      }
+      const list = state.data.lessons;
+      const temp = list[fromIdx];
+      list[fromIdx] = list[toIdx];
+      list[toIdx] = temp;
+      state.dirty.lessons = true;
+      updateCounts();
+      renderList();
+    }
+
+    function toggleLessonStatus(idx) {
+      const l = state.data.lessons[idx];
+      l.status = (l.status || "ON").toUpperCase() === "ON" ? "OFF" : "ON";
+      state.dirty.lessons = true;
+      updateCounts();
+      renderList();
+    }
+
+    function deleteItem(idx) {
+      if (!confirm("Are you sure you want to delete this item?")) return;
+      state.data[state.activeTab].splice(idx, 1);
+      state.dirty[state.activeTab] = true;
+      updateCounts();
+      renderFilters();
+      renderList();
+    }
+
+    function toDatetimeLocalValue(ms) {
+      if (!ms) return "";
+      const d = new Date(ms);
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function extractYtId(url) {
+      if (!url) return "";
+      const m = url.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([A-Za-z0-9_-]{11})/);
+      return m ? m[1] : "";
+    }
+
+    function toggleLessonSelect(idx, checked) {
+      if (checked) state.selectedLessons.add(idx);
+      else state.selectedLessons.delete(idx);
+      renderFilters();
+    }
+
+    function toggleSelectAllVisible() {
+      const q = state.filters.search.toLowerCase().trim();
+      const visibleIdxs = state.data.lessons
+        .map((item, idx) => ({ item, idx }))
+        .filter(({ item }) => {
+          if (state.filters.playlist !== "ALL" && item.playlist !== state.filters.playlist) return false;
+          if (!q) return true;
+          return JSON.stringify(item).toLowerCase().includes(q);
+        })
+        .map(({ idx }) => idx);
+
+      const allSelected = visibleIdxs.length > 0 && visibleIdxs.every((i) => state.selectedLessons.has(i));
+      if (allSelected) visibleIdxs.forEach((i) => state.selectedLessons.delete(i));
+      else visibleIdxs.forEach((i) => state.selectedLessons.add(i));
+      renderFilters();
+      renderList();
+    }
+
+    function bulkSetLessonStatus(status) {
+      if (!state.selectedLessons.size) return;
+      for (const idx of state.selectedLessons) {
+        if (state.data.lessons[idx]) state.data.lessons[idx].status = status;
+      }
+      state.dirty.lessons = true;
+      state.selectedLessons.clear();
+      updateCounts();
+      renderFilters();
+      renderList();
+      showToast(`Updated selected lessons to ${status}.`, "ok");
+    }
+
+    function clearPastLiveClasses() {
+      const now = Date.now();
+      const pastCount = state.data.live.filter((c) => c.end && c.end < now).length;
+      if (!pastCount) {
+        showToast("No past live classes to clear.", "info");
+        return;
+      }
+      if (!confirm(`Remove ${pastCount} past live class(es)?`)) return;
+      state.data.live = state.data.live.filter((c) => !c.end || c.end >= now);
+      state.dirty.live = true;
+      updateCounts();
+      renderList();
+      showToast(`Cleared ${pastCount} past live class(es). Click "Save & Publish" to commit.`, "ok");
+    }
+
+    function duplicateItem(idx) {
+      const key = state.activeTab;
+      const src = state.data[key][idx];
+      if (!src) return;
+
+      if (key === "broadcast") {
+        openEditor(null, {
+          ...src,
+          id: `notice-${Date.now()}`,
+          date: new Date().toISOString().slice(0, 10),
+        });
+      } else if (key === "lessons") {
+        openEditor(null, {
+          ...src,
+          id: "",
+          videoUrl: "",
+          thumbnail: "",
+          title: src.title ? `${src.title} (Copy)` : "",
+        });
+      } else {
+        const weekMs = 7 * 86400000;
+        const copy = {
+          ...src,
+          id: `live-${Date.now()}`,
+          start: (src.start || Date.now()) + weekMs,
+          end: (src.end || Date.now() + 3600000) + weekMs,
+        };
+        state.data.live.push(copy);
+        state.data.live.sort((a, b) => (a.start || 0) - (b.start || 0));
+        state.dirty.live = true;
+        updateCounts();
+        renderList();
+        showToast(`Duplicated "${copy.title}" for +7 days!`, "ok");
+      }
+    }
+
+    async function fetchYoutubeMeta() {
+      const form = document.getElementById("modalForm");
+      const urlInput = form.querySelector('input[name="videoUrl"]');
+      const titleInput = form.querySelector('input[name="title"]');
+      const thumbInput = form.querySelector('input[name="thumbnail"]');
+      if (!urlInput) return;
+
+      const videoUrl = urlInput.value.trim();
+      const ytId = extractYtId(videoUrl);
+      if (!ytId) {
+        showToast("Enter a valid YouTube URL first.", "err");
+        return;
+      }
+      if (thumbInput && !thumbInput.value.trim()) {
+        thumbInput.value = `https://img.youtube.com/vi/${ytId}/mqdefault.jpg`;
+      }
+      try {
+        const res = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(videoUrl)}&format=json`);
+        if (!res.ok) throw new Error("Could not fetch title");
+        const data = await res.json();
+        if (data.title && titleInput) {
+          titleInput.value = data.title;
+          showToast("Fetched YouTube title & thumbnail!", "ok");
+        }
+      } catch {
+        showToast("Thumbnail filled; could not auto-fetch title (you can type it manually).", "info");
+      }
+    }
+
+    function openEditor(idx, prefill = null) {
+      state.editingIndex = idx;
+      const key = state.activeTab;
+      const isNew = idx === null;
+      const item = prefill || (isNew ? {} : state.data[key][idx]);
+      document.getElementById("modalTitle").textContent = isNew ? "Add New Item" : "Edit Item";
+
+      const fields = document.getElementById("modalFields");
+      if (key === "broadcast") {
+        const today = new Date().toISOString().slice(0, 10);
+        fields.innerHTML = `
+          <div class="grid-2">
+            <div class="field"><label>ID</label><input name="id" value="${esc(item.id || `notice-${Date.now()}`)}" required /></div>
+            <div class="field"><label>Date (YYYY-MM-DD)</label><input type="date" name="date" value="${esc(item.date || today)}" required /></div>
+          </div>
+          <div class="grid-2" style="margin-top:10px;">
+            <div class="field"><label>Author</label><input name="author" value="${esc(item.author || "Srikanth Dharmavaram")}" required /></div>
+            <div class="field"><label>Priority</label>
+              <select name="priority">
+                <option value="normal" ${item.priority !== "important" ? "selected" : ""}>normal</option>
+                <option value="important" ${item.priority === "important" ? "selected" : ""}>important</option>
+              </select>
+            </div>
+          </div>
+          <div class="field" style="margin-top:10px;"><label>Title</label><input name="title" value="${esc(item.title || "")}" required /></div>
+          <div class="field" style="margin-top:10px;"><label>Message</label><textarea name="message" required>${esc(item.message || "")}</textarea></div>
+        `;
+      } else if (key === "lessons") {
+        const playlists = Array.from(new Set(state.data.lessons.map((l) => l.playlist).filter(Boolean)));
+        const currentPlaylist = item.playlist || (state.filters.playlist !== "ALL" ? state.filters.playlist : (playlists[0] || ""));
+        const isCustomPlaylist = !playlists.includes(currentPlaylist);
+        fields.innerHTML = `
+          <div class="grid-2">
+            <div class="field">
+              <label>Playlist</label>
+              <select name="playlistSelect" onchange="toggleCustomPlaylistInput(this.value)" required>
+                ${playlists.map((p) => `<option value="${esc(p)}" ${currentPlaylist === p ? "selected" : ""}>${esc(p)}</option>`).join("")}
+                <option value="__NEW__" ${isCustomPlaylist ? "selected" : ""}>+ Add Playlist</option>
+              </select>
+            </div>
+            <div class="field"><label>Status</label>
+              <select name="status">
+                <option value="ON" ${(item.status || "ON") === "ON" ? "selected" : ""}>ON</option>
+                <option value="OFF" ${item.status === "OFF" ? "selected" : ""}>OFF</option>
+              </select>
+            </div>
+          </div>
+          <div class="field" id="customPlaylistRow" style="margin-top:10px; display:${isCustomPlaylist ? "flex" : "none"};">
+            <label>New Playlist Name</label>
+            <input name="playlistCustom" value="${esc(isCustomPlaylist ? currentPlaylist : "")}" placeholder="e.g. JYOTISHA(తెలుగు)-2026" ${isCustomPlaylist ? "required" : ""} />
+          </div>
+          <div class="field" style="margin-top:10px;"><label>Lesson Title</label><input name="title" value="${esc(item.title || "")}" required /></div>
+          <div class="field" style="margin-top:10px;">
+            <label>YouTube Video URL</label>
+            <div style="display:flex; gap:6px;">
+              <input name="videoUrl" value="${esc(item.videoUrl || "")}" placeholder="https://www.youtube.com/watch?v=..." onblur="if(this.value && !document.querySelector('#modalForm input[name=title]').value) fetchYoutubeMeta()" />
+              <button type="button" onclick="fetchYoutubeMeta()" title="Auto-fill title &amp; thumbnail from YouTube">✨ Fetch</button>
+            </div>
+          </div>
+          <div class="grid-2" style="margin-top:10px;">
+            <div class="field"><label>PDF Link</label><input name="pdfLink" value="${esc(item.pdfLink || "")}" /></div>
+            <div class="field"><label>DOCX URL</label><input name="docxUrl" value="${esc(item.docxUrl || "")}" /></div>
+          </div>
+          <div class="grid-2" style="margin-top:10px;">
+            <div class="field"><label>Extra URL</label><input name="url" value="${esc(item.url || "")}" /></div>
+            <div class="field"><label>Thumbnail URL (auto-filled from YouTube if blank)</label><input name="thumbnail" value="${esc(item.thumbnail || "")}" /></div>
+          </div>
+          <div class="field" style="margin-top:10px;"><label>ID (auto-generated if blank)</label><input name="id" value="${esc(item.id || "")}" /></div>
+        `;
+      } else {
+        const now = Date.now();
+        fields.innerHTML = `
+          <div class="field"><label>Class Title</label><input name="title" value="${esc(item.title || "")}" placeholder="Jyotisha(Telugu)2025" required /></div>
+          <div class="grid-2" style="margin-top:10px;">
+            <div class="field"><label>Start Date &amp; Time</label><input type="datetime-local" name="startDt" value="${toDatetimeLocalValue(item.start || now)}" required /></div>
+            <div class="field"><label>End Date &amp; Time</label><input type="datetime-local" name="endDt" value="${toDatetimeLocalValue(item.end || now + 3600000)}" required /></div>
+          </div>
+          <div class="field" style="margin-top:10px;"><label>Google Meet URL</label><input name="meetUrl" value="${esc(item.meetUrl || "https://meet.google.com/yee-uppj-for")}" required /></div>
+          <div class="field" style="margin-top:10px;"><label>ID</label><input name="id" value="${esc(item.id || `live-${Date.now()}`)}" required /></div>
+        `;
+      }
+
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+
+    function toggleCustomPlaylistInput(val) {
+      const row = document.getElementById("customPlaylistRow");
+      const input = row && row.querySelector('input[name="playlistCustom"]');
+      if (!row || !input) return;
+      const isNew = val === "__NEW__";
+      row.style.display = isNew ? "flex" : "none";
+      input.required = isNew;
+      if (isNew) input.focus();
+    }
+
+    function closeModal() {
+      document.getElementById("modalBackdrop").classList.remove("open");
+    }
+
+    function submitModal(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const raw = Object.fromEntries(fd.entries());
+      const key = state.activeTab;
+
+      let obj;
+      if (key === "broadcast") {
+        obj = {
+          id: raw.id.trim(),
+          date: raw.date.trim(),
+          title: raw.title.trim(),
+          message: raw.message.trim(),
+          author: raw.author.trim(),
+          priority: raw.priority,
+        };
+      } else if (key === "lessons") {
+        const ytId = extractYtId(raw.videoUrl.trim());
+        const playlist = raw.playlistSelect === "__NEW__"
+          ? (raw.playlistCustom || "").trim()
+          : (raw.playlistSelect || "").trim();
+        if (!playlist) {
+          showToast("Please enter a playlist name.", "err");
+          return;
+        }
+        obj = {
+          id: raw.id.trim() || (ytId ? `${playlist}_${ytId}` : `${playlist}_${Date.now()}`),
+          playlist,
+          title: raw.title.trim(),
+          videoUrl: raw.videoUrl.trim(),
+          pdfLink: raw.pdfLink.trim(),
+          docxUrl: raw.docxUrl.trim(),
+          url: raw.url.trim(),
+          thumbnail: raw.thumbnail.trim() || (ytId ? `https://img.youtube.com/vi/${ytId}/mqdefault.jpg` : ""),
+          status: raw.status,
+        };
+      } else {
+        obj = {
+          id: raw.id.trim(),
+          title: raw.title.trim(),
+          start: new Date(raw.startDt).getTime(),
+          end: new Date(raw.endDt).getTime(),
+          meetUrl: raw.meetUrl.trim(),
+        };
+      }
+
+      if (state.editingIndex === null) {
+        if (key === "broadcast") state.data.broadcast.unshift(obj);
+        else state.data[key].push(obj);
+      } else {
+        state.data[key][state.editingIndex] = obj;
+      }
+
+      if (key === "live") {
+        state.data.live.sort((a, b) => (a.start || 0) - (b.start || 0));
+      }
+
+      state.dirty[key] = true;
+      closeModal();
+      updateCounts();
+      renderFilters();
+      renderList();
+    }
+
+    function esc(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+  </script>
+</body>
+
+</html>
