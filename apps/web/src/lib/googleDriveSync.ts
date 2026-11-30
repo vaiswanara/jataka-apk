@@ -19,6 +19,8 @@ const GDRIVE_EMAIL_KEY = "ejataka-gdrive-email";
 const GDRIVE_LAST_SYNC_KEY = "ejataka-gdrive-last-synced-at";
 const GDRIVE_AUTO_SYNC_KEY = "ejataka-gdrive-auto-sync";
 const GDRIVE_FILE_ID_KEY = "ejataka-gdrive-file-id";
+const GDRIVE_TOKEN_KEY = "ejataka-gdrive-token";
+const GDRIVE_TOKEN_EXP_KEY = "ejataka-gdrive-token-exp";
 
 export const CLOUD_SYNC_CHANGE_EVENT = "ejataka-cloud-sync-changed";
 const SYNC_FILE_NAME = "ejataka-master-sync.json";
@@ -229,14 +231,55 @@ function loadGisScript(): Promise<void> {
   return gisLoadPromise;
 }
 
+function getCachedToken(): string | null {
+  if (memoryAccessToken && Date.now() < memoryTokenExpiresAt - 60_000) {
+    return memoryAccessToken;
+  }
+  try {
+    const token = localStorage.getItem(GDRIVE_TOKEN_KEY);
+    const exp = Number(localStorage.getItem(GDRIVE_TOKEN_EXP_KEY) || "0");
+    if (token && Number.isFinite(exp) && Date.now() < exp - 60_000) {
+      memoryAccessToken = token;
+      memoryTokenExpiresAt = exp;
+      return token;
+    }
+  } catch { }
+  return null;
+}
+
+function saveCachedToken(token: string, expiresInSec: number): void {
+  const exp = Date.now() + expiresInSec * 1000;
+  memoryAccessToken = token;
+  memoryTokenExpiresAt = exp;
+  try {
+    localStorage.setItem(GDRIVE_TOKEN_KEY, token);
+    localStorage.setItem(GDRIVE_TOKEN_EXP_KEY, String(exp));
+  } catch { }
+}
+
+function clearCachedToken(): void {
+  memoryAccessToken = null;
+  memoryTokenExpiresAt = 0;
+  try {
+    localStorage.removeItem(GDRIVE_TOKEN_KEY);
+    localStorage.removeItem(GDRIVE_TOKEN_EXP_KEY);
+  } catch { }
+}
+
 async function requestAccessToken(interactive: boolean): Promise<string> {
   const clientId = getGoogleClientId();
   if (!clientId) {
     throw new Error("Google OAuth Client ID is not configured. Add it in Cloud Sync settings first.");
   }
 
-  if (memoryAccessToken && Date.now() < memoryTokenExpiresAt - 60_000) {
-    return memoryAccessToken;
+  const cached = getCachedToken();
+  if (cached) {
+    return cached;
+  }
+
+  // GIS tokenClient.requestAccessToken always attempts window.open(); never call it in background timers.
+  if (!interactive) {
+    throw new Error("NEEDS_REAUTH");
   }
 
   await loadGisScript();
@@ -253,7 +296,7 @@ async function requestAccessToken(interactive: boolean): Promise<string> {
       client_id: clientId,
       scope: DRIVE_SCOPES,
       hint: savedEmail,
-      prompt: interactive ? (savedEmail ? "" : "select_account") : "",
+      prompt: savedEmail ? "" : "select_account",
       callback: (resp) => {
         if (settled) return;
         settled = true;
@@ -262,9 +305,8 @@ async function requestAccessToken(interactive: boolean): Promise<string> {
           reject(new Error(msg));
           return;
         }
-        memoryAccessToken = resp.access_token;
         const expiresInSec = typeof resp.expires_in === "number" ? resp.expires_in : 3500;
-        memoryTokenExpiresAt = Date.now() + expiresInSec * 1000;
+        saveCachedToken(resp.access_token, expiresInSec);
         resolve(resp.access_token);
       },
       error_callback: (err) => {
@@ -275,7 +317,7 @@ async function requestAccessToken(interactive: boolean): Promise<string> {
     });
 
     tokenClient.requestAccessToken({
-      prompt: interactive ? (savedEmail ? "" : "select_account") : "",
+      prompt: savedEmail ? "" : "select_account",
       hint: savedEmail,
     });
   });
@@ -317,7 +359,7 @@ async function findRemoteSyncFile(accessToken: string): Promise<{ id: string; mo
   );
   if (!res.ok) {
     if (res.status === 401) {
-      memoryAccessToken = null;
+      clearCachedToken();
       throw new Error("AUTH_EXPIRED");
     }
     throw new Error(`Google Drive search failed (${res.status}).`);
@@ -507,8 +549,7 @@ export function disconnectGoogleDrive(): void {
       window.google.accounts.oauth2.revoke(memoryAccessToken);
     }
   } catch { }
-  memoryAccessToken = null;
-  memoryTokenExpiresAt = 0;
+  clearCachedToken();
   localStorage.removeItem(GDRIVE_CONNECTED_KEY);
   localStorage.removeItem(GDRIVE_EMAIL_KEY);
   localStorage.removeItem(GDRIVE_FILE_ID_KEY);
@@ -545,10 +586,17 @@ export function initGoogleDriveAutoSync(): void {
     notifyCloudSyncChanged();
   });
 
-  // Initial background sync on app launch if already connected
-  if (isGoogleDriveConnected() && isAutoSyncEnabled() && navigator.onLine) {
-    setTimeout(() => {
-      void syncWithGoogleDrive({ interactive: false });
-    }, 2000);
+  // Preload GIS script & run initial background sync on app launch if a valid token is cached
+  if (isGoogleDriveConnected() && navigator.onLine) {
+    void loadGisScript().catch(() => {});
+    if (isAutoSyncEnabled()) {
+      if (getCachedToken()) {
+        setTimeout(() => {
+          void syncWithGoogleDrive({ interactive: false });
+        }, 1500);
+      } else {
+        setSyncState("needs-reauth", "Session expired — click Sync Now to reconnect.");
+      }
+    }
   }
 }
