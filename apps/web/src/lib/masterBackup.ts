@@ -397,24 +397,28 @@ export function applyMasterBackupPayload(
   const remoteExportedMs = payload.syncMeta?.exportedAtMs ?? (Date.parse(payload.exportedAt || "") || 0);
   const remoteModTs = payload.syncMeta?.moduleTimestamps ?? {};
   const localModifiedMs = getLocalDataModifiedAt();
-  const localModTs = refreshAndGetModuleTimestamps({
-    settings: localStorage.getItem("ejataka-settings"),
-    panchangaTables: localStorage.getItem("ejataka-panchanga-tables"),
-    muhurthaFinder: JSON.stringify(createFinderBackup() ?? null),
-    globalNotes: localStorage.getItem("ejataka-global-notes"),
-    eclipseEvents: localStorage.getItem("ejataka-eclipse-events"),
-    chartOptions: localStorage.getItem("ejataka-chart-options"),
-    theme: localStorage.getItem("ejataka-theme"),
-    collapsedSections: localStorage.getItem("ejataka-collapsed-sections"),
-    epataProgress: localStorage.getItem("epata_progress"),
-    epataBookmarks: localStorage.getItem("epata_bookmarks"),
-    epataLastPlaylist: localStorage.getItem("epata_last_playlist"),
-    epataLastLessonId: localStorage.getItem("epata_last_lesson_id"),
-    matchFinder: JSON.stringify(buildMatchFinderFullBackup() ?? null),
-    jatakaAnalyzer: JSON.stringify(createJatakaAnalyzerBackup() ?? null),
-  });
+  const isFreshDevice = localModifiedMs === 0 && !localStorage.getItem("ejataka-gdrive-last-synced-at");
+  const localModTs = isFreshDevice
+    ? {}
+    : refreshAndGetModuleTimestamps({
+        settings: localStorage.getItem("ejataka-settings"),
+        panchangaTables: localStorage.getItem("ejataka-panchanga-tables"),
+        muhurthaFinder: JSON.stringify(createFinderBackup() ?? null),
+        globalNotes: localStorage.getItem("ejataka-global-notes"),
+        eclipseEvents: localStorage.getItem("ejataka-eclipse-events"),
+        chartOptions: localStorage.getItem("ejataka-chart-options"),
+        theme: localStorage.getItem("ejataka-theme"),
+        collapsedSections: localStorage.getItem("ejataka-collapsed-sections"),
+        epataProgress: localStorage.getItem("epata_progress"),
+        epataBookmarks: localStorage.getItem("epata_bookmarks"),
+        epataLastPlaylist: localStorage.getItem("epata_last_playlist"),
+        epataLastLessonId: localStorage.getItem("epata_last_lesson_id"),
+        matchFinder: JSON.stringify(buildMatchFinderFullBackup() ?? null),
+        jatakaAnalyzer: JSON.stringify(createJatakaAnalyzerBackup() ?? null),
+      });
 
   const isRemoteModuleNewer = (modKey: string): boolean => {
+    if (isFreshDevice) return true;
     const rTs = typeof remoteModTs[modKey] === "number" ? remoteModTs[modKey] : remoteExportedMs;
     const lTs = typeof localModTs[modKey] === "number" ? localModTs[modKey] : localModifiedMs;
     return rTs > lTs;

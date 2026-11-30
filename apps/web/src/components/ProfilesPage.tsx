@@ -67,6 +67,7 @@ export default function ProfilesPage({
 
   // Import Modal state
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [isSyncInfoModalOpen, setIsSyncInfoModalOpen] = useState(false);
   const [importJsonText, setImportJsonText] = useState("");
   const [importMode, setImportMode] = useState<"merge" | "replace">("merge");
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -397,41 +398,81 @@ export default function ProfilesPage({
             <span>🤝 Friends:</span>
             <strong>{stats.friends}</strong>
           </div>
-          {cloudSync.connected && (
+          <div style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+            {cloudSync.connected ? (
+              <button
+                type="button"
+                className="profiles-stat-chip"
+                onClick={async () => {
+                  const res = await syncWithGoogleDrive({ interactive: true });
+                  showToast(res.ok ? `✓ ${res.message}` : res.message);
+                }}
+                style={{
+                  cursor: "pointer",
+                  border: "1px solid rgba(59, 130, 246, 0.35)",
+                  background: "rgba(59, 130, 246, 0.08)",
+                }}
+                title="Click to sync profiles with Google Drive now"
+              >
+                <span>
+                  {cloudSync.state === "syncing"
+                    ? "🔄"
+                    : cloudSync.state === "needs-reauth" || cloudSync.state === "error"
+                      ? "⚠️"
+                      : cloudSync.state === "offline"
+                        ? "📴"
+                        : "☁️"}
+                </span>
+                <strong>
+                  {cloudSync.state === "syncing"
+                    ? "Syncing…"
+                    : cloudSync.state === "needs-reauth"
+                      ? "Reconnect Drive"
+                      : cloudSync.state === "offline"
+                        ? "Offline"
+                        : "Drive Synced"}
+                </strong>
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="profiles-stat-chip"
+                onClick={() => onNavigatePage("settings")}
+                style={{
+                  cursor: "pointer",
+                  border: "1px solid rgba(148, 163, 184, 0.4)",
+                }}
+                title="Connect Google Drive in Settings → Backup"
+              >
+                <span>☁️</span>
+                <strong>Cloud Sync: Off</strong>
+              </button>
+            )}
             <button
               type="button"
-              className="profiles-stat-chip"
-              onClick={async () => {
-                const res = await syncWithGoogleDrive({ interactive: true });
-                showToast(res.ok ? `✓ ${res.message}` : res.message);
-              }}
+              onClick={() => setIsSyncInfoModalOpen(true)}
+              aria-label="How Google Drive Sync works"
+              title="How Google Drive Sync works"
               style={{
+                width: "28px",
+                height: "28px",
+                borderRadius: "999px",
+                border: "1px solid rgba(59, 130, 246, 0.4)",
+                background: "rgba(59, 130, 246, 0.1)",
+                color: "#2563eb",
+                fontWeight: 700,
+                fontSize: "0.85rem",
+                fontFamily: "Georgia, serif",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
                 cursor: "pointer",
-                border: "1px solid rgba(59, 130, 246, 0.35)",
-                background: "rgba(59, 130, 246, 0.08)",
+                flexShrink: 0,
               }}
-              title="Click to sync profiles with Google Drive now"
             >
-              <span>
-                {cloudSync.state === "syncing"
-                  ? "🔄"
-                  : cloudSync.state === "needs-reauth" || cloudSync.state === "error"
-                    ? "⚠️"
-                    : cloudSync.state === "offline"
-                      ? "📴"
-                      : "☁️"}
-              </span>
-              <strong>
-                {cloudSync.state === "syncing"
-                  ? "Syncing…"
-                  : cloudSync.state === "needs-reauth"
-                    ? "Reconnect Drive"
-                    : cloudSync.state === "offline"
-                      ? "Offline"
-                      : "Drive Synced"}
-              </strong>
+              i
             </button>
-          )}
+          </div>
         </div>
 
         {/* Toolbar & Search */}
@@ -1005,6 +1046,107 @@ export default function ProfilesPage({
                 onClick={handleConfirmImport}
               >
                 Import Profiles
+              </button>
+            </footer>
+          </div>
+        </div>
+      )}
+
+      {/* Google Drive Sync Info Modal */}
+      {isSyncInfoModalOpen && (
+        <div
+          className="profile-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="sync-info-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsSyncInfoModalOpen(false);
+          }}
+        >
+          <div className="profile-modal-window" style={{ maxWidth: "520px" }}>
+            <header className="profile-modal-header">
+              <h2 id="sync-info-modal-title" className="profile-modal-title">
+                ☁️ How Google Drive Sync Works
+              </h2>
+              <button
+                type="button"
+                className="btn-modal-close"
+                onClick={() => setIsSyncInfoModalOpen(false)}
+                aria-label="Close"
+              >
+                ✕
+              </button>
+            </header>
+
+            <div className="profile-modal-body" style={{ display: "flex", flexDirection: "column", gap: "12px", fontSize: "0.9rem", lineHeight: 1.55 }}>
+              <p style={{ margin: 0 }}>
+                <strong>e-Jataka</strong> works <strong>100% offline</strong> on your device and optionally syncs your data across your Phone, Laptop, and Mac using your own Google Drive.
+              </p>
+
+              <ul style={{ margin: 0, paddingLeft: "18px", display: "flex", flexDirection: "column", gap: "8px" }}>
+                <li>
+                  <strong>Private App Folder (<code>appDataFolder</code>):</strong> Your backup is stored in a hidden app-only folder in your personal Google Drive. It will not clutter your Drive, and e-Jataka cannot see any of your other Drive files.
+                </li>
+                <li>
+                  <strong>Zero Server &amp; Full Privacy:</strong> Data moves directly between your browser and your Google Drive — no third-party server ever receives or stores your birth profiles.
+                </li>
+                <li>
+                  <strong>Smart Two-Way Merge:</strong> Edits and deletions made on any device are merged automatically using timestamps without overwriting newer changes on another device.
+                </li>
+                <li>
+                  <strong>Safe Reinstall / New Device:</strong> If you clear browser data, uninstall the app, or switch to a new phone, simply sign in with the same Google account in <strong>Settings → Backup</strong> to restore all your profiles, Matrimony Books, notes, and settings.
+                </li>
+              </ul>
+
+              {cloudSync.connected && (
+                <div
+                  style={{
+                    padding: "10px 12px",
+                    borderRadius: "8px",
+                    background: "rgba(59, 130, 246, 0.08)",
+                    border: "1px solid rgba(59, 130, 246, 0.25)",
+                    fontSize: "0.84rem",
+                  }}
+                >
+                  <strong>Connected Account:</strong> {cloudSync.email || "Google Drive"}
+                  {cloudSync.lastSyncedAt && (
+                    <div>Last synced: {new Date(cloudSync.lastSyncedAt).toLocaleString()}</div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <footer className="profile-modal-footer">
+              {!cloudSync.connected ? (
+                <button
+                  type="button"
+                  className="btn-add-profile"
+                  onClick={() => {
+                    setIsSyncInfoModalOpen(false);
+                    onNavigatePage("settings");
+                  }}
+                >
+                  Open Settings → Backup
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="btn-add-profile"
+                  onClick={async () => {
+                    setIsSyncInfoModalOpen(false);
+                    const res = await syncWithGoogleDrive({ interactive: true });
+                    showToast(res.ok ? `✓ ${res.message}` : res.message);
+                  }}
+                >
+                  Sync Now
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn-profile-secondary"
+                onClick={() => setIsSyncInfoModalOpen(false)}
+              >
+                Close
               </button>
             </footer>
           </div>

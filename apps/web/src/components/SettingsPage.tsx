@@ -1320,11 +1320,12 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
                         onChange={(e) => setClientIdInput(e.target.value)}
                         placeholder="Paste Google OAuth Client ID (e.g. 12345-abc.apps.googleusercontent.com)"
                         style={{
-                          flex: "1 1 260px",
+                          flex: "1 1 220px",
+                          minWidth: 0,
                           padding: "8px 10px",
                           borderRadius: "8px",
                           border: "1px solid rgba(148, 163, 184, 0.45)",
-                          fontSize: "0.85rem",
+                          fontSize: "16px",
                           background: "transparent",
                           color: "inherit",
                         }}
