@@ -96,13 +96,16 @@ let currentError: string | null = null;
 let autoSyncInitialized = false;
 let suppressNextAutoSyncUntil = 0;
 
+const DEFAULT_GOOGLE_CLIENT_ID =
+  "40696538208-tland4jg7uije6t2phs3h0rqh5qgsbmf.apps.googleusercontent.com";
+
 export function getGoogleClientId(): string {
   try {
     const custom = localStorage.getItem(GDRIVE_CLIENT_ID_KEY)?.trim();
     if (custom) return custom;
   } catch { }
   const envId = (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_GOOGLE_CLIENT_ID;
-  return envId?.trim() || "";
+  return envId?.trim() || DEFAULT_GOOGLE_CLIENT_ID;
 }
 
 export function setGoogleClientId(clientId: string): void {
