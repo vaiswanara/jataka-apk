@@ -1,4 +1,4 @@
-﻿import { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import {
   readBirthProfiles,
   saveBirthProfile,
@@ -15,6 +15,7 @@ import {
 } from "../lib/profiles";
 import { getAllCities, cityByKey, type City } from "../engine/cities";
 import { readAppSettings } from "../lib/settings";
+import { CLOUD_SYNC_CHANGE_EVENT, getCloudSyncStatus, syncWithGoogleDrive, type CloudSyncStatus } from "../lib/googleDriveSync";
 import MapLocationModal from "./MapLocationModal";
 import { type AppPageId, SunIcon, MarriageIcon } from "./Sidebar";
 import "../styles/profiles.css";
@@ -31,6 +32,13 @@ export default function ProfilesPage({
   onNavigatePage,
 }: ProfilesPageProps) {
   const [profiles, setProfiles] = useState<BirthProfile[]>(readBirthProfiles);
+  const [cloudSync, setCloudSync] = useState<CloudSyncStatus>(() => getCloudSyncStatus());
+
+  useEffect(() => {
+    const refresh = () => setCloudSync(getCloudSyncStatus());
+    window.addEventListener(CLOUD_SYNC_CHANGE_EVENT, refresh);
+    return () => window.removeEventListener(CLOUD_SYNC_CHANGE_EVENT, refresh);
+  }, []);
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<ProfileCategory | "all">("all");
   const [genderFilter, setGenderFilter] = useState<string>("all");
@@ -389,6 +397,41 @@ export default function ProfilesPage({
             <span>🤝 Friends:</span>
             <strong>{stats.friends}</strong>
           </div>
+          {cloudSync.connected && (
+            <button
+              type="button"
+              className="profiles-stat-chip"
+              onClick={async () => {
+                const res = await syncWithGoogleDrive({ interactive: true });
+                showToast(res.ok ? `✓ ${res.message}` : res.message);
+              }}
+              style={{
+                cursor: "pointer",
+                border: "1px solid rgba(59, 130, 246, 0.35)",
+                background: "rgba(59, 130, 246, 0.08)",
+              }}
+              title="Click to sync profiles with Google Drive now"
+            >
+              <span>
+                {cloudSync.state === "syncing"
+                  ? "🔄"
+                  : cloudSync.state === "needs-reauth" || cloudSync.state === "error"
+                    ? "⚠️"
+                    : cloudSync.state === "offline"
+                      ? "📴"
+                      : "☁️"}
+              </span>
+              <strong>
+                {cloudSync.state === "syncing"
+                  ? "Syncing…"
+                  : cloudSync.state === "needs-reauth"
+                    ? "Reconnect Drive"
+                    : cloudSync.state === "offline"
+                      ? "Offline"
+                      : "Drive Synced"}
+              </strong>
+            </button>
+          )}
         </div>
 
         {/* Toolbar & Search */}

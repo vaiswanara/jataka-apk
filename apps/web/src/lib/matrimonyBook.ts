@@ -17,6 +17,7 @@ import {
   type JatakaCalculationResult,
 } from "./jataka";
 import { type BirthProfile, type ProfileAstroSummary } from "./profiles";
+import { writeMirroredStorage } from "./indexedDbStore";
 import { formatPlanetName, formatRashiName, readAppSettings } from "./settings";
 import {
   evaluateDashaSandhi,
@@ -166,7 +167,42 @@ export interface MatrimonyBookMatchSummary {
 }
 
 export const MATRIMONY_BOOKS_STORAGE_KEY = "ejataka-matrimony-books";
+export const MATRIMONY_BOOK_TOMBSTONES_KEY = "ejataka-matrimony-books-tombstones";
 export const MATRIMONY_BOOKS_CHANGE_EVENT = "ejataka-matrimony-books-changed";
+
+const MATRIMONY_TOMBSTONE_RETENTION_MS = 180 * 24 * 60 * 60 * 1000;
+
+export function readMatrimonyBookTombstones(): Record<string, number> {
+  try {
+    const raw = localStorage.getItem(MATRIMONY_BOOK_TOMBSTONES_KEY);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    const cutoff = Date.now() - MATRIMONY_TOMBSTONE_RETENTION_MS;
+    const clean: Record<string, number> = {};
+    for (const [id, ts] of Object.entries(parsed as Record<string, unknown>)) {
+      if (typeof id === "string" && id && typeof ts === "number" && Number.isFinite(ts) && ts >= cutoff) {
+        clean[id] = ts;
+      }
+    }
+    return clean;
+  } catch {
+    return {};
+  }
+}
+
+export function writeMatrimonyBookTombstones(tombstones: Record<string, number>): void {
+  try {
+    const cutoff = Date.now() - MATRIMONY_TOMBSTONE_RETENTION_MS;
+    const clean: Record<string, number> = {};
+    for (const [id, ts] of Object.entries(tombstones)) {
+      if (id && typeof ts === "number" && Number.isFinite(ts) && ts >= cutoff) {
+        clean[id] = ts;
+      }
+    }
+    writeMirroredStorage(MATRIMONY_BOOK_TOMBSTONES_KEY, JSON.stringify(clean));
+  } catch { }
+}
 
 export function generateMatrimonyId(prefix: string): string {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -197,7 +233,7 @@ export function notifyMatrimonyBooksChanged(): void {
 
 export function saveMatrimonyBooks(books: MatrimonyBook[]): void {
   try {
-    localStorage.setItem(MATRIMONY_BOOKS_STORAGE_KEY, JSON.stringify(books));
+    writeMirroredStorage(MATRIMONY_BOOKS_STORAGE_KEY, JSON.stringify(books));
     notifyMatrimonyBooksChanged();
   } catch {
     // ignore quota errors
@@ -213,14 +249,103 @@ export function upsertMatrimonyBook(book: MatrimonyBook): MatrimonyBook[] {
   } else {
     next.unshift({ ...book, updatedAt: Date.now() });
   }
+  const tombstones = readMatrimonyBookTombstones();
+  if (Object.hasOwn(tombstones, book.id)) {
+    delete tombstones[book.id];
+    writeMatrimonyBookTombstones(tombstones);
+  }
   saveMatrimonyBooks(next);
   return next;
 }
 
 export function deleteMatrimonyBook(bookId: string): MatrimonyBook[] {
   const next = readMatrimonyBooks().filter((b) => b.id !== bookId);
+  const tombstones = readMatrimonyBookTombstones();
+  tombstones[bookId] = Date.now();
+  writeMatrimonyBookTombstones(tombstones);
   saveMatrimonyBooks(next);
   return next;
+}
+
+export function mergeMatrimonyBooksWithSync(
+  remoteRaw: string | null | undefined,
+  remoteTombstonesRaw?: unknown
+): { changedLocal: boolean } {
+  const localBooks = readMatrimonyBooks();
+  const localTombstones = readMatrimonyBookTombstones();
+
+  let remoteBooks: MatrimonyBook[] = [];
+  if (typeof remoteRaw === "string" && remoteRaw.trim()) {
+    try {
+      const parsed = JSON.parse(remoteRaw);
+      if (Array.isArray(parsed)) {
+        remoteBooks = parsed.filter(
+          (b): b is MatrimonyBook =>
+            Boolean(b && typeof b.id === "string" && typeof b.title === "string" && Array.isArray(b.entries)),
+        );
+      }
+    } catch { }
+  }
+
+  const remoteTombstones: Record<string, number> = {};
+  if (remoteTombstonesRaw && typeof remoteTombstonesRaw === "object" && !Array.isArray(remoteTombstonesRaw)) {
+    for (const [id, ts] of Object.entries(remoteTombstonesRaw as Record<string, unknown>)) {
+      if (typeof id === "string" && id && typeof ts === "number" && Number.isFinite(ts)) {
+        remoteTombstones[id] = ts;
+      }
+    }
+  }
+
+  const localMap = new Map(localBooks.map((b) => [b.id, b]));
+  const remoteMap = new Map(remoteBooks.map((b) => [b.id, b]));
+  const allIds = new Set<string>([
+    ...localMap.keys(),
+    ...remoteMap.keys(),
+    ...Object.keys(localTombstones),
+    ...Object.keys(remoteTombstones),
+  ]);
+
+  const mergedBooks: MatrimonyBook[] = [];
+  const mergedTombstones: Record<string, number> = {};
+
+  for (const id of allIds) {
+    const localB = localMap.get(id);
+    const remoteB = remoteMap.get(id);
+    const localDel = localTombstones[id] ?? 0;
+    const remoteDel = remoteTombstones[id] ?? 0;
+    const latestDel = Math.max(localDel, remoteDel);
+
+    const localUpd = localB?.updatedAt ?? 0;
+    const remoteUpd = remoteB?.updatedAt ?? 0;
+    const latestUpd = Math.max(localUpd, remoteUpd);
+
+    if (latestDel > latestUpd) {
+      mergedTombstones[id] = latestDel;
+      continue;
+    }
+
+    if (localB && remoteB) {
+      mergedBooks.push(remoteUpd > localUpd ? remoteB : localB);
+    } else if (remoteB) {
+      mergedBooks.push(remoteB);
+    } else if (localB) {
+      mergedBooks.push(localB);
+    }
+  }
+
+  mergedBooks.sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0));
+
+  const changedLocal =
+    JSON.stringify(localBooks) !== JSON.stringify(mergedBooks) ||
+    JSON.stringify(localTombstones) !== JSON.stringify(mergedTombstones);
+
+  if (changedLocal) {
+    writeMirroredStorage(MATRIMONY_BOOKS_STORAGE_KEY, JSON.stringify(mergedBooks));
+    writeMatrimonyBookTombstones(mergedTombstones);
+    notifyMatrimonyBooksChanged();
+  }
+
+  return { changedLocal };
 }
 
 export function exportMatrimonyBookJson(book: MatrimonyBook): string {

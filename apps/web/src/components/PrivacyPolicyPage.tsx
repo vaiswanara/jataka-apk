@@ -1,4 +1,4 @@
-﻿import { useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { type AppPageId } from "./Sidebar";
 import "../styles/privacyPolicy.css";
 
@@ -164,6 +164,39 @@ const PRIVACY_DATA: Record<LanguageKey, PrivacyContent> = {
           </>
         ),
       },
+      {
+        id: "google-drive-sync",
+        iconType: "blue",
+        title: "7. Optional Google Drive Cloud Sync (Zero-Server)",
+        content: (
+          <>
+            <p>
+              If you choose to enable <strong>Cloud Sync (Google Drive)</strong> in Settings to synchronize your saved
+              profiles, Matrimony Books, and preferences across your devices:
+            </p>
+            <ul className="privacy-bullet-list">
+              <li>
+                <strong>Restricted Scope (<code>drive.appdata</code>):</strong> e-Jataka only requests access to its own
+                hidden Application Data folder (<code>appDataFolder</code>) in your personal Google Drive and your email
+                address (<code>userinfo.email</code>) to display the connected account.
+              </li>
+              <li>
+                <strong>No Access to Other Drive Files:</strong> e-Jataka cannot see, read, modify, or delete any of your
+                other Google Drive files or folders.
+              </li>
+              <li>
+                <strong>Direct Browser-to-Drive Transfer:</strong> Sync happens directly between your browser and your
+                Google Drive. No intermediary server ever receives or stores your data.
+              </li>
+              <li>
+                <strong>Limited Use &amp; Full Control:</strong> Google user data is used solely to provide cross-device
+                backup and sync for you, and you can sign out or delete the hidden app data anytime from Settings or
+                Google Drive → Manage Apps.
+              </li>
+            </ul>
+          </>
+        ),
+      },
     ],
   },
 
@@ -292,6 +325,33 @@ const PRIVACY_DATA: Record<LanguageKey, PrivacyContent> = {
           </>
         ),
       },
+      {
+        id: "google-drive-sync",
+        iconType: "blue",
+        title: "7. ఐచ్ఛిక Google Drive క్లౌడ్ సింక్ (సర్వర్ లేకుండా)",
+        content: (
+          <>
+            <p>
+              మీరు సెట్టింగ్స్‌లో <strong>Cloud Sync (Google Drive)</strong> ఎంచుకుంటే, మీ సేవ్ చేసిన ప్రొఫైల్స్ మరియు సెట్టింగ్స్
+              మీ పరికరాల మధ్య సింక్ అవుతాయి:
+            </p>
+            <ul className="privacy-bullet-list">
+              <li>
+                <strong>పరిమిత అనుమతి (<code>drive.appdata</code>):</strong> e-Jataka కేవలం మీ Google Drive లోని రహస్య
+                యాప్ డేటా ఫోల్డర్‌ను మాత్రమే ఉపయోగిస్తుంది; మీ ఇతర Google Drive ఫైల్స్‌ను ఎప్పటికీ చూడదు.
+              </li>
+              <li>
+                <strong>ప్రత్యక్ష సింక్:</strong> మీ బ్రౌజర్ మరియు మీ Google Drive మధ్య మాత్రమే డేటా బదిలీ జరుగుతుంది — మధ్యలో
+                ఎలాంటి థర్డ్-పార్టీ సర్వర్ ఉండదు.
+              </li>
+              <li>
+                <strong>పూర్తి నియంత్రణ:</strong> మీరు ఎప్పుడైనా Sign Out చేయవచ్చు లేదా Google Drive → Manage Apps నుండి యాప్
+                డేటాను తొలగించవచ్చు.
+              </li>
+            </ul>
+          </>
+        ),
+      },
     ],
   },
 
@@ -416,6 +476,33 @@ const PRIVACY_DATA: Record<LanguageKey, PrivacyContent> = {
             <p>
               ನಿಮ್ಮ ಆಂಡ್ರಾಯ್ಡ್, ಐಫೋನ್ ಅಥವಾ ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ "Install App" ಕ್ಲಿಕ್ ಮಾಡಿ ಪ್ರತ್ಯೇಕ ಆ್ಯಪ್ ಆಗಿ ಬಳಸಬಹುದು.
             </p>
+          </>
+        ),
+      },
+      {
+        id: "google-drive-sync",
+        iconType: "blue",
+        title: "7. ಐಚ್ಛಿಕ Google Drive ಕ್ಲೌಡ್ ಸಿಂಕ್ (ಸರ್ವರ್ ರಹಿತ)",
+        content: (
+          <>
+            <p>
+              ನೀವು ಸೆಟ್ಟಿಂಗ್ಸ್‌ನಲ್ಲಿ <strong>Cloud Sync (Google Drive)</strong> ಅನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಿದರೆ, ನಿಮ್ಮ ಪ್ರೊಫೈಲ್‌ಗಳು ಮತ್ತು
+              ಸೆಟ್ಟಿಂಗ್‌ಗಳು ನಿಮ್ಮ ಸಾಧನಗಳ ನಡುವೆ ಸಿಂಕ್ ಆಗುತ್ತವೆ:
+            </p>
+            <ul className="privacy-bullet-list">
+              <li>
+                <strong>ಸೀಮಿತ ಅನುಮತಿ (<code>drive.appdata</code>):</strong> e-Jataka ನಿಮ್ಮ Google Drive ನ ಗುಪ್ತ
+                <code>appDataFolder</code> ಅನ್ನು ಮಾತ್ರ ಬಳಸುತ್ತದೆ; ನಿಮ್ಮ ಇತರ Drive ಫೈಲ್‌ಗಳನ್ನು ಪ್ರವೇಶಿಸುವುದಿಲ್ಲ.
+              </li>
+              <li>
+                <strong>ನೇರ ವರ್ಗಾವಣೆ:</strong> ಡೇಟಾ ನಿಮ್ಮ ಬ್ರೌಸರ್ ಮತ್ತು Google Drive ನಡುವೆ ನೇರವಾಗಿ ಸಿಂಕ್ ಆಗುತ್ತದೆ — ಯಾವುದೇ
+                ಮಧ್ಯವರ್ತಿ ಸರ್ವರ್ ಇರುವುದಿಲ್ಲ.
+              </li>
+              <li>
+                <strong>ಸಂಪೂರ್ಣ ನಿಯಂತ್ರಣ:</strong> ನೀವು ಯಾವಾಗ ಬೇಕಾದರೂ Sign Out ಮಾಡಬಹುದು ಅಥವಾ Google Drive → Manage Apps
+                ಮೂಲಕ ಆ್ಯಪ್ ಡೇಟಾವನ್ನು ಅಳಿಸಬಹುದು.
+              </li>
+            </ul>
           </>
         ),
       },

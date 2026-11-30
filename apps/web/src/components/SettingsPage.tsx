@@ -7,10 +7,8 @@ import { importBirthProfilesJson, readBirthProfiles } from "../lib/profiles";
 import { BUILD_INFO } from "../lib/buildInfo";
 import { logger, type UserLogEntry } from "../lib/logger";
 import {
-  createFinderBackup,
   createFinderDataBackup,
   createFinderSettingsBackup,
-  restoreFinderBackup,
   restoreFinderDataBackup,
   restoreFinderSettingsBackup,
 } from "../lib/sunriseSavedSearches";
@@ -20,6 +18,22 @@ import {
   restoreJatakaAnalyzerBackup,
 } from "../lib/jatakaAnalyzer";
 import {
+  applyMasterBackupPayload,
+  buildMasterBackupPayload,
+  buildMatchFinderFullBackup,
+  restoreMatchFinderFullBackup,
+} from "../lib/masterBackup";
+import {
+  CLOUD_SYNC_CHANGE_EVENT,
+  connectAndSyncGoogleDrive,
+  disconnectGoogleDrive,
+  getCloudSyncStatus,
+  setAutoSyncEnabled,
+  setGoogleClientId,
+  syncWithGoogleDrive,
+  type CloudSyncStatus,
+} from "../lib/googleDriveSync";
+import {
   getActiveBroadcastFeedUrl,
   getActiveLessonsFeedUrl,
   setCustomBroadcastFeedUrl,
@@ -28,17 +42,9 @@ import {
   setUseLocalFiles,
 } from "../lib/config";
 import {
-  readActiveMatchProfileId,
-  readActiveMatchTopicId,
-  readMatchProfiles,
-  readMatchTopics,
   writeActiveMatchProfileId,
-  writeActiveMatchTopicId,
   writeMatchProfiles,
-  writeMatchTopics,
   BUILTIN_MATCH_PROFILES,
-  type MatchProfile,
-  type MatchTopic,
 } from "../lib/matchConditions";
 import "../styles/backup.css";
 
@@ -83,6 +89,21 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
   // Collapsible Source Feed URLs (in Backup tab)
   const [isSourceConfigOpen, setIsSourceConfigOpen] = useState(false);
   const [broadcastFeedInput, setBroadcastFeedInput] = useState(() => getActiveBroadcastFeedUrl());
+
+  // Cloud Sync (Google Drive appDataFolder) state
+  const [cloudSync, setCloudSync] = useState<CloudSyncStatus>(() => getCloudSyncStatus());
+  const [clientIdInput, setClientIdInput] = useState(() => getCloudSyncStatus().clientId);
+  const [isClientConfigOpen, setIsClientConfigOpen] = useState(false);
+
+  useEffect(() => {
+    const refresh = () => setCloudSync(getCloudSyncStatus());
+    window.addEventListener(CLOUD_SYNC_CHANGE_EVENT, refresh);
+    window.addEventListener("ejataka-profiles-changed", refresh);
+    return () => {
+      window.removeEventListener(CLOUD_SYNC_CHANGE_EVENT, refresh);
+      window.removeEventListener("ejataka-profiles-changed", refresh);
+    };
+  }, []);
   const [lessonsFeedInput, setLessonsFeedInput] = useState(() => getActiveLessonsFeedUrl());
 
   const handleSaveFeedSources = () => {
@@ -484,119 +505,6 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
     }
   };
 
-  // 5b. Matchmaking Profiles & Rules Backup & Restore
-  const buildMatchFinderFullBackup = () => {
-    const topics = readMatchTopics();
-    const activeTopicId = readActiveMatchTopicId(topics);
-    const profilesByTopic: Record<string, MatchProfile[]> = {};
-    const activeProfileByTopic: Record<string, string> = {};
-    for (const t of topics) {
-      const list = readMatchProfiles(t.id);
-      profilesByTopic[t.id] = list;
-      activeProfileByTopic[t.id] = readActiveMatchProfileId(list, t.id);
-    }
-    const defaultProfiles = profilesByTopic.both ?? readMatchProfiles();
-    return {
-      appName: "e-Jataka",
-      version: "1.0",
-      type: "match-profiles-backup",
-      exportedAt: new Date().toISOString(),
-      activeTopicId,
-      topics,
-      profilesByTopic,
-      activeProfileByTopic,
-      activeProfileId: activeProfileByTopic[activeTopicId] ?? readActiveMatchProfileId(defaultProfiles),
-      profiles: defaultProfiles,
-    };
-  };
-
-  const restoreMatchFinderFullBackup = (parsed: unknown): { added: number; updated: number; topicsCount: number } => {
-    const obj = parsed && typeof parsed === "object" && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : null;
-
-    // Multi-topic format
-    if (obj && Array.isArray(obj.topics) && obj.profilesByTopic && typeof obj.profilesByTopic === "object") {
-      const validTopics = (obj.topics as MatchTopic[]).filter(
-        (t) => t && typeof t.id === "string" && t.id && typeof t.label === "string" && t.label.trim(),
-      );
-      if (validTopics.length > 0) {
-        writeMatchTopics(validTopics);
-        if (typeof obj.activeTopicId === "string" && validTopics.some((t) => t.id === obj.activeTopicId)) {
-          writeActiveMatchTopicId(obj.activeTopicId);
-        }
-        const byTopic = obj.profilesByTopic as Record<string, MatchProfile[]>;
-        const activeByTopic = (obj.activeProfileByTopic ?? {}) as Record<string, string>;
-        let added = 0;
-        let updated = 0;
-        for (const t of validTopics) {
-          const incoming = Array.isArray(byTopic[t.id]) ? byTopic[t.id] : [];
-          const existing = readMatchProfiles(t.id);
-          const merged = [...existing];
-          for (const item of incoming) {
-            if (!item || !item.id || !item.name) continue;
-            const idx = merged.findIndex((p) => p.id === item.id);
-            if (idx >= 0) {
-              merged[idx] = item;
-              updated++;
-            } else {
-              merged.push(item);
-              added++;
-            }
-          }
-          writeMatchProfiles(merged, t.id);
-          const actId = activeByTopic[t.id];
-          if (typeof actId === "string" && merged.some((p) => p.id === actId)) {
-            writeActiveMatchProfileId(actId, t.id);
-          }
-        }
-        if (typeof window !== "undefined") {
-          window.dispatchEvent(new Event("ejataka-match-profiles-changed"));
-        }
-        return { added, updated, topicsCount: validTopics.length };
-      }
-    }
-
-    // Legacy single-list format
-    const incomingList: MatchProfile[] | null = Array.isArray(parsed)
-      ? (parsed as MatchProfile[])
-      : obj && Array.isArray(obj.profiles)
-        ? (obj.profiles as MatchProfile[])
-        : obj && obj.data && typeof obj.data === "object" && Array.isArray((obj.data as Record<string, unknown>).profiles)
-          ? ((obj.data as Record<string, unknown>).profiles as MatchProfile[])
-          : null;
-
-    if (!incomingList || incomingList.length === 0) {
-      throw new Error("Invalid backup: No match profiles found in JSON file.");
-    }
-
-    const existing = readMatchProfiles();
-    const merged = [...existing];
-    let added = 0;
-    let updated = 0;
-
-    for (const item of incomingList) {
-      if (!item || !item.id || !item.name) continue;
-      const idx = merged.findIndex((p) => p.id === item.id);
-      if (idx >= 0) {
-        merged[idx] = item;
-        updated++;
-      } else {
-        merged.push(item);
-        added++;
-      }
-    }
-
-    writeMatchProfiles(merged);
-    if (obj && typeof obj.activeProfileId === "string" && merged.some((p) => p.id === obj.activeProfileId)) {
-      writeActiveMatchProfileId(obj.activeProfileId);
-    }
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new Event("ejataka-match-profiles-changed"));
-    }
-    return { added, updated, topicsCount: 1 };
-  };
-
   // 5. Match Finder Profiles & Topics Backup & Restore
   const exportMatchProfilesBackup = () => {
     try {
@@ -640,32 +548,7 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
   // 6. Master Backup & Restore
   const exportMasterBackup = () => {
     try {
-      const backup = {
-        appName: "e-Jataka",
-        version: "1.0",
-        type: "master-backup",
-        exportedAt: new Date().toISOString(),
-        data: {
-          settings: localStorage.getItem("ejataka-settings"),
-          birthProfiles: localStorage.getItem("ejataka-birth-profiles"),
-          panchangaTables: localStorage.getItem("ejataka-panchanga-tables"),
-          muhurthaFinder: createFinderBackup(),
-          globalNotes: localStorage.getItem("ejataka-global-notes"),
-          eclipseEvents: localStorage.getItem("ejataka-eclipse-events"),
-          chartOptions: localStorage.getItem("ejataka-chart-options"),
-          theme: localStorage.getItem("ejataka-theme"),
-          collapsedSections: localStorage.getItem("ejataka-collapsed-sections"),
-          epataProgress: localStorage.getItem("epata_progress"),
-          epataBookmarks: localStorage.getItem("epata_bookmarks"),
-          epataLastPlaylist: localStorage.getItem("epata_last_playlist"),
-          epataLastLessonId: localStorage.getItem("epata_last_lesson_id"),
-          matchProfiles: localStorage.getItem("ejataka-match-finder-profiles"),
-          activeMatchProfileId: localStorage.getItem("ejataka-match-finder-active-profile"),
-          matchFinder: buildMatchFinderFullBackup(),
-          jatakaAnalyzer: createJatakaAnalyzerBackup(),
-          matrimonyBooks: localStorage.getItem("ejataka-matrimony-books"),
-        },
-      };
+      const backup = buildMasterBackupPayload();
       downloadJsonFile(`ejataka-master-backup-${getTodayDateStr()}.json`, backup);
       showStatus("✓ Master backup exported successfully! All data saved.", "success");
     } catch {
@@ -678,54 +561,19 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
     try {
       const text = await file.text();
       const parsed = JSON.parse(text);
-      if (!parsed || typeof parsed !== "object" || !parsed.data) {
-        throw new Error("Invalid master backup format: Missing data container.");
-      }
-      const data = parsed.data;
-      if (Object.hasOwn(data, "muhurthaFinder")) restoreFinderBackup(data.muhurthaFinder);
-      if (Object.hasOwn(data, "jatakaAnalyzer")) restoreJatakaAnalyzerBackup(data.jatakaAnalyzer);
-      if (typeof data.settings === "string") {
-        localStorage.setItem("ejataka-settings", data.settings);
-        try {
-          onChange(JSON.parse(data.settings));
-        } catch { }
-      }
-      if (typeof data.birthProfiles === "string") {
-        localStorage.setItem("ejataka-birth-profiles", data.birthProfiles);
-        if (typeof window !== "undefined") {
-          window.dispatchEvent(new Event("ejataka-profiles-changed"));
-        }
-      }
-      if (typeof data.panchangaTables === "string") localStorage.setItem("ejataka-panchanga-tables", data.panchangaTables);
-      if (typeof data.globalNotes === "string") localStorage.setItem("ejataka-global-notes", data.globalNotes);
-      if (typeof data.eclipseEvents === "string") {
-        localStorage.setItem("ejataka-eclipse-events", data.eclipseEvents);
-        try {
-          onEclipseEventsChange(JSON.parse(data.eclipseEvents));
-        } catch { }
-      }
-      if (typeof data.chartOptions === "string") localStorage.setItem("ejataka-chart-options", data.chartOptions);
-      if (typeof data.theme === "string") localStorage.setItem("ejataka-theme", data.theme);
-      if (typeof data.collapsedSections === "string") localStorage.setItem("ejataka-collapsed-sections", data.collapsedSections);
-      if (typeof data.epataProgress === "string") localStorage.setItem("epata_progress", data.epataProgress);
-      if (typeof data.epataBookmarks === "string") localStorage.setItem("epata_bookmarks", data.epataBookmarks);
-      if (typeof data.epataLastPlaylist === "string") localStorage.setItem("epata_last_playlist", data.epataLastPlaylist);
-      if (typeof data.epataLastLessonId === "string") localStorage.setItem("epata_last_lesson_id", data.epataLastLessonId);
-      if (Object.hasOwn(data, "matchFinder")) {
-        restoreMatchFinderFullBackup(data.matchFinder);
-      } else if (typeof data.matchProfiles === "string") {
-        localStorage.setItem("ejataka-match-finder-profiles", data.matchProfiles);
-        if (typeof data.activeMatchProfileId === "string") {
-          localStorage.setItem("ejataka-match-finder-active-profile", data.activeMatchProfileId);
-        }
-        if (typeof window !== "undefined") {
-          window.dispatchEvent(new Event("ejataka-match-profiles-changed"));
-        }
-      }
-      if (typeof data.matrimonyBooks === "string") {
-        localStorage.setItem("ejataka-matrimony-books", data.matrimonyBooks);
-        window.dispatchEvent(new CustomEvent("ejataka-matrimony-books-changed"));
-      }
+      applyMasterBackupPayload(parsed, {
+        mode: "replace",
+        onSettingsApplied: (raw) => {
+          try {
+            onChange(JSON.parse(raw));
+          } catch { }
+        },
+        onEclipseEventsApplied: (raw) => {
+          try {
+            onEclipseEventsChange(JSON.parse(raw));
+          } catch { }
+        },
+      });
 
       showStatus("✓ Master backup restored successfully! Reloading in 1s to apply changes...", "success");
       setTimeout(() => {
@@ -734,6 +582,41 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
     } catch (err) {
       showStatus(err instanceof Error ? `Master restore failed: ${err.message}` : "Failed to restore master backup.", "error");
     }
+  };
+
+  // 7. Google Drive Cloud Sync (Zero-Server Cross-Device Sync)
+  const handleSaveClientId = () => {
+    setGoogleClientId(clientIdInput);
+    showStatus(
+      clientIdInput.trim()
+        ? "✓ Google OAuth Client ID saved locally."
+        : "Google OAuth Client ID cleared.",
+      "success"
+    );
+  };
+
+  const handleConnectGoogleDrive = async () => {
+    if (clientIdInput.trim() && clientIdInput.trim() !== cloudSync.clientId) {
+      setGoogleClientId(clientIdInput);
+    }
+    const activeClientId = clientIdInput.trim() || cloudSync.clientId;
+    if (!activeClientId) {
+      setIsClientConfigOpen(true);
+      showStatus("Please configure your Google OAuth Client ID (same as e-Jyotisha or VITE_GOOGLE_CLIENT_ID) to sign in.", "error");
+      return;
+    }
+    const res = await connectAndSyncGoogleDrive();
+    showStatus(res.ok ? `✓ ${res.message}` : res.message, res.ok ? "success" : "error");
+  };
+
+  const handleSyncNow = async () => {
+    const res = await syncWithGoogleDrive({ interactive: true });
+    showStatus(res.ok ? `✓ ${res.message}` : res.message, res.ok ? "success" : "error");
+  };
+
+  const handleDisconnectGoogleDrive = () => {
+    disconnectGoogleDrive();
+    showStatus("Disconnected from Google Drive Cloud Sync. Local data is untouched.", "success");
   };
 
   const toggleValue = (category: keyof PanchangaPreferences, value: number | string) => {
@@ -1360,6 +1243,169 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
                 <span>📤</span> Master Restore
               </button>
             </div>
+          </div>
+
+          {/* Section 2b: Cloud Sync (Google Drive) */}
+          <div
+            className="backup-master-card"
+            style={{
+              marginTop: "24px",
+              borderTop: "4px solid #3b82f6",
+            }}
+          >
+            <div className="backup-master-header">
+              <h2 className="backup-master-title" style={{ color: "#2563eb" }}>
+                <span>☁️</span> Cloud Sync (Google Drive)
+              </h2>
+              <p className="backup-master-subtitle">
+                Securely backup and restore profiles and progress directly on your drive.
+              </p>
+            </div>
+
+            {!cloudSync.connected ? (
+              <div style={{ display: "flex", flexDirection: "column", gap: "12px", alignItems: "flex-start" }}>
+                <button
+                  type="button"
+                  className="backup-btn"
+                  style={{
+                    background: "#3b82f6",
+                    color: "#fff",
+                    padding: "10px 18px",
+                    borderRadius: "8px",
+                    fontWeight: 600,
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    border: "none",
+                    cursor: "pointer",
+                  }}
+                  onClick={() => void handleConnectGoogleDrive()}
+                  disabled={cloudSync.state === "syncing"}
+                >
+                  <span>🔒</span> {cloudSync.state === "syncing" ? "Signing in…" : "Sign in with Google"}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setIsClientConfigOpen((p) => !p)}
+                  style={{
+                    background: "none",
+                    border: "none",
+                    padding: 0,
+                    color: "#64748b",
+                    cursor: "pointer",
+                    fontSize: "0.8rem",
+                  }}
+                >
+                  {isClientConfigOpen ? "▾ Hide Client ID settings" : "⚙️ Configure Google Client ID"}
+                </button>
+
+                {isClientConfigOpen && (
+                  <div
+                    style={{
+                      width: "100%",
+                      padding: "12px",
+                      borderRadius: "10px",
+                      background: "rgba(59, 130, 246, 0.06)",
+                      border: "1px solid rgba(59, 130, 246, 0.2)",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "10px",
+                    }}
+                  >
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
+                      <input
+                        type="text"
+                        value={clientIdInput}
+                        onChange={(e) => setClientIdInput(e.target.value)}
+                        placeholder="Paste Google OAuth Client ID (e.g. 12345-abc.apps.googleusercontent.com)"
+                        style={{
+                          flex: "1 1 260px",
+                          padding: "8px 10px",
+                          borderRadius: "8px",
+                          border: "1px solid rgba(148, 163, 184, 0.45)",
+                          fontSize: "0.85rem",
+                          background: "transparent",
+                          color: "inherit",
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="backup-btn"
+                        style={{ background: "#475569", color: "#fff" }}
+                        onClick={handleSaveClientId}
+                      >
+                        Save ID
+                      </button>
+                    </div>
+                    <ol style={{ margin: 0, paddingLeft: "18px", fontSize: "0.8rem", lineHeight: 1.5, opacity: 0.85 }}>
+                      <li>You can reuse your <strong>e-Jyotisha</strong> Google Cloud OAuth Client ID (just add this app&apos;s URL to Authorized JavaScript origins), or create a new one in Google Cloud Console with <strong>Google Drive API</strong> enabled.</li>
+                      <li>For production builds, set <code>VITE_GOOGLE_CLIENT_ID</code> in <code>apps/web/.env</code> so users never need to enter it.</li>
+                    </ol>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: "12px",
+                    padding: "10px 14px",
+                    borderRadius: "10px",
+                    background: "rgba(59, 130, 246, 0.08)",
+                    border: "1px solid rgba(59, 130, 246, 0.25)",
+                    fontSize: "0.88rem",
+                  }}
+                >
+                  <div>
+                    <strong>Connected{cloudSync.email ? `: ${cloudSync.email}` : ""}</strong>
+                    <div style={{ fontSize: "0.8rem", opacity: 0.8, marginTop: "2px" }}>
+                      {cloudSync.state === "syncing"
+                        ? "Syncing with Google Drive…"
+                        : cloudSync.state === "needs-reauth"
+                          ? "Session expired — click Sync Now to reconnect"
+                          : cloudSync.state === "offline"
+                            ? "Offline — local changes will sync when online"
+                            : cloudSync.state === "error"
+                              ? (cloudSync.lastError || "Sync error")
+                              : `${cloudSync.profilesCount} profile(s)${cloudSync.lastSyncedAt ? ` · Last synced ${new Date(cloudSync.lastSyncedAt).toLocaleString()}` : ""}`}
+                    </div>
+                  </div>
+                  <label style={{ display: "flex", alignItems: "center", gap: "6px", cursor: "pointer", fontSize: "0.85rem" }}>
+                    <input
+                      type="checkbox"
+                      checked={cloudSync.autoSync}
+                      onChange={(e) => setAutoSyncEnabled(e.target.checked)}
+                    />
+                    Auto-sync
+                  </label>
+                </div>
+
+                <div className="backup-master-actions">
+                  <button
+                    type="button"
+                    className="backup-btn"
+                    style={{ background: "#3b82f6", color: "#fff" }}
+                    onClick={() => void handleSyncNow()}
+                    disabled={cloudSync.state === "syncing"}
+                  >
+                    <span>🔄</span> {cloudSync.state === "syncing" ? "Syncing…" : "Sync Now"}
+                  </button>
+                  <button
+                    type="button"
+                    className="backup-btn"
+                    style={{ background: "#64748b", color: "#fff" }}
+                    onClick={handleDisconnectGoogleDrive}
+                  >
+                    <span>🔌</span> Sign Out
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Section 3: Collapsible Feed Source URLs (Advanced) */}

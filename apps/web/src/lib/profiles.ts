@@ -9,6 +9,7 @@ import { computePlanets, julianDay, type PlanetRow } from "../engine/panchangam"
 import { formatRashiName, readAppSettings } from "./settings";
 import { RASHI_NAMES } from "./jataka";
 import { NAKSHATRA_NAMES } from "./ashtakuta";
+import { writeMirroredStorage } from "./indexedDbStore";
 
 export type ProfileCategory = "family" | "friends" | "clients" | "marriage" | "other";
 
@@ -33,7 +34,42 @@ export interface BirthProfile {
 }
 
 export const BIRTH_PROFILES_STORAGE_KEY = "ejataka-birth-profiles";
+export const BIRTH_PROFILE_TOMBSTONES_KEY = "ejataka-birth-profiles-tombstones";
 export const PROFILES_CHANGE_EVENT = "ejataka-profiles-changed";
+
+const TOMBSTONE_RETENTION_MS = 180 * 24 * 60 * 60 * 1000; // 180 days
+
+export function readProfileTombstones(): Record<string, number> {
+  try {
+    const raw = localStorage.getItem(BIRTH_PROFILE_TOMBSTONES_KEY);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    const cutoff = Date.now() - TOMBSTONE_RETENTION_MS;
+    const clean: Record<string, number> = {};
+    for (const [id, ts] of Object.entries(parsed as Record<string, unknown>)) {
+      if (typeof id === "string" && id && typeof ts === "number" && Number.isFinite(ts) && ts >= cutoff) {
+        clean[id] = ts;
+      }
+    }
+    return clean;
+  } catch {
+    return {};
+  }
+}
+
+export function writeProfileTombstones(tombstones: Record<string, number>): void {
+  try {
+    const cutoff = Date.now() - TOMBSTONE_RETENTION_MS;
+    const clean: Record<string, number> = {};
+    for (const [id, ts] of Object.entries(tombstones)) {
+      if (id && typeof ts === "number" && Number.isFinite(ts) && ts >= cutoff) {
+        clean[id] = ts;
+      }
+    }
+    writeMirroredStorage(BIRTH_PROFILE_TOMBSTONES_KEY, JSON.stringify(clean));
+  } catch { }
+}
 
 export const CATEGORY_DEFINITIONS: Record<
   ProfileCategory,
@@ -124,17 +160,25 @@ export function saveBirthProfile(profile: BirthProfile): void {
     nextProfiles = [prepared, ...current];
   }
 
-  localStorage.setItem(BIRTH_PROFILES_STORAGE_KEY, JSON.stringify(nextProfiles));
+  writeMirroredStorage(BIRTH_PROFILES_STORAGE_KEY, JSON.stringify(nextProfiles));
+  const tombstones = readProfileTombstones();
+  if (Object.hasOwn(tombstones, prepared.id)) {
+    delete tombstones[prepared.id];
+    writeProfileTombstones(tombstones);
+  }
   notifyProfilesChanged();
 }
 
 /**
- * Deletes a profile by ID and notifies listeners.
+ * Deletes a profile by ID, records a sync tombstone, and notifies listeners.
  */
 export function deleteBirthProfile(id: string): void {
   const current = readBirthProfiles();
   const filtered = current.filter((p) => p.id !== id);
-  localStorage.setItem(BIRTH_PROFILES_STORAGE_KEY, JSON.stringify(filtered));
+  writeMirroredStorage(BIRTH_PROFILES_STORAGE_KEY, JSON.stringify(filtered));
+  const tombstones = readProfileTombstones();
+  tombstones[id] = Date.now();
+  writeProfileTombstones(tombstones);
   notifyProfilesChanged();
 }
 
@@ -269,6 +313,84 @@ export function importBirthProfilesJson(
   } catch (err) {
     return { success: false, count: 0, error: (err as Error).message || "Parse error" };
   }
+}
+
+/**
+ * Two-way Last-Write-Wins merge of local and remote birth profiles + tombstones.
+ * Ensures edits on any device are preserved and deletes propagate safely.
+ */
+export function mergeBirthProfilesWithSync(
+  remoteProfilesRaw: unknown,
+  remoteTombstonesRaw?: unknown
+): { changedLocal: boolean; profiles: BirthProfile[]; tombstones: Record<string, number> } {
+  const localProfiles = readBirthProfiles();
+  const localTombstones = readProfileTombstones();
+
+  const remoteProfiles: BirthProfile[] = Array.isArray(remoteProfilesRaw)
+    ? remoteProfilesRaw.map(normalizeImportedProfile).filter((p): p is BirthProfile => p !== null)
+    : [];
+
+  const remoteTombstones: Record<string, number> = {};
+  if (remoteTombstonesRaw && typeof remoteTombstonesRaw === "object" && !Array.isArray(remoteTombstonesRaw)) {
+    for (const [id, ts] of Object.entries(remoteTombstonesRaw as Record<string, unknown>)) {
+      if (typeof id === "string" && id && typeof ts === "number" && Number.isFinite(ts)) {
+        remoteTombstones[id] = ts;
+      }
+    }
+  }
+
+  const localMap = new Map(localProfiles.map((p) => [p.id, p]));
+  const remoteMap = new Map(remoteProfiles.map((p) => [p.id, p]));
+  const allIds = new Set<string>([
+    ...localMap.keys(),
+    ...remoteMap.keys(),
+    ...Object.keys(localTombstones),
+    ...Object.keys(remoteTombstones),
+  ]);
+
+  const mergedProfiles: BirthProfile[] = [];
+  const mergedTombstones: Record<string, number> = {};
+
+  for (const id of allIds) {
+    const localP = localMap.get(id);
+    const remoteP = remoteMap.get(id);
+    const localDel = localTombstones[id] ?? 0;
+    const remoteDel = remoteTombstones[id] ?? 0;
+    const latestDel = Math.max(localDel, remoteDel);
+
+    const localUpd = localP ? (localP.updatedAt ?? localP.createdAt ?? 0) : 0;
+    const remoteUpd = remoteP ? (remoteP.updatedAt ?? remoteP.createdAt ?? 0) : 0;
+    const latestUpd = Math.max(localUpd, remoteUpd);
+
+    if (latestDel > latestUpd) {
+      mergedTombstones[id] = latestDel;
+      continue;
+    }
+
+    if (localP && remoteP) {
+      mergedProfiles.push(remoteUpd > localUpd ? remoteP : localP);
+    } else if (remoteP) {
+      mergedProfiles.push(remoteP);
+    } else if (localP) {
+      mergedProfiles.push(localP);
+    }
+  }
+
+  mergedProfiles.sort((a, b) => (b.updatedAt ?? b.createdAt ?? 0) - (a.updatedAt ?? a.createdAt ?? 0));
+
+  const prevJson = JSON.stringify(localProfiles);
+  const nextJson = JSON.stringify(mergedProfiles);
+  const prevTombJson = JSON.stringify(localTombstones);
+  const nextTombJson = JSON.stringify(mergedTombstones);
+  const changedLocal = prevJson !== nextJson || prevTombJson !== nextTombJson;
+
+  if (changedLocal) {
+    writeMirroredStorage(BIRTH_PROFILES_STORAGE_KEY, nextJson);
+    writeProfileTombstones(mergedTombstones);
+    notifyProfilesChanged();
+  }
+
+  return { changedLocal, profiles: mergedProfiles, tombstones: mergedTombstones };
 }
 
 /**
