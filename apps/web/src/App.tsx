@@ -15,6 +15,7 @@ import "./styles/dailyPanchanga.css";
 
 const JatakaPage = lazy(() => import("./components/JatakaPage"));
 const MarriageMatchingPage = lazy(() => import("./components/MarriageMatchingPage"));
+const MatrimonyBookPage = lazy(() => import("./components/MatrimonyBookPage"));
 const MatchFinderPage = lazy(() => import("./components/MatchFinderPage"));
 const DailyPanchangaPage = lazy(() => import("./components/DailyPanchangaPage"));
 const AstroClockPage = lazy(() => import("./components/AstroClockPage"));
@@ -68,6 +69,7 @@ function getInitialActivePage(): AppPageId {
     if (
       p === "home" ||
       p === "matching" ||
+      p === "matrimony-book" ||
       p === "match-finder" ||
       p === "profiles" ||
       p === "book" ||
@@ -304,6 +306,15 @@ export default function App() {
             <MarriageMatchingPage
               theme={theme}
               onOpenSidebar={handleOpenSidebar}
+            />
+          )}
+
+          {activePage === "matrimony-book" && (
+            <MatrimonyBookPage
+              theme={theme}
+              onToggleTheme={toggleTheme}
+              onOpenSidebar={handleOpenSidebar}
+              onNavigatePage={handleSelectPage}
             />
           )}
 

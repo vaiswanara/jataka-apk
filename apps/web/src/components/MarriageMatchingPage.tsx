@@ -1,6 +1,10 @@
 import { lazy, Suspense, useState, useMemo, useEffect } from "react";
 import { cityByKey, getAllCities, saveCustomCity, type City } from "../engine/cities";
 import { calculateJataka, type DetailedPlanetPosition } from "../lib/jataka";
+import {
+  evaluateDashaSandhi,
+  evaluatePaapaSamyam,
+} from "../lib/papaSamyamDashaSandhi";
 import { readAppSettings, formatRashiName } from "../lib/settings";
 import { birthUtcOffsetHours, utcOffsetHours } from "../lib/format";
 import {
@@ -278,6 +282,7 @@ function calculatePersonMatch(person: PersonMatchData) {
       pada,
       nakshatraPada,
       planets: res.planets,
+      mahadashas: res.mahadashas,
     };
   } catch (error) {
     return { error: error instanceof Error ? error.message : "Unable to calculate birth chart." };
@@ -643,6 +648,30 @@ export default function MarriageMatchingPage({
       brideCalc.pada, groomCalc.pada, brideCalc.moonNavamshaRasiIndex, groomCalc.moonNavamshaRasiIndex,
     );
   }, [brideCalc, groomCalc]);
+  const paapaSamyam = useMemo(() => {
+    if (
+      brideCalc.error ||
+      groomCalc.error ||
+      !brideCalc.planets ||
+      !groomCalc.planets ||
+      brideCalc.ascendantRasiIndex === undefined ||
+      groomCalc.ascendantRasiIndex === undefined
+    ) {
+      return null;
+    }
+    return evaluatePaapaSamyam(
+      brideCalc.planets,
+      brideCalc.ascendantRasiIndex,
+      groomCalc.planets,
+      groomCalc.ascendantRasiIndex,
+    );
+  }, [brideCalc, groomCalc]);
+  const dashaSandhi = useMemo(() => {
+    if (brideCalc.error || groomCalc.error || !brideCalc.mahadashas || !groomCalc.mahadashas) {
+      return null;
+    }
+    return evaluateDashaSandhi(brideCalc.mahadashas, groomCalc.mahadashas);
+  }, [brideCalc, groomCalc]);
   const hasResults = ashtakuta !== null && !!brideCalc.planets && !!groomCalc.planets;
 
   const brideAge = useMemo(() => calculateAge(bride.date), [bride.date]);
@@ -970,6 +999,70 @@ export default function MarriageMatchingPage({
                     </td>
                   </tr>
                 ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* Paapa Samyam & Dasha Sandhi Card */}
+        {(paapaSamyam || dashaSandhi) && (
+          <div className="ashtakuta-card additional-kutas-card">
+            <div className="additional-kutas-header">
+              <h2 className="additional-kutas-title">Paapa Samyam &amp; Dasha Sandhi</h2>
+            </div>
+            <table className="ashtakuta-table">
+              <thead>
+                <tr>
+                  <th className="col-kuta">Check</th>
+                  <th className="col-bride">👧 Bride({brideAge})</th>
+                  <th className="col-groom">👦 Groom({groomAge})</th>
+                  <th className="col-status">Result</th>
+                </tr>
+              </thead>
+              <tbody>
+                {paapaSamyam && (
+                  <tr>
+                    <td className="cell-kuta">Paapa Samyam</td>
+                    <td className="cell-bride">
+                      <strong>{paapaSamyam.bride.totalPoints} pts</strong>
+                      <div style={{ fontSize: "0.75rem", opacity: 0.8 }}>
+                        L: {paapaSamyam.bride.fromLagna.join(", ") || "—"} | M:{" "}
+                        {paapaSamyam.bride.fromMoon.join(", ") || "—"}
+                      </div>
+                    </td>
+                    <td className="cell-groom">
+                      <strong>{paapaSamyam.groom.totalPoints} pts</strong>
+                      <div style={{ fontSize: "0.75rem", opacity: 0.8 }}>
+                        L: {paapaSamyam.groom.fromLagna.join(", ") || "—"} | M:{" "}
+                        {paapaSamyam.groom.fromMoon.join(", ") || "—"}
+                      </div>
+                    </td>
+                    <td className={`cell-score ${paapaSamyam.compatible ? "score-positive" : "score-zero"}`}>
+                      {paapaSamyam.compatible ? "✅ " : "⚠️ "}
+                      {paapaSamyam.label}
+                    </td>
+                  </tr>
+                )}
+                {dashaSandhi && (
+                  <tr>
+                    <td className="cell-kuta">Dasha Sandhi</td>
+                    <td className="cell-bride">
+                      {dashaSandhi.brideNext
+                        ? `${dashaSandhi.brideNext.fromLord} → ${dashaSandhi.brideNext.toLord} (${dashaSandhi.brideNext.dateFormatted})`
+                        : "—"}
+                    </td>
+                    <td className="cell-groom">
+                      {dashaSandhi.groomNext
+                        ? `${dashaSandhi.groomNext.fromLord} → ${dashaSandhi.groomNext.toLord} (${dashaSandhi.groomNext.dateFormatted})`
+                        : "—"}
+                    </td>
+                    <td className={`cell-score ${!dashaSandhi.hasSandhi ? "score-positive" : "score-zero"}`}>
+                      {dashaSandhi.hasSandhi
+                        ? `⚠️ ${dashaSandhi.monthsApart} mo apart`
+                        : "✅ No Sandhi"}
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>

@@ -9,12 +9,18 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { cityByKey, getAllCities, type City } from "../engine/cities";
-import { calculateJataka, type DetailedPlanetPosition } from "../lib/jataka";
+import { calculateJataka, type DetailedPlanetPosition, type MahadashaPeriod } from "../lib/jataka";
 import { readAppSettings, formatRashiName } from "../lib/settings";
 import { birthUtcOffsetHours, utcOffsetHours } from "../lib/format";
 import { calculateAge, NAKSHATRA_NAMES } from "../lib/ashtakuta";
 import SouthIndianKundali from "./SouthIndianKundali";
 import MapLocationModal from "./MapLocationModal";
+import GotraAutocomplete from "./GotraAutocomplete";
+import { evaluateGotraPravaraMatch } from "../lib/gotra";
+import {
+  evaluateDashaSandhi,
+  evaluatePaapaSamyam,
+} from "../lib/papaSamyamDashaSandhi";
 import { type AppPageId } from "./Sidebar";
 import FinderBhavaSettings from "./FinderBhavaSettings";
 import FinderCustomRuleSettings from "./FinderCustomRuleSettings";
@@ -104,6 +110,8 @@ export interface PersonMatchData {
   latitude: number;
   longitude: number;
   timezoneOffset: number;
+  gotram?: string;
+  gotraId?: string;
 }
 
 export type SavedBirthProfile = BirthProfile;
@@ -149,6 +157,7 @@ export interface CalculatedMatchPerson {
   pada?: number;
   nakshatraPada?: string;
   planets?: DetailedPlanetPosition[];
+  mahadashas?: MahadashaPeriod[];
   error?: string;
 }
 
@@ -197,6 +206,7 @@ function calculatePersonMatch(person: PersonMatchData): CalculatedMatchPerson {
       pada,
       nakshatraPada,
       planets: res.planets,
+      mahadashas: res.mahadashas,
     };
   } catch (error) {
     return { error: error instanceof Error ? error.message : "Unable to calculate birth chart." };
@@ -602,6 +612,19 @@ export default function MatchFinderPage({
 
   // Draft state inside edit modal
   const [draftName, setDraftName] = useState("");
+  const [draftGotram, setDraftGotram] = useState("");
+  const [draftGotraId, setDraftGotraId] = useState<string | undefined>(undefined);
+
+  const gotraMatch = useMemo(
+    () =>
+      evaluateGotraPravaraMatch(
+        bride.gotraId,
+        bride.gotram,
+        groom.gotraId,
+        groom.gotram,
+      ),
+    [bride.gotraId, bride.gotram, groom.gotraId, groom.gotram],
+  );
   const [draftGender, setDraftGender] = useState("Female");
   const [draftDate, setDraftDate] = useState("");
   const [draftTime, setDraftTime] = useState("");
@@ -718,6 +741,32 @@ export default function MatchFinderPage({
     !brideCalc.error && !groomCalc.error && brideCalc.planets && groomCalc.planets,
   );
 
+  const paapaSamyam = useMemo(() => {
+    if (
+      brideCalc.error ||
+      groomCalc.error ||
+      !brideCalc.planets ||
+      !groomCalc.planets ||
+      brideCalc.ascendantRasiIndex === undefined ||
+      groomCalc.ascendantRasiIndex === undefined
+    ) {
+      return null;
+    }
+    return evaluatePaapaSamyam(
+      brideCalc.planets,
+      brideCalc.ascendantRasiIndex,
+      groomCalc.planets,
+      groomCalc.ascendantRasiIndex,
+    );
+  }, [brideCalc, groomCalc]);
+
+  const dashaSandhi = useMemo(() => {
+    if (brideCalc.error || groomCalc.error || !brideCalc.mahadashas || !groomCalc.mahadashas) {
+      return null;
+    }
+    return evaluateDashaSandhi(brideCalc.mahadashas, groomCalc.mahadashas);
+  }, [brideCalc, groomCalc]);
+
   const brideAge = useMemo(() => calculateAge(bride.date), [bride.date]);
   const groomAge = useMemo(() => calculateAge(groom.date), [groom.date]);
 
@@ -778,6 +827,8 @@ export default function MatchFinderPage({
     const current = target === "bride" ? bride : groom;
     setActiveModal(target);
     setDraftName(current.name);
+    setDraftGotram(current.gotram || "");
+    setDraftGotraId(current.gotraId);
     setDraftGender(current.gender || (target === "bride" ? "Female" : "Male"));
     setDraftDate(current.date);
     setDraftTime(current.time);
@@ -798,6 +849,8 @@ export default function MatchFinderPage({
 
   const startNewInModal = () => {
     setDraftName("");
+    setDraftGotram("");
+    setDraftGotraId(undefined);
     setDraftGender(activeModal === "bride" ? "Female" : "Male");
     setDraftDate(activeModal === "bride" ? "1998-01-01" : "1995-01-01");
     setDraftTime("12:00:00");
@@ -839,6 +892,8 @@ export default function MatchFinderPage({
       latitude: draftShowManualCoords ? draftManualLat : city.latitude,
       longitude: draftShowManualCoords ? draftManualLon : city.longitude,
       timezoneOffset,
+      gotram: draftGotram.trim() || undefined,
+      gotraId: draftGotraId,
     };
 
     if (activeModal === "bride") setBride(updated);
@@ -881,6 +936,8 @@ export default function MatchFinderPage({
       latitude: draftShowManualCoords ? draftManualLat : city.latitude,
       longitude: draftShowManualCoords ? draftManualLon : city.longitude,
       timezoneOffset,
+      gotram: draftGotram.trim() || undefined,
+      gotraId: draftGotraId,
     };
 
     try {
@@ -1202,6 +1259,12 @@ export default function MatchFinderPage({
                       )}
                     </span>
                   </div>
+                  {bride.gotram && (
+                    <div className="mf-person-row">
+                      <span className="mf-row-icon">🕉️</span>
+                      <span>Gotram: {bride.gotram}</span>
+                    </div>
+                  )}
                 </div>
                 <div className="mf-person-click-hint">Click card to change birth details</div>
               </div>
@@ -1295,6 +1358,12 @@ export default function MatchFinderPage({
                       )}
                     </span>
                   </div>
+                  {groom.gotram && (
+                    <div className="mf-person-row">
+                      <span className="mf-row-icon">🕉️</span>
+                      <span>Gotram: {groom.gotram}</span>
+                    </div>
+                  )}
                 </div>
                 <div className="mf-person-click-hint">Click card to change birth details</div>
               </div>
@@ -1336,6 +1405,44 @@ export default function MatchFinderPage({
                         {profiles.find((p) => p.id === activeProfileId)?.name || "Standard"}
                       </strong>
                     </p>
+                    {gotraMatch && (
+                      <p className="mf-score-subtext" style={{ marginTop: "0.25rem" }}>
+                        Gotra &amp; Pravara:{" "}
+                        <strong>
+                          {gotraMatch.status === "different"
+                            ? "✅ "
+                            : gotraMatch.status === "same_pravara"
+                              ? "⚠️ "
+                              : "❌ "}
+                          {gotraMatch.detail}
+                        </strong>
+                      </p>
+                    )}
+                    {(paapaSamyam || dashaSandhi) && (
+                      <p className="mf-score-subtext" style={{ marginTop: "0.25rem" }}>
+                        {paapaSamyam && (
+                          <>
+                            Paapa Samyam:{" "}
+                            <strong>
+                              {paapaSamyam.compatible ? "✅ " : "⚠️ "}
+                              {paapaSamyam.summary}
+                            </strong>
+                          </>
+                        )}
+                        {paapaSamyam && dashaSandhi ? " · " : ""}
+                        {dashaSandhi && (
+                          <>
+                            Dasha Sandhi:{" "}
+                            <strong>
+                              {dashaSandhi.hasSandhi ? "⚠️ " : "✅ "}
+                              {dashaSandhi.hasSandhi
+                                ? dashaSandhi.detail
+                                : dashaSandhi.label}
+                            </strong>
+                          </>
+                        )}
+                      </p>
+                    )}
                   </div>
 
                   <div className="mf-stat-badge-group">
@@ -2281,6 +2388,18 @@ export default function MatchFinderPage({
                         <option>Other</option>
                       </select>
                     </label>
+                    <div className="birth-modal-field" style={{ gridColumn: "1 / -1" }}>
+                      <span>Gotram &amp; Pravara (Optional)</span>
+                      <GotraAutocomplete
+                        placeholder="Optional: Search Gotram or Rishi..."
+                        value={draftGotram}
+                        selectedId={draftGotraId}
+                        onChange={(text, gId) => {
+                          setDraftGotram(text);
+                          setDraftGotraId(gId);
+                        }}
+                      />
+                    </div>
                     <label className="birth-modal-field">
                       <span>Date</span>
                       <input

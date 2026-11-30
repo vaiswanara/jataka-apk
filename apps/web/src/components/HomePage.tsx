@@ -33,6 +33,7 @@ const HOME_ITEMS = [
   { id: "muhurtha-finder", title: "Muhurtha Finder", icon: <Hourglass size="1em" /> },
   { id: "research", title: PLANET_PLACEMENT_FINDER_TITLE, icon: <Telescope size="1em" /> },
   { id: "astroclock", title: "Clock", icon: "🕒" },
+  { id: "matrimony-book", title: "Matrimony Book", icon: "📖" },
   { id: "terminal", title: "Terminal", icon: "⌘" },
   { id: "settings", title: "Settings", icon: "⚙️" },
   { id: "about", title: "About Me", icon: "👤" },

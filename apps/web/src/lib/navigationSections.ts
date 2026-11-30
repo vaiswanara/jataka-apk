@@ -11,7 +11,7 @@ export const NAVIGATION_SECTIONS = [
 ] as const;
 
 const LEARNING_PAGES: ReadonlySet<AppPageId> = new Set(["epata", "live-classes", "student-learning", "chart-practice", "dasha-gochara-lab", "match-finder", "muhurtha-finder", "jataka-analyzer", "rule-studio", "tools", "research", "terminal"]);
-const SHARED_PAGES: ReadonlySet<AppPageId> = new Set(["home", "messages", "settings", "about", "support", "privacy"]);
+const SHARED_PAGES: ReadonlySet<AppPageId> = new Set(["home", "profiles", "messages", "settings", "about", "support", "privacy"]);
 
 export function getPageSection(page: AppPageId): NavigationSection | "shared" {
   if (LEARNING_PAGES.has(page)) return "epata";

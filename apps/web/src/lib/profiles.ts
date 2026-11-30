@@ -6,7 +6,7 @@
 import { birthUtcOffsetHours, normalizeIsoDate } from "./format";
 import { cityByKey } from "../engine/cities";
 import { computePlanets, julianDay, type PlanetRow } from "../engine/panchangam";
-import { readAppSettings } from "./settings";
+import { formatRashiName, readAppSettings } from "./settings";
 import { RASHI_NAMES } from "./jataka";
 import { NAKSHATRA_NAMES } from "./ashtakuta";
 
@@ -26,6 +26,8 @@ export interface BirthProfile {
   timezoneOffset?: number;
   category?: ProfileCategory;
   notes?: string;
+  gotram?: string;
+  gotraId?: string;
   createdAt?: number;
   updatedAt?: number;
 }
@@ -348,7 +350,7 @@ export function computeProfileAstroSummary(profile: BirthProfile): ProfileAstroS
 
     return {
       rashiIndex: rashiIdx,
-      rashiName: rashi.english.split(" ")[0], // e.g. "Aries"
+      rashiName: formatRashiName(rashiIdx),
       rashiTelugu: rashi.telugu,
       nakshatraIndex: nakIdx,
       nakshatraName: nakName,

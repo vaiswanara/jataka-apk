@@ -144,7 +144,7 @@ export const ENGLISH_RASHI_NAMES = [
 ] as const;
 
 export function formatPlanetName(name: string, mode?: NamingLanguageMode): string {
-  const currentMode = mode ?? readAppSettings().planetNaming ?? "english";
+  const currentMode = mode ?? readAppSettings().planetNaming ?? "sanskrit";
   if (currentMode === "sanskrit") {
     return SANSKRIT_PLANET_NAMES[name] ?? name;
   }
@@ -152,7 +152,7 @@ export function formatPlanetName(name: string, mode?: NamingLanguageMode): strin
 }
 
 export function formatPlanetShortName(name: string, mode?: NamingLanguageMode): string {
-  const currentMode = mode ?? readAppSettings().planetNaming ?? "english";
+  const currentMode = mode ?? readAppSettings().planetNaming ?? "sanskrit";
   if (currentMode === "sanskrit") {
     return SANSKRIT_PLANET_SHORT[name] ?? name.slice(0, 2);
   }
@@ -160,7 +160,7 @@ export function formatPlanetShortName(name: string, mode?: NamingLanguageMode): 
 }
 
 export function formatRashiName(index: number, mode?: NamingLanguageMode): string {
-  const currentMode = mode ?? readAppSettings().rashiNaming ?? "english";
+  const currentMode = mode ?? readAppSettings().rashiNaming ?? "sanskrit";
   const safeIdx = ((index % 12) + 12) % 12;
   if (currentMode === "sanskrit") {
     return SANSKRIT_RASHI_NAMES[safeIdx];

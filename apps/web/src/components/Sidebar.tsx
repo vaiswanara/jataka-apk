@@ -6,7 +6,7 @@ import { getUnreadMessagesCount, MESSAGES_CHANGED_EVENT } from "../lib/messages"
 import { DASHA_GOCHARA_FINDER_TITLE, getPageSection, PLANET_PLACEMENT_FINDER_TITLE } from "../lib/navigationSections";
 import NavigationSectionSwitch, { type NavigationSectionProps } from "./NavigationSectionSwitch";
 
-export type AppPageId = "home" | "jataka" | "epata" | "live-classes" | "tools" | "research" | "matching" | "match-finder" | "profiles" | "panchanga" | "sankalpa" | "astroclock" | "muhurtha" | "finder" | "muhurtha-finder" | "settings" | "about" | "support" | "privacy" | "messages" | "prashna" | "terminal" | "student-learning" | "chart-practice" | "dasha-gochara-lab" | "jataka-analyzer" | "rule-studio" | "birth-death";
+export type AppPageId = "home" | "jataka" | "epata" | "live-classes" | "tools" | "research" | "matching" | "matrimony-book" | "match-finder" | "profiles" | "panchanga" | "sankalpa" | "astroclock" | "muhurtha" | "finder" | "muhurtha-finder" | "settings" | "about" | "support" | "privacy" | "messages" | "prashna" | "terminal" | "student-learning" | "chart-practice" | "dasha-gochara-lab" | "jataka-analyzer" | "rule-studio" | "birth-death";
 
 export interface PageMenuItem {
   id: AppPageId;
@@ -210,24 +210,6 @@ export const APP_PAGES: PageMenuItem[] = [
     icon: <HomeIcon />,
   },
   {
-    id: "jataka",
-    title: "Jataka",
-    description: "Horoscope & Divisional Charts",
-    icon: <SunIcon />,
-  },
-  {
-    id: "matching",
-    title: "Match",
-    description: "Ashtakuta Marriage Matching",
-    icon: <MarriageIcon />,
-  },
-  {
-    id: "profiles",
-    title: "Profiles",
-    description: "Saved Horoscopes & Profiles",
-    icon: <BookIcon />,
-  },
-  {
     id: "sankalpa",
     title: "Sankalpa",
     description: "Daily Puja & Ritual Sankalpa",
@@ -240,6 +222,24 @@ export const APP_PAGES: PageMenuItem[] = [
     icon: <CalendarIcon />,
   },
   {
+    id: "profiles",
+    title: "Profiles",
+    description: "Saved Horoscopes & Profiles",
+    icon: <BookIcon />,
+  },
+  {
+    id: "jataka",
+    title: "Jataka",
+    description: "Horoscope & Divisional Charts",
+    icon: <SunIcon />,
+  },
+  {
+    id: "matching",
+    title: "Match",
+    description: "Ashtakuta Marriage Matching",
+    icon: <MarriageIcon />,
+  },
+  {
     id: "muhurtha",
     title: "Muhurtha Analyzer",
     description: "Kundali Chart, Doshas, Tables & Scanner",
@@ -250,6 +250,22 @@ export const APP_PAGES: PageMenuItem[] = [
     title: "Prashna",
     description: "Sri Prashna Chakra Oracle",
     icon: <PrashnaIcon />,
+  },
+  {
+    id: "astroclock",
+    title: "Clock",
+    description: "Live Celestial Ephemeris Dial",
+    icon: <AstroClockIcon />,
+  },
+  {
+    id: "matrimony-book",
+    title: "Matrimony Book",
+    description: "Digital Alliance Register & Notes",
+    icon: (
+      <span className="nav-emoji-icon" role="img" aria-label="Matrimony Book">
+        📖
+      </span>
+    ),
   },
   {
     id: "messages",
@@ -325,12 +341,6 @@ export const APP_PAGES: PageMenuItem[] = [
     description: "Find matching planetary placements",
     icon: <Telescope size={20} aria-hidden="true" />,
     href: "./?page=research",
-  },
-  {
-    id: "astroclock",
-    title: "Clock",
-    description: "Live Celestial Ephemeris Dial",
-    icon: <AstroClockIcon />,
   },
   {
     id: "terminal",
@@ -421,11 +431,17 @@ export default function Sidebar({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen]);
 
-  const visiblePages = [
-    ...APP_PAGES.filter(({ id }) => id === "home"),
-    ...APP_PAGES.filter(({ id }) => getPageSection(id) === navigationSection),
-    ...APP_PAGES.filter(({ id }) => id !== "home" && getPageSection(id) === "shared"),
-  ];
+  const visiblePages =
+    navigationSection === "jataka"
+      ? APP_PAGES.filter(({ id }) => {
+          const sec = getPageSection(id);
+          return sec === "jataka" || sec === "shared";
+        })
+      : [
+          ...APP_PAGES.filter(({ id }) => id === "home"),
+          ...APP_PAGES.filter(({ id }) => getPageSection(id) === navigationSection),
+          ...APP_PAGES.filter(({ id }) => id !== "home" && getPageSection(id) === "shared"),
+        ];
 
   function renderPage(page: PageMenuItem) {
     const { id } = page;

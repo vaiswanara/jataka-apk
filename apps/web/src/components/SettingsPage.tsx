@@ -77,6 +77,7 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
   const epataInputRef = useRef<HTMLInputElement>(null);
   const matchProfilesInputRef = useRef<HTMLInputElement>(null);
   const jatakaAnalyzerInputRef = useRef<HTMLInputElement>(null);
+  const matrimonyBookInputRef = useRef<HTMLInputElement>(null);
   const masterInputRef = useRef<HTMLInputElement>(null);
 
   // Collapsible Source Feed URLs (in Backup tab)
@@ -662,6 +663,7 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
           activeMatchProfileId: localStorage.getItem("ejataka-match-finder-active-profile"),
           matchFinder: buildMatchFinderFullBackup(),
           jatakaAnalyzer: createJatakaAnalyzerBackup(),
+          matrimonyBooks: localStorage.getItem("ejataka-matrimony-books"),
         },
       };
       downloadJsonFile(`ejataka-master-backup-${getTodayDateStr()}.json`, backup);
@@ -719,6 +721,10 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
         if (typeof window !== "undefined") {
           window.dispatchEvent(new Event("ejataka-match-profiles-changed"));
         }
+      }
+      if (typeof data.matrimonyBooks === "string") {
+        localStorage.setItem("ejataka-matrimony-books", data.matrimonyBooks);
+        window.dispatchEvent(new CustomEvent("ejataka-matrimony-books-changed"));
       }
 
       showStatus("✓ Master backup restored successfully! Reloading in 1s to apply changes...", "success");
@@ -1245,6 +1251,84 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
                   >
                     <span>🔄</span> Reset to Defaults
                   </button>
+                </div>
+              </div>
+
+              {/* Card 8: Matrimony Book */}
+              <div className="backup-subcard accent-blue">
+                <div className="subcard-info">
+                  <h3 className="subcard-title-row">
+                    <span>📖</span> Matrimony Book
+                  </h3>
+                  <p className="subcard-desc">
+                    All saved Matrimony Books, match entries, contacts, Gotra &amp; notes.
+                  </p>
+                </div>
+                <div className="subcard-actions">
+                  <div className="subcard-btn-row">
+                    <button
+                      type="button"
+                      className="backup-btn backup-btn-blue"
+                      onClick={() => {
+                        try {
+                          const raw = localStorage.getItem("ejataka-matrimony-books") || "[]";
+                          const books = JSON.parse(raw);
+                          downloadJsonFile(`ejataka-matrimony-books-${getTodayDateStr()}.json`, {
+                            app: "e-Jataka",
+                            type: "ejataka-matrimony-books",
+                            version: "1.0",
+                            exportedAt: new Date().toISOString(),
+                            data: books,
+                          });
+                          showStatus(`✓ Backed up ${Array.isArray(books) ? books.length : 0} Matrimony Book(s).`, "success");
+                        } catch {
+                          showStatus("Could not export Matrimony Books.", "error");
+                        }
+                      }}
+                    >
+                      <span>📥</span> Backup
+                    </button>
+                    <button
+                      type="button"
+                      className="backup-btn backup-btn-orange"
+                      onClick={() => matrimonyBookInputRef.current?.click()}
+                    >
+                      <span>📤</span> Restore
+                    </button>
+                    <input
+                      ref={matrimonyBookInputRef}
+                      type="file"
+                      accept=".json,application/json"
+                      hidden
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (!file) return;
+                        try {
+                          const text = await file.text();
+                          const parsed = JSON.parse(text);
+                          const books = Array.isArray(parsed)
+                            ? parsed
+                            : Array.isArray(parsed?.data)
+                              ? parsed.data
+                              : parsed?.book
+                                ? [parsed.book]
+                                : null;
+                          if (!books) {
+                            throw new Error("Invalid Matrimony Books backup file.");
+                          }
+                          localStorage.setItem("ejataka-matrimony-books", JSON.stringify(books));
+                          window.dispatchEvent(new CustomEvent("ejataka-matrimony-books-changed"));
+                          showStatus(`✓ Restored ${books.length} Matrimony Book(s).`, "success");
+                        } catch (error) {
+                          showStatus(
+                            error instanceof Error ? error.message : "Could not restore Matrimony Books.",
+                            "error",
+                          );
+                        }
+                      }}
+                    />
+                  </div>
                 </div>
               </div>
             </div>
