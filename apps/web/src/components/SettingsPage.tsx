@@ -29,7 +29,6 @@ import {
   disconnectGoogleDrive,
   getCloudSyncStatus,
   setAutoSyncEnabled,
-  setGoogleClientId,
   syncWithGoogleDrive,
   type CloudSyncStatus,
 } from "../lib/googleDriveSync";
@@ -92,8 +91,6 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
 
   // Cloud Sync (Google Drive appDataFolder) state
   const [cloudSync, setCloudSync] = useState<CloudSyncStatus>(() => getCloudSyncStatus());
-  const [clientIdInput, setClientIdInput] = useState(() => getCloudSyncStatus().clientId);
-  const [isClientConfigOpen, setIsClientConfigOpen] = useState(false);
 
   useEffect(() => {
     const refresh = () => setCloudSync(getCloudSyncStatus());
@@ -585,26 +582,7 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
   };
 
   // 7. Google Drive Cloud Sync (Zero-Server Cross-Device Sync)
-  const handleSaveClientId = () => {
-    setGoogleClientId(clientIdInput);
-    showStatus(
-      clientIdInput.trim()
-        ? "✓ Google OAuth Client ID saved locally."
-        : "Google OAuth Client ID cleared.",
-      "success"
-    );
-  };
-
   const handleConnectGoogleDrive = async () => {
-    if (clientIdInput.trim() && clientIdInput.trim() !== cloudSync.clientId) {
-      setGoogleClientId(clientIdInput);
-    }
-    const activeClientId = clientIdInput.trim() || cloudSync.clientId;
-    if (!activeClientId) {
-      setIsClientConfigOpen(true);
-      showStatus("Please configure your Google OAuth Client ID (same as e-Jyotisha or VITE_GOOGLE_CLIENT_ID) to sign in.", "error");
-      return;
-    }
     const res = await connectAndSyncGoogleDrive();
     showStatus(res.ok ? `✓ ${res.message}` : res.message, res.ok ? "success" : "error");
   };
@@ -1263,7 +1241,7 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
             </div>
 
             {!cloudSync.connected ? (
-              <div style={{ display: "flex", flexDirection: "column", gap: "12px", alignItems: "flex-start" }}>
+              <div>
                 <button
                   type="button"
                   className="backup-btn"
@@ -1284,67 +1262,6 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
                 >
                   <span>🔒</span> {cloudSync.state === "syncing" ? "Signing in…" : "Sign in with Google"}
                 </button>
-
-                <button
-                  type="button"
-                  onClick={() => setIsClientConfigOpen((p) => !p)}
-                  style={{
-                    background: "none",
-                    border: "none",
-                    padding: 0,
-                    color: "#64748b",
-                    cursor: "pointer",
-                    fontSize: "0.8rem",
-                  }}
-                >
-                  {isClientConfigOpen ? "▾ Hide Client ID settings" : "⚙️ Configure Google Client ID"}
-                </button>
-
-                {isClientConfigOpen && (
-                  <div
-                    style={{
-                      width: "100%",
-                      padding: "12px",
-                      borderRadius: "10px",
-                      background: "rgba(59, 130, 246, 0.06)",
-                      border: "1px solid rgba(59, 130, 246, 0.2)",
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "10px",
-                    }}
-                  >
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
-                      <input
-                        type="text"
-                        value={clientIdInput}
-                        onChange={(e) => setClientIdInput(e.target.value)}
-                        placeholder="Paste Google OAuth Client ID (e.g. 12345-abc.apps.googleusercontent.com)"
-                        style={{
-                          flex: "1 1 220px",
-                          minWidth: 0,
-                          padding: "8px 10px",
-                          borderRadius: "8px",
-                          border: "1px solid rgba(148, 163, 184, 0.45)",
-                          fontSize: "16px",
-                          background: "transparent",
-                          color: "inherit",
-                        }}
-                      />
-                      <button
-                        type="button"
-                        className="backup-btn"
-                        style={{ background: "#475569", color: "#fff" }}
-                        onClick={handleSaveClientId}
-                      >
-                        Save ID
-                      </button>
-                    </div>
-                    <ol style={{ margin: 0, paddingLeft: "18px", fontSize: "0.8rem", lineHeight: 1.5, opacity: 0.85 }}>
-                      <li>You can reuse your <strong>e-Jyotisha</strong> Google Cloud OAuth Client ID (just add this app&apos;s URL to Authorized JavaScript origins), or create a new one in Google Cloud Console with <strong>Google Drive API</strong> enabled.</li>
-                      <li>For production builds, set <code>VITE_GOOGLE_CLIENT_ID</code> in <code>apps/web/.env</code> so users never need to enter it.</li>
-                    </ol>
-                  </div>
-                )}
               </div>
             ) : (
               <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
