@@ -1,4 +1,5 @@
 import { getBhavaDetails, getGrahaDetails, type ExplorerChart } from "./bhavaExplorer";
+import { getPanchadhaMaitri } from "./chartPractice";
 import { formatRashiName, ENGLISH_PLANET_SHORT, SANSKRIT_PLANET_NAMES, SANSKRIT_PLANET_SHORT } from "./settings";
 import { PRACTICE_PLANETS } from "./studentLearningChart";
 import { getTopicStrength, NATURE_LABELS } from "./topicStrength";
@@ -53,7 +54,12 @@ export function formatTerminalLearning(
   const rasiIndex = (chart.ascendant.rasiIndex + bhava - 1) % 12;
   const house = getBhavaDetails(chart, rasiIndex);
   const result = getTopicStrength(chart, { primaryBhavas: [bhava], karakas: action === "strength" ? [getPlanetName(args[1])] : [] });
-  const nature = (name: string) => `${grahaName(name)} (${NATURE_LABELS[result.planets.get(name)!.nature]})`;
+  const nature = (name: string) => {
+    const label = NATURE_LABELS[result.planets.get(name)!.nature];
+    const maitri = getPanchadhaMaitri(chart, name, house.lordName);
+    const maitriNote = maitri ? ` · Panchadha Maitri with ${grahaName(house.lordName)}: ${maitri.combined}` : "";
+    return `${grahaName(name)} (${label}${maitriNote})`;
+  };
   const houseText = [
     `Bhava Bala · Bhava ${bhava} · ${rashi(rasiIndex)}`,
     `Occupants: ${house.occupants.map(({ name }) => nature(name)).join(", ") || "None"}`,

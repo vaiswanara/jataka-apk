@@ -3,6 +3,7 @@ import { getAllCities } from "../engine/cities";
 import { AYANAMSHAS, type AyanamshaMode } from "../engine/panchangam";
 import { MUHURTHA_CONDITIONS, PANCHANGA_OPTIONS, DEFAULT_SETTINGS, LANDING_PAGE_OPTIONS, saveAppSettings, type AppSettings, type MuhurthaConditionKey, type PanchangaPreferences, type LandingPageId } from "../lib/settings";
 import { downloadEclipseCatalog, parseEclipseCatalog, type EclipseEvent } from "../lib/eclipseCatalog";
+import { importBirthProfilesJson, readBirthProfiles } from "../lib/profiles";
 import { BUILD_INFO } from "../lib/buildInfo";
 import { logger, type UserLogEntry } from "../lib/logger";
 import {
@@ -220,44 +221,12 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
     if (!file) return;
     try {
       const text = await file.text();
-      const parsed = JSON.parse(text);
-      const incoming = Array.isArray(parsed)
-        ? parsed
-        : Array.isArray(parsed?.profiles)
-          ? parsed.profiles
-          : Array.isArray(parsed?.data?.birthProfiles)
-            ? (typeof parsed.data.birthProfiles === "string" ? JSON.parse(parsed.data.birthProfiles) : parsed.data.birthProfiles)
-            : null;
-
-      if (!incoming || !Array.isArray(incoming)) {
-        throw new Error("Invalid file format: No profiles list found.");
+      const res = importBirthProfilesJson(text, "merge");
+      if (!res.success) {
+        throw new Error(res.error || "Invalid file format: No profiles list found.");
       }
-
-      const existingRaw = localStorage.getItem("ejataka-birth-profiles") || "[]";
-      let existing: Array<{ id?: string; name?: string }> = [];
-      try {
-        existing = JSON.parse(existingRaw);
-        if (!Array.isArray(existing)) existing = [];
-      } catch {
-        existing = [];
-      }
-
-      const map = new Map<string, unknown>();
-      existing.forEach((p) => {
-        const k = p?.id || p?.name;
-        if (k) map.set(k, p);
-      });
-      incoming.forEach((p: { id?: string; name?: string }) => {
-        const k = p?.id || p?.name;
-        if (k) map.set(k, p);
-      });
-
-      const merged = Array.from(map.values());
-      localStorage.setItem("ejataka-birth-profiles", JSON.stringify(merged));
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(new Event("ejataka-profiles-changed"));
-      }
-      showStatus(`✓ Saved Profiles restored successfully! Total profiles: ${merged.length}.`, "success");
+      const total = readBirthProfiles().length;
+      showStatus(`✓ Imported ${res.count} profile(s) successfully! Total profiles: ${total}.`, "success");
     } catch (err) {
       showStatus(err instanceof Error ? `Profiles restore failed: ${err.message}` : "Failed to restore profiles.", "error");
     }

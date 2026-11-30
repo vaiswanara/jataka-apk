@@ -1,7 +1,7 @@
 import { type City } from "../engine/cities";
 import { computePanchang, computePlanets, type PanchangSnapshot, type PlanetRow } from "../engine/panchangam";
 import { AYANAMSHA_MODE, evaluatePanchangaShuddhi } from "./doshas";
-import { localToUtc, rashiIndex } from "./format";
+import { localToUtc, normalizeIsoDate, rashiIndex } from "./format";
 import { type AppSettings } from "./settings";
 
 export type EventType = "marriage" | "gruhapravesha" | "upanayana" | "vahana" | "business" | "general";
@@ -133,40 +133,40 @@ function findNewMoonJd(anchorJd: number, anchorPhase: number, previous: boolean)
 export const MAX_MUHURTHA_SEARCH_DAYS = 180;
 
 function finderDate(value: string, label: string) {
-  const date = new Date(value + "T00:00:00Z");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || !Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
-    throw new Error(`Enter a valid ${label} date in YYYY-MM-DD format.`);
+  const iso = normalizeIsoDate(value);
+  if (!iso) {
+    throw new Error(`Enter a valid ${label} date in YYYY-MM-DD or DD-MM-YYYY format.`);
   }
-  return date;
+  return new Date(iso + "T00:00:00Z");
 }
 
 export function scanPanchangaDates(from: string, to: string, city: City, event: EventType, settings: AppSettings) {
-  const start = finderDate(from, "starting");
-  const end = to ? finderDate(to, "ending") : new Date(start.getTime() + 29 * 86_400_000);
-  const days = (end.getTime() - start.getTime()) / 86_400_000 + 1;
-  if (days < 1 || days > MAX_MUHURTHA_SEARCH_DAYS) {
-    throw new Error(`Choose an inclusive date range of 1 to ${MAX_MUHURTHA_SEARCH_DAYS} days, with the end on or after the start.`);
+    const start = finderDate(from, "starting");
+    const end = to ? finderDate(to, "ending") : new Date(start.getTime() + 29 * 86_400_000);
+    const days = (end.getTime() - start.getTime()) / 86_400_000 + 1;
+    if (days < 1 || days > MAX_MUHURTHA_SEARCH_DAYS) {
+      throw new Error(`Choose an inclusive date range of 1 to ${MAX_MUHURTHA_SEARCH_DAYS} days, with the end on or after the start.`);
+    }
+
+    const passingDates = [];
+    for (const day = new Date(start); day <= end; day.setUTCDate(day.getUTCDate() + 1)) {
+      const date = day.toISOString().slice(0, 10);
+      const panchang = computePanchang(day.getUTCFullYear(), day.getUTCMonth() + 1, day.getUTCDate(),
+        city.latitude, city.longitude, city.altitude, AYANAMSHA_MODE);
+      const masa = calculateLunarMasa(panchang).name;
+      const shuddhi = evaluatePanchangaShuddhi(panchang, masa, day.getUTCDay(), settings);
+      if (!shuddhi.isAllGood) continue;
+
+      const cutoff = localToUtc(date, "13:00", city.timeZone).epochMs;
+      const morningEnd = Math.max(panchang.sunrise + 60 * 60_000, cutoff);
+      const midpointJd = (panchang.sunrise + morningEnd) / 2 / 86_400_000 + 2440587.5;
+      const eventChecks = checkMuhurthaEvent(computePlanets(midpointJd, AYANAMSHA_MODE), EVENT_RULES[event]);
+      if (!eventChecks.eventSolarSignOk || !eventChecks.eventCombustionOk) continue;
+      passingDates.push({ date, panchang, masa });
+    }
+
+    return { from: start.toISOString().slice(0, 10), to: end.toISOString().slice(0, 10), days, passingDates };
   }
-
-  const passingDates = [];
-  for (const day = new Date(start); day <= end; day.setUTCDate(day.getUTCDate() + 1)) {
-    const date = day.toISOString().slice(0, 10);
-    const panchang = computePanchang(day.getUTCFullYear(), day.getUTCMonth() + 1, day.getUTCDate(),
-      city.latitude, city.longitude, city.altitude, AYANAMSHA_MODE);
-    const masa = calculateLunarMasa(panchang).name;
-    const shuddhi = evaluatePanchangaShuddhi(panchang, masa, day.getUTCDay(), settings);
-    if (!shuddhi.isAllGood) continue;
-
-    const cutoff = localToUtc(date, "13:00", city.timeZone).epochMs;
-    const morningEnd = Math.max(panchang.sunrise + 60 * 60_000, cutoff);
-    const midpointJd = (panchang.sunrise + morningEnd) / 2 / 86_400_000 + 2440587.5;
-    const eventChecks = checkMuhurthaEvent(computePlanets(midpointJd, AYANAMSHA_MODE), EVENT_RULES[event]);
-    if (!eventChecks.eventSolarSignOk || !eventChecks.eventCombustionOk) continue;
-    passingDates.push({ date, panchang, masa });
-  }
-
-  return { from, to: end.toISOString().slice(0, 10), days, passingDates };
-}
 
 export function checkMuhurthaEvent(planets: PlanetRow[], rule: EventRule) {
   const combustBenefics = planets.filter((planet) => (planet.name === "Jupiter" || planet.name === "Venus") && planet.isCombust);

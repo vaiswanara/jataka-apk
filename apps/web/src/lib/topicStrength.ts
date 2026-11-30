@@ -56,8 +56,46 @@ const NATURAL_NATURE: Partial<Record<string, Nature>> = {
   Ketu: "malefic",
 };
 
-export function natureOf(name: string): Nature {
-  return NATURAL_NATURE[name] ?? "unsupported";
+function moonNature(chart?: ExplorerChart): Nature {
+  if (!chart?.planets) return "moon";
+  const sun = chart.planets.find(({ name }) => name === "Sun");
+  const moon = chart.planets.find(({ name }) => name === "Moon");
+  if (!sun || !moon) return "moon";
+
+  if (sun.degInRasi !== undefined && moon.degInRasi !== undefined) {
+    const sunLon = sun.rasiIndex * 30 + sun.degInRasi;
+    const moonLon = moon.rasiIndex * 30 + moon.degInRasi;
+    const diff = ((moonLon - sunLon) % 360 + 360) % 360;
+    return diff < 180 ? "benefic" : "malefic";
+  }
+
+  const signDiff = (moon.rasiIndex - sun.rasiIndex + 12) % 12;
+  if (signDiff >= 1 && signDiff <= 5) return "benefic";
+  if (signDiff >= 7 && signDiff <= 11) return "malefic";
+  return "moon";
+}
+
+function mercuryNature(chart?: ExplorerChart): Nature {
+  if (!chart?.planets) return "mercury";
+  const mercury = chart.planets.find(({ name }) => name === "Mercury");
+  if (!mercury) return "mercury";
+
+  const companions = (chart.d1RasiMap[mercury.rasiIndex] ?? [])
+    .filter(({ name }) => name !== "Mercury" && name !== "Lagna");
+  if (!companions.length) return "benefic";
+
+  const companionNatures = companions.map(({ name }) => natureOf(name, chart));
+  if (companionNatures.includes("benefic")) return "benefic";
+  if (companionNatures.includes("malefic")) return "malefic";
+  return "mercury";
+}
+
+export function natureOf(name: string, chart?: ExplorerChart): Nature {
+  const base = NATURAL_NATURE[name];
+  if (!base) return "unsupported";
+  if (base === "moon") return moonNature(chart);
+  if (base === "mercury") return mercuryNature(chart);
+  return base;
 }
 
 export const REVIEW_GUIDANCE = [
@@ -117,7 +155,7 @@ export function getTopicStrength(
   const planets = new Map([...roles].map(([name, planetRoles]) => [name, {
     name,
     roles: planetRoles,
-    nature: natureOf(name),
+    nature: natureOf(name, chart),
     strength: getPlanetStrength(name),
   }]));
   const lords = [...new Set(houses.map(({ lordName }) => lordName))];
@@ -127,7 +165,7 @@ export function getTopicStrength(
       ...house.occupants.map(({ name }) => name),
       ...house.aspects.map(({ planet }) => planet),
     ])];
-    const natures = influences.map(natureOf);
+    const natures = influences.map((name) => natureOf(name, chart));
     return {
       bhava: house.bhava,
       benefics: influences.filter((_, index) => natures[index] === "benefic"),

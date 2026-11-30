@@ -11,10 +11,13 @@ const server = await createServer({
 after(() => server.close());
 
 const { buildPlanetPosition, calculateJataka } = await server.ssrLoadModule("/src/lib/jataka.ts");
-const { getTopicStrength, STRENGTH_TOPICS } = await server.ssrLoadModule("/src/lib/topicStrength.ts");
+const { getTopicStrength, natureOf, STRENGTH_TOPICS } = await server.ssrLoadModule("/src/lib/topicStrength.ts");
 const { buildManualLearningChart, calculateProfileLearningChart } =
   await server.ssrLoadModule("/src/lib/studentLearningChart.ts");
 const { formatTerminalLearning } = await server.ssrLoadModule("/src/lib/terminalLearning.ts");
+const { normalizeIsoDate } = await server.ssrLoadModule("/src/lib/format.ts");
+const { extractDateFlag } = await server.ssrLoadModule("/src/lib/terminalCustomCommands.ts");
+const { importBirthProfilesJson, readBirthProfiles } = await server.ssrLoadModule("/src/lib/profiles.ts");
 const { getChartPracticeAnalysis, getPracticeBhavaStrength, getPracticePlacement, practiceGrahaInfluence } =
   await server.ssrLoadModule("/src/lib/chartPractice.ts");
 const input = {
@@ -218,4 +221,127 @@ test("a mutual sign exchange is visible and a same-sign relationship remains dis
   assert.equal(result.planets.get("Mars").strength.exchange, "Venus");
   assert.deepEqual(result.planets.get("Venus").strength.sameRashi.map(({ name }) => name), ["Mercury"]);
   assert.ok(result.lordConnections.some(({ relation }) => relation === "Exchange signs"));
+});
+
+test("Moon phase and Mercury association rules resolve benefic and malefic nature", () => {
+  const ascendant = buildPlanetPosition("Lagna", 5);
+  const makeChart = (planets) => {
+    const d1RasiMap = {};
+    for (const p of planets) {
+      d1RasiMap[p.rasiIndex] = [...(d1RasiMap[p.rasiIndex] ?? []), p];
+    }
+    return { ascendant, planets, d1RasiMap };
+  };
+
+  // Waxing Moon (Sun at 10°, Moon at 100° -> +90°) => benefic
+  const waxingChart = makeChart([
+    buildPlanetPosition("Sun", 10),
+    buildPlanetPosition("Moon", 100),
+    buildPlanetPosition("Mercury", 45), // Single Mercury => benefic
+  ]);
+  assert.equal(natureOf("Moon", waxingChart), "benefic");
+  assert.equal(natureOf("Mercury", waxingChart), "benefic");
+
+  // Waning Moon (Sun at 100°, Moon at 10° -> +270°) => malefic
+  const waningChart = makeChart([
+    buildPlanetPosition("Sun", 100),
+    buildPlanetPosition("Moon", 10),
+    buildPlanetPosition("Mercury", 12), // Mercury with Waning Moon only => malefic
+  ]);
+  assert.equal(natureOf("Moon", waningChart), "malefic");
+  assert.equal(natureOf("Mercury", waningChart), "malefic");
+
+  // Mercury with Malefics only => malefic
+  const mercuryMaleficChart = makeChart([
+    buildPlanetPosition("Saturn", 35),
+    buildPlanetPosition("Mercury", 40),
+  ]);
+  assert.equal(natureOf("Mercury", mercuryMaleficChart), "malefic");
+
+  // Mercury with Benefic + Malefic => benefic
+  const mercuryMixedChart = makeChart([
+    buildPlanetPosition("Saturn", 35),
+    buildPlanetPosition("Jupiter", 38),
+    buildPlanetPosition("Mercury", 40),
+  ]);
+  assert.equal(natureOf("Mercury", mercuryMixedChart), "benefic");
+
+  // Mercury with Waxing Moon => benefic
+  const mercuryWaxingMoonChart = makeChart([
+    buildPlanetPosition("Sun", 10),
+    buildPlanetPosition("Moon", 100),
+    buildPlanetPosition("Mercury", 105),
+  ]);
+  assert.equal(natureOf("Mercury", mercuryWaxingMoonChart), "benefic");
+
+  // Manual chart without degrees: clear sign distance resolves Moon; same sign stays conditional
+  const manualWaxing = buildManualLearningChart("1 1 3 1 5 6 7 8 9 10");
+  assert.equal(natureOf("Moon", manualWaxing), "benefic");
+  const manualSameSign = buildManualLearningChart("1 1 1 1 5 6 7 8 9 10");
+  assert.equal(natureOf("Moon", manualSameSign), "moon");
+});
+
+test("terminal Bhava Bala includes Panchadha Maitri with the Bhava lord", () => {
+  const bhavaChart = buildManualLearningChart("2 11 8 6 10 7 10 6 3 9");
+  const output = formatTerminalLearning(bhavaChart, "bhava", ["10"]);
+  assert.match(output, /Surya \([^)]*Panchadha Maitri with Shani:/);
+});
+
+test("terminal date helpers accept both YYYY-MM-DD and DD-MM-YYYY", () => {
+  assert.equal(normalizeIsoDate("2026-11-30"), "2026-11-30");
+  assert.equal(normalizeIsoDate("30-11-2026"), "2026-11-30");
+  assert.equal(normalizeIsoDate("5-8-1947"), "1947-08-05");
+  assert.equal(normalizeIsoDate("31-02-2026"), undefined);
+  assert.equal(normalizeIsoDate("2026-13-01"), undefined);
+
+  const dmyFlag = extractDateFlag("L1 is Strong --date 15-08-2026");
+  assert.equal(dmyFlag.dateLabel, "2026-08-15");
+  assert.equal(dmyFlag.text, "L1 is Strong");
+
+  const ymdFlag = extractDateFlag("L1 is Strong --date 2026-08-15");
+  assert.equal(ymdFlag.dateLabel, "2026-08-15");
+  assert.equal(ymdFlag.text, "L1 is Strong");
+});
+
+test("importBirthProfilesJson imports e-Jyotisha 2.0 backup objects", () => {
+  const store = new Map();
+  const prevStorage = globalThis.localStorage;
+  globalThis.localStorage = {
+    getItem: (k) => store.get(k) ?? null,
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+  };
+  try {
+    const legacyJson = JSON.stringify({
+      version: "2.0",
+      exported: "2026-11-30T07:21:20.468Z",
+      profiles: {
+        Srik: {
+          name: "Srik",
+          dob: "1982-02-16",
+          tob: "12:15",
+          city: "Nellipatla, Baireddipalle Mandal, Chittoor District, Andhra Pradesh, India",
+          latitude: "13.0696",
+          longitude: "78.6738",
+          timezone: "5.5",
+          gender: "male",
+        },
+      },
+    });
+    const res = importBirthProfilesJson(legacyJson, "replace");
+    assert.equal(res.success, true);
+    assert.equal(res.count, 1);
+    const [imported] = readBirthProfiles();
+    assert.equal(imported.name, "Srik");
+    assert.equal(imported.date, "1982-02-16");
+    assert.equal(imported.time, "12:15");
+    assert.equal(imported.gender, "Male");
+    assert.equal(imported.placeName, "Nellipatla, Baireddipalle Mandal, Chittoor District, Andhra Pradesh, India");
+    assert.equal(imported.latitude, 13.0696);
+    assert.equal(imported.longitude, 78.6738);
+    assert.equal(imported.timezoneOffset, 5.5);
+    assert.equal(imported.manualCoords, true);
+  } finally {
+    globalThis.localStorage = prevStorage;
+  }
 });

@@ -9,8 +9,8 @@ function markEvidence({ positive, negative, negativePriority = false }: Evidence
   return { symbol, positive, negative, negativePriority };
 }
 
-export function practiceGrahaInfluence(name: string): "+" | "-" | "N" {
-  const nature = natureOf(name);
+export function practiceGrahaInfluence(name: string, chart?: ExplorerChart): "+" | "-" | "N" {
+  const nature = natureOf(name, chart);
   if (nature === "benefic") return "+";
   if (nature === "malefic") return "-";
   return "N";
@@ -25,9 +25,9 @@ export function getPracticePlacement(bhava: number) {
   return markEvidence({ positive, negative });
 }
 
-function addInfluences(evidence: Evidence, planets: readonly string[], reason: string) {
+function addInfluences(evidence: Evidence, planets: readonly string[], reason: string, chart?: ExplorerChart) {
   for (const name of planets) {
-    const influence = practiceGrahaInfluence(name);
+    const influence = practiceGrahaInfluence(name, chart);
     if (influence === "+") evidence.positive.push(`Benefic ${reason} from ${name}`);
     if (influence === "-") {
       evidence.negative.push(`Malefic ${reason} from ${name}`);
@@ -36,10 +36,10 @@ function addInfluences(evidence: Evidence, planets: readonly string[], reason: s
   }
 }
 
-export function getPracticeBhavaStrength(house: ReturnType<typeof getBhavaDetails>) {
+export function getPracticeBhavaStrength(house: ReturnType<typeof getBhavaDetails>, chart?: ExplorerChart) {
   const evidence = getPracticePlacement(house.bhava);
-  addInfluences(evidence, house.occupants.map(({ name }) => name), "occupation");
-  addInfluences(evidence, house.aspects.map(({ planet }) => planet), "aspect");
+  addInfluences(evidence, house.occupants.map(({ name }) => name), "occupation", chart);
+  addInfluences(evidence, house.aspects.map(({ planet }) => planet), "aspect", chart);
   return markEvidence(evidence);
 }
 
@@ -54,6 +54,36 @@ const NATURAL_RELATIONS: Record<string, { friends: string[]; enemies: string[] }
   Saturn: { friends: ["Mercury", "Venus"], enemies: ["Sun", "Moon", "Mars"] },
 };
 
+export interface PanchadhaMaitri {
+  permanent: string;
+  temporary: string;
+  combined: string;
+  distance: number;
+}
+
+/** Computes Panchadha Maitri from `fromName` to `toName` in `chart`. */
+export function getPanchadhaMaitri(
+  chart: ExplorerChart,
+  fromName: string,
+  toName: string,
+): PanchadhaMaitri | undefined {
+  if (fromName === toName) return undefined;
+  const natural = NATURAL_RELATIONS[fromName];
+  const from = chart.planets.find(({ name }) => name === fromName);
+  const to = chart.planets.find(({ name }) => name === toName);
+  if (!natural || !from || !to) return undefined;
+
+  const permanent = natural.friends.includes(toName) ? 1 : natural.enemies.includes(toName) ? -1 : 0;
+  const distance = bhavaFromLagna(to.rasiIndex, from.rasiIndex);
+  const temporary = [2, 3, 4, 10, 11, 12].includes(distance) ? 1 : -1;
+  return {
+    permanent: ["Enemy", "Neutral", "Friend"][permanent + 1],
+    temporary: temporary === 1 ? "Friend" : "Enemy",
+    combined: ["Great Enemy", "Enemy", "Neutral", "Friend", "Great Friend"][permanent + temporary + 2],
+    distance,
+  };
+}
+
 // Zero-based exaltation and debilitation signs. These describe signs only.
 const DIGNITY_SIGNS: Readonly<Record<string, readonly [number, number]>> = {
   Sun: [0, 6], Moon: [1, 7], Mars: [9, 3], Mercury: [5, 11],
@@ -66,7 +96,6 @@ export function getChartPracticeAnalysis(chart: ExplorerChart, bhava: number) {
   const planets = chart.planets.map((planet) => {
     const details = getGrahaDetails(chart, planet);
     const signLord = RASHI_NAMES[planet.rasiIndex].lord;
-    const dispositor = chart.planets.find(({ name }) => name === signLord);
     const natural = NATURAL_RELATIONS[planet.name];
     const signs = DIGNITY_SIGNS[planet.name];
     const signCondition = [
@@ -93,20 +122,9 @@ export function getChartPracticeAnalysis(chart: ExplorerChart, bhava: number) {
       evidence.negative.push("Combustion");
       evidence.negativePriority = true;
     }
-    addInfluences(evidence, details.sameRashi.map(({ name }) => name), "conjunction");
-    addInfluences(evidence, incoming.map(({ planet }) => planet), "aspect");
-    let maitri: { permanent: string; temporary: string; combined: string; distance: number } | undefined;
-    if (natural && dispositor && planet.name !== signLord) {
-      const permanent = natural.friends.includes(signLord) ? 1 : natural.enemies.includes(signLord) ? -1 : 0;
-      const distance = bhavaFromLagna(dispositor.rasiIndex, planet.rasiIndex);
-      const temporary = [2, 3, 4, 10, 11, 12].includes(distance) ? 1 : -1;
-      maitri = {
-        permanent: ["Enemy", "Neutral", "Friend"][permanent + 1],
-        temporary: temporary === 1 ? "Friend" : "Enemy",
-        combined: ["Great Enemy", "Enemy", "Neutral", "Friend", "Great Friend"][permanent + temporary + 2],
-        distance,
-      };
-    }
+    addInfluences(evidence, details.sameRashi.map(({ name }) => name), "conjunction", chart);
+    addInfluences(evidence, incoming.map(({ planet }) => planet), "aspect", chart);
+    const maitri = getPanchadhaMaitri(chart, planet.name, signLord);
     return {
       ...details,
       name: planet.name,

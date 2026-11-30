@@ -67,7 +67,7 @@ if (typeof (globalThis as any).window === "undefined") {
 import { CITIES, cityByKey, getAllCities, type City } from "../../apps/web/src/engine/cities";
 import { computePanchang, computePlanets, julianDay } from "../../apps/web/src/engine/panchangam";
 import { parseCustomRuleFormula } from "../../apps/web/src/lib/customRuleParser";
-import { birthUtcOffsetHours, formatClock, todayIso } from "../../apps/web/src/lib/format";
+import { birthUtcOffsetHours, formatClock, normalizeIsoDate, todayIso } from "../../apps/web/src/lib/format";
 import { calculateJataka, VIMSHOTTARI_LORDS } from "../../apps/web/src/lib/jataka";
 import {
   deleteBirthProfile,
@@ -121,8 +121,9 @@ function resolveCityQuery(query: string): City | null {
 
 function parseDateTime(dateStr?: string, timeStr?: string) {
   const now = new Date();
-  const [year, month, day] = dateStr
-    ? dateStr.split("-").map(Number)
+  const normalized = dateStr ? (normalizeIsoDate(dateStr) ?? dateStr) : undefined;
+  const [year, month, day] = normalized
+    ? normalized.split("-").map(Number)
     : [now.getFullYear(), now.getMonth() + 1, now.getDate()];
   const [hour = 12, minute = 0, second = 0] = timeStr ? timeStr.split(":").map(Number) : [12, 0, 0];
   return { year, month, day, hour, minute, second };
@@ -205,7 +206,7 @@ function runCommand(cmdText: string, depth = 0): void {
       Number.isInteger(num) && num >= 1 && num <= list.length
         ? list[num - 1]
         : list.find((p) => p.name.toLowerCase() === query.toLowerCase()) ??
-          list.find((p) => p.name.toLowerCase().includes(query.toLowerCase()));
+        list.find((p) => p.name.toLowerCase().includes(query.toLowerCase()));
     if (!found) {
       console.error(`Profile not found: '${query}'. Run 'profiles' to list available profiles.`);
       return;
@@ -217,8 +218,9 @@ function runCommand(cmdText: string, depth = 0): void {
   }
 
   if (action === "chart" || action === "jataka" || action === "kundali" || action === "rasi") {
-    if (args.length >= 2 && /^\d{4}-\d{2}-\d{2}$/.test(args[0])) {
-      const date = args[0];
+    const chartDate = args.length >= 2 ? normalizeIsoDate(args[0]) : undefined;
+    if (chartDate) {
+      const date = chartDate;
       const time = /^\d{2}:\d{2}/.test(args[1]) ? args[1] : "12:00";
       const cityQuery = args.slice(/^\d{2}:\d{2}/.test(args[1]) ? 2 : 1).join(" ");
       const city = cityQuery ? resolveCityQuery(cityQuery) : selectedPlace;
@@ -270,8 +272,9 @@ function runCommand(cmdText: string, depth = 0): void {
       return;
     }
     const first = args[0] ?? "";
-    if (first === "today" || /^\d{4}-\d{2}-\d{2}$/.test(first)) {
-      const iso = first === "today" ? todayIso(selectedPlace.timeZone) : first;
+    const parsedDate = first !== "today" ? normalizeIsoDate(first) : undefined;
+    if (first === "today" || parsedDate) {
+      const iso = first === "today" ? todayIso(selectedPlace.timeZone) : parsedDate!;
       const dt = parseDateTime(iso, args[1] ?? "12:00");
       const tz = birthUtcOffsetHours(selectedPlace.timeZone, dt.year, dt.month, dt.day);
       const jd = julianDay(dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second, tz);
@@ -320,8 +323,9 @@ function runCommand(cmdText: string, depth = 0): void {
 
   if (action === "panchang" || action === "panchanga") {
     const first = args[0] ?? "";
-    const iso = !first || first === "today" ? todayIso(selectedPlace.timeZone) : /^\d{4}-\d{2}-\d{2}$/.test(first) ? first : todayIso(selectedPlace.timeZone);
-    const cityQuery = /^\d{4}-\d{2}-\d{2}$/.test(first) || first === "today" ? args.slice(1).join(" ") : args.join(" ");
+    const parsedDate = first && first !== "today" ? normalizeIsoDate(first) : undefined;
+    const iso = parsedDate ?? todayIso(selectedPlace.timeZone);
+    const cityQuery = parsedDate || first === "today" ? args.slice(1).join(" ") : args.join(" ");
     const city = cityQuery ? resolveCityQuery(cityQuery) ?? selectedPlace : selectedPlace;
     const dt = parseDateTime(iso, "06:00");
     const tz = birthUtcOffsetHours(city.timeZone, dt.year, dt.month, dt.day);
@@ -367,10 +371,12 @@ function runCommand(cmdText: string, depth = 0): void {
       return;
     }
     const raw = args.join(" ");
-    const fromM = /--from\s+(\d{4}-\d{2}-\d{2})/i.exec(raw);
-    const toM = /--to\s+(\d{4}-\d{2}-\d{2})/i.exec(raw);
-    const fromDate = fromM ? new Date(`${fromM[1]}T00:00:00`) : new Date();
-    const toDate = toM ? new Date(`${toM[1]}T00:00:00`) : new Date(fromDate.getTime() + 180 * 86400000);
+    const fromM = /--from\s+(\d{4}-\d{1,2}-\d{1,2}|\d{1,2}-\d{1,2}-\d{4})/i.exec(raw);
+    const toM = /--to\s+(\d{4}-\d{1,2}-\d{1,2}|\d{1,2}-\d{1,2}-\d{4})/i.exec(raw);
+    const fromIso = fromM ? normalizeIsoDate(fromM[1]) : undefined;
+    const toIso = toM ? normalizeIsoDate(toM[1]) : undefined;
+    const fromDate = fromIso ? new Date(`${fromIso}T00:00:00`) : new Date();
+    const toDate = toIso ? new Date(`${toIso}T00:00:00`) : new Date(fromDate.getTime() + 180 * 86400000);
     const cleanExpr = raw.replace(/--(?:from|to)\s+\S+/gi, "").trim();
     const res =
       action === "when"
@@ -406,7 +412,8 @@ function runCommand(cmdText: string, depth = 0): void {
   }
 
   if (action === "what") {
-    const rawDate = args[0] && /^\d{4}-\d{2}-\d{2}$/.test(args[0]) ? new Date(`${args[0]}T12:00:00`) : new Date();
+    const parsedDate = args[0] ? normalizeIsoDate(args[0]) : undefined;
+    const rawDate = parsedDate ? new Date(`${parsedDate}T12:00:00`) : new Date();
     const dateLabel = rawDate.toISOString().slice(0, 10);
     const ctx = getActiveContext(rawDate);
     if (!ctx) {
@@ -559,7 +566,7 @@ if (flagProfile) {
     Number.isInteger(num) && num >= 1 && num <= list.length
       ? list[num - 1]
       : list.find((p) => p.name.toLowerCase() === flagProfile!.toLowerCase()) ??
-        list.find((p) => p.name.toLowerCase().includes(flagProfile!.toLowerCase()));
+      list.find((p) => p.name.toLowerCase().includes(flagProfile!.toLowerCase()));
   if (!found) {
     console.error(`Profile not found: '${flagProfile}'`);
     process.exit(1);

@@ -1,6 +1,7 @@
 import { computePanchang } from "../engine/panchangam";
 import { FAVORABLE_CHANDRA_POSITIONS, FAVORABLE_TARAS, positionFromBirthRashi, TARA_NAMES } from "./bala";
 import { parseCustomRuleFormula } from "./customRuleParser";
+import { normalizeIsoDate } from "./format";
 import { computeDivisionalChart, computeTransitChart, type JatakaCalculationResult, type TransitCalculationResult } from "./jataka";
 import {
   findDashaAtDate,
@@ -223,25 +224,32 @@ export function formatTerminalTemplatesList(filterKey?: string): string {
   return lines.join("\n");
 }
 
+function extractFlagDate(raw: string, flag: string): { rest: string; iso?: string } {
+  const re = new RegExp(`(?:^|\\s)${flag}\\s+(\\d{4}-\\d{1,2}-\\d{1,2}|\\d{1,2}-\\d{1,2}-\\d{4})(?=\\s|$)`, "i");
+  const match = re.exec(raw);
+  if (!match) return { rest: raw };
+  return {
+    rest: raw.replace(match[0], " "),
+    iso: normalizeIsoDate(match[1]),
+  };
+}
+
 export function extractDateFlag(raw: string): { text: string; targetDate: Date; dateLabel: string } {
-  const match = /(?:^|\s)--date\s+(\d{4}-\d{2}-\d{2})(?=\s|$)/i.exec(raw);
-  if (!match) {
-    const now = new Date();
+  const { rest, iso } = extractFlagDate(raw, "--date");
+  const now = new Date();
+  if (!iso) {
     return {
-      text: raw.trim(),
+      text: rest.replace(/\s+/g, " ").trim(),
       targetDate: now,
       dateLabel: now.toISOString().slice(0, 10),
     };
   }
-  const dateStr = match[1];
-  const parsed = new Date(`${dateStr}T12:00:00`);
+  const parsed = new Date(`${iso}T12:00:00`);
   const valid = !Number.isNaN(parsed.getTime());
-  const text = raw.replace(match[0], " ").replace(/\s+/g, " ").trim();
-  const now = new Date();
   return {
-    text,
+    text: rest.replace(/\s+/g, " ").trim(),
     targetDate: valid ? parsed : now,
-    dateLabel: valid ? dateStr : now.toISOString().slice(0, 10),
+    dateLabel: valid ? iso : now.toISOString().slice(0, 10),
   };
 }
 
@@ -547,15 +555,12 @@ export function findWhenFormulaMatches(
   rawArgs: string,
   ctx: TerminalChartContext,
 ): { ok: boolean; output: string } {
-  let working = rawArgs.trim();
-  const fromMatch = /(?:^|\s)--from\s+(\d{4}-\d{2}-\d{2})(?=\s|$)/i.exec(working);
-  if (fromMatch) working = working.replace(fromMatch[0], " ");
-  const toMatch = /(?:^|\s)--to\s+(\d{4}-\d{2}-\d{2})(?=\s|$)/i.exec(working);
-  if (toMatch) working = working.replace(toMatch[0], " ");
-  const inputText = working.replace(/\s+/g, " ").trim();
+  const fromRes = extractFlagDate(rawArgs.trim(), "--from");
+  const toRes = extractFlagDate(fromRes.rest, "--to");
+  const inputText = toRes.rest.replace(/\s+/g, " ").trim();
 
   if (!inputText) {
-    return { ok: false, output: "Usage: when <formula|template-key> [--from YYYY-MM-DD] [--to YYYY-MM-DD]" };
+    return { ok: false, output: "Usage: when <formula|template-key> [--from YYYY-MM-DD|DD-MM-YYYY] [--to YYYY-MM-DD|DD-MM-YYYY]" };
   }
 
   const tpl = resolveTerminalTemplate(inputText);
@@ -571,22 +576,19 @@ export function findWhenFormulaMatches(
     events: [],
     groups: parsed.groups,
   };
-  return scanWhenRule(tempRule, tpl ? `${tpl.key} — ${tpl.title}` : formula, formula, fromMatch?.[1], toMatch?.[1], ctx);
+  return scanWhenRule(tempRule, tpl ? `${tpl.key} — ${tpl.title}` : formula, formula, fromRes.iso, toRes.iso, ctx);
 }
 
 export function findWhenSavedRuleMatches(
   rawArgs: string,
   ctx: TerminalChartContext,
 ): { ok: boolean; output: string } {
-  let working = rawArgs.trim();
-  const fromMatch = /(?:^|\s)--from\s+(\d{4}-\d{2}-\d{2})(?=\s|$)/i.exec(working);
-  if (fromMatch) working = working.replace(fromMatch[0], " ");
-  const toMatch = /(?:^|\s)--to\s+(\d{4}-\d{2}-\d{2})(?=\s|$)/i.exec(working);
-  if (toMatch) working = working.replace(toMatch[0], " ");
-  const query = working.replace(/\s+/g, " ").trim();
+  const fromRes = extractFlagDate(rawArgs.trim(), "--from");
+  const toRes = extractFlagDate(fromRes.rest, "--to");
+  const query = toRes.rest.replace(/\s+/g, " ").trim();
 
   if (!query) {
-    return { ok: false, output: "Usage: when-rule <saved-rule-name> [--from YYYY-MM-DD] [--to YYYY-MM-DD]" };
+    return { ok: false, output: "Usage: when-rule <saved-rule-name> [--from YYYY-MM-DD|DD-MM-YYYY] [--to YYYY-MM-DD|DD-MM-YYYY]" };
   }
 
   const allRules = readAnalyzerCustomRules();
@@ -602,7 +604,7 @@ export function findWhenSavedRuleMatches(
     };
   }
 
-  return scanWhenRule(matched, matched.name, "", fromMatch?.[1], toMatch?.[1], ctx);
+  return scanWhenRule(matched, matched.name, "", fromRes.iso, toRes.iso, ctx);
 }
 
 export function saveTerminalCustomRule(rawInput: string): { ok: boolean; output: string } {
@@ -846,15 +848,13 @@ export function formatTerminalTimeline(
   rawArgs: string,
   ctx: TerminalChartContext,
 ): { ok: boolean; output: string } {
-  let working = rawArgs.trim();
-  const fromMatch = /(?:^|\s)--from\s+(\d{4}-\d{2}-\d{2})(?=\s|$)/i.exec(working);
-  if (fromMatch) working = working.replace(fromMatch[0], " ");
-  const yearToken = working.trim().split(/\s+/).find((t) => /^\d+$/.test(t));
+  const fromRes = extractFlagDate(rawArgs.trim(), "--from");
+  const yearToken = fromRes.rest.trim().split(/\s+/).find((t) => /^\d+$/.test(t));
   const years = Math.min(30, Math.max(1, yearToken ? Number(yearToken) : 10));
 
-  const startDate = fromMatch ? new Date(`${fromMatch[1]}T12:00:00`) : new Date();
+  const startDate = fromRes.iso ? new Date(`${fromRes.iso}T12:00:00`) : new Date();
   if (Number.isNaN(startDate.getTime())) {
-    return { ok: false, output: "Invalid --from date. Use YYYY-MM-DD." };
+    return { ok: false, output: "Invalid --from date. Use YYYY-MM-DD or DD-MM-YYYY." };
   }
   const endDate = new Date(startDate.getTime());
   endDate.setFullYear(endDate.getFullYear() + years);

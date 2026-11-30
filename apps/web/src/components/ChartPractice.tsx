@@ -72,9 +72,9 @@ export default function ChartPractice({ chart, settings, source }: {
   const name = (planet: string) => formatPlanetName(planet, settings.planetNaming);
   const short = (planet: string) => formatPlanetShortName(planet, settings.planetNaming);
   const companions = (occupants: readonly { name: string }[]) =>
-    occupants.map(({ name }) => `${short(name)}(${practiceGrahaInfluence(name)})`).join(", ") || "—";
+    occupants.map(({ name }) => `${short(name)}(${practiceGrahaInfluence(name, chart)})`).join(", ") || "—";
   const aspects = (incoming: typeof house.aspects) =>
-    incoming.map(({ planet, number }) => `${short(planet)}(${practiceGrahaInfluence(planet)}) [${number}]`).join(", ") || "—";
+    incoming.map(({ planet, number }) => `${short(planet)}(${practiceGrahaInfluence(planet, chart)}) [${number}]`).join(", ") || "—";
   const lordships = (entry: PlanetAnalysis) => entry.ruled.map(({ bhava }) => bhava).sort((a, b) => a - b).join(", ") || "—";
   function maitriDetails(entry: PlanetAnalysis) {
     const { maitri, signLord } = entry;
@@ -118,7 +118,7 @@ export default function ChartPractice({ chart, settings, source }: {
     return [
       { label: "Rashi", value: rashi(rasiIndex) },
       { label: "Adhipathya", value: lord },
-      { label: "Strength", value: <StrengthMark evidence={getPracticeBhavaStrength(details)} /> },
+      { label: "Strength", value: <StrengthMark evidence={getPracticeBhavaStrength(details, chart)} /> },
       { label: "Sthaana", value: <>{details.bhava} <StrengthMark evidence={getPracticePlacement(details.bhava)} /></> },
       { label: "Samyoga", value: companions(details.occupants) },
       { label: "Drusti", value: aspects(details.aspects) },

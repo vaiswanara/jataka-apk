@@ -137,6 +137,38 @@ export function todayIso(timeZone: string): string {
 }
 
 /**
+ * Accepts YYYY-MM-DD or DD-MM-YYYY (including 1-2 digit day/month) and
+ * returns a validated canonical YYYY-MM-DD string, or undefined if invalid.
+ */
+export function normalizeIsoDate(value: string): string | undefined {
+  const trimmed = value.trim();
+  let year: number;
+  let month: number;
+  let day: number;
+
+  const ymd = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(trimmed);
+  if (ymd) {
+    year = Number(ymd[1]);
+    month = Number(ymd[2]);
+    day = Number(ymd[3]);
+  } else {
+    const dmy = /^(\d{1,2})-(\d{1,2})-(\d{4})$/.exec(trimmed);
+    if (!dmy) return undefined;
+    day = Number(dmy[1]);
+    month = Number(dmy[2]);
+    year = Number(dmy[3]);
+  }
+
+  if (month < 1 || month > 12 || day < 1 || day > 31) return undefined;
+  const iso = `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  const check = new Date(`${iso}T00:00:00Z`);
+  if (!Number.isFinite(check.getTime()) || check.toISOString().slice(0, 10) !== iso) {
+    return undefined;
+  }
+  return iso;
+}
+
+/**
  * Convert a local wall-clock date/time in a time zone into the UT components
  * the engine's `p_julday` expects, plus the corresponding epoch milliseconds.
  */

@@ -23,7 +23,7 @@ import {
   DIVISIONAL_CHARTS,
   VIMSHOTTARI_LORDS,
 } from "../lib/jataka";
-import { birthUtcOffsetHours, formatClock, todayIso } from "../lib/format";
+import { birthUtcOffsetHours, formatClock, normalizeIsoDate, todayIso } from "../lib/format";
 import { EVENT_RULES, MAX_MUHURTHA_SEARCH_DAYS, scanPanchangaDates, type EventType } from "../lib/muhurthaFinder";
 import { formatPlanetName, formatPlanetShortName, formatRashiName, readAppSettings, SANSKRIT_PLANET_SHORT } from "../lib/settings";
 import { buildManualLearningChart, calculateProfileLearningChart } from "../lib/studentLearningChart";
@@ -498,8 +498,9 @@ export default function AstroTerminal({
 
   // Helper to parse date/time into parts
   const parseDateTimeParts = (dateStr: string, timeStr: string) => {
-    const [y, m, d] = dateStr.includes("-")
-      ? dateStr.split("-").map(Number)
+    const normalized = normalizeIsoDate(dateStr) ?? dateStr;
+    const [y, m, d] = normalized.includes("-")
+      ? normalized.split("-").map(Number)
       : [2026, 1, 1];
     const [h, min, s] = timeStr.includes(":")
       ? timeStr.split(":").map(Number)
@@ -566,7 +567,8 @@ export default function AstroTerminal({
     function resolveDailyContext() {
       const first = args[0] ?? "";
       const isToday = first.toLowerCase() === "today";
-      const hasDate = /^\d{4}-\d{2}-\d{2}$/.test(first);
+      const parsedDate = isToday ? undefined : normalizeIsoDate(first);
+      const hasDate = Boolean(parsedDate);
       const cityQuery = args.slice(hasDate || isToday ? 1 : 0).join(" ");
       if (!hasDate && !isToday && !cityQuery && !chosenCity && activeProfile) {
         return {
@@ -579,7 +581,7 @@ export default function AstroTerminal({
       if (!city) return null;
       return {
         city,
-        targetDate: hasDate ? first : todayIso(city.timeZone),
+        targetDate: parsedDate ?? todayIso(city.timeZone),
         profileName: undefined as string | undefined,
       };
     }
@@ -1034,6 +1036,8 @@ export default function AstroTerminal({
         explicitCityQuery = cleanArgs.join(" ");
       }
 
+      targetDate = normalizeIsoDate(targetDate) ?? targetDate;
+
       try {
         const city = chosenCity ?? (explicitCityQuery
           ? resolveAlmanacPlace(explicitCityQuery)
@@ -1127,6 +1131,7 @@ export default function AstroTerminal({
         cityName = "Hyderabad";
       }
 
+      targetDate = normalizeIsoDate(targetDate) ?? targetDate;
       const loadedProfile = cleanArgs.length === 0 ? activeProfile : null;
       learningChart.current = null;
       birthDraft.current = null;
@@ -1549,7 +1554,7 @@ export default function AstroTerminal({
     }
 
     if (action === "what") {
-      const argDate = args[0] && /^\d{4}-\d{2}-\d{2}$/.test(args[0]) ? args[0] : undefined;
+      const argDate = args[0] ? normalizeIsoDate(args[0]) : undefined;
       const targetDate = argDate ? new Date(`${argDate}T12:00:00`) : new Date();
       const dateLabel = argDate ?? `${targetDate.getFullYear()}-${String(targetDate.getMonth() + 1).padStart(2, "0")}-${String(targetDate.getDate()).padStart(2, "0")}`;
       const ctx = resolveTerminalChartContext(activeProfile, birthDraft.current, targetDate);
@@ -1637,7 +1642,7 @@ export default function AstroTerminal({
     }
 
     if (action === "tara" || action === "tarabala") {
-      const argDate = args[0] && /^\d{4}-\d{2}-\d{2}$/.test(args[0]) ? args[0] : undefined;
+      const argDate = args[0] ? normalizeIsoDate(args[0]) : undefined;
       const targetDate = argDate ? new Date(`${argDate}T12:00:00`) : new Date();
       const dateLabel = argDate ?? `${targetDate.getFullYear()}-${String(targetDate.getMonth() + 1).padStart(2, "0")}-${String(targetDate.getDate()).padStart(2, "0")}`;
       const ctx = resolveTerminalChartContext(activeProfile, birthDraft.current, targetDate);

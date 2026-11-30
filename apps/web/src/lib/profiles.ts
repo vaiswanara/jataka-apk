@@ -3,7 +3,7 @@
 // 100% Client-Side, LocalStorage & IndexedDB backed profile storage
 // ---------------------------------------------------------------------------
 
-import { birthUtcOffsetHours } from "./format";
+import { birthUtcOffsetHours, normalizeIsoDate } from "./format";
 import { cityByKey } from "../engine/cities";
 import { computePlanets, julianDay, type PlanetRow } from "../engine/panchangam";
 import { readAppSettings } from "./settings";
@@ -154,33 +154,95 @@ export function exportBirthProfilesJson(): string {
   );
 }
 
+function normalizeGender(value: unknown): string {
+  if (typeof value !== "string" || !value.trim()) return "Male";
+  const lower = value.trim().toLowerCase();
+  if (lower === "male") return "Male";
+  if (lower === "female") return "Female";
+  return value.trim();
+}
+
+function toFiniteNumber(value: unknown): number | undefined {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim() !== "") {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return undefined;
+}
+
+function normalizeImportedProfile(raw: unknown): BirthProfile | null {
+  if (!raw || typeof raw !== "object") return null;
+  const p = raw as Record<string, unknown>;
+  const name = typeof p.name === "string" ? p.name.trim() : "";
+  const rawDate = typeof p.date === "string" ? p.date : typeof p.dob === "string" ? p.dob : "";
+  const date = normalizeIsoDate(rawDate) ?? rawDate.trim();
+  const time = typeof p.time === "string" ? p.time.trim() : typeof p.tob === "string" ? p.tob.trim() : "";
+  if (!name || !date || !time) return null;
+
+  const latitude = toFiniteNumber(p.latitude);
+  const longitude = toFiniteNumber(p.longitude);
+  const timezoneOffset = toFiniteNumber(p.timezoneOffset ?? p.timezone);
+  const hasCoords = latitude !== undefined && longitude !== undefined;
+  const placeName = typeof p.placeName === "string" && p.placeName.trim()
+    ? p.placeName.trim()
+    : typeof p.city === "string" && p.city.trim()
+      ? p.city.trim()
+      : undefined;
+
+  return {
+    ...(p as Partial<BirthProfile>),
+    id: typeof p.id === "string" && p.id.trim()
+      ? p.id.trim()
+      : `profile_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
+    name,
+    gender: normalizeGender(p.gender),
+    date,
+    time,
+    cityKey: typeof p.cityKey === "string" && p.cityKey.trim() ? p.cityKey.trim() : "hyderabad",
+    ...(placeName ? { placeName } : {}),
+    ...(hasCoords ? { latitude, longitude, manualCoords: typeof p.manualCoords === "boolean" ? p.manualCoords : true } : {}),
+    ...(timezoneOffset !== undefined ? { timezoneOffset } : {}),
+    category: (p.category as ProfileCategory) || "family",
+  };
+}
+
+function extractIncomingProfiles(data: unknown): unknown[] | null {
+  if (Array.isArray(data)) return data;
+  if (!data || typeof data !== "object") return null;
+  const obj = data as Record<string, unknown>;
+  if (Array.isArray(obj.profiles)) return obj.profiles;
+  if (obj.profiles && typeof obj.profiles === "object") {
+    return Object.values(obj.profiles as Record<string, unknown>);
+  }
+  const nested = (obj.data as Record<string, unknown> | undefined)?.birthProfiles;
+  if (Array.isArray(nested)) return nested;
+  if (typeof nested === "string") {
+    const parsed = JSON.parse(nested);
+    if (Array.isArray(parsed)) return parsed;
+  }
+  return null;
+}
+
 /**
  * Imports profiles from a JSON string with merge or replace options.
+ * Supports e-Jataka arrays/exports as well as e-Jyotisha 2.0 backup objects.
  */
 export function importBirthProfilesJson(
   jsonText: string,
   mode: "merge" | "replace" = "merge"
 ): { success: boolean; count: number; error?: string } {
   try {
-    const data = JSON.parse(jsonText);
-    const incoming: BirthProfile[] = Array.isArray(data)
-      ? data
-      : Array.isArray(data?.profiles)
-        ? data.profiles
-        : null;
+    const data: unknown = JSON.parse(jsonText);
+    const incoming = extractIncomingProfiles(data);
 
     if (!incoming) {
-      return { success: false, count: 0, error: "Invalid JSON format: no profiles array found." };
+      return { success: false, count: 0, error: "Invalid JSON format: no profiles found." };
     }
 
-    const validProfiles = incoming.filter(
-      (p) =>
-        p &&
-        typeof p.name === "string" &&
-        p.name.trim().length > 0 &&
-        typeof p.date === "string" &&
-        typeof p.time === "string"
-    );
+    const validProfiles = incoming
+      .map(normalizeImportedProfile)
+      .filter((p): p is BirthProfile => p !== null);
 
     if (validProfiles.length === 0) {
       return { success: false, count: 0, error: "No valid profiles found in import data." };
@@ -188,22 +250,13 @@ export function importBirthProfilesJson(
 
     let finalProfiles: BirthProfile[];
     if (mode === "replace") {
-      finalProfiles = validProfiles.map((p) => ({
-        ...p,
-        id: p.id || `profile_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
-        category: p.category || "family",
-      }));
+      finalProfiles = validProfiles;
     } else {
       // Merge mode
       const current = readBirthProfiles();
       const currentMap = new Map(current.map((p) => [p.id, p]));
       for (const p of validProfiles) {
-        const id = p.id || `profile_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-        currentMap.set(id, {
-          ...p,
-          id,
-          category: p.category || "family",
-        });
+        currentMap.set(p.id, p);
       }
       finalProfiles = Array.from(currentMap.values());
     }
