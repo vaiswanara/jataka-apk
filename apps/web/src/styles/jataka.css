@@ -2289,7 +2289,7 @@
 
 .birth-modal-backdrop {
   position: fixed;
-  z-index: 1000;
+  z-index: 1250;
   inset: 0;
   display: flex;
   align-items: center;
@@ -2367,20 +2367,26 @@
 }
 
 .birth-profile-tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex;
+  align-items: stretch;
   border-bottom: 1px solid var(--jk-border-light);
 }
 
 .birth-profile-tabs button {
+  flex: 1 1 0;
+  min-width: 0;
   min-height: 44px;
-  padding: 8px 10px;
+  padding: 8px 6px;
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
   color: var(--jk-text-muted);
   font: inherit;
+  font-size: 0.92rem;
   font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   cursor: pointer;
 }
 
@@ -2424,9 +2430,33 @@
 .birth-datetime-map-row {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) auto;
-  gap: 12px;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.8fr) auto;
+  gap: 10px;
   align-items: end;
+}
+
+.birth-add-info-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.birth-add-info-fields textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--jk-border);
+  border-radius: 10px;
+  background: var(--jk-bg-card);
+  color: var(--jk-text-primary);
+  font: inherit;
+  font-weight: 500;
+  resize: vertical;
+}
+
+.birth-add-info-fields textarea:focus {
+  border-color: var(--jk-accent);
+  outline: 3px solid rgba(217, 119, 6, 0.14);
 }
 
 .birth-map-trigger-btn {
@@ -2449,15 +2479,6 @@
 
 .birth-city-select-field {
   grid-column: 1 / -1;
-}
-
-@media (max-width: 520px) {
-  .birth-datetime-map-row {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-  .birth-map-trigger-btn {
-    grid-column: 1 / -1;
-  }
 }
 
 .birth-modal-field input,
@@ -2646,7 +2667,7 @@
 
 @media (max-width: 560px) {
   .birth-modal-backdrop {
-    align-items: flex-end;
+    align-items: center;
     padding: 10px;
   }
 
@@ -2674,6 +2695,21 @@
   .birth-place-controls button {
     min-height: 46px;
     padding: 7px 10px;
+  }
+
+  .birth-datetime-map-row {
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.85fr) auto;
+    gap: 8px;
+  }
+
+  .birth-datetime-map-row input {
+    padding: 9px 8px;
+  }
+
+  .birth-map-trigger-btn {
+    min-height: 46px;
+    padding: 8px 10px;
+    font-size: 0.9rem;
   }
 
   .birth-modal-actions {

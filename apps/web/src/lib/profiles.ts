@@ -11,7 +11,17 @@ import { RASHI_NAMES } from "./jataka";
 import { NAKSHATRA_NAMES } from "./ashtakuta";
 import { writeMirroredStorage } from "./indexedDbStore";
 
-export type ProfileCategory = "family" | "friends" | "clients" | "marriage" | "other";
+export type ProfileCategory = string;
+
+export interface ProfileCategoryMeta {
+  value: ProfileCategory;
+  label: string;
+  icon: string;
+  color: string;
+}
+
+export const PROFILE_CATEGORIES_STORAGE_KEY = "ejataka-profile-categories";
+export const PROFILE_CATEGORIES_CHANGE_EVENT = "ejataka-profile-categories-changed";
 
 export interface BirthProfile {
   id: string;
@@ -71,36 +81,83 @@ export function writeProfileTombstones(tombstones: Record<string, number>): void
   } catch { }
 }
 
+export const DEFAULT_PROFILE_CATEGORIES: ProfileCategoryMeta[] = [
+  { value: "family", label: "Family", icon: "👨‍👩‍👧‍👦", color: "#059669" },
+  { value: "marriage", label: "Matchmaking", icon: "💍", color: "#e11d48" },
+  { value: "clients", label: "Clients", icon: "💼", color: "#2563eb" },
+  { value: "friends", label: "Friends", icon: "🤝", color: "#d97706" },
+  { value: "other", label: "Other", icon: "🏷️", color: "#6b7280" },
+];
+
 export const CATEGORY_DEFINITIONS: Record<
-  ProfileCategory,
+  string,
   { label: string; icon: string; color: string }
-> = {
-  family: {
-    label: "Family",
-    icon: "👨‍👩‍👧‍👦",
-    color: "#059669",
+> = DEFAULT_PROFILE_CATEGORIES.reduce(
+  (acc, item) => {
+    acc[item.value] = { label: item.label, icon: item.icon, color: item.color };
+    return acc;
   },
-  marriage: {
-    label: "Matchmaking",
-    icon: "💍",
-    color: "#e11d48",
-  },
-  clients: {
-    label: "Clients",
-    icon: "💼",
-    color: "#2563eb",
-  },
-  friends: {
-    label: "Friends",
-    icon: "🤝",
-    color: "#d97706",
-  },
-  other: {
-    label: "Other",
-    icon: "🏷️",
-    color: "#6b7280",
-  },
-};
+  {} as Record<string, { label: string; icon: string; color: string }>,
+);
+
+export function readProfileCategories(): ProfileCategoryMeta[] {
+  try {
+    const raw = localStorage.getItem(PROFILE_CATEGORIES_STORAGE_KEY);
+    if (!raw) return DEFAULT_PROFILE_CATEGORIES;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed) || parsed.length === 0) return DEFAULT_PROFILE_CATEGORIES;
+    const valid = parsed.filter(
+      (item): item is ProfileCategoryMeta =>
+        item &&
+        typeof item.value === "string" &&
+        item.value.trim().length > 0 &&
+        typeof item.label === "string" &&
+        item.label.trim().length > 0,
+    );
+    if (valid.length === 0) return DEFAULT_PROFILE_CATEGORIES;
+    const withRequired = [...valid];
+    if (!withRequired.some((item) => item.value === "family")) {
+      withRequired.unshift(DEFAULT_PROFILE_CATEGORIES[0]);
+    }
+    if (!withRequired.some((item) => item.value === "marriage")) {
+      withRequired.splice(1, 0, DEFAULT_PROFILE_CATEGORIES[1]);
+    }
+    if (!withRequired.some((item) => item.value === "other")) {
+      withRequired.push(DEFAULT_PROFILE_CATEGORIES[4]);
+    }
+    return withRequired.map((item) => ({
+      ...item,
+      icon: item.icon || "🏷️",
+      color: item.color || "#6b7280",
+    }));
+  } catch {
+    return DEFAULT_PROFILE_CATEGORIES;
+  }
+}
+
+export function saveProfileCategories(list: ProfileCategoryMeta[]): void {
+  const normalized = list.map((item) => ({
+    ...item,
+    icon: item.icon || "🏷️",
+    color: item.color || "#6b7280",
+  }));
+  localStorage.setItem(PROFILE_CATEGORIES_STORAGE_KEY, JSON.stringify(normalized));
+  window.dispatchEvent(new Event(PROFILE_CATEGORIES_CHANGE_EVENT));
+}
+
+export function getProfileCategoryMeta(
+  category: string | undefined,
+  list?: ProfileCategoryMeta[],
+): ProfileCategoryMeta {
+  const source = list ?? readProfileCategories();
+  const key = category || "family";
+  return (
+    source.find((c) => c.value === key) ??
+    source.find((c) => c.value === "other") ??
+    source[0] ??
+    DEFAULT_PROFILE_CATEGORIES[0]
+  );
+}
 
 /**
  * Reads all birth profiles stored in localStorage.

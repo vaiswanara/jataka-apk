@@ -9,14 +9,18 @@ import {
   calculateAge,
   computeProfileAstroSummary,
   PROFILES_CHANGE_EVENT,
-  CATEGORY_DEFINITIONS,
+  PROFILE_CATEGORIES_CHANGE_EVENT,
+  getProfileCategoryMeta,
+  readProfileCategories,
   type BirthProfile,
   type ProfileCategory,
+  type ProfileCategoryMeta,
 } from "../lib/profiles";
 import { getAllCities, cityByKey, type City } from "../engine/cities";
 import { readAppSettings } from "../lib/settings";
 import { CLOUD_SYNC_CHANGE_EVENT, getCloudSyncStatus, syncWithGoogleDrive, type CloudSyncStatus } from "../lib/googleDriveSync";
 import MapLocationModal from "./MapLocationModal";
+import BirthDetailsModal from "./BirthDetailsModal";
 import { type AppPageId, SunIcon, MarriageIcon } from "./Sidebar";
 import "../styles/profiles.css";
 
@@ -32,6 +36,11 @@ export default function ProfilesPage({
   onNavigatePage,
 }: ProfilesPageProps) {
   const [profiles, setProfiles] = useState<BirthProfile[]>(readBirthProfiles);
+  const [profileCategories, setProfileCategories] = useState<ProfileCategoryMeta[]>(
+    readProfileCategories,
+  );
+  const [formGotram, setFormGotram] = useState("");
+  const [formGotraId, setFormGotraId] = useState<string | undefined>(undefined);
   const [cloudSync, setCloudSync] = useState<CloudSyncStatus>(() => getCloudSyncStatus());
 
   useEffect(() => {
@@ -82,14 +91,25 @@ export default function ProfilesPage({
     }, 2800);
   };
 
-  // Sync when profiles change
+  // Sync when profiles or categories change
   useEffect(() => {
     const handleUpdate = () => {
       setProfiles(readBirthProfiles());
     };
+    const handleCategoriesUpdate = () => {
+      const nextCats = readProfileCategories();
+      setProfileCategories(nextCats);
+      if (categoryFilter !== "all" && !nextCats.some((c) => c.value === categoryFilter)) {
+        setCategoryFilter("all");
+      }
+    };
     window.addEventListener(PROFILES_CHANGE_EVENT, handleUpdate);
-    return () => window.removeEventListener(PROFILES_CHANGE_EVENT, handleUpdate);
-  }, []);
+    window.addEventListener(PROFILE_CATEGORIES_CHANGE_EVENT, handleCategoriesUpdate);
+    return () => {
+      window.removeEventListener(PROFILES_CHANGE_EVENT, handleUpdate);
+      window.removeEventListener(PROFILE_CATEGORIES_CHANGE_EVENT, handleCategoriesUpdate);
+    };
+  }, [categoryFilter]);
 
   const allCitiesList = useMemo(() => getAllCities(), []);
 
@@ -170,6 +190,8 @@ export default function ProfilesPage({
     setFormLatitude(17.385);
     setFormLongitude(78.4867);
     setFormTzOffset(5.5);
+    setFormGotram("");
+    setFormGotraId(undefined);
     setFormNotes("");
     setIsAddEditModalOpen(true);
   };
@@ -188,13 +210,14 @@ export default function ProfilesPage({
     setFormLatitude(profile.latitude ?? 17.385);
     setFormLongitude(profile.longitude ?? 78.4867);
     setFormTzOffset(profile.timezoneOffset ?? 5.5);
+    setFormGotram(profile.gotram || "");
+    setFormGotraId(profile.gotraId);
     setFormNotes(profile.notes || "");
     setIsAddEditModalOpen(true);
   };
 
   // Save Profile from Form
-  const handleSaveForm = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSaveForm = () => {
     if (!formName.trim()) {
       alert("Please enter a name.");
       return;
@@ -221,6 +244,8 @@ export default function ProfilesPage({
       latitude: formLatitude,
       longitude: formLongitude,
       timezoneOffset: formTzOffset,
+      gotram: formGotram.trim() || undefined,
+      gotraId: formGotraId,
       notes: formNotes.trim(),
     };
 
@@ -372,6 +397,81 @@ export default function ProfilesPage({
             <p>Saved Profiles Directory</p>
           </div>
         </div>
+        <div className="profiles-top-actions">
+          {cloudSync.connected ? (
+            <button
+              type="button"
+              className="profiles-stat-chip profiles-drive-chip"
+              onClick={async () => {
+                const res = await syncWithGoogleDrive({ interactive: true });
+                showToast(res.ok ? `✓ ${res.message}` : res.message);
+              }}
+              style={{
+                cursor: "pointer",
+                border: "1px solid rgba(59, 130, 246, 0.35)",
+                background: "rgba(59, 130, 246, 0.08)",
+              }}
+              title="Click to sync profiles with Google Drive now"
+            >
+              <span>
+                {cloudSync.state === "syncing"
+                  ? "🔄"
+                  : cloudSync.state === "needs-reauth" || cloudSync.state === "error"
+                    ? "⚠️"
+                    : cloudSync.state === "offline"
+                      ? "📴"
+                      : "☁️"}
+              </span>
+              <strong>
+                {cloudSync.state === "syncing"
+                  ? "Syncing…"
+                  : cloudSync.state === "needs-reauth"
+                    ? "Reconnect Drive"
+                    : cloudSync.state === "offline"
+                      ? "Offline"
+                      : "Drive Synced"}
+              </strong>
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="profiles-stat-chip profiles-drive-chip"
+              onClick={() => onNavigatePage("settings")}
+              style={{
+                cursor: "pointer",
+                border: "1px solid rgba(148, 163, 184, 0.4)",
+              }}
+              title="Connect Google Drive in Settings → Backup"
+            >
+              <span>☁️</span>
+              <strong>Cloud Sync: Off</strong>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setIsSyncInfoModalOpen(true)}
+            aria-label="How Google Drive Sync works"
+            title="How Google Drive Sync works"
+            style={{
+              width: "28px",
+              height: "28px",
+              borderRadius: "999px",
+              border: "1px solid rgba(59, 130, 246, 0.4)",
+              background: "rgba(59, 130, 246, 0.1)",
+              color: "#2563eb",
+              fontWeight: 700,
+              fontSize: "0.85rem",
+              fontFamily: "Georgia, serif",
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              cursor: "pointer",
+              flexShrink: 0,
+            }}
+          >
+            i
+          </button>
+        </div>
       </header>
 
       {/* Main Container */}
@@ -397,81 +497,6 @@ export default function ProfilesPage({
           <div className="profiles-stat-chip">
             <span>🤝 Friends:</span>
             <strong>{stats.friends}</strong>
-          </div>
-          <div style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-            {cloudSync.connected ? (
-              <button
-                type="button"
-                className="profiles-stat-chip"
-                onClick={async () => {
-                  const res = await syncWithGoogleDrive({ interactive: true });
-                  showToast(res.ok ? `✓ ${res.message}` : res.message);
-                }}
-                style={{
-                  cursor: "pointer",
-                  border: "1px solid rgba(59, 130, 246, 0.35)",
-                  background: "rgba(59, 130, 246, 0.08)",
-                }}
-                title="Click to sync profiles with Google Drive now"
-              >
-                <span>
-                  {cloudSync.state === "syncing"
-                    ? "🔄"
-                    : cloudSync.state === "needs-reauth" || cloudSync.state === "error"
-                      ? "⚠️"
-                      : cloudSync.state === "offline"
-                        ? "📴"
-                        : "☁️"}
-                </span>
-                <strong>
-                  {cloudSync.state === "syncing"
-                    ? "Syncing…"
-                    : cloudSync.state === "needs-reauth"
-                      ? "Reconnect Drive"
-                      : cloudSync.state === "offline"
-                        ? "Offline"
-                        : "Drive Synced"}
-                </strong>
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="profiles-stat-chip"
-                onClick={() => onNavigatePage("settings")}
-                style={{
-                  cursor: "pointer",
-                  border: "1px solid rgba(148, 163, 184, 0.4)",
-                }}
-                title="Connect Google Drive in Settings → Backup"
-              >
-                <span>☁️</span>
-                <strong>Cloud Sync: Off</strong>
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => setIsSyncInfoModalOpen(true)}
-              aria-label="How Google Drive Sync works"
-              title="How Google Drive Sync works"
-              style={{
-                width: "28px",
-                height: "28px",
-                borderRadius: "999px",
-                border: "1px solid rgba(59, 130, 246, 0.4)",
-                background: "rgba(59, 130, 246, 0.1)",
-                color: "#2563eb",
-                fontWeight: 700,
-                fontSize: "0.85rem",
-                fontFamily: "Georgia, serif",
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                cursor: "pointer",
-                flexShrink: 0,
-              }}
-            >
-              i
-            </button>
           </div>
         </div>
 
@@ -543,20 +568,17 @@ export default function ProfilesPage({
                 All ({profiles.length})
               </button>
 
-              {(Object.keys(CATEGORY_DEFINITIONS) as ProfileCategory[]).map((cat) => {
-                const info = CATEGORY_DEFINITIONS[cat];
-                return (
-                  <button
-                    key={cat}
-                    type="button"
-                    className={`category-pill-btn ${categoryFilter === cat ? "active" : ""}`}
-                    onClick={() => setCategoryFilter(cat)}
-                  >
-                    <span>{info.icon}</span>
-                    <span>{info.label}</span>
-                  </button>
-                );
-              })}
+              {profileCategories.map((info) => (
+                <button
+                  key={info.value}
+                  type="button"
+                  className={`category-pill-btn ${categoryFilter === info.value ? "active" : ""}`}
+                  onClick={() => setCategoryFilter(info.value)}
+                >
+                  <span>{info.icon}</span>
+                  <span>{info.label}</span>
+                </button>
+              ))}
             </div>
 
             <div className="profiles-sort-group">
@@ -620,9 +642,7 @@ export default function ProfilesPage({
             {filteredProfiles.map((profile) => {
               const age = calculateAge(profile.date);
               const astro = computeProfileAstroSummary(profile);
-              const catInfo =
-                CATEGORY_DEFINITIONS[profile.category || "family"] ||
-                CATEGORY_DEFINITIONS.other;
+              const catInfo = getProfileCategoryMeta(profile.category, profileCategories);
               const placeLabel = profile.manualCoords
                 ? profile.placeName || "Custom Coordinates"
                 : cityByKey(profile.cityKey).name;
@@ -744,220 +764,56 @@ export default function ProfilesPage({
         )}
       </main>
 
-      {/* Add / Edit Profile Modal - Pure English */}
-      {isAddEditModalOpen && (
-        <div className="profile-modal-backdrop" role="dialog" aria-modal="true">
-          <div className="profile-modal-window">
-            <header className="profile-modal-header">
-              <h2 className="profile-modal-title">
-                {editingProfileId ? "Edit Profile" : "Add New Profile"}
-              </h2>
-              <button
-                type="button"
-                className="btn-modal-close"
-                onClick={() => setIsAddEditModalOpen(false)}
-                aria-label="Close"
-              >
-                ✕
-              </button>
-            </header>
-
-            <form onSubmit={handleSaveForm}>
-              <div className="profile-modal-body">
-                <div className="profile-form-grid">
-                  <div className="profile-form-field full">
-                    <label htmlFor="p-name">Full Name *</label>
-                    <input
-                      id="p-name"
-                      type="text"
-                      className="profile-form-input"
-                      value={formName}
-                      onChange={(e) => setFormName(e.target.value)}
-                      placeholder="e.g. Srikanth, Lakshmi..."
-                      required
-                    />
-                  </div>
-
-                  <div className="profile-form-field">
-                    <label htmlFor="p-gender">Gender</label>
-                    <select
-                      id="p-gender"
-                      className="profile-form-select"
-                      value={formGender}
-                      onChange={(e) => setFormGender(e.target.value)}
-                    >
-                      <option value="Male">Male</option>
-                      <option value="Female">Female</option>
-                    </select>
-                  </div>
-
-                  <div className="profile-form-field">
-                    <label htmlFor="p-category">Category</label>
-                    <select
-                      id="p-category"
-                      className="profile-form-select"
-                      value={formCategory}
-                      onChange={(e) => setFormCategory(e.target.value as ProfileCategory)}
-                    >
-                      <option value="family">👨‍👩‍👧‍👦 Family</option>
-                      <option value="marriage">💍 Matchmaking</option>
-                      <option value="clients">💼 Clients</option>
-                      <option value="friends">🤝 Friends</option>
-                      <option value="other">🏷️ Other</option>
-                    </select>
-                  </div>
-
-                  <div className="profile-form-field">
-                    <label htmlFor="p-date">Birth Date *</label>
-                    <input
-                      id="p-date"
-                      type="date"
-                      className="profile-form-input"
-                      value={formDate}
-                      onChange={(e) => setFormDate(e.target.value)}
-                      required
-                    />
-                  </div>
-
-                  <div className="profile-form-field">
-                    <label htmlFor="p-time">Birth Time *</label>
-                    <input
-                      id="p-time"
-                      type="time"
-                      step="1"
-                      className="profile-form-input"
-                      value={formTime}
-                      onChange={(e) => setFormTime(e.target.value)}
-                      required
-                    />
-                  </div>
-
-                  <div className="profile-form-field full">
-                    <label htmlFor="p-place">Place of Birth</label>
-                    <div style={{ display: "flex", gap: "0.5rem" }}>
-                      <select
-                        id="p-place"
-                        className="profile-form-select"
-                        value={formCityKey}
-                        onChange={(e) => setFormCityKey(e.target.value)}
-                        disabled={formManualCoords}
-                        style={{ flex: 1 }}
-                      >
-                        {allCitiesList.map((c) => (
-                          <option key={c.key} value={c.key}>
-                            {c.name} {c.isCustom ? "(Custom)" : ""}
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        type="button"
-                        className="btn-profile-secondary"
-                        onClick={() => setIsMapModalOpen(true)}
-                        title="Pick place from map or search coordinates"
-                      >
-                        📍 Map
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Manual coordinates accordion */}
-                  <div className="profile-form-field full">
-                    <details open={formManualCoords}>
-                      <summary
-                        onClick={(e) => {
-                          e.preventDefault();
-                          setFormManualCoords((prev) => !prev);
-                        }}
-                        style={{ cursor: "pointer", fontSize: "0.85rem", fontWeight: 600, color: "var(--jk-accent)" }}
-                      >
-                        {formManualCoords ? "▼ Custom Coordinates (Enabled)" : "► Custom Coordinates (Optional)"}
-                      </summary>
-                      {formManualCoords && (
-                        <div
-                          style={{
-                            marginTop: "0.75rem",
-                            display: "grid",
-                            gridTemplateColumns: "repeat(2, 1fr)",
-                            gap: "0.65rem",
-                            background: "var(--jk-bg-subtle)",
-                            padding: "0.85rem",
-                            borderRadius: "10px",
-                          }}
-                        >
-                          <div className="profile-form-field full">
-                            <label>Place Name</label>
-                            <input
-                              type="text"
-                              className="profile-form-input"
-                              value={formPlaceName}
-                              onChange={(e) => setFormPlaceName(e.target.value)}
-                              placeholder="City / Village name"
-                            />
-                          </div>
-                          <div className="profile-form-field">
-                            <label>Latitude (°)</label>
-                            <input
-                              type="number"
-                              step="0.0001"
-                              className="profile-form-input"
-                              value={formLatitude}
-                              onChange={(e) => setFormLatitude(Number(e.target.value))}
-                            />
-                          </div>
-                          <div className="profile-form-field">
-                            <label>Longitude (°)</label>
-                            <input
-                              type="number"
-                              step="0.0001"
-                              className="profile-form-input"
-                              value={formLongitude}
-                              onChange={(e) => setFormLongitude(Number(e.target.value))}
-                            />
-                          </div>
-                          <div className="profile-form-field full">
-                            <label>Timezone Offset (UTC Hours, e.g. 5.5 for IST)</label>
-                            <input
-                              type="number"
-                              step="0.25"
-                              className="profile-form-input"
-                              value={formTzOffset}
-                              onChange={(e) => setFormTzOffset(Number(e.target.value))}
-                            />
-                          </div>
-                        </div>
-                      )}
-                    </details>
-                  </div>
-
-                  <div className="profile-form-field full">
-                    <label htmlFor="p-notes">Personal Notes</label>
-                    <textarea
-                      id="p-notes"
-                      className="profile-form-textarea"
-                      placeholder="e.g. Relationship, career notes, consultation remarks..."
-                      value={formNotes}
-                      onChange={(e) => setFormNotes(e.target.value)}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <footer className="profile-modal-footer">
-                <button
-                  type="button"
-                  className="btn-profile-secondary"
-                  onClick={() => setIsAddEditModalOpen(false)}
-                >
-                  Cancel
-                </button>
-                <button type="submit" className="btn-add-profile">
-                  💾 {editingProfileId ? "Update Profile" : "Save Profile"}
-                </button>
-              </footer>
-            </form>
-          </div>
-        </div>
-      )}
+      {/* Add / Edit Profile Modal (Unified BirthDetailsModal) */}
+      <BirthDetailsModal
+        isOpen={isAddEditModalOpen}
+        title={editingProfileId ? "✏️ Edit Profile" : "➕ Add New Profile"}
+        onClose={() => setIsAddEditModalOpen(false)}
+        showTabs={false}
+        name={formName}
+        onNameChange={setFormName}
+        nameLabel="Full Name *"
+        namePlaceholder="e.g. Srikanth, Lakshmi..."
+        gender={formGender}
+        onGenderChange={setFormGender}
+        date={formDate}
+        onDateChange={setFormDate}
+        time={formTime}
+        onTimeChange={setFormTime}
+        category={formCategory}
+        onCategoryChange={setFormCategory}
+        allCities={allCitiesList}
+        cityKey={formCityKey}
+        onSelectCity={(key) => setFormCityKey(key)}
+        showManualCoords={formManualCoords}
+        onShowManualCoordsChange={setFormManualCoords}
+        manualPlaceName={formPlaceName}
+        onManualPlaceNameChange={setFormPlaceName}
+        manualLatitude={formLatitude}
+        onManualLatitudeChange={setFormLatitude}
+        manualLongitude={formLongitude}
+        onManualLongitudeChange={setFormLongitude}
+        manualTzOffset={formTzOffset}
+        onManualTzOffsetChange={setFormTzOffset}
+        displayPlace={
+          formManualCoords && formPlaceName
+            ? formPlaceName
+            : currentSelectedCity?.name || formPlaceName || "Hyderabad"
+        }
+        onOpenMap={() => setIsMapModalOpen(true)}
+        gotram={formGotram}
+        gotraId={formGotraId}
+        onGotramChange={(text, gId) => {
+          setFormGotram(text);
+          setFormGotraId(gId);
+        }}
+        notes={formNotes}
+        onNotesChange={setFormNotes}
+        primaryActionLabel={editingProfileId ? "Update Profile" : "Save Profile"}
+        onPrimaryAction={handleSaveForm}
+        secondaryActionLabel="Cancel"
+        onSecondaryAction={() => setIsAddEditModalOpen(false)}
+      />
 
       {/* Map Location Modal */}
       {isMapModalOpen && (

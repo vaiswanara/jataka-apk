@@ -16,6 +16,7 @@ import {
 } from "../lib/ashtakuta";
 import { AYANAMSHAS } from "../engine/panchangam";
 import MapLocationModal from "./MapLocationModal";
+import BirthDetailsModal from "./BirthDetailsModal";
 import SouthIndianKundali from "./SouthIndianKundali";
 import {
   calculateBeejaSphutaData,
@@ -79,6 +80,10 @@ interface SavedBirthProfile {
   latitude?: number;
   longitude?: number;
   timezoneOffset?: number;
+  category?: string;
+  notes?: string;
+  gotram?: string;
+  gotraId?: string;
 }
 
 const STORAGE_PROFILES_KEY = "ejataka-birth-profiles";
@@ -464,10 +469,15 @@ export default function MarriageMatchingPage({
   // Draft state inside modal
   const [draftName, setDraftName] = useState("");
   const [draftGender, setDraftGender] = useState("Female");
+  const [draftCategory, setDraftCategory] = useState("marriage");
+  const [draftGotram, setDraftGotram] = useState("");
+  const [draftGotraId, setDraftGotraId] = useState<string | undefined>(undefined);
+  const [draftNotes, setDraftNotes] = useState("");
   const [draftDate, setDraftDate] = useState("");
   const [draftTime, setDraftTime] = useState("");
   const [draftCityKey, setDraftCityKey] = useState(defaultCityKey);
   const [draftShowManualCoords, setDraftShowManualCoords] = useState(false);
+  const [isCoordsSectionOpen, setIsCoordsSectionOpen] = useState(false);
   const [draftManualPlaceName, setDraftManualPlaceName] = useState("");
   const [draftManualLat, setDraftManualLat] = useState(0);
   const [draftManualLon, setDraftManualLon] = useState(0);
@@ -495,10 +505,15 @@ export default function MarriageMatchingPage({
     setDraftTime(current.time);
     setDraftCityKey(current.cityKey);
     setDraftShowManualCoords(current.manualCoords);
+    setIsCoordsSectionOpen(false);
     setDraftManualPlaceName(current.placeName);
     setDraftManualLat(current.latitude);
     setDraftManualLon(current.longitude);
     setDraftManualTzOffset(current.timezoneOffset);
+    setDraftCategory("marriage");
+    setDraftGotram("");
+    setDraftGotraId(undefined);
+    setDraftNotes("");
     setModalMessage("");
     setModalTab("manual");
   };
@@ -588,6 +603,10 @@ export default function MarriageMatchingPage({
       latitude: draftShowManualCoords ? draftManualLat : city.latitude,
       longitude: draftShowManualCoords ? draftManualLon : city.longitude,
       timezoneOffset,
+      category: draftCategory,
+      gotram: draftGotram.trim() || undefined,
+      gotraId: draftGotraId,
+      notes: draftNotes.trim() || undefined,
     };
 
     const nextList = [...savedProfiles.filter((p) => p.name.toLowerCase() !== trimmed.toLowerCase()), newProfile];
@@ -611,6 +630,10 @@ export default function MarriageMatchingPage({
     setDraftManualLat(profile.latitude ?? cityByKey(profile.cityKey).latitude);
     setDraftManualLon(profile.longitude ?? cityByKey(profile.cityKey).longitude);
     setDraftManualTzOffset(profile.timezoneOffset ?? 5.5);
+    setDraftCategory(profile.category || "marriage");
+    setDraftGotram(profile.gotram || "");
+    setDraftGotraId(profile.gotraId);
+    setDraftNotes(profile.notes || "");
     setModalMessage(`Loaded ${profile.name}'s details. Click Apply to calculate.`);
     setModalTab("manual");
   };
@@ -1457,227 +1480,66 @@ export default function MarriageMatchingPage({
         </section>
       </main>}
 
-      {/* Birth Details Input Dialog (Identical to Jataka Page) */}
-      {activeModal && (
-        <div
-          className="birth-modal-backdrop"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) closeModal();
-          }}
-        >
-          <section
-            className="birth-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="birth-modal-title"
-          >
-            <header className="birth-modal-header">
-              <h2 id="birth-modal-title">
-                <span aria-hidden="true">✏️</span> {activeModal === "bride" ? "Bride Details" : "Groom Details"}
-              </h2>
-              <div className="birth-modal-header-actions">
-                <button type="button" className="birth-new-button" onClick={startNewInModal}>
-                  New
-                </button>
-                <button
-                  type="button"
-                  className="birth-modal-close"
-                  onClick={closeModal}
-                  aria-label="Close birth details"
-                >
-                  ×
-                </button>
-              </div>
-            </header>
-
-            {/* Profile Tabs */}
-            <div className="birth-profile-tabs" role="tablist" aria-label="Birth profile options">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={modalTab === "manual"}
-                className={modalTab === "manual" ? "active" : ""}
-                onClick={() => { setModalTab("manual"); setModalMessage(""); }}
-              >
-                Manual Entry
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={modalTab === "saved"}
-                className={modalTab === "saved" ? "active" : ""}
-                onClick={() => { setModalTab("saved"); setModalMessage(""); }}
-              >
-                Saved {activeModal === "bride" ? "Female" : "Male"} Profiles ({filteredSavedProfiles.length})
-              </button>
-            </div>
-
-            {modalTab === "manual" ? (
-              <div className="birth-modal-content">
-                <div className="birth-modal-fields">
-                  <label className="birth-modal-field birth-name-field">
-                    <span>Name (to Save Profile)</span>
-                    <input
-                      type="text"
-                      value={draftName}
-                      onChange={(e) => setDraftName(e.target.value)}
-                      placeholder={activeModal === "bride" ? "Bride Name" : "Groom Name"}
-                      autoComplete="name"
-                    />
-                  </label>
-                  <label className="birth-modal-field birth-gender-field">
-                    <span>Gender</span>
-                    <select value={draftGender} onChange={(e) => setDraftGender(e.target.value)}>
-                      <option>Female</option>
-                      <option>Male</option>
-                      <option>Other</option>
-                    </select>
-                  </label>
-                  <label className="birth-modal-field">
-                    <span>Date</span>
-                    <input type="date" value={draftDate} onChange={(e) => setDraftDate(e.target.value)} required />
-                  </label>
-                  <label className="birth-modal-field">
-                    <span>Time</span>
-                    <input type="time" step="1" value={draftTime} onChange={(e) => setDraftTime(e.target.value)} required />
-                  </label>
-                  <label className="birth-modal-field birth-place-field">
-                    <span>Place</span>
-                    <div className="birth-place-controls">
-                      <select
-                        value={draftCityKey}
-                        onChange={(e) => {
-                          setDraftCityKey(e.target.value);
-                          const city = cityByKey(e.target.value);
-                          setDraftManualPlaceName(city.name);
-                          setDraftManualLat(city.latitude);
-                          setDraftManualLon(city.longitude);
-                          setDraftManualTzOffset(utcOffsetHours(city.timeZone, new Date()));
-                        }}
-                        disabled={draftShowManualCoords}
-                        aria-label="Place of birth"
-                      >
-                        {allCitiesList.map((city) => (
-                          <option key={city.key} value={city.key}>
-                            {city.name}{city.isCustom ? " (Custom)" : ""}
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        type="button"
-                        onClick={() => setIsMapModalOpen(true)}
-                        title="Search or choose a place on the map"
-                      >
-                        📍 Map
-                      </button>
-                    </div>
-                  </label>
-                </div>
-
-                <details className="birth-manual-coordinates" open={draftShowManualCoords}>
-                  <summary onClick={(e) => { e.preventDefault(); setDraftShowManualCoords((v) => !v); }}>
-                    Manual Coordinates
-                  </summary>
-                  {draftShowManualCoords && (
-                    <div className="birth-coordinate-fields">
-                      <label className="birth-modal-field">
-                        <span>Place Name</span>
-                        <input
-                          type="text"
-                          value={draftManualPlaceName}
-                          onChange={(e) => setDraftManualPlaceName(e.target.value)}
-                        />
-                      </label>
-                      <label className="birth-modal-field">
-                        <span>Latitude</span>
-                        <input
-                          type="number"
-                          step="0.0001"
-                          value={draftManualLat}
-                          onChange={(e) => setDraftManualLat(Number(e.target.value))}
-                        />
-                      </label>
-                      <label className="birth-modal-field">
-                        <span>Longitude</span>
-                        <input
-                          type="number"
-                          step="0.0001"
-                          value={draftManualLon}
-                          onChange={(e) => setDraftManualLon(Number(e.target.value))}
-                        />
-                      </label>
-                      <label className="birth-modal-field">
-                        <span>Timezone Offset (UTC hours)</span>
-                        <input
-                          type="number"
-                          step="0.25"
-                          value={draftManualTzOffset}
-                          onChange={(e) => setDraftManualTzOffset(Number(e.target.value))}
-                        />
-                      </label>
-                    </div>
-                  )}
-                </details>
-              </div>
-            ) : (
-              <div className="saved-birth-profiles" role="tabpanel">
-                {filteredSavedProfiles.length ? (
-                  filteredSavedProfiles.map((profile) => (
-                    <div className="saved-birth-profile" key={profile.id}>
-                      <button
-                        type="button"
-                        className="saved-birth-profile-select"
-                        onClick={() => loadSavedProfile(profile)}
-                      >
-                        <strong>{profile.name}</strong>
-                        <span>
-                          {displayBirthDate(profile.date)} · {(profile.time || "").slice(0, 5)} ·{" "}
-                          {profile.manualCoords ? profile.placeName : cityByKey(profile.cityKey).name}
-                        </span>
-                      </button>
-                      <div className="saved-birth-profile-actions">
-                        <button
-                          type="button"
-                          className="saved-birth-profile-action"
-                          onClick={() => loadSavedProfile(profile)}
-                          aria-label={`Edit ${profile.name}`}
-                          title="Edit profile"
-                        >
-                          ✏️
-                        </button>
-                        <button
-                          type="button"
-                          className="saved-birth-profile-action delete"
-                          onClick={() => deleteSavedProfile(profile)}
-                          aria-label={`Delete ${profile.name}`}
-                          title="Delete profile"
-                        >
-                          🗑️
-                        </button>
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <p className="saved-profiles-empty">
-                    No saved {activeModal === "bride" ? "female" : "male"} profiles found. Enter details and choose Save Profile.
-                  </p>
-                )}
-              </div>
-            )}
-
-            {modalMessage && <p className="birth-profile-message" role="status">{modalMessage}</p>}
-
-            <footer className="birth-modal-actions">
-              <button type="button" className="birth-save-button" onClick={saveProfileInModal}>
-                Save Profile
-              </button>
-              <button type="button" className="birth-apply-button" onClick={applyDetails}>
-                Apply
-              </button>
-            </footer>
-          </section>
-        </div>
-      )}
+      {/* Birth Details Input Dialog (Unified BirthDetailsModal) */}
+      <BirthDetailsModal
+        isOpen={Boolean(activeModal)}
+        title={activeModal === "bride" ? "✏️ Bride Details" : "✏️ Groom Details"}
+        onClose={closeModal}
+        showTabs
+        activeTab={modalTab}
+        onTabChange={(tab) => {
+          setModalTab(tab);
+          setModalMessage("");
+        }}
+        savedTabLabel={`Saved ${activeModal === "bride" ? "Female" : "Male"} Profiles (${filteredSavedProfiles.length})`}
+        savedProfiles={filteredSavedProfiles}
+        onLoadProfile={loadSavedProfile}
+        onDeleteProfile={deleteSavedProfile}
+        onNewProfile={startNewInModal}
+        name={draftName}
+        onNameChange={setDraftName}
+        namePlaceholder={activeModal === "bride" ? "Bride Name" : "Groom Name"}
+        gender={draftGender}
+        onGenderChange={setDraftGender}
+        date={draftDate}
+        onDateChange={setDraftDate}
+        time={draftTime}
+        onTimeChange={setDraftTime}
+        category={draftCategory}
+        onCategoryChange={setDraftCategory}
+        allCities={allCitiesList}
+        cityKey={draftCityKey}
+        onSelectCity={(key) => setDraftCityKey(key)}
+        showManualCoords={draftShowManualCoords}
+        onShowManualCoordsChange={setDraftShowManualCoords}
+        manualPlaceName={draftManualPlaceName}
+        onManualPlaceNameChange={setDraftManualPlaceName}
+        manualLatitude={draftManualLat}
+        onManualLatitudeChange={setDraftManualLat}
+        manualLongitude={draftManualLon}
+        onManualLongitudeChange={setDraftManualLon}
+        manualTzOffset={draftManualTzOffset}
+        onManualTzOffsetChange={setDraftManualTzOffset}
+        displayPlace={
+          draftShowManualCoords
+            ? draftManualPlaceName || "Custom Place"
+            : cityByKey(draftCityKey)?.name || draftManualPlaceName || "Place"
+        }
+        onOpenMap={() => setIsMapModalOpen(true)}
+        gotram={draftGotram}
+        gotraId={draftGotraId}
+        onGotramChange={(text, gId) => {
+          setDraftGotram(text);
+          setDraftGotraId(gId);
+        }}
+        notes={draftNotes}
+        onNotesChange={setDraftNotes}
+        statusMessage={modalMessage}
+        primaryActionLabel="Apply"
+        onPrimaryAction={applyDetails}
+        secondaryActionLabel="Save Profile"
+        onSecondaryAction={saveProfileInModal}
+      />
 
       {/* Map location picker modal */}
       <MapLocationModal

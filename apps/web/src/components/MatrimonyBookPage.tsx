@@ -1,7 +1,10 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { cityByKey, getAllCities } from "../engine/cities";
 import MapLocationModal from "./MapLocationModal";
+import BirthDetailsModal from "./BirthDetailsModal";
 import GotraAutocomplete from "./GotraAutocomplete";
+import CategoryManagerModal, { type CategoryManagerItem } from "./CategoryManagerModal";
+import { utcOffsetHours } from "../lib/format";
 import {
   evaluateGotraPravaraMatch,
   getGotraMap,
@@ -18,13 +21,17 @@ import {
   deleteMatrimonyBook,
   exportMatrimonyBookJson,
   generateMatrimonyId,
+  DEFAULT_MATCH_STATUS_LIST,
+  getMatchStatusMeta,
+  hexToRgbaBg,
   importMatrimonyBookJson,
-  MATCH_STATUS_LIST,
-  MATCH_STATUS_MAP,
   MATRIMONY_BOOKS_CHANGE_EVENT,
+  readMatchStatuses,
   readMatrimonyBooks,
+  saveMatchStatuses,
   upsertMatrimonyBook,
   type MatchStatus,
+  type MatchStatusMeta,
   type MatrimonyBook,
   type MatrimonyBookMatchSummary,
   type MatrimonyEntry,
@@ -396,6 +403,10 @@ export default function MatrimonyBookPage({
   const defaultCityKey = allCities[0]?.key ?? "hyderabad";
 
   const [books, setBooks] = useState<MatrimonyBook[]>(() => readMatrimonyBooks());
+  const [matchStatuses, setMatchStatuses] = useState<MatchStatusMeta[]>(() =>
+    readMatchStatuses(),
+  );
+  const [isStatusManagerOpen, setIsStatusManagerOpen] = useState(false);
   const [profiles, setProfiles] = useState<BirthProfile[]>(() => readBirthProfiles());
   const [activeBookId, setActiveBookId] = useState<string>(() => readMatrimonyBooks()[0]?.id ?? "");
   const [selectedEntryId, setSelectedEntryId] = useState<string>("");
@@ -412,6 +423,25 @@ export default function MatrimonyBookPage({
   const [newBookTitle, setNewBookTitle] = useState("");
   const [newBookPrimaryId, setNewBookPrimaryId] = useState("");
   const [newBookCountryCode, setNewBookCountryCode] = useState("91");
+
+  // New Primary Profile modal state (from Create New Book -> Add+)
+  const [isNewPrimaryModalOpen, setIsNewPrimaryModalOpen] = useState(false);
+  const [isNewPrimaryMapOpen, setIsNewPrimaryMapOpen] = useState(false);
+  const [newPrimaryName, setNewPrimaryName] = useState("");
+  const [newPrimaryGender, setNewPrimaryGender] = useState("Female");
+  const [newPrimaryDate, setNewPrimaryDate] = useState("1998-01-01");
+  const [newPrimaryTime, setNewPrimaryTime] = useState("12:00");
+  const [newPrimaryCategory, setNewPrimaryCategory] = useState("marriage");
+  const [newPrimaryCityKey, setNewPrimaryCityKey] = useState(defaultCityKey);
+  const [newPrimaryManualCoords, setNewPrimaryManualCoords] = useState(false);
+  const [newPrimaryPlaceName, setNewPrimaryPlaceName] = useState(() => cityByKey(defaultCityKey).name);
+  const [newPrimaryLat, setNewPrimaryLat] = useState(() => cityByKey(defaultCityKey).latitude);
+  const [newPrimaryLon, setNewPrimaryLon] = useState(() => cityByKey(defaultCityKey).longitude);
+  const [newPrimaryTzOffset, setNewPrimaryTzOffset] = useState(5.5);
+  const [newPrimaryGotram, setNewPrimaryGotram] = useState("");
+  const [newPrimaryGotraId, setNewPrimaryGotraId] = useState<string | undefined>(undefined);
+  const [newPrimaryNotes, setNewPrimaryNotes] = useState("");
+  const [newPrimaryError, setNewPrimaryError] = useState("");
 
   // Entry modal state
   const [isEntryModalOpen, setIsEntryModalOpen] = useState(false);
@@ -495,6 +525,9 @@ export default function MatrimonyBookPage({
     return map;
   }, [activeBook, primaryProfile]);
 
+  const effectivePrimaryGotram = primaryProfile?.gotram || activeBook?.primaryGotram || "";
+  const effectivePrimaryGotraId = primaryProfile?.gotraId || activeBook?.primaryGotraId;
+
   const entryGotraMatches = useMemo(() => {
     const map = new Map<string, GotraMatchEvaluation | null>();
     if (!activeBook) return map;
@@ -502,31 +535,66 @@ export default function MatrimonyBookPage({
       map.set(
         entry.id,
         evaluateGotraPravaraMatch(
-          activeBook.primaryGotraId,
-          activeBook.primaryGotram,
+          effectivePrimaryGotraId,
+          effectivePrimaryGotram,
           entry.gotraId,
           entry.gotram,
         ),
       );
     }
     return map;
-  }, [activeBook]);
+  }, [activeBook, effectivePrimaryGotraId, effectivePrimaryGotram]);
 
   const statusCounts = useMemo(() => {
-    const counts: Record<MatchStatus, number> = {
-      new: 0,
-      shortlisted: 0,
-      astrologer_checked: 0,
-      family_spoken: 0,
-      on_hold: 0,
-      rejected: 0,
-    };
+    const counts: Record<string, number> = {};
+    for (const st of matchStatuses) {
+      counts[st.value] = 0;
+    }
     if (!activeBook) return counts;
     for (const entry of activeBook.entries) {
       counts[entry.status] = (counts[entry.status] ?? 0) + 1;
     }
     return counts;
-  }, [activeBook]);
+  }, [activeBook, matchStatuses]);
+
+  const handleSaveMatchStatuses = (
+    nextItems: CategoryManagerItem[],
+    deletedValues: string[],
+  ) => {
+    const existingMap = new Map(matchStatuses.map((s) => [s.value, s]));
+    const nextStatuses: MatchStatusMeta[] = nextItems.map((item) => {
+      const prev = existingMap.get(item.value);
+      return {
+        value: item.value,
+        label: item.label,
+        shortLabel: prev && prev.label === item.label ? prev.shortLabel : item.label,
+        color: item.color,
+        bgColor: hexToRgbaBg(item.color),
+        icon: item.icon,
+      };
+    });
+    saveMatchStatuses(nextStatuses);
+    setMatchStatuses(nextStatuses);
+
+    if (deletedValues.length > 0) {
+      const deletedSet = new Set(deletedValues);
+      if (statusFilter !== "all" && deletedSet.has(statusFilter)) {
+        setStatusFilter("all");
+      }
+      let latestBooks = books;
+      for (const book of books) {
+        if (book.entries.some((entry) => deletedSet.has(entry.status))) {
+          latestBooks = upsertMatrimonyBook({
+            ...book,
+            entries: book.entries.map((entry) =>
+              deletedSet.has(entry.status) ? { ...entry, status: "new" } : entry,
+            ),
+          });
+        }
+      }
+      setBooks(latestBooks);
+    }
+  };
 
   const filteredEntries = useMemo(() => {
     if (!activeBook) return [];
@@ -604,6 +672,61 @@ export default function MatrimonyBookPage({
     setIsBookModalOpen(true);
   };
 
+  const openNewPrimaryProfileModal = () => {
+    const city = cityByKey(defaultCityKey);
+    setNewPrimaryName("");
+    setNewPrimaryGender("Female");
+    setNewPrimaryDate("1998-01-01");
+    setNewPrimaryTime("12:00");
+    setNewPrimaryCategory("marriage");
+    setNewPrimaryCityKey(defaultCityKey);
+    setNewPrimaryManualCoords(false);
+    setNewPrimaryPlaceName(city.name);
+    setNewPrimaryLat(city.latitude);
+    setNewPrimaryLon(city.longitude);
+    setNewPrimaryTzOffset(utcOffsetHours(city.timeZone, new Date()));
+    setNewPrimaryGotram("");
+    setNewPrimaryGotraId(undefined);
+    setNewPrimaryNotes("");
+    setNewPrimaryError("");
+    setIsNewPrimaryModalOpen(true);
+  };
+
+  const handleSaveNewPrimaryProfile = () => {
+    const trimmed = newPrimaryName.trim();
+    if (!trimmed) {
+      setNewPrimaryError("Please enter a name before saving this profile.");
+      return;
+    }
+    if (!newPrimaryDate) {
+      setNewPrimaryError("Please enter birth date.");
+      return;
+    }
+    const city = cityByKey(newPrimaryCityKey);
+    const id = globalThis.crypto?.randomUUID?.() ?? `profile-${Date.now()}`;
+    const created: BirthProfile = {
+      id,
+      name: trimmed,
+      gender: newPrimaryGender === "Female" ? "Female" : "Male",
+      category: newPrimaryCategory || "marriage",
+      date: newPrimaryDate,
+      time: newPrimaryTime.length === 5 ? `${newPrimaryTime}:00` : newPrimaryTime || "12:00:00",
+      cityKey: newPrimaryCityKey,
+      manualCoords: newPrimaryManualCoords,
+      placeName: newPrimaryManualCoords ? newPrimaryPlaceName.trim() : city.name,
+      latitude: newPrimaryManualCoords ? newPrimaryLat : city.latitude,
+      longitude: newPrimaryManualCoords ? newPrimaryLon : city.longitude,
+      timezoneOffset: newPrimaryTzOffset,
+      gotram: newPrimaryGotram.trim() || undefined,
+      gotraId: newPrimaryGotraId,
+      notes: newPrimaryNotes.trim() || undefined,
+    };
+    saveBirthProfile(created);
+    setProfiles(readBirthProfiles());
+    setNewBookPrimaryId(id);
+    setIsNewPrimaryModalOpen(false);
+  };
+
   const handleCreateBook = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newBookTitle.trim() || !newBookPrimaryId) return;
@@ -640,16 +763,6 @@ export default function MatrimonyBookPage({
     const next = upsertMatrimonyBook({
       ...activeBook,
       primaryProfileId: newProfileId,
-    });
-    setBooks(next);
-  };
-
-  const handleUpdatePrimaryGotram = (gotram: string, gotraId?: string) => {
-    if (!activeBook) return;
-    const next = upsertMatrimonyBook({
-      ...activeBook,
-      primaryGotram: gotram,
-      primaryGotraId: gotraId,
     });
     setBooks(next);
   };
@@ -858,7 +971,7 @@ export default function MatrimonyBookPage({
         primaryProfile,
         selectedEntry,
         selectedSummary,
-        activeBook?.primaryGotram,
+        effectivePrimaryGotram || undefined,
       )
       : "";
 
@@ -938,17 +1051,22 @@ export default function MatrimonyBookPage({
               className="mbook-select"
               aria-label="Match status"
               value={selectedEntry.status}
-              onChange={(e) =>
+              onChange={(e) => {
+                if (e.target.value === "__manage__") {
+                  setIsStatusManagerOpen(true);
+                  return;
+                }
                 handlePatchEntry(selectedEntry.id, {
                   status: e.target.value as MatchStatus,
-                })
-              }
+                });
+              }}
             >
-              {MATCH_STATUS_LIST.map((st) => (
+              {matchStatuses.map((st) => (
                 <option key={st.value} value={st.value}>
                   {st.icon} {st.label}
                 </option>
               ))}
+              <option value="__manage__">➕ Add / Manage Categories...</option>
             </select>
             {primaryProfile && (
               <>
@@ -1409,35 +1527,7 @@ export default function MatrimonyBookPage({
                         : primaryAstro
                           ? `${primaryAstro.nakshatraName} (Pada ${primaryAstro.pada}) • ${primaryAstro.rashiName}`
                           : "Chart ready"}
-                    </div>
-                    <div
-                      style={{
-                        marginTop: "0.45rem",
-                        display: "flex",
-                        alignItems: "flex-start",
-                        gap: "0.5rem",
-                        flexWrap: "wrap",
-                      }}
-                    >
-                      <span
-                        style={{
-                          fontSize: "0.8rem",
-                          fontWeight: 600,
-                          color: "var(--jk-text-secondary)",
-                          paddingTop: "0.4rem",
-                        }}
-                      >
-                        Primary Gotram:
-                      </span>
-                      <div style={{ minWidth: 230, flex: "1 1 240px", maxWidth: 360 }}>
-                        <GotraAutocomplete
-                          inputId="primary-gotram-input"
-                          placeholder="Select Primary Gotram & Pravara..."
-                          value={activeBook.primaryGotram ?? ""}
-                          selectedId={activeBook.primaryGotraId}
-                          onChange={(text, gId) => handleUpdatePrimaryGotram(text, gId)}
-                        />
-                      </div>
+                      {effectivePrimaryGotram ? ` • Gotram: ${effectivePrimaryGotram}` : ""}
                     </div>
                   </>
                 ) : (
@@ -1520,14 +1610,14 @@ export default function MatrimonyBookPage({
                 >
                   All ({activeBook.entries.length})
                 </button>
-                {MATCH_STATUS_LIST.map((st) => (
+                {matchStatuses.map((st) => (
                   <button
                     key={st.value}
                     type="button"
                     className={`mbook-pill ${statusFilter === st.value ? "active" : ""}`}
                     onClick={() => setStatusFilter(st.value)}
                   >
-                    {st.icon} {st.shortLabel} ({statusCounts[st.value]})
+                    {st.icon} {st.shortLabel} ({statusCounts[st.value] ?? 0})
                   </button>
                 ))}
               </div>
@@ -1585,7 +1675,7 @@ export default function MatrimonyBookPage({
                   {filteredEntries.map((entry) => {
                     const summary = entrySummaries.get(entry.id) ?? null;
                     const age = calculateAge(entry.birth.date);
-                    const statusMeta = MATCH_STATUS_MAP[entry.status];
+                    const statusMeta = getMatchStatusMeta(entry.status, matchStatuses);
                     const isSelected = selectedEntry?.id === entry.id;
 
                     return (
@@ -1763,21 +1853,40 @@ export default function MatrimonyBookPage({
 
               <div className="mbook-field">
                 <label htmlFor="book-primary-select">Primary Bride / Groom Profile</label>
-                <select
-                  id="book-primary-select"
-                  required
-                  value={newBookPrimaryId}
-                  onChange={(e) => setNewBookPrimaryId(e.target.value)}
-                >
-                  <option value="" disabled>
-                    Select primary profile...
-                  </option>
-                  {profiles.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name} ({p.gender} • {displayBirthDate(p.date)})
+                <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+                  <select
+                    id="book-primary-select"
+                    required
+                    style={{ flex: 1, minWidth: 0 }}
+                    value={newBookPrimaryId}
+                    onChange={(e) => {
+                      if (e.target.value === "__add_new__") {
+                        openNewPrimaryProfileModal();
+                        return;
+                      }
+                      setNewBookPrimaryId(e.target.value);
+                    }}
+                  >
+                    <option value="" disabled>
+                      Select primary profile...
                     </option>
-                  ))}
-                </select>
+                    {profiles.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} ({p.gender} • {displayBirthDate(p.date)})
+                      </option>
+                    ))}
+                    <option value="__add_new__">➕ Add+ (New Profile)</option>
+                  </select>
+                  <button
+                    type="button"
+                    className="mbook-btn mbook-btn-primary"
+                    onClick={openNewPrimaryProfileModal}
+                    title="Add a new primary birth profile"
+                    style={{ whiteSpace: "nowrap" }}
+                  >
+                    Add+
+                  </button>
+                </div>
               </div>
 
               <div className="mbook-field">
@@ -1807,6 +1916,75 @@ export default function MatrimonyBookPage({
           </form>
         </div>
       )}
+
+      {/* New Primary Profile Birth Input Modal */}
+      <BirthDetailsModal
+        isOpen={isNewPrimaryModalOpen}
+        title="➕ Add Primary Profile"
+        onClose={() => setIsNewPrimaryModalOpen(false)}
+        showTabs={false}
+        name={newPrimaryName}
+        onNameChange={setNewPrimaryName}
+        nameLabel="Full Name *"
+        namePlaceholder="e.g. Sravani, Karthik..."
+        gender={newPrimaryGender}
+        onGenderChange={setNewPrimaryGender}
+        date={newPrimaryDate}
+        onDateChange={setNewPrimaryDate}
+        time={newPrimaryTime}
+        onTimeChange={setNewPrimaryTime}
+        category={newPrimaryCategory}
+        onCategoryChange={setNewPrimaryCategory}
+        allCities={allCities}
+        cityKey={newPrimaryCityKey}
+        onSelectCity={(key) => setNewPrimaryCityKey(key)}
+        showManualCoords={newPrimaryManualCoords}
+        onShowManualCoordsChange={setNewPrimaryManualCoords}
+        manualPlaceName={newPrimaryPlaceName}
+        onManualPlaceNameChange={setNewPrimaryPlaceName}
+        manualLatitude={newPrimaryLat}
+        onManualLatitudeChange={setNewPrimaryLat}
+        manualLongitude={newPrimaryLon}
+        onManualLongitudeChange={setNewPrimaryLon}
+        manualTzOffset={newPrimaryTzOffset}
+        onManualTzOffsetChange={setNewPrimaryTzOffset}
+        displayPlace={
+          newPrimaryManualCoords && newPrimaryPlaceName
+            ? newPrimaryPlaceName
+            : cityByKey(newPrimaryCityKey)?.name || newPrimaryPlaceName || "Hyderabad"
+        }
+        onOpenMap={() => setIsNewPrimaryMapOpen(true)}
+        gotram={newPrimaryGotram}
+        gotraId={newPrimaryGotraId}
+        onGotramChange={(text, gId) => {
+          setNewPrimaryGotram(text);
+          setNewPrimaryGotraId(gId);
+        }}
+        notes={newPrimaryNotes}
+        onNotesChange={setNewPrimaryNotes}
+        statusMessage={newPrimaryError}
+        primaryActionLabel="Save Profile"
+        onPrimaryAction={handleSaveNewPrimaryProfile}
+        secondaryActionLabel="Cancel"
+        onSecondaryAction={() => setIsNewPrimaryModalOpen(false)}
+      />
+
+      <MapLocationModal
+        isOpen={isNewPrimaryMapOpen}
+        onClose={() => setIsNewPrimaryMapOpen(false)}
+        currentCity={cityByKey(newPrimaryCityKey)}
+        onSelectCity={(newCityKey) => {
+          setCityRefreshTick((t) => t + 1);
+          const city = cityByKey(newCityKey);
+          setNewPrimaryCityKey(newCityKey);
+          setNewPrimaryManualCoords(false);
+          setNewPrimaryPlaceName(city.name);
+          setNewPrimaryLat(city.latitude);
+          setNewPrimaryLon(city.longitude);
+          setNewPrimaryTzOffset(utcOffsetHours(city.timeZone, new Date()));
+          setIsNewPrimaryMapOpen(false);
+        }}
+      />
 
       {/* Add / Edit Match Modal */}
       {isEntryModalOpen && (
@@ -1873,15 +2051,20 @@ export default function MatrimonyBookPage({
                   <label>Status</label>
                   <select
                     value={entryForm.status}
-                    onChange={(e) =>
-                      setEntryForm({ ...entryForm, status: e.target.value as MatchStatus })
-                    }
+                    onChange={(e) => {
+                      if (e.target.value === "__manage__") {
+                        setIsStatusManagerOpen(true);
+                        return;
+                      }
+                      setEntryForm({ ...entryForm, status: e.target.value as MatchStatus });
+                    }}
                   >
-                    {MATCH_STATUS_LIST.map((st) => (
+                    {matchStatuses.map((st) => (
                       <option key={st.value} value={st.value}>
                         {st.icon} {st.label}
                       </option>
                     ))}
+                    <option value="__manage__">➕ Add / Manage Categories...</option>
                   </select>
                 </div>
                 <div className="mbook-field">
@@ -2132,7 +2315,7 @@ export default function MatrimonyBookPage({
                 {primaryProfile && (
                   <div className="mbook-entry-sub">
                     Primary: {primaryProfile.name}
-                    {activeBook?.primaryGotram ? ` (${activeBook.primaryGotram})` : ""}
+                    {effectivePrimaryGotram ? ` (${effectivePrimaryGotram})` : ""}
                   </div>
                 )}
               </div>
@@ -2166,7 +2349,7 @@ export default function MatrimonyBookPage({
                   <tr>
                     <td className="mbook-compare-row-label">Status</td>
                     {compareEntries.map((entry) => {
-                      const st = MATCH_STATUS_MAP[entry.status];
+                      const st = getMatchStatusMeta(entry.status, matchStatuses);
                       return (
                         <td key={entry.id}>
                           <span
@@ -2639,7 +2822,7 @@ export default function MatrimonyBookPage({
                   <option value="all">
                     All Matches ({activeBook.entries.length})
                   </option>
-                  {MATCH_STATUS_LIST.map((st) => {
+                  {matchStatuses.map((st) => {
                     const count = activeBook.entries.filter((e) => e.status === st.value).length;
                     return (
                       <option key={st.value} value={st.value}>
@@ -2695,6 +2878,18 @@ export default function MatrimonyBookPage({
         </Suspense>
       )}
 
+      {/* Match Category Manager Modal */}
+      <CategoryManagerModal
+        isOpen={isStatusManagerOpen}
+        title="Manage Match Categories"
+        items={matchStatuses}
+        protectedValue="new"
+        protectedLabel="New"
+        onClose={() => setIsStatusManagerOpen(false)}
+        onSave={handleSaveMatchStatuses}
+        onResetDefaults={() => DEFAULT_MATCH_STATUS_LIST}
+      />
+
       {/* Compact Black & White Text-Oriented Print Sheet */}
       {activeBook && (
         <section className="mbook-print-sheet" aria-label="Printable Matrimony Book">
@@ -2704,7 +2899,7 @@ export default function MatrimonyBookPage({
               ? ""
               : printScope === "compare"
                 ? " — Side-by-Side Comparison"
-                : ` — ${MATCH_STATUS_MAP[printScope].label}`}
+                : ` — ${getMatchStatusMeta(printScope, matchStatuses).label}`}
           </h1>
           <p className="mbook-print-primary">
             {primaryProfile

@@ -9,7 +9,7 @@ if %ERRORLEVEL% equ 0 (
     call npm run dev
 ) else (
     echo npm not found in PATH, launching with Deno...
-    call deno run -A npm:vite dev
+    call deno run -A npm:vite dev --host
 )
 
 pause

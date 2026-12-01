@@ -26,13 +26,7 @@ import {
   type PaapaSamyamResult,
 } from "./papaSamyamDashaSandhi";
 
-export type MatchStatus =
-  | "new"
-  | "shortlisted"
-  | "astrologer_checked"
-  | "family_spoken"
-  | "on_hold"
-  | "rejected";
+export type MatchStatus = string;
 
 export interface MatchStatusMeta {
   value: MatchStatus;
@@ -43,7 +37,10 @@ export interface MatchStatusMeta {
   icon: string;
 }
 
-export const MATCH_STATUS_LIST: MatchStatusMeta[] = [
+export const MATCH_STATUSES_STORAGE_KEY = "ejataka-matrimony-statuses";
+export const MATCH_STATUSES_CHANGE_EVENT = "ejataka-matrimony-statuses-changed";
+
+export const DEFAULT_MATCH_STATUS_LIST: MatchStatusMeta[] = [
   {
     value: "new",
     label: "New",
@@ -94,14 +91,84 @@ export const MATCH_STATUS_LIST: MatchStatusMeta[] = [
   },
 ];
 
-export const MATCH_STATUS_MAP: Record<MatchStatus, MatchStatusMeta> =
-  MATCH_STATUS_LIST.reduce(
+export const MATCH_STATUS_LIST: MatchStatusMeta[] = DEFAULT_MATCH_STATUS_LIST;
+
+export const MATCH_STATUS_MAP: Record<string, MatchStatusMeta> =
+  DEFAULT_MATCH_STATUS_LIST.reduce(
     (acc, item) => {
       acc[item.value] = item;
       return acc;
     },
-    {} as Record<MatchStatus, MatchStatusMeta>,
+    {} as Record<string, MatchStatusMeta>,
   );
+
+export function hexToRgbaBg(hex: string, alpha = 0.13): string {
+  const clean = hex.replace("#", "").trim();
+  if (clean.length === 6) {
+    const r = parseInt(clean.slice(0, 2), 16);
+    const g = parseInt(clean.slice(2, 4), 16);
+    const b = parseInt(clean.slice(4, 6), 16);
+    if (!Number.isNaN(r) && !Number.isNaN(g) && !Number.isNaN(b)) {
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+  }
+  return "rgba(37, 99, 235, 0.12)";
+}
+
+export function readMatchStatuses(): MatchStatusMeta[] {
+  try {
+    const raw = localStorage.getItem(MATCH_STATUSES_STORAGE_KEY);
+    if (!raw) return DEFAULT_MATCH_STATUS_LIST;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed) || parsed.length === 0) return DEFAULT_MATCH_STATUS_LIST;
+    const valid = parsed.filter(
+      (item): item is MatchStatusMeta =>
+        item &&
+        typeof item.value === "string" &&
+        item.value.trim().length > 0 &&
+        typeof item.label === "string" &&
+        item.label.trim().length > 0,
+    );
+    if (valid.length === 0) return DEFAULT_MATCH_STATUS_LIST;
+    if (!valid.some((item) => item.value === "new")) {
+      return [DEFAULT_MATCH_STATUS_LIST[0], ...valid];
+    }
+    return valid.map((item) => ({
+      ...item,
+      shortLabel: item.shortLabel || item.label,
+      color: item.color || "#2563eb",
+      bgColor: item.bgColor || hexToRgbaBg(item.color || "#2563eb"),
+      icon: item.icon || "🏷️",
+    }));
+  } catch {
+    return DEFAULT_MATCH_STATUS_LIST;
+  }
+}
+
+export function saveMatchStatuses(list: MatchStatusMeta[]): void {
+  const normalized = list.map((item) => ({
+    ...item,
+    shortLabel: item.shortLabel || item.label,
+    color: item.color || "#2563eb",
+    bgColor: item.bgColor || hexToRgbaBg(item.color || "#2563eb"),
+    icon: item.icon || "🏷️",
+  }));
+  localStorage.setItem(MATCH_STATUSES_STORAGE_KEY, JSON.stringify(normalized));
+  window.dispatchEvent(new Event(MATCH_STATUSES_CHANGE_EVENT));
+}
+
+export function getMatchStatusMeta(
+  status: string,
+  list?: MatchStatusMeta[],
+): MatchStatusMeta {
+  const source = list ?? readMatchStatuses();
+  return (
+    source.find((s) => s.value === status) ??
+    MATCH_STATUS_MAP[status] ??
+    source[0] ??
+    DEFAULT_MATCH_STATUS_LIST[0]
+  );
+}
 
 export interface MatrimonyContact {
   phone: string;
@@ -391,7 +458,10 @@ export function importMatrimonyBookJson(raw: string): {
       entries: candidate.entries.map((entry: MatrimonyEntry) => ({
         ...entry,
         id: entry.id || generateMatrimonyId("mentry"),
-        status: MATCH_STATUS_MAP[entry.status] ? entry.status : "new",
+        status:
+          typeof entry.status === "string" && entry.status.trim()
+            ? entry.status.trim()
+            : "new",
         contact: entry.contact || { phone: "" },
         createdAt: entry.createdAt || now,
         updatedAt: entry.updatedAt || now,
