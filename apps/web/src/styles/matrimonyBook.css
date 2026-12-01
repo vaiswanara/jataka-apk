@@ -691,6 +691,7 @@
 
 .mbook-modal-body {
   padding: 0.9rem 1.1rem;
+  overflow-x: hidden;
   overflow-y: auto;
   flex: 1 1 auto;
   min-height: 0;
@@ -878,6 +879,7 @@
   flex-direction: column;
   gap: 0.25rem;
   min-width: 0;
+  max-width: 100%;
 }
 
 .mbook-field.full {
@@ -900,8 +902,17 @@
   padding: 0.48rem 0.65rem;
   font-size: 0.88rem;
   width: 100%;
+  max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
+}
+
+.mbook-field input[type="date"],
+.mbook-field input[type="time"] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  min-height: 40px;
 }
 
 @media (max-width: 720px) {
@@ -911,6 +922,11 @@
   .mbook-textarea,
   .gotra-ac-input {
     font-size: 16px;
+  }
+
+  .mbook-field input[type="date"],
+  .mbook-field input[type="time"] {
+    padding: 0.48rem 0.4rem;
   }
 }
 

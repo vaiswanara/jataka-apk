@@ -445,7 +445,10 @@ export default function MatrimonyBookPage({
 
   // Entry modal state
   const [isEntryModalOpen, setIsEntryModalOpen] = useState(false);
+  const [entryModalTab, setEntryModalTab] = useState<"manual" | "saved">("manual");
+  const [entryModalError, setEntryModalError] = useState("");
   const [isMapModalOpen, setIsMapModalOpen] = useState(false);
+  const [entryGender, setEntryGender] = useState("Female");
   const [selectedSavedProfileId, setSelectedSavedProfileId] = useState("");
   const [entryForm, setEntryForm] = useState<EntryFormState>(() =>
     createEmptyEntryForm(defaultCityKey),
@@ -782,13 +785,19 @@ export default function MatrimonyBookPage({
 
   const handleOpenAddEntry = () => {
     setSelectedSavedProfileId("");
+    setEntryGender(defaultMatchGender);
     setEntryForm(createEmptyEntryForm(defaultCityKey));
+    setEntryModalTab("manual");
+    setEntryModalError("");
     setIsEntryModalOpen(true);
   };
 
   const handleOpenEditEntry = (entry: MatrimonyEntry) => {
     setSelectedSavedProfileId(entry.profileId ?? "");
+    setEntryGender(entry.birth.gender || defaultMatchGender);
     setEntryForm(entryToForm(entry));
+    setEntryModalTab("manual");
+    setEntryModalError("");
     setIsEntryModalOpen(true);
   };
 
@@ -797,6 +806,7 @@ export default function MatrimonyBookPage({
     if (!profileId) return;
     const picked = profiles.find((p) => p.id === profileId);
     if (!picked) return;
+    setEntryGender(picked.gender || defaultMatchGender);
     setEntryForm((prev) => ({
       ...prev,
       profileId: picked.id,
@@ -809,12 +819,24 @@ export default function MatrimonyBookPage({
       latitude: picked.latitude,
       longitude: picked.longitude,
       timezoneOffset: picked.timezoneOffset,
+      gotram: picked.gotram ?? prev.gotram,
+      gotraId: picked.gotraId ?? prev.gotraId,
+      astrologerRemarks: picked.notes ?? prev.astrologerRemarks,
     }));
+    setEntryModalTab("manual");
+    setEntryModalError("");
   };
 
-  const handleSaveEntry = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!activeBook || !entryForm.name.trim()) return;
+  const handleSaveEntry = () => {
+    if (!activeBook) return;
+    if (!entryForm.name.trim()) {
+      setEntryModalError("Please enter full name.");
+      return;
+    }
+    if (!entryForm.date) {
+      setEntryModalError("Please enter date of birth.");
+      return;
+    }
     const now = Date.now();
     const existing = entryForm.id
       ? activeBook.entries.find((item) => item.id === entryForm.id)
@@ -825,9 +847,9 @@ export default function MatrimonyBookPage({
       profileId: entryForm.profileId ?? existing?.profileId,
       birth: {
         name: entryForm.name.trim(),
-        gender: defaultMatchGender,
+        gender: entryGender === "Female" ? "Female" : "Male",
         date: entryForm.date,
-        time: entryForm.time,
+        time: entryForm.time.length === 5 ? `${entryForm.time}:00` : entryForm.time || "12:00:00",
         cityKey: entryForm.cityKey,
         manualCoords: entryForm.manualCoords,
         placeName: entryForm.placeName,
@@ -1127,15 +1149,6 @@ export default function MatrimonyBookPage({
               <strong>{selectedEntry.contact.contactPerson || "—"}</strong>
             </div>
             <div className="mbook-info-item">
-              <span>Matrimony Center / Source</span>
-              <strong>
-                {selectedEntry.contact.sourceCenter || "—"}
-                {selectedEntry.contact.referenceId
-                  ? ` (ID: ${selectedEntry.contact.referenceId})`
-                  : ""}
-              </strong>
-            </div>
-            <div className="mbook-info-item">
               <span>Gotram &amp; Pravara</span>
               <strong>{selectedEntry.gotram || "—"}</strong>
               {selectedEntry.gotraId && getGotraMap()[selectedEntry.gotraId]?.rishis.length ? (
@@ -1329,25 +1342,11 @@ export default function MatrimonyBookPage({
         <div className="mbook-detail-section">
           <h3 className="mbook-section-title">📝 Notebook Remarks</h3>
           <div className="mbook-field">
-            <label htmlFor="mbook-parent-notes">Parent / Family Notes</label>
-            <textarea
-              id="mbook-parent-notes"
-              className="mbook-textarea"
-              placeholder="e.g., Father spoke on Sunday, planning to meet next week..."
-              value={selectedEntry.parentNotes ?? ""}
-              onChange={(e) =>
-                handlePatchEntry(selectedEntry.id, {
-                  parentNotes: e.target.value,
-                })
-              }
-            />
-          </div>
-          <div className="mbook-field">
-            <label htmlFor="mbook-astro-remarks">Astrologer Remarks</label>
+            <label htmlFor="mbook-astro-remarks">Note</label>
             <textarea
               id="mbook-astro-remarks"
               className="mbook-textarea"
-              placeholder="e.g., Guruji checked Dasha sandhi & Nadi exception..."
+              placeholder="e.g., Family discussion, Dasha sandhi, or other remarks..."
               value={selectedEntry.astrologerRemarks ?? ""}
               onChange={(e) =>
                 handlePatchEntry(selectedEntry.id, {
@@ -1986,299 +1985,154 @@ export default function MatrimonyBookPage({
         }}
       />
 
-      {/* Add / Edit Match Modal */}
-      {isEntryModalOpen && (
-        <div
-          className="mbook-modal-backdrop mbook-screen-only"
-          role="dialog"
-          aria-modal="true"
-          aria-label={entryForm.id ? "Edit Match" : "Add Match"}
-        >
-          <form className="mbook-modal" onSubmit={handleSaveEntry}>
-            <div className="mbook-modal-header">
-              <div>
-                <h2 style={{ margin: 0 }}>
-                  {entryForm.id ? "✏️ Edit Match Entry" : "➕ Add Match to Book"}
-                </h2>
-                <div className="mbook-entry-sub">
-                  Auto-set as <strong>{defaultMatchGender}</strong> match
-                  {primaryProfile ? ` for ${primaryProfile.name}` : ""}
-                </div>
-              </div>
-              <button
-                type="button"
-                className="mbook-modal-close"
-                aria-label="Close modal"
-                onClick={() => setIsEntryModalOpen(false)}
+      {/* Add / Edit Match Modal (Unified BirthDetailsModal) */}
+      <BirthDetailsModal
+        isOpen={isEntryModalOpen}
+        title={entryForm.id ? "✏️ Edit Match Entry" : "➕ Add Match to Book"}
+        onClose={() => setIsEntryModalOpen(false)}
+        showTabs
+        activeTab={entryModalTab}
+        onTabChange={(tab) => {
+          setEntryModalTab(tab);
+          setEntryModalError("");
+        }}
+        savedTabLabel={`Saved (${availableMatchProfiles.length})`}
+        savedProfiles={availableMatchProfiles}
+        onLoadProfile={(profile) => handlePickSavedProfile(profile.id)}
+        name={entryForm.name}
+        onNameChange={(val) => setEntryForm((prev) => ({ ...prev, name: val }))}
+        nameLabel="Full Name *"
+        namePlaceholder="Enter match name..."
+        gender={entryGender}
+        onGenderChange={setEntryGender}
+        date={entryForm.date}
+        onDateChange={(val) => setEntryForm((prev) => ({ ...prev, date: val }))}
+        time={entryForm.time}
+        onTimeChange={(val) => setEntryForm((prev) => ({ ...prev, time: val }))}
+        category="marriage"
+        onCategoryChange={() => { }}
+        hideCategory
+        allCities={allCities}
+        cityKey={entryForm.cityKey}
+        onSelectCity={(key) =>
+          setEntryForm((prev) => ({ ...prev, cityKey: key }))
+        }
+        showManualCoords={Boolean(entryForm.manualCoords)}
+        onShowManualCoordsChange={(val) =>
+          setEntryForm((prev) => ({ ...prev, manualCoords: val }))
+        }
+        manualPlaceName={entryForm.placeName ?? selectedCityObj.name}
+        onManualPlaceNameChange={(val) =>
+          setEntryForm((prev) => ({ ...prev, placeName: val }))
+        }
+        manualLatitude={entryForm.latitude ?? selectedCityObj.latitude}
+        onManualLatitudeChange={(val) =>
+          setEntryForm((prev) => ({ ...prev, latitude: val }))
+        }
+        manualLongitude={entryForm.longitude ?? selectedCityObj.longitude}
+        onManualLongitudeChange={(val) =>
+          setEntryForm((prev) => ({ ...prev, longitude: val }))
+        }
+        manualTzOffset={entryForm.timezoneOffset ?? 5.5}
+        onManualTzOffsetChange={(val) =>
+          setEntryForm((prev) => ({ ...prev, timezoneOffset: val }))
+        }
+        displayPlace={
+          entryForm.manualCoords && entryForm.placeName
+            ? entryForm.placeName
+            : selectedCityObj.name
+        }
+        onOpenMap={() => setIsMapModalOpen(true)}
+        gotram={entryForm.gotram}
+        gotraId={entryForm.gotraId}
+        onGotramChange={(text, gId) =>
+          setEntryForm((prev) => ({ ...prev, gotram: text, gotraId: gId }))
+        }
+        notes={entryForm.astrologerRemarks}
+        onNotesChange={(val) =>
+          setEntryForm((prev) => ({ ...prev, astrologerRemarks: val }))
+        }
+        notesLabel="Note"
+        extraAddInfo={
+          <>
+            <label className="birth-modal-field">
+              <span>Status</span>
+              <select
+                value={entryForm.status}
+                onChange={(e) => {
+                  if (e.target.value === "__manage__") {
+                    setIsStatusManagerOpen(true);
+                    return;
+                  }
+                  setEntryForm((prev) => ({
+                    ...prev,
+                    status: e.target.value as MatchStatus,
+                  }));
+                }}
               >
-                ✕
-              </button>
-            </div>
+                {matchStatuses.map((st) => (
+                  <option key={st.value} value={st.value}>
+                    {st.icon} {st.label}
+                  </option>
+                ))}
+                <option value="__manage__">➕ Add / Manage Categories...</option>
+              </select>
+            </label>
 
-            <div className="mbook-modal-body">
-              {availableMatchProfiles.length > 0 && (
-                <div className="mbook-field">
-                  <label htmlFor="mbook-saved-profile-pick">
-                    Pick from Saved Profiles (Optional — or enter manually below)
-                  </label>
-                  <select
-                    id="mbook-saved-profile-pick"
-                    value={selectedSavedProfileId}
-                    onChange={(e) => handlePickSavedProfile(e.target.value)}
-                  >
-                    <option value="">-- Enter Manually --</option>
-                    {availableMatchProfiles.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name} ({p.gender} • {displayBirthDate(p.date)} •{" "}
-                        {p.placeName || cityByKey(p.cityKey).name})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              <div className="mbook-form-grid">
-                <div className="mbook-field">
-                  <label>Full Name *</label>
-                  <input
-                    type="text"
-                    required
-                    value={entryForm.name}
-                    onChange={(e) => setEntryForm({ ...entryForm, name: e.target.value })}
-                  />
-                </div>
-                <div className="mbook-field">
-                  <label>Status</label>
-                  <select
-                    value={entryForm.status}
-                    onChange={(e) => {
-                      if (e.target.value === "__manage__") {
-                        setIsStatusManagerOpen(true);
-                        return;
-                      }
-                      setEntryForm({ ...entryForm, status: e.target.value as MatchStatus });
-                    }}
-                  >
-                    {matchStatuses.map((st) => (
-                      <option key={st.value} value={st.value}>
-                        {st.icon} {st.label}
-                      </option>
-                    ))}
-                    <option value="__manage__">➕ Add / Manage Categories...</option>
-                  </select>
-                </div>
-                <div className="mbook-field">
-                  <label>Date of Birth *</label>
-                  <input
-                    type="date"
-                    required
-                    value={entryForm.date}
-                    onChange={(e) => setEntryForm({ ...entryForm, date: e.target.value })}
-                  />
-                </div>
-                <div className="mbook-field">
-                  <label>Time of Birth *</label>
-                  <input
-                    type="time"
-                    step="1"
-                    required
-                    value={entryForm.time}
-                    onChange={(e) => setEntryForm({ ...entryForm, time: e.target.value })}
-                  />
-                </div>
-                <div className="mbook-field" style={{ gridColumn: "1 / -1" }}>
-                  <label>Birth Place (City / Open Maps)</label>
-                  <div className="mbook-place-row">
-                    <select
-                      value={entryForm.cityKey}
-                      onChange={(e) =>
-                        setEntryForm({
-                          ...entryForm,
-                          cityKey: e.target.value,
-                          manualCoords: false,
-                          placeName: undefined,
-                          latitude: undefined,
-                          longitude: undefined,
-                          timezoneOffset: undefined,
-                        })
-                      }
-                    >
-                      {allCities.map((c) => (
-                        <option key={c.key} value={c.key}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      className="mbook-btn"
-                      onClick={() => setIsMapModalOpen(true)}
-                      title="Search place on OpenStreetMap to get exact Latitude & Longitude"
-                    >
-                      🗺️ Search
-                    </button>
-                  </div>
-                  <span style={{ fontSize: "0.75rem", color: "var(--jk-text-muted)" }}>
-                    Coords:{" "}
-                    {(entryForm.manualCoords && typeof entryForm.latitude === "number"
-                      ? entryForm.latitude
-                      : selectedCityObj.latitude
-                    ).toFixed(4)}
-                    °,{" "}
-                    {(entryForm.manualCoords && typeof entryForm.longitude === "number"
-                      ? entryForm.longitude
-                      : selectedCityObj.longitude
-                    ).toFixed(4)}
-                    ° ({entryForm.placeName || selectedCityObj.name})
-                  </span>
-                </div>
-              </div>
-
-              <div className="mbook-form-grid">
-                <div className="mbook-field">
-                  <label>Whatsapp Number</label>
-                  <input
-                    type="tel"
-                    placeholder="e.g., 9876543210 or +91 9876543210"
-                    value={entryForm.phone}
-                    onChange={(e) => setEntryForm({ ...entryForm, phone: e.target.value })}
-                  />
-                </div>
-                <div className="mbook-field">
-                  <label>Contact Person</label>
-                  <input
-                    type="text"
-                    placeholder="e.g., Father (Ramesh) / Broker"
-                    value={entryForm.contactPerson}
-                    onChange={(e) =>
-                      setEntryForm({ ...entryForm, contactPerson: e.target.value })
-                    }
-                  />
-                </div>
-                <div className="mbook-field">
-                  <label>Matrimony Center / Source</label>
-                  <input
-                    type="text"
-                    placeholder="e.g., Sri Sai Matrimony"
-                    value={entryForm.sourceCenter}
-                    onChange={(e) =>
-                      setEntryForm({ ...entryForm, sourceCenter: e.target.value })
-                    }
-                  />
-                </div>
-                <div className="mbook-field">
-                  <label>Center Reference ID</label>
-                  <input
-                    type="text"
-                    placeholder="e.g., SSM-402"
-                    value={entryForm.referenceId}
-                    onChange={(e) =>
-                      setEntryForm({ ...entryForm, referenceId: e.target.value })
-                    }
-                  />
-                </div>
-                <div className="mbook-field full">
-                  <label htmlFor="entry-gotram-input">Gotram &amp; Pravara</label>
-                  <GotraAutocomplete
-                    inputId="entry-gotram-input"
-                    placeholder="Search Gotram or Rishi (e.g., Bharadwaja, Vasishtha)"
-                    value={entryForm.gotram}
-                    selectedId={entryForm.gotraId}
-                    onChange={(text, gId) =>
-                      setEntryForm({ ...entryForm, gotram: text, gotraId: gId })
-                    }
-                  />
-                </div>
-                <div className="mbook-field">
-                  <label>Education / Job</label>
-                  <input
-                    type="text"
-                    placeholder="e.g., Software Eng"
-                    value={entryForm.educationOrJob}
-                    onChange={(e) =>
-                      setEntryForm({ ...entryForm, educationOrJob: e.target.value })
-                    }
-                  />
-                </div>
-                <div className="mbook-field">
-                  <label>Current Location</label>
-                  <input
-                    type="text"
-                    placeholder="e.g., Hyderabad"
-                    value={entryForm.location}
-                    onChange={(e) => setEntryForm({ ...entryForm, location: e.target.value })}
-                  />
-                </div>
-              </div>
-
-              <div className="mbook-field">
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={entryForm.whatsappSameAsPhone}
-                    onChange={(e) =>
-                      setEntryForm({
-                        ...entryForm,
-                        whatsappSameAsPhone: e.target.checked,
-                      })
-                    }
-                  />{" "}
-                  WhatsApp number is same as Phone number
-                </label>
-              </div>
-
-              {!entryForm.whatsappSameAsPhone && (
-                <div className="mbook-field">
-                  <label>Separate WhatsApp Number</label>
-                  <input
-                    type="tel"
-                    placeholder="WhatsApp number"
-                    value={entryForm.whatsappNumber}
-                    onChange={(e) =>
-                      setEntryForm({ ...entryForm, whatsappNumber: e.target.value })
-                    }
-                  />
-                </div>
-              )}
-
-              <div className="mbook-field">
-                <label>Parent Notes</label>
-                <textarea
-                  className="mbook-textarea"
-                  value={entryForm.parentNotes}
+            <div className="birth-modal-fields" style={{ gap: "12px" }}>
+              <label className="birth-modal-field">
+                <span>WhatsApp Number</span>
+                <input
+                  type="tel"
+                  placeholder="e.g., 9876543210"
+                  value={entryForm.phone}
                   onChange={(e) =>
-                    setEntryForm({ ...entryForm, parentNotes: e.target.value })
+                    setEntryForm((prev) => ({ ...prev, phone: e.target.value }))
                   }
                 />
-              </div>
-
-              <div className="mbook-field">
-                <label>Astrologer Remarks</label>
-                <textarea
-                  className="mbook-textarea"
-                  value={entryForm.astrologerRemarks}
+              </label>
+              <label className="birth-modal-field">
+                <span>Contact Person</span>
+                <input
+                  type="text"
+                  placeholder="e.g., Father (Ramesh)"
+                  value={entryForm.contactPerson}
                   onChange={(e) =>
-                    setEntryForm({ ...entryForm, astrologerRemarks: e.target.value })
+                    setEntryForm((prev) => ({ ...prev, contactPerson: e.target.value }))
                   }
                 />
-              </div>
+              </label>
+              <label className="birth-modal-field">
+                <span>Education / Job</span>
+                <input
+                  type="text"
+                  placeholder="e.g., Software Eng"
+                  value={entryForm.educationOrJob}
+                  onChange={(e) =>
+                    setEntryForm((prev) => ({ ...prev, educationOrJob: e.target.value }))
+                  }
+                />
+              </label>
+              <label className="birth-modal-field">
+                <span>Current Location</span>
+                <input
+                  type="text"
+                  placeholder="e.g., Hyderabad"
+                  value={entryForm.location}
+                  onChange={(e) =>
+                    setEntryForm((prev) => ({ ...prev, location: e.target.value }))
+                  }
+                />
+              </label>
             </div>
-
-            <div className="mbook-modal-footer">
-              <button
-                type="button"
-                className="mbook-btn"
-                onClick={() => setIsEntryModalOpen(false)}
-              >
-                Cancel
-              </button>
-              <button type="submit" className="mbook-btn mbook-btn-primary">
-                Save Match
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+          </>
+        }
+        statusMessage={entryModalError}
+        primaryActionLabel="Save Match"
+        onPrimaryAction={handleSaveEntry}
+        secondaryActionLabel="Cancel"
+        onSecondaryAction={() => setIsEntryModalOpen(false)}
+      />
 
       {/* OpenStreetMap Location Picker */}
       <MapLocationModal

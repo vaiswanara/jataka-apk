@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { cityByKey, type City } from "../engine/cities";
 import { utcOffsetHours } from "../lib/format";
 import {
@@ -63,11 +63,14 @@ export interface BirthDetailsModalProps {
   onOpenMap: () => void;
 
   // Additional Info (Gotram + Notes)
+  hideCategory?: boolean;
   gotram: string;
   gotraId?: string;
   onGotramChange: (text: string, gotraId?: string) => void;
   notes: string;
   onNotesChange: (value: string) => void;
+  notesLabel?: string;
+  extraAddInfo?: ReactNode;
 
   // Feedback & Actions
   statusMessage?: string;
@@ -115,11 +118,14 @@ export default function BirthDetailsModal({
   onManualTzOffsetChange,
   displayPlace,
   onOpenMap,
+  hideCategory = false,
   gotram,
   gotraId,
   onGotramChange,
   notes,
   onNotesChange,
+  notesLabel = "Additional Details / Notes (Optional)",
+  extraAddInfo,
   statusMessage,
   primaryActionLabel = "Apply",
   onPrimaryAction,
@@ -303,26 +309,30 @@ export default function BirthDetailsModal({
           ) : localSubTab === "info" ? (
             <div className="birth-modal-content" role="tabpanel">
               <div className="birth-add-info-fields">
-                <label className="birth-modal-field">
-                  <span>Category</span>
-                  <select
-                    value={category || "family"}
-                    onChange={(e) => {
-                      if (e.target.value === "__manage__") {
-                        setIsCategoryManagerOpen(true);
-                        return;
-                      }
-                      onCategoryChange(e.target.value);
-                    }}
-                  >
-                    {categories.map((cat) => (
-                      <option key={cat.value} value={cat.value}>
-                        {cat.icon} {cat.label}
-                      </option>
-                    ))}
-                    <option value="__manage__">➕ Add / Manage Categories...</option>
-                  </select>
-                </label>
+                {!hideCategory && (
+                  <label className="birth-modal-field">
+                    <span>Category</span>
+                    <select
+                      value={category || "family"}
+                      onChange={(e) => {
+                        if (e.target.value === "__manage__") {
+                          setIsCategoryManagerOpen(true);
+                          return;
+                        }
+                        onCategoryChange(e.target.value);
+                      }}
+                    >
+                      {categories.map((cat) => (
+                        <option key={cat.value} value={cat.value}>
+                          {cat.icon} {cat.label}
+                        </option>
+                      ))}
+                      <option value="__manage__">➕ Add / Manage Categories...</option>
+                    </select>
+                  </label>
+                )}
+
+                {extraAddInfo}
 
                 <div className="birth-modal-field">
                   <span>Gotram &amp; Pravara (Optional)</span>
@@ -335,7 +345,7 @@ export default function BirthDetailsModal({
                 </div>
 
                 <label className="birth-modal-field">
-                  <span>Additional Details / Notes (Optional)</span>
+                  <span>{notesLabel}</span>
                   <textarea
                     rows={3}
                     value={notes}
