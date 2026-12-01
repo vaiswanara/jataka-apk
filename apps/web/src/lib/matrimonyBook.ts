@@ -16,7 +16,7 @@ import {
   type DetailedPlanetPosition,
   type JatakaCalculationResult,
 } from "./jataka";
-import { type BirthProfile, type ProfileAstroSummary } from "./profiles";
+import { displayBirthDate, type BirthProfile, type ProfileAstroSummary } from "./profiles";
 import { writeMirroredStorage } from "./indexedDbStore";
 import { formatPlanetName, formatRashiName, readAppSettings } from "./settings";
 import {
@@ -785,7 +785,7 @@ export function buildAstrologerShareMessage(
   ): string => {
     const place = birth.placeName || cityByKey(birth.cityKey).name;
     const gotraPart = gotra ? ` | Gotram: ${gotra}` : "";
-    return `• ${role}: ${birth.name} (DOB: ${birth.date}, Time: ${birth.time}, Place: ${place}${gotraPart})`;
+    return `• ${role}: ${birth.name} (DOB: ${displayBirthDate(birth.date)}, Time: ${birth.time}, Place: ${place}${gotraPart})`;
   };
 
   const lines = [
@@ -829,7 +829,7 @@ export function buildPrimaryHoroscopeWhatsAppMessage(
   const link = buildPrimaryHoroscopeShareUrl(primary);
   const astroLine = primaryAstro
     ? `Nakshatra: ${primaryAstro.nakshatraName} (Pada ${primaryAstro.pada}) | Rashi: ${primaryAstro.rashiName}`
-    : `DOB: ${primary.date}`;
+    : `DOB: ${displayBirthDate(primary.date)}`;
   return [
     `Namaskaram, sharing ${primary.name}'s Horoscope (Jataka) details:`,
     astroLine,

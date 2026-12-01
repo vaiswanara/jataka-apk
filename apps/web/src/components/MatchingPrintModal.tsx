@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import PrintReportPreview from "./PrintReportPreview";
 import { type DetailedPlanetPosition } from "../lib/jataka";
 import { type AshtakutaCalculation } from "../lib/ashtakuta";
+import { displayBirthDate } from "../lib/profiles";
 import {
   type PrintLanguage,
   type TranslationSchema,
@@ -181,7 +182,7 @@ export default function MatchingPrintModal({
                 </div>
                 <div className="print-profile-card-body">
                   <div>
-                    <strong>{loc.profile.dob}:</strong> {girl.date} · {girl.time.slice(0, 5)}
+                    <strong>{loc.profile.dob}:</strong> {displayBirthDate(girl.date)} · {girl.time.slice(0, 5)}
                   </div>
                   <div>
                     <strong>{loc.profile.place}:</strong> {girl.cityName}
@@ -201,7 +202,7 @@ export default function MatchingPrintModal({
                 </div>
                 <div className="print-profile-card-body">
                   <div>
-                    <strong>{loc.profile.dob}:</strong> {boy.date} · {boy.time.slice(0, 5)}
+                    <strong>{loc.profile.dob}:</strong> {displayBirthDate(boy.date)} · {boy.time.slice(0, 5)}
                   </div>
                   <div>
                     <strong>{loc.profile.place}:</strong> {boy.cityName}

@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { CheckCircle2, Code2, HelpCircle, ListChecks, Pencil, Plus, Printer, Search, Settings, Users, X, XCircle } from "lucide-react";
 import { cityByKey, getAllCities } from "../engine/cities";
 import { birthUtcOffsetHours } from "../lib/format";
+import { displayBirthDate } from "../lib/profiles";
 import {
   calculateJataka,
   computeDivisionalChart,
@@ -1157,7 +1158,7 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
             <>
               <div className="ja-birth-meta-line">
                 <span><strong>Profile:</strong> {selectedBirthProfile?.name || "Custom Entry"}</span>
-                <span><strong>DOB:</strong> {date}</span>
+                <span><strong>DOB:</strong> {displayBirthDate(date)}</span>
                 <span><strong>Time:</strong> {time}</span>
                 <span><strong>Place:</strong> {chartState.placeLabel}</span>
                 <span><strong>Lat / Lon:</strong> {chartState.latitude.toFixed(4)}, {chartState.longitude.toFixed(4)}</span>

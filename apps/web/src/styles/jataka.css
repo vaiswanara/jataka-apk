@@ -2421,6 +2421,45 @@
   grid-column: 1 / -1;
 }
 
+.birth-datetime-map-row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.birth-map-trigger-btn {
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 1px solid var(--jk-border);
+  border-radius: 10px;
+  background: var(--jk-bg-subtle);
+  color: var(--jk-text-secondary);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.birth-map-trigger-btn:hover {
+  border-color: var(--jk-accent);
+  color: var(--jk-text-primary);
+}
+
+.birth-city-select-field {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 520px) {
+  .birth-datetime-map-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .birth-map-trigger-btn {
+    grid-column: 1 / -1;
+  }
+}
+
 .birth-modal-field input,
 .birth-modal-field select,
 .birth-place-controls select {

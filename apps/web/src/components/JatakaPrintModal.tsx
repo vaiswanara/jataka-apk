@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import PrintReportPreview from "./PrintReportPreview";
 import { type JatakaCalculationResult } from "../lib/jataka";
 import { AYANAMSHAS } from "../engine/panchangam";
+import { displayBirthDate } from "../lib/profiles";
 import {
   type PrintLanguage,
   type TranslationSchema,
@@ -193,7 +194,7 @@ export default function JatakaPrintModal({
             <section className="print-info-grid">
               <div className="print-info-row">
                 <div className="print-info-item">
-                  <strong>{loc.profile.dob}:</strong> {dateStr}
+                  <strong>{loc.profile.dob}:</strong> {displayBirthDate(dateStr)}
                 </div>
                 <div className="print-info-item">
                   <strong>{loc.profile.time}:</strong> {timeStr}

@@ -307,6 +307,7 @@ export default function JatakaPage({
 
   // Birth details editor and locally saved profiles
   const [isBirthModalOpen, setIsBirthModalOpen] = useState(false);
+  const [isCoordsSectionOpen, setIsCoordsSectionOpen] = useState(false);
   const [profileTab, setProfileTab] = useState<"manual" | "saved">("manual");
   const [savedProfiles, setSavedProfiles] = useState<BirthProfile[]>(readBirthProfiles);
 
@@ -765,6 +766,7 @@ export default function JatakaPage({
             onClick={() => {
               setProfileMessage("");
               setProfileTab("manual");
+              setIsCoordsSectionOpen(false);
               setIsBirthModalOpen(true);
             }}
             aria-label="Change birth details"
@@ -867,57 +869,95 @@ export default function JatakaPage({
                         <option>Other</option>
                       </select>
                     </label>
-                    <label className="birth-modal-field">
-                      <span>Date</span>
-                      <input type="date" value={dateStr} onChange={(e) => setDateStr(e.target.value)} required />
-                    </label>
-                    <label className="birth-modal-field">
-                      <span>Time</span>
-                      <input type="time" step="1" value={timeStr} onChange={(e) => setTimeStr(e.target.value)} required />
-                    </label>
-                    <label className="birth-modal-field birth-place-field">
-                      <span>Place</span>
-                      <div className="birth-place-controls">
-                        <select
-                          value={selectedCityKey}
-                          onChange={(e) => setSelectedCityKey(e.target.value)}
-                          disabled={showManualCoords}
-                          aria-label="Place of birth"
-                        >
-                          {allCitiesList.map((city) => (
-                            <option key={city.key} value={city.key}>
-                              {city.name}{city.isCustom ? " (Custom)" : ""}
-                            </option>
-                          ))}
-                        </select>
-                        <button type="button" onClick={() => setIsMapModalOpen(true)} title="Search or choose a place on the map">
-                          📍 Map
-                        </button>
-                      </div>
-                    </label>
+                    <div className="birth-datetime-map-row">
+                      <label className="birth-modal-field">
+                        <span>Date</span>
+                        <input type="date" value={dateStr} onChange={(e) => setDateStr(e.target.value)} required />
+                      </label>
+                      <label className="birth-modal-field">
+                        <span>Time</span>
+                        <input type="time" step="1" value={timeStr} onChange={(e) => setTimeStr(e.target.value)} required />
+                      </label>
+                      <button
+                        type="button"
+                        className="birth-map-trigger-btn"
+                        onClick={() => setIsMapModalOpen(true)}
+                        title="Search or choose a place on the map"
+                      >
+                        📍 Map
+                      </button>
+                    </div>
                   </div>
 
-                  <details className="birth-manual-coordinates" open={showManualCoords}>
-                    <summary onClick={(e) => { e.preventDefault(); setShowManualCoords((value) => !value); }}>
-                      Manual Coordinates
+                  <details className="birth-manual-coordinates" open={isCoordsSectionOpen}>
+                    <summary onClick={(e) => { e.preventDefault(); setIsCoordsSectionOpen((value) => !value); }}>
+                      Manual Coordinates ({displayPlace}) {isCoordsSectionOpen ? "▴" : "▾"}
                     </summary>
-                    {showManualCoords && (
+                    {isCoordsSectionOpen && (
                       <div className="birth-coordinate-fields">
+                        <label className="birth-modal-field birth-city-select-field">
+                          <span>Place (City List)</span>
+                          <select
+                            value={selectedCityKey}
+                            onChange={(e) => {
+                              setSelectedCityKey(e.target.value);
+                              setShowManualCoords(false);
+                            }}
+                            aria-label="Place of birth"
+                          >
+                            {allCitiesList.map((city) => (
+                              <option key={city.key} value={city.key}>
+                                {city.name}{city.isCustom ? " (Custom)" : ""}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
                         <label className="birth-modal-field">
                           <span>Place Name</span>
-                          <input type="text" value={manualPlaceName} onChange={(e) => setManualPlaceName(e.target.value)} />
+                          <input
+                            type="text"
+                            value={manualPlaceName}
+                            onChange={(e) => {
+                              setShowManualCoords(true);
+                              setManualPlaceName(e.target.value);
+                            }}
+                          />
                         </label>
                         <label className="birth-modal-field">
                           <span>Latitude</span>
-                          <input type="number" step="0.0001" value={manualLatitude} onChange={(e) => setManualLatitude(Number(e.target.value))} />
+                          <input
+                            type="number"
+                            step="0.0001"
+                            value={manualLatitude}
+                            onChange={(e) => {
+                              setShowManualCoords(true);
+                              setManualLatitude(Number(e.target.value));
+                            }}
+                          />
                         </label>
                         <label className="birth-modal-field">
                           <span>Longitude</span>
-                          <input type="number" step="0.0001" value={manualLongitude} onChange={(e) => setManualLongitude(Number(e.target.value))} />
+                          <input
+                            type="number"
+                            step="0.0001"
+                            value={manualLongitude}
+                            onChange={(e) => {
+                              setShowManualCoords(true);
+                              setManualLongitude(Number(e.target.value));
+                            }}
+                          />
                         </label>
                         <label className="birth-modal-field">
                           <span>Timezone Offset (UTC hours)</span>
-                          <input type="number" step="0.25" value={manualTzOffset} onChange={(e) => setManualTzOffset(Number(e.target.value))} />
+                          <input
+                            type="number"
+                            step="0.25"
+                            value={manualTzOffset}
+                            onChange={(e) => {
+                              setShowManualCoords(true);
+                              setManualTzOffset(Number(e.target.value));
+                            }}
+                          />
                         </label>
                       </div>
                     )}
