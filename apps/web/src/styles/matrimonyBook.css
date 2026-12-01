@@ -4,7 +4,6 @@
    ========================================================================== */
 
 .mbook-page {
-  min-height: 100vh;
   background: var(--jk-bg-main, #f8fafc);
   color: var(--jk-text-primary, #0f172a);
   display: flex;
@@ -151,7 +150,7 @@
   width: 100%;
   max-width: 1380px;
   margin: 0 auto;
-  padding: 1rem 1.25rem 2.5rem;
+  padding: 1rem 1.25rem 0.75rem;
   display: flex;
   flex-direction: column;
   gap: 0.9rem;
@@ -592,6 +591,52 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 0.25rem;
+}
+
+.mbook-kuta-cell.active {
+  border-color: var(--jk-accent, #d97706);
+  background: rgba(217, 119, 6, 0.06);
+}
+
+.mbook-info-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  border: 1px solid var(--jk-border, #cbd5e1);
+  background: transparent;
+  color: var(--jk-text-muted, #64748b);
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+  margin-left: 0.3rem;
+  vertical-align: middle;
+}
+
+.mbook-info-btn:hover,
+.mbook-info-btn.active {
+  border-color: var(--jk-accent, #d97706);
+  color: var(--jk-accent, #d97706);
+  background: rgba(217, 119, 6, 0.08);
+}
+
+.mbook-astro-explain {
+  margin-top: 0.65rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid rgba(217, 119, 6, 0.32);
+  background: rgba(217, 119, 6, 0.07);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.65rem;
 }
 
 .mbook-textarea {
@@ -884,22 +929,39 @@
 }
 
 @media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm 10mm 12mm 10mm;
+  }
+
   .mbook-screen-only,
-  .app-bottom-status-bar {
+  .app-sidebar,
+  .app-bottom-status-bar,
+  .app-global-footer {
     display: none !important;
   }
 
+  .app-shell,
+  .app-main,
   .mbook-page {
     background: #ffffff !important;
     color: #000000 !important;
-    min-height: auto;
+    min-height: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: block !important;
   }
 
   .mbook-print-sheet {
     display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
     color: #000000;
     background: #ffffff;
-    font-size: 10pt;
+    font-size: 9.5pt;
     line-height: 1.35;
     padding: 0;
     margin: 0;
@@ -920,6 +982,7 @@
 
   .mbook-print-table {
     width: 100%;
+    table-layout: fixed;
     border-collapse: collapse;
     font-size: 9pt;
   }
@@ -930,6 +993,8 @@
     padding: 4pt 5pt;
     text-align: left;
     vertical-align: top;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
   }
 
   .mbook-print-table th {
@@ -939,5 +1004,14 @@
 
   .mbook-print-table tr {
     page-break-inside: avoid;
+  }
+
+  .mbook-print-disclaimer {
+    margin: 8pt 0 0;
+    padding-top: 5pt;
+    border-top: 1px solid #666666;
+    font-size: 8.5pt;
+    line-height: 1.35;
+    color: #222222;
   }
 }

@@ -9,23 +9,19 @@ import {
 } from "../lib/gotra";
 import {
   applyFullMatchUrlParams,
-  buildCompatibilityReportWhatsAppMessage,
-  buildIntroWhatsAppMessage,
+  buildAstrologerShareMessage,
+  buildFullMatchShareUrl,
   buildMatchingPrintData,
-  buildMatchSummaryWhatsAppMessage,
-  buildPrimaryHoroscopeWhatsAppMessage,
-  buildWhatsAppUrl,
+  buildWhatsAppShareUrl,
   computeEntryMatchSummary,
   computePrimaryQuickDetails,
   deleteMatrimonyBook,
   exportMatrimonyBookJson,
   generateMatrimonyId,
-  getEntryWhatsAppPhone,
   importMatrimonyBookJson,
   MATCH_STATUS_LIST,
   MATCH_STATUS_MAP,
   MATRIMONY_BOOKS_CHANGE_EVENT,
-  normalizePhoneForTel,
   readMatrimonyBooks,
   upsertMatrimonyBook,
   type MatchStatus,
@@ -48,7 +44,255 @@ import "../styles/matrimonyBook.css";
 
 const MatchingPrintModal = lazy(() => import("./MatchingPrintModal"));
 
-type WaTemplateMode = "empty" | "intro" | "summary" | "report" | "horoscope";
+type PrintScope = "all" | MatchStatus | "compare";
+type GuideLang = "en" | "te" | "kn";
+
+interface GuideSection {
+  title: string;
+  steps: string[];
+}
+
+const MATRIMONY_GUIDE_CONTENT: Record<
+  GuideLang,
+  {
+    langLabel: string;
+    modalTitle: string;
+    intro: string;
+    sections: GuideSection[];
+    footerNote: string;
+  }
+> = {
+  en: {
+    langLabel: "English",
+    modalTitle: "How to Use Matrimony Book",
+    intro:
+      "A simple, private notebook to organize astrological compatibility checks for your family. All data stays safely on your own device.",
+    sections: [
+      {
+        title: "1. How to Start (Create a Book)",
+        steps: [
+          "Click '➕ New Book' in the top bar.",
+          "Enter a title (for example, your son's or daughter's name) and select their Primary Profile from saved Profiles (or create one in the Profiles page first).",
+          "You can also enter or update the Primary Gotram right below the Primary Profile banner for automatic Gotra & Pravara checks.",
+        ],
+      },
+      {
+        title: "2. How to Add & Edit Matches",
+        steps: [
+          "Click '➕ Add Match' to record a prospective alliance.",
+          "Enter the match's Name, Gender, Date of Birth, Time of Birth, and Birth Place (or pick from an existing saved Profile).",
+          "Optionally add Gotram, Education/Job, Current Location, and Contact/Source details for your own reference. Click '✏️ Edit' anytime to update.",
+        ],
+      },
+      {
+        title: "3. Understanding the Astrology Summary",
+        steps: [
+          "Ashtakoota score (out of 36), Kuja Dosha, Gotra & Pravara, Paapa Samyam, and Dasha Sandhi are calculated automatically.",
+          "Click the small 'i' button next to any term (like Nadi, Paapa Samyam, or Dasha Sandhi) to read a simple, non-alarmist explanation.",
+          "Click 'Full Match ↗' to open the complete horoscope comparison with Lagna, Navamsa charts, and Dasha tables.",
+        ],
+      },
+      {
+        title: "4. Organizing, Comparing & Taking Notes",
+        steps: [
+          "Use status tags (New, Shortlisted, Checked, Spoken, Hold, Rejected) and the search/sort bar to keep everything organized.",
+          "Tick 'Compare' on 2 or 3 matches and click '⚖️ Compare Side-by-Side' to view them together in one table.",
+          "Record 'Parent / Family Notes' and 'Astrologer Remarks' in the Notebook Remarks section—they save automatically.",
+        ],
+      },
+      {
+        title: "5. How to Share Safely (🔗 Share)",
+        steps: [
+          "Click '🔗 Share' on any match to send it to an Astrologer, Match Contact, or Family Member.",
+          "Privacy Safe: Only Bride & Groom names and birth details are included in the Share URL. Phone numbers, contact person, center, and your personal notes are excluded.",
+          "Type your own custom message (or click '✨ Insert Summary'), then click '💬 Share via WhatsApp' or '📋 Copy URL'. You can also download a '📄 Compatibility PDF'.",
+        ],
+      },
+      {
+        title: "6. Printing & Backup (🖨️ Print / 📤 Export)",
+        steps: [
+          "Click '🖨️ Print', choose a category (All, Shortlisted, Checked, Compared Selection, etc.), and print a clean A4 sheet with an Astrologer Review column.",
+          "Since your data is stored locally on this device, use '📤 Export' regularly to save a JSON backup file (and '📥 Import' to restore it on another device).",
+        ],
+      },
+    ],
+    footerNote:
+      "Note: Numerical scores are only for reference. Always combine thoughtful family discernment with guidance from a trusted family astrologer.",
+  },
+  te: {
+    langLabel: "తెలుగు",
+    modalTitle: "Matrimony Book ను ఎలా ఉపయోగించాలి",
+    intro:
+      "తల్లిదండ్రులు మరియు కుటుంబ సభ్యుల సౌకర్యం కోసం రూపొందించిన సులభమైన, సురక్షితమైన నోట్‌బుక్. మీ వివరాలన్నీ మీ device లోనే భద్రంగా ఉంటాయి.",
+    sections: [
+      {
+        title: "1. ఎలా ప్రారంభించాలి (New Book సృష్టించడం)",
+        steps: [
+          "పైన ఉన్న '➕ New Book' బటన్ పై క్లిక్ చేయండి.",
+          "బుక్‌కు పేరు (ఉదా: మీ అబ్బాయి లేదా అమ్మాయి పేరు) ఇచ్చి, Primary Profile ను ఎంచుకోండి (ముందుగా Profiles పేజీలో వారి జన్మ వివరాలు సేవ్ చేసి ఉండాలి).",
+          "Primary Profile బ్యానర్ క్రింద Primary Gotram ను ఎంచుకుంటే Gotra & Pravara చెక్ ఆటోమేటిక్‌గా జరుగుతుంది.",
+        ],
+      },
+      {
+        title: "2. Matches ను ఎలా Add & Edit చేయాలి",
+        steps: [
+          "'➕ Add Match' పై క్లిక్ చేసి కొత్త సంబంధం వివరాలను నమోదు చేయండి.",
+          "పేరు, Gender, పుట్టిన తేదీ, సమయం, మరియు పుట్టిన ఊరు నమోదు చేయండి (లేదా ఇప్పటికే సేవ్ చేసిన Profile నుండి ఎంచుకోండి).",
+          "మీ రిఫరెన్స్ కోసం Gotram, చదువు/ఉద్యోగం, ఊరు, Contact వివరాలు కూడా జతచేయవచ్చు. మార్పులు చేయాలంటే '✏️ Edit' వాడండి.",
+        ],
+      },
+      {
+        title: "3. Astrology Match Summary ను అర్థం చేసుకోవడం",
+        steps: [
+          "అష్టకూట స్కోర్ (36 కి), కుజ దోషం, గోత్ర-ప్రవర, పాప సామ్యం, దశ సంధి వివరాలు వెంటనే లెక్కించబడతాయి.",
+          "ఏదైనా పదాన్ని (ఉదా: Nadi, Paapa Samyam, Dasha Sandhi) సులభంగా అర్థం చేసుకోవడానికి దాని పక్కన ఉన్న చిన్న 'i' బటన్ పై క్లిక్ చేయండి.",
+          "పూర్తి లగ్న/నవాంశ చక్రాలను చూడటానికి 'Full Match ↗' బటన్ పై క్లిక్ చేయండి.",
+        ],
+      },
+      {
+        title: "4. వడపోత (Filter), Compare & Notes రాయడం",
+        steps: [
+          "ప్రతి సంబంధానికి New, Shortlisted, Checked, Spoken, Hold, Rejected లాంటి Status ఇవ్వవచ్చు మరియు Search/Sort వాడుకోవచ్చు.",
+          "2 లేదా 3 సంబంధాలపై 'Compare' టిక్ చేసి, '⚖️ Compare Side-by-Side' ద్వారా పక్కపక్కనే పోల్చి చూడవచ్చు.",
+          "కుటుంబ సభ్యుల అభిప్రాయాలను 'Parent / Family Notes' లోనూ, జ్యోతిష్యుల సూచనలను 'Astrologer Remarks' లోనూ రాసుకోవచ్చు (ఆటోమేటిక్‌గా సేవ్ అవుతాయి).",
+        ],
+      },
+      {
+        title: "5. సురక్షితంగా ఎలా Share చేయాలి (🔗 Share)",
+        steps: [
+          "జ్యోతిష్యుడికి లేదా కుటుంబ సభ్యులకు పంపడానికి '🔗 Share' బటన్ పై క్లిక్ చేయండి.",
+          "Privacy Safe: Share URL లో కేవలం వధూవరుల పేర్లు మరియు జన్మ వివరాలు మాత్రమే వెళ్తాయి. ఫోన్ నంబర్లు, Contact Person, Center, మరియు మీ Personal Notes వెళ్ళవు.",
+          "మీ స్వంత మెసేజ్ టైప్ చేసి (లేదా '✨ Insert Summary' నొక్కి), '💬 Share via WhatsApp' లేదా '📋 Copy URL' ద్వారా పంపవచ్చు. అవసరమైతే '📄 Compatibility PDF' కూడా డౌన్‌లోడ్ చేసుకోవచ్చు.",
+        ],
+      },
+      {
+        title: "6. Print & Backup (🖨️ Print / 📤 Export)",
+        steps: [
+          "'🖨️ Print' క్లిక్ చేసి మీకు కావలసిన Category (All, Shortlisted, Compared మొదలైనవి) ఎంచుకుని, Astrologer Review కాలమ్‌తో కూడిన A4 షీట్‌ను ప్రింట్ తీసుకోవచ్చు.",
+          "డేటా మీ device లోనే ఉంటుంది కాబట్టి, అప్పుడప్పుడు '📤 Export' ద్వారా JSON బ్యాకప్ సేవ్ చేసుకోండి (మరో device లో '📥 Import' ద్వారా తెచ్చుకోవచ్చు).",
+        ],
+      },
+    ],
+    footerNote:
+      "గమనిక: ఇక్కడ చూపించే అంకెలు కేవలం అవగాహన కోసం మాత్రమే. కుటుంబ పెద్దల ఆలోచన, పరస్పర అంగీకారం, మరియు నమ్మకమైన జ్యోతిష్యుల సలహాతో తుది నిర్ణయం తీసుకోండి.",
+  },
+  kn: {
+    langLabel: "ಕನ್ನಡ",
+    modalTitle: "Matrimony Book ಅನ್ನು ಹೇಗೆ ಬಳಸುವುದು",
+    intro:
+      "ಪೋಷಕರು ಮತ್ತು ಕುಟುಂಬದವರ ಅನುಕೂಲಕ್ಕಾಗಿ ರೂಪಿಸಲಾದ ಸರಳ ಹಾಗೂ ಖಾಸಗಿ ನೋಟ್‌ಬುಕ್. ನಿಮ್ಮ ಎಲ್ಲಾ ಮಾಹಿತಿಯು ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ (device) ಸುರಕ್ಷಿತವಾಗಿರುತ್ತದೆ.",
+    sections: [
+      {
+        title: "1. ಹೇಗೆ ಪ್ರಾರಂಭಿಸಬೇಕು (New Book ರಚಿಸುವುದು)",
+        steps: [
+          "ಮೇಲ್ಭಾಗದಲ್ಲಿರುವ '➕ New Book' ಬಟನ್ ಮೇಲೆ ಕ್ಲಿಕ್ ಮಾಡಿ.",
+          "ಪುಸ್ತಕಕ್ಕೆ ಹೆಸರನ್ನು (ಉದಾ: ನಿಮ್ಮ ಮಗ ಅಥವಾ ಮಗಳ ಹೆಸರು) ನೀಡಿ, Primary Profile ಅನ್ನು ಆಯ್ಕೆ ಮಾಡಿ (ಮೊದಲು Profiles ಪುಟದಲ್ಲಿ ಜನ್ಮ ವಿವರಗಳನ್ನು ಸೇವ್ ಮಾಡಿರಬೇಕು).",
+          "Primary Profile ಬ್ಯಾನರ್ ಕೆಳಗೆ Primary Gotram ಅನ್ನು ನಮೂದಿಸಿದರೆ ಗೋತ್ರ ಮತ್ತು ಪ್ರವರ ಪರಿಶೀಲನೆ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ನಡೆಯುತ್ತದೆ.",
+        ],
+      },
+      {
+        title: "2. Matches ಅನ್ನು ಹೇಗೆ Add ಮತ್ತು Edit ಮಾಡುವುದು",
+        steps: [
+          "'➕ Add Match' ಮೇಲೆ ಕ್ಲಿಕ್ ಮಾಡಿ ಹೊಸ ಸಂಬಂಧದ ವಿವರಗಳನ್ನು ಸೇರಿಸಿ.",
+          "ಹೆಸರು, Gender, ಹುಟ್ಟಿದ ದಿನಾಂಕ, ಸಮಯ ಮತ್ತು ಹುಟ್ಟಿದ ಸ್ಥಳವನ್ನು ನಮೂದಿಸಿ (ಅಥವಾ ಈಗಾಗಲೇ ಸೇವ್ ಮಾಡಿದ Profile ನಿಂದ ಆಯ್ಕೆ ಮಾಡಿ).",
+          "ನಿಮ್ಮ ಮಾಹಿತಿಗಾಗಿ ಗೋತ್ರ, ವಿದ್ಯಾಭ್ಯಾಸ/ಉದ್ಯೋಗ, ಊರು ಮತ್ತು Contact ವಿವರಗಳನ್ನು ಸೇರಿಸಬಹುದು. ಬದಲಾವಣೆಗಾಗಿ '✏️ Edit' ಬಳಸಿ.",
+        ],
+      },
+      {
+        title: "3. Astrology Match Summary ಅನ್ನು ಅರ್ಥಮಾಡಿಕೊಳ್ಳುವುದು",
+        steps: [
+          "ಅಷ್ಟಕೂಟ ಅಂಕಗಳು (36 ಕ್ಕೆ), ಕುಜ ದೋಷ, ಗೋತ್ರ-ಪ್ರವರ, ಪಾಪ ಸಾಮ್ಯ ಮತ್ತು ದಶಾ ಸಂಧಿ ವಿವರಗಳು ತಕ್ಷಣವೇ ಲೆಕ್ಕಹಾಕಲ್ಪಡುತ್ತವೆ.",
+          "ಯಾವುದೇ ಪದದ (ಉದಾ: Nadi, Paapa Samyam, Dasha Sandhi) ಸರಳ ವಿವರಣೆಗಾಗಿ ಅದರ ಪಕ್ಕದಲ್ಲಿರುವ ಚಿಕ್ಕ 'i' ಬಟನ್ ಮೇಲೆ ಕ್ಲಿಕ್ ಮಾಡಿ.",
+          "ಸಂಪೂರ್ಣ ಲಗ್ನ/ನವಾಂಶ ಕುಂಡಲಿಗಳನ್ನು ನೋಡಲು 'Full Match ↗' ಮೇಲೆ ಕ್ಲಿಕ್ ಮಾಡಿ.",
+        ],
+      },
+      {
+        title: "4. ವಿಂಗಡಣೆ (Filter), Compare ಮತ್ತು Notes ಬರೆಯುವುದು",
+        steps: [
+          "ಪ್ರತಿ ಸಂಬಂಧಕ್ಕೆ New, Shortlisted, Checked, Spoken, Hold, Rejected ಸ್ಥಿತಿಯನ್ನು ನೀಡಬಹುದು ಹಾಗೂ Search/Sort ಬಳಸಬಹುದು.",
+          "2 ಅಥವಾ 3 ಸಂಬಂಧಗಳ ಮೇಲೆ 'Compare' ಟಿಕ್ ಮಾಡಿ, '⚖️ Compare Side-by-Side' ಮೂಲಕ ಒಟ್ಟಿಗೆ ಹೋಲಿಸಿ ನೋಡಬಹುದು.",
+          "ಕುಟುಂಬದ ಅಭಿಪ್ರಾಯಗಳನ್ನು 'Parent / Family Notes' ನಲ್ಲಿ ಮತ್ತು ಜ್ಯೋತಿಷಿಗಳ ಸಲಹೆಯನ್ನು 'Astrologer Remarks' ನಲ್ಲಿ ಬರೆದಿಡಬಹುದು (ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಸೇವ್ ಆಗುತ್ತದೆ).",
+        ],
+      },
+      {
+        title: "5. ಸುರಕ್ಷಿತವಾಗಿ ಹೇಗೆ Share ಮಾಡುವುದು (🔗 Share)",
+        steps: [
+          "ಜ್ಯೋತಿಷಿಗಳಿಗೆ ಅಥವಾ ಕುಟುಂಬದವರಿಗೆ ಕಳುಹಿಸಲು '🔗 Share' ಬಟನ್ ಮೇಲೆ ಕ್ಲಿಕ್ ಮಾಡಿ.",
+          "Privacy Safe: Share URL ನಲ್ಲಿ ವಧು-ವರರ ಹೆಸರು ಮತ್ತು ಜನ್ಮ ವಿವರಗಳು ಮಾತ್ರ ಇರುತ್ತವೆ. ಫೋನ್ ಸಂಖ್ಯೆ, Contact Person, Center ಮತ್ತು ನಿಮ್ಮ Personal Notes ಹೋಗುವುದಿಲ್ಲ.",
+          "ನಿಮ್ಮದೇ ಸಂದೇಶವನ್ನು ಟೈಪ್ ಮಾಡಿ (ಅಥವಾ '✨ Insert Summary' ಕ್ಲಿಕ್ ಮಾಡಿ), '💬 Share via WhatsApp' ಅಥವಾ '📋 Copy URL' ಮೂಲಕ ಕಳುಹಿಸಿ. '📄 Compatibility PDF' ಕೂಡ ಡೌನ್‌ಲೋಡ್ ಮಾಡಬಹುದು.",
+        ],
+      },
+      {
+        title: "6. Print ಮತ್ತು Backup (🖨️ Print / 📤 Export)",
+        steps: [
+          "'🖨️ Print' ಕ್ಲಿಕ್ ಮಾಡಿ ನಿಮಗೆ ಬೇಕಾದ Category (All, Shortlisted, Compared ಇತ್ಯಾದಿ) ಆಯ್ಕೆ ಮಾಡಿ, Astrologer Review ಕಾಲಮ್ ಇರುವ A4 ಶೀಟ್ ಅನ್ನು ಪ್ರಿಂಟ್ ತೆಗೆದುಕೊಳ್ಳಬಹುದು.",
+          "ಡೇಟಾ ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ ಇರುವುದರಿಂದ, ನಿಯಮಿತವಾಗಿ '📤 Export' ಮೂಲಕ JSON ಬ್ಯಾಕಪ್ ಸೇವ್ ಮಾಡಿಕೊಳ್ಳಿ (ಬೇರೆ ಸಾಧನದಲ್ಲಿ '📥 Import' ಮೂಲಕ ತರಬಹುದು).",
+        ],
+      },
+    ],
+    footerNote:
+      "ಸೂಚನೆ: ಇಲ್ಲಿರುವ ಅಂಕಗಳು ಕೇವಲ ಮಾರ್ಗದರ್ಶನಕ್ಕಾಗಿ ಮಾತ್ರ. ಕುಟುಂಬದ ವಿವೇಚನೆ, ಪರಸ್ಪರ ಒಪ್ಪಿಗೆ ಮತ್ತು ನಂಬಿಕಸ್ಥ ಜ್ಯೋತಿಷಿಗಳ ಸಲಹೆಯೊಂದಿಗೆ ಅಂತಿಮ ನಿರ್ಧಾರ ಕೈಗೊಳ್ಳಿ.",
+  },
+};
+
+const ASTRO_INFO_MAP: Record<string, { title: string; text: string }> = {
+  kuja: {
+    title: "Kuja Dosha (Manglik Check)",
+    text: "Compares Mars placement from Lagna and Moon in both charts. Similar Mars strength or classical cancellations often balance it—always confirm exceptions with an astrologer.",
+  },
+  gotra: {
+    title: "Gotra & Pravara",
+    text: "Traditional lineage check. Different Gotra and Pravara Rishis are preferred; if Same Pravara or Sagotra appears, consult family elders or a purohit.",
+  },
+  paapa: {
+    title: "Paapa Samyam",
+    text: "Compares benefic and malefic planetary weight across both charts so both partners have balanced planetary support.",
+  },
+  dasha: {
+    title: "Dasha Sandhi",
+    text: "Checks whether both Mahadashas are ending close together (within 6–12 months). If flagged, an astrologer can review the transition period.",
+  },
+  Nadi: {
+    title: "Nadi (Max 8)",
+    text: "Reflects health, vitality, and progeny harmony. Even when 0/8 (same Nadi), astrologers check classical exceptions such as different Rashi or Nakshatra Pada.",
+  },
+  Rashi: {
+    title: "Rashi / Bhakoot (Max 7)",
+    text: "Shows emotional, financial, and family wavelength between the two Moon signs.",
+  },
+  Bhakoot: {
+    title: "Bhakoot / Rashi (Max 7)",
+    text: "Shows emotional, financial, and family wavelength between the two Moon signs.",
+  },
+  Gana: {
+    title: "Gana (Max 6)",
+    text: "Compares temperament and lifestyle nature (Deva, Manushya, Rakshasa) for day-to-day harmony.",
+  },
+  Maitri: {
+    title: "Graha Maitri (Max 5)",
+    text: "Checks friendship between the Moon-sign lords—important for mental compatibility and mutual understanding.",
+  },
+  "Graha Maitri": {
+    title: "Graha Maitri (Max 5)",
+    text: "Checks friendship between the Moon-sign lords—important for mental compatibility and mutual understanding.",
+  },
+  Yoni: {
+    title: "Yoni (Max 4)",
+    text: "Indicates instinctive compatibility, physical harmony, and mutual affection.",
+  },
+  Tara: {
+    title: "Tara (Max 3)",
+    text: "Compares birth-star rhythm for shared luck, health, and longevity.",
+  },
+  Vashya: {
+    title: "Vashya (Max 2)",
+    text: "Reflects mutual attraction, adaptability, and natural give-and-take.",
+  },
+  Varna: {
+    title: "Varna (Max 1)",
+    text: "Indicates ego harmony, spiritual outlook, and shared work ethic.",
+  },
+};
 
 interface MatrimonyBookPageProps {
   theme: "light" | "dark";
@@ -177,10 +421,17 @@ export default function MatrimonyBookPage({
     createEmptyEntryForm(defaultCityKey),
   );
 
-  // Detail note feedback & WhatsApp template selector
-  const [copiedPhoneId, setCopiedPhoneId] = useState<string | null>(null);
-  const [waTemplateMode, setWaTemplateMode] = useState<WaTemplateMode>("intro");
+  // Share, Print & Info state
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+  const [customShareMessage, setCustomShareMessage] = useState("");
+  const [copiedShareUrl, setCopiedShareUrl] = useState(false);
+  const [copiedShareMsg, setCopiedShareMsg] = useState(false);
+  const [activeAstroInfoKey, setActiveAstroInfoKey] = useState<string | null>(null);
+  const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
+  const [printScope, setPrintScope] = useState<PrintScope>("all");
+  const [isGuideModalOpen, setIsGuideModalOpen] = useState(false);
+  const [guideLang, setGuideLang] = useState<GuideLang>("en");
   const [importFeedback, setImportFeedback] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -557,16 +808,6 @@ export default function MatrimonyBookPage({
     setProfiles(readBirthProfiles());
   };
 
-  const handleCopyPhone = async (entryId: string, phone: string) => {
-    try {
-      await navigator.clipboard.writeText(phone);
-      setCopiedPhoneId(entryId);
-      setTimeout(() => setCopiedPhoneId(null), 1800);
-    } catch {
-      // ignore clipboard errors
-    }
-  };
-
   const handleExportBook = () => {
     if (!activeBook) return;
     const json = exportMatrimonyBookJson(activeBook);
@@ -606,31 +847,69 @@ export default function MatrimonyBookPage({
     onNavigatePage("matching");
   };
 
-  const getWhatsAppHref = (
-    entry: MatrimonyEntry,
-    summary: MatrimonyBookMatchSummary | null,
-    mode: WaTemplateMode,
-  ): string | null => {
-    if (!activeBook) return null;
-    const phone = getEntryWhatsAppPhone(entry);
-    if (!phone) return null;
-    let message: string | undefined;
-    if (mode === "intro") {
-      message = buildIntroWhatsAppMessage(entry);
-    } else if (mode === "summary" && primaryProfile) {
-      message = buildMatchSummaryWhatsAppMessage(primaryProfile.name, entry, summary);
-    } else if (mode === "report" && primaryProfile) {
-      message = buildCompatibilityReportWhatsAppMessage(primaryProfile, entry, summary);
-    } else if (mode === "horoscope" && primaryProfile) {
-      message = buildPrimaryHoroscopeWhatsAppMessage(primaryProfile, primaryAstro);
+  const shareMatchUrl =
+    primaryProfile && selectedEntry
+      ? buildFullMatchShareUrl(primaryProfile, selectedEntry.birth)
+      : "";
+
+  const astrologerShareMessage =
+    primaryProfile && selectedEntry
+      ? buildAstrologerShareMessage(
+        primaryProfile,
+        selectedEntry,
+        selectedSummary,
+        activeBook?.primaryGotram,
+      )
+      : "";
+
+  const handleCopyShareValue = (value: string, kind: "url" | "msg") => {
+    if (!value) return;
+    navigator.clipboard?.writeText(value).catch(() => { });
+    if (kind === "url") {
+      setCopiedShareUrl(true);
+      setTimeout(() => setCopiedShareUrl(false), 1800);
+    } else {
+      setCopiedShareMsg(true);
+      setTimeout(() => setCopiedShareMsg(false), 1800);
     }
-    return buildWhatsAppUrl(phone, activeBook.defaultCountryCode, message);
   };
+
+  const finalShareMessage = useMemo(() => {
+    const trimmed = customShareMessage.trim();
+    if (!trimmed) {
+      return shareMatchUrl;
+    }
+    if (shareMatchUrl && !trimmed.includes(shareMatchUrl)) {
+      return `${trimmed}\n\n${shareMatchUrl}`;
+    }
+    return trimmed;
+  }, [customShareMessage, shareMatchUrl]);
 
   const reportPrintData = useMemo(() => {
     if (!isReportModalOpen || !primaryProfile || !selectedEntry) return null;
     return buildMatchingPrintData(primaryProfile, selectedEntry.birth);
   }, [isReportModalOpen, primaryProfile, selectedEntry]);
+
+  const printEntries = useMemo(() => {
+    if (!activeBook) return [];
+    if (printScope === "all") {
+      return activeBook.entries;
+    }
+    if (printScope === "compare") {
+      return compareEntries;
+    }
+    return activeBook.entries.filter((e) => e.status === printScope);
+  }, [activeBook, printScope, compareEntries]);
+
+  const triggerPrintWithScope = (scope: PrintScope) => {
+    setPrintScope(scope);
+    setIsPrintModalOpen(false);
+    window.setTimeout(() => window.print(), 60);
+  };
+
+  const toggleAstroInfo = (key: string) => {
+    setActiveAstroInfoKey((prev) => (prev === key ? null : key));
+  };
 
   const selectedCityObj = useMemo(
     () => cityByKey(entryForm.cityKey),
@@ -672,14 +951,30 @@ export default function MatrimonyBookPage({
               ))}
             </select>
             {primaryProfile && (
-              <button
-                type="button"
-                className="mbook-btn mbook-btn-primary mbook-no-print"
-                onClick={() => handleOpenFullMatch(selectedEntry)}
-                title="Open full Ashtakoota & Chart comparison"
-              >
-                Full Match ↗
-              </button>
+              <>
+                <button
+                  type="button"
+                  className="mbook-btn mbook-btn-primary mbook-no-print"
+                  onClick={() => handleOpenFullMatch(selectedEntry)}
+                  title="Open full Ashtakoota & Chart comparison"
+                >
+                  Full Match ↗
+                </button>
+                <button
+                  type="button"
+                  className="mbook-btn mbook-no-print"
+                  onClick={() => {
+                    setCustomShareMessage("");
+                    setCopiedShareUrl(false);
+                    setCopiedShareMsg(false);
+                    setIsShareModalOpen(true);
+                  }}
+                  title="Share Match URL & Summary with Astrologer or Friends (Privacy Safe)"
+                >
+                  <span aria-hidden="true">🔗</span>
+                  <span className="mbook-btn-label">Share</span>
+                </button>
+              </>
             )}
             <button
               type="button"
@@ -740,77 +1035,6 @@ export default function MatrimonyBookPage({
               <strong>{selectedEntry.location || "—"}</strong>
             </div>
           </div>
-
-          {selectedEntry.contact.phone && (
-            <div
-              className="mbook-no-print"
-              style={{
-                display: "flex",
-                flexWrap: "wrap",
-                gap: "0.5rem",
-                alignItems: "center",
-                marginTop: "0.35rem",
-              }}
-            >
-              {normalizePhoneForTel(
-                selectedEntry.contact.phone,
-                activeBook.defaultCountryCode,
-              ) && (
-                  <a
-                    href={`tel:${normalizePhoneForTel(
-                      selectedEntry.contact.phone,
-                      activeBook.defaultCountryCode,
-                    )}`}
-                    className="mbook-btn mbook-btn-call"
-                  >
-                    📞 Call Now
-                  </a>
-                )}
-
-              <select
-                className="mbook-select"
-                aria-label="WhatsApp message template"
-                value={waTemplateMode}
-                onChange={(e) => setWaTemplateMode(e.target.value as WaTemplateMode)}
-              >
-                <option value="intro">WA: Intro Message</option>
-                <option value="summary">WA: Send Match Summary</option>
-                <option value="report">WA: Compatibility Report (PDF)</option>
-                <option value="horoscope">WA: Primary Profile Horoscope</option>
-                <option value="empty">WA: Blank Chat</option>
-              </select>
-
-              {waTemplateMode === "report" && primaryProfile && (
-                <button
-                  type="button"
-                  className="mbook-btn"
-                  onClick={() => setIsReportModalOpen(true)}
-                  title="Download Compatibility Report PDF to attach on WhatsApp"
-                >
-                  📄 Compatibility PDF
-                </button>
-              )}
-
-              {getWhatsAppHref(selectedEntry, selectedSummary, waTemplateMode) && (
-                <a
-                  href={getWhatsAppHref(selectedEntry, selectedSummary, waTemplateMode) || "#"}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mbook-btn mbook-btn-wa"
-                >
-                  💬 Open WhatsApp
-                </a>
-              )}
-
-              <button
-                type="button"
-                className="mbook-btn"
-                onClick={() => handleCopyPhone(selectedEntry.id, selectedEntry.contact.phone)}
-              >
-                {copiedPhoneId === selectedEntry.id ? "✅ Copied" : "📋 Copy"}
-              </button>
-            </div>
-          )}
         </div>
 
         {/* Astrology Quick Summary */}
@@ -851,7 +1075,18 @@ export default function MatrimonyBookPage({
                 </strong>
               </div>
               <div className="mbook-info-item">
-                <span>Kuja Dosha Check</span>
+                <span>
+                  Kuja Dosha Check
+                  <button
+                    type="button"
+                    className={`mbook-info-btn mbook-no-print ${activeAstroInfoKey === "kuja" ? "active" : ""}`}
+                    onClick={() => toggleAstroInfo("kuja")}
+                    aria-label="What is Kuja Dosha Check?"
+                    title="Click for plain-language explanation"
+                  >
+                    i
+                  </button>
+                </span>
                 <strong>
                   {selectedSummary.kujaCompatible ? "✅ Compatible" : "⚠️ Check Needed"} (
                   {selectedSummary.kujaEntry.label})
@@ -859,7 +1094,18 @@ export default function MatrimonyBookPage({
               </div>
               {selectedGotraMatch && (
                 <div className="mbook-info-item">
-                  <span>Gotra &amp; Pravara Check</span>
+                  <span>
+                    Gotra &amp; Pravara Check
+                    <button
+                      type="button"
+                      className={`mbook-info-btn mbook-no-print ${activeAstroInfoKey === "gotra" ? "active" : ""}`}
+                      onClick={() => toggleAstroInfo("gotra")}
+                      aria-label="What is Gotra & Pravara Check?"
+                      title="Click for plain-language explanation"
+                    >
+                      i
+                    </button>
+                  </span>
                   <strong>
                     {selectedGotraMatch.status === "different"
                       ? "✅ "
@@ -871,14 +1117,36 @@ export default function MatrimonyBookPage({
                 </div>
               )}
               <div className="mbook-info-item">
-                <span>Paapa Samyam</span>
+                <span>
+                  Paapa Samyam
+                  <button
+                    type="button"
+                    className={`mbook-info-btn mbook-no-print ${activeAstroInfoKey === "paapa" ? "active" : ""}`}
+                    onClick={() => toggleAstroInfo("paapa")}
+                    aria-label="What is Paapa Samyam?"
+                    title="Click for plain-language explanation"
+                  >
+                    i
+                  </button>
+                </span>
                 <strong>
                   {selectedSummary.paapaSamyam.compatible ? "✅ " : "⚠️ "}
                   {selectedSummary.paapaSamyam.summary}
                 </strong>
               </div>
               <div className="mbook-info-item">
-                <span>Dasha Sandhi</span>
+                <span>
+                  Dasha Sandhi
+                  <button
+                    type="button"
+                    className={`mbook-info-btn mbook-no-print ${activeAstroInfoKey === "dasha" ? "active" : ""}`}
+                    onClick={() => toggleAstroInfo("dasha")}
+                    aria-label="What is Dasha Sandhi?"
+                    title="Click for plain-language explanation"
+                  >
+                    i
+                  </button>
+                </span>
                 <strong>
                   {selectedSummary.dashaSandhi.hasSandhi ? "⚠️ " : "✅ "}
                   {selectedSummary.dashaSandhi.hasSandhi
@@ -889,15 +1157,53 @@ export default function MatrimonyBookPage({
             </div>
 
             <div className="mbook-kuta-grid">
-              {selectedSummary.ashtakuta.kutas.map((kuta) => (
-                <div key={kuta.name} className="mbook-kuta-cell">
-                  <span>{kuta.name}</span>
-                  <strong>
-                    {kuta.score}/{kuta.max}
-                  </strong>
-                </div>
-              ))}
+              {selectedSummary.ashtakuta.kutas.map((kuta) => {
+                const hasInfo = Boolean(ASTRO_INFO_MAP[kuta.name]);
+                const isActive = activeAstroInfoKey === kuta.name;
+                return (
+                  <div
+                    key={kuta.name}
+                    className={`mbook-kuta-cell ${isActive ? "active" : ""}`}
+                  >
+                    <span>
+                      {kuta.name}
+                      {hasInfo && (
+                        <button
+                          type="button"
+                          className={`mbook-info-btn mbook-no-print ${isActive ? "active" : ""}`}
+                          onClick={() => toggleAstroInfo(kuta.name)}
+                          aria-label={`Explain ${kuta.name}`}
+                          title={`Click to learn about ${kuta.name}`}
+                        >
+                          i
+                        </button>
+                      )}
+                    </span>
+                    <strong>
+                      {kuta.score}/{kuta.max}
+                    </strong>
+                  </div>
+                );
+              })}
             </div>
+
+            {activeAstroInfoKey && ASTRO_INFO_MAP[activeAstroInfoKey] && (
+              <div className="mbook-astro-explain mbook-no-print" role="note">
+                <div>
+                  <strong>{ASTRO_INFO_MAP[activeAstroInfoKey].title}:</strong>{" "}
+                  {ASTRO_INFO_MAP[activeAstroInfoKey].text}
+                </div>
+                <button
+                  type="button"
+                  className="mbook-modal-close"
+                  onClick={() => setActiveAstroInfoKey(null)}
+                  aria-label="Close explanation"
+                  style={{ width: "24px", height: "24px", fontSize: "0.75rem", flexShrink: 0 }}
+                >
+                  ✕
+                </button>
+              </div>
+            )}
           </div>
         )}
 
@@ -979,6 +1285,15 @@ export default function MatrimonyBookPage({
         <div className="mbook-header-actions">
           <button
             type="button"
+            className="mbook-btn"
+            onClick={() => setIsGuideModalOpen(true)}
+            title="How to use Matrimony Book (English / తెలుగు / ಕನ್ನಡ)"
+          >
+            <span aria-hidden="true">❓</span>
+            <span className="mbook-btn-label">Guide</span>
+          </button>
+          <button
+            type="button"
             className="mbook-btn mbook-btn-primary"
             onClick={handleOpenNewBookModal}
           >
@@ -1015,8 +1330,11 @@ export default function MatrimonyBookPage({
               <button
                 type="button"
                 className="mbook-btn"
-                onClick={() => window.print()}
-                title="Print Matrimony Book"
+                onClick={() => {
+                  setPrintScope(statusFilter === "all" ? "all" : statusFilter);
+                  setIsPrintModalOpen(true);
+                }}
+                title="Choose category & print Matrimony Book"
               >
                 <span aria-hidden="true">🖨️</span>
                 <span className="mbook-btn-label">Print</span>
@@ -1268,11 +1586,6 @@ export default function MatrimonyBookPage({
                     const summary = entrySummaries.get(entry.id) ?? null;
                     const age = calculateAge(entry.birth.date);
                     const statusMeta = MATCH_STATUS_MAP[entry.status];
-                    const telHref = normalizePhoneForTel(
-                      entry.contact.phone,
-                      activeBook.defaultCountryCode,
-                    );
-                    const waHref = getWhatsAppHref(entry, summary, "intro");
                     const isSelected = selectedEntry?.id === entry.id;
 
                     return (
@@ -1368,26 +1681,6 @@ export default function MatrimonyBookPage({
                                 />
                                 <span>Compare</span>
                               </label>
-                              {telHref && (
-                                <a
-                                  href={`tel:${telHref}`}
-                                  className="mbook-mini-action mbook-btn-call"
-                                  title={`Call ${entry.contact.phone}`}
-                                >
-                                  📞 Call
-                                </a>
-                              )}
-                              {waHref && (
-                                <a
-                                  href={waHref}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="mbook-mini-action mbook-btn-wa"
-                                  title="Message on WhatsApp"
-                                >
-                                  💬 WA
-                                </a>
-                              )}
                             </div>
                           </div>
                         </article>
@@ -1405,6 +1698,34 @@ export default function MatrimonyBookPage({
             )}
           </>
         )}
+
+        <footer
+          style={{
+            marginTop: "1rem",
+            padding: "0.85rem 1rem",
+            borderRadius: "10px",
+            border: "1px solid var(--jk-border-light, #e2e8f0)",
+            background: "var(--jk-bg-card, #ffffff)",
+            fontSize: "0.8rem",
+            lineHeight: 1.55,
+            color: "var(--jk-text-muted, #64748b)",
+          }}
+        >
+          <p style={{ margin: "0 0 0.45rem" }}>
+            <strong>🙏 Gentle Note:</strong> The e-Jataka Matrimony Book is humbly offered as a
+            free, personal note-keeping and astrological calculation aid for parents and families.
+            It does not provide or promote any matchmaking, matrimonial, or paid consultation
+            services.
+          </p>
+          <p style={{ margin: 0 }}>
+            The numerical scores and astrological calculations presented here are intended for
+            reference only and should not be the sole basis for marriage decisions. Families are
+            respectfully encouraged to exercise thoughtful discernment, consider mutual
+            understanding, personal values, practical circumstances, and the willing consent of both
+            individuals, and seek guidance from a trusted family astrologer if desired before making
+            any final decisions.
+          </p>
+        </footer>
       </main>
 
       {/* New Book Modal */}
@@ -2007,6 +2328,14 @@ export default function MatrimonyBookPage({
               <button
                 type="button"
                 className="mbook-btn"
+                onClick={() => triggerPrintWithScope("compare")}
+                title="Print side-by-side comparison sheet"
+              >
+                🖨️ Print Comparison
+              </button>
+              <button
+                type="button"
+                className="mbook-btn"
                 onClick={() => {
                   setCompareIds([]);
                   setIsCompareModalOpen(false);
@@ -2020,6 +2349,332 @@ export default function MatrimonyBookPage({
                 onClick={() => setIsCompareModalOpen(false)}
               >
                 Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Share Match to Astrologer / Friend Modal */}
+      {isShareModalOpen && primaryProfile && selectedEntry && (
+        <div
+          className="mbook-modal-backdrop mbook-screen-only"
+          onClick={() => setIsShareModalOpen(false)}
+        >
+          <div
+            className="mbook-modal"
+            style={{ maxWidth: "560px" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mbook-modal-header">
+              <h3 style={{ margin: 0 }}>🔗 Share Match (Astrologer / Friends)</h3>
+              <button
+                type="button"
+                className="mbook-modal-close"
+                onClick={() => setIsShareModalOpen(false)}
+                aria-label="Close"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="mbook-modal-body">
+              <div
+                style={{
+                  padding: "0.6rem 0.75rem",
+                  borderRadius: "8px",
+                  background: "rgba(34, 197, 94, 0.1)",
+                  border: "1px solid rgba(34, 197, 94, 0.3)",
+                  fontSize: "0.84rem",
+                  marginBottom: "0.85rem",
+                }}
+              >
+                🔒 <strong>Privacy Safe:</strong> Only Bride &amp; Groom names and birth details are
+                shared. Phone number, contact person, center &amp; personal notes are{" "}
+                <strong>excluded</strong>.
+              </div>
+
+              <div className="mbook-field" style={{ marginBottom: "0.85rem" }}>
+                <label>Shareable Full Match URL</label>
+                <div style={{ display: "flex", gap: "0.5rem" }}>
+                  <input
+                    type="text"
+                    readOnly
+                    value={shareMatchUrl}
+                    onClick={(e) => (e.target as HTMLInputElement).select()}
+                    style={{ flex: 1, fontSize: "0.82rem" }}
+                  />
+                  <button
+                    type="button"
+                    className="mbook-btn mbook-btn-primary"
+                    onClick={() => handleCopyShareValue(shareMatchUrl, "url")}
+                  >
+                    {copiedShareUrl ? "✅ Copied" : "📋 Copy URL"}
+                  </button>
+                </div>
+              </div>
+
+              <div className="mbook-field" style={{ marginBottom: "0.75rem" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: "0.5rem",
+                    marginBottom: "0.25rem",
+                  }}
+                >
+                  <label htmlFor="mbook-custom-share-msg" style={{ margin: 0 }}>
+                    Custom Message (Optional)
+                  </label>
+                  <button
+                    type="button"
+                    className="mbook-btn"
+                    style={{ padding: "0.2rem 0.55rem", fontSize: "0.78rem" }}
+                    onClick={() => setCustomShareMessage(astrologerShareMessage)}
+                  >
+                    ✨ Insert Summary
+                  </button>
+                </div>
+                <textarea
+                  id="mbook-custom-share-msg"
+                  rows={5}
+                  value={customShareMessage}
+                  onChange={(e) => setCustomShareMessage(e.target.value)}
+                  placeholder="Type your custom message here (optional) — Match URL is included automatically..."
+                  style={{ fontSize: "0.84rem", lineHeight: 1.45, resize: "vertical" }}
+                />
+              </div>
+
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
+                <a
+                  href={buildWhatsAppShareUrl(finalShareMessage)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mbook-btn mbook-btn-wa"
+                >
+                  💬 Share via WhatsApp
+                </a>
+                <button
+                  type="button"
+                  className="mbook-btn"
+                  disabled={!finalShareMessage}
+                  onClick={() => handleCopyShareValue(finalShareMessage, "msg")}
+                >
+                  {copiedShareMsg ? "✅ Message Copied" : "📋 Copy Message"}
+                </button>
+                {selectedSummary && (
+                  <button
+                    type="button"
+                    className="mbook-btn"
+                    onClick={() => {
+                      setIsShareModalOpen(false);
+                      setIsReportModalOpen(true);
+                    }}
+                  >
+                    📄 Compatibility PDF
+                  </button>
+                )}
+              </div>
+            </div>
+            <div className="mbook-modal-footer">
+              <button
+                type="button"
+                className="mbook-btn"
+                onClick={() => setIsShareModalOpen(false)}
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 3-Language User Guide Modal */}
+      {isGuideModalOpen && (() => {
+        const guide = MATRIMONY_GUIDE_CONTENT[guideLang];
+        return (
+          <div
+            className="mbook-modal-backdrop mbook-screen-only"
+            onClick={() => setIsGuideModalOpen(false)}
+          >
+            <div
+              className="mbook-modal"
+              style={{ maxWidth: "680px", maxHeight: "88vh", display: "flex", flexDirection: "column" }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="mbook-modal-header">
+                <h3 style={{ margin: 0 }}>📖 {guide.modalTitle}</h3>
+                <button
+                  type="button"
+                  className="mbook-modal-close"
+                  onClick={() => setIsGuideModalOpen(false)}
+                  aria-label="Close"
+                >
+                  ✕
+                </button>
+              </div>
+              <div className="mbook-modal-body" style={{ overflowY: "auto" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    gap: "0.45rem",
+                    flexWrap: "wrap",
+                    marginBottom: "0.85rem",
+                  }}
+                >
+                  {(["en", "te", "kn"] as GuideLang[]).map((lang) => (
+                    <button
+                      key={lang}
+                      type="button"
+                      className={`mbook-btn ${guideLang === lang ? "mbook-btn-primary" : ""}`}
+                      onClick={() => setGuideLang(lang)}
+                    >
+                      {MATRIMONY_GUIDE_CONTENT[lang].langLabel}
+                    </button>
+                  ))}
+                </div>
+
+                <p
+                  style={{
+                    margin: "0 0 0.9rem",
+                    fontSize: "0.88rem",
+                    lineHeight: 1.5,
+                    color: "var(--jk-text-secondary)",
+                  }}
+                >
+                  {guide.intro}
+                </p>
+
+                <div style={{ display: "flex", flexDirection: "column", gap: "0.8rem" }}>
+                  {guide.sections.map((sec) => (
+                    <div
+                      key={sec.title}
+                      style={{
+                        padding: "0.7rem 0.85rem",
+                        borderRadius: "10px",
+                        border: "1px solid var(--jk-border-light, #e2e8f0)",
+                        background: "var(--jk-bg-subtle, #f8fafc)",
+                      }}
+                    >
+                      <h4 style={{ margin: "0 0 0.4rem", fontSize: "0.92rem" }}>{sec.title}</h4>
+                      <ul
+                        style={{
+                          margin: 0,
+                          paddingLeft: "1.15rem",
+                          fontSize: "0.84rem",
+                          lineHeight: 1.5,
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: "0.25rem",
+                        }}
+                      >
+                        {sec.steps.map((step, i) => (
+                          <li key={i}>{step}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+
+                <p
+                  style={{
+                    margin: "0.9rem 0 0",
+                    padding: "0.6rem 0.75rem",
+                    borderRadius: "8px",
+                    background: "rgba(217, 119, 6, 0.08)",
+                    border: "1px solid rgba(217, 119, 6, 0.25)",
+                    fontSize: "0.82rem",
+                    lineHeight: 1.45,
+                  }}
+                >
+                  {guide.footerNote}
+                </p>
+              </div>
+              <div className="mbook-modal-footer">
+                <button
+                  type="button"
+                  className="mbook-btn mbook-btn-primary"
+                  onClick={() => setIsGuideModalOpen(false)}
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Print Options Modal */}
+      {isPrintModalOpen && activeBook && (
+        <div
+          className="mbook-modal-backdrop mbook-screen-only"
+          onClick={() => setIsPrintModalOpen(false)}
+        >
+          <div
+            className="mbook-modal"
+            style={{ maxWidth: "420px" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mbook-modal-header">
+              <h3 style={{ margin: 0 }}>🖨️ Print Matrimony Book</h3>
+              <button
+                type="button"
+                className="mbook-modal-close"
+                onClick={() => setIsPrintModalOpen(false)}
+                aria-label="Close"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="mbook-modal-body">
+              <div className="mbook-field" style={{ marginBottom: "0.75rem" }}>
+                <label htmlFor="mbook-print-scope-select">Select Category to Print</label>
+                <select
+                  id="mbook-print-scope-select"
+                  className="mbook-select"
+                  value={printScope}
+                  onChange={(e) => setPrintScope(e.target.value as PrintScope)}
+                  style={{ width: "100%" }}
+                >
+                  <option value="all">
+                    All Matches ({activeBook.entries.length})
+                  </option>
+                  {MATCH_STATUS_LIST.map((st) => {
+                    const count = activeBook.entries.filter((e) => e.status === st.value).length;
+                    return (
+                      <option key={st.value} value={st.value}>
+                        {st.icon} {st.label} ({count})
+                      </option>
+                    );
+                  })}
+                  {compareEntries.length > 0 && (
+                    <option value="compare">
+                      ⚖️ Compared Selection ({compareEntries.length})
+                    </option>
+                  )}
+                </select>
+              </div>
+              <p style={{ margin: 0, fontSize: "0.84rem", color: "var(--jk-text-muted)" }}>
+                {printEntries.length > 0
+                  ? `${printEntries.length} match(es) ready to print.`
+                  : "No matches in this category."}
+              </p>
+            </div>
+            <div className="mbook-modal-footer">
+              <button
+                type="button"
+                className="mbook-btn"
+                onClick={() => setIsPrintModalOpen(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="mbook-btn mbook-btn-primary"
+                disabled={printEntries.length === 0}
+                onClick={() => triggerPrintWithScope(printScope)}
+              >
+                🖨️ Print Now
               </button>
             </div>
           </div>
@@ -2043,7 +2698,14 @@ export default function MatrimonyBookPage({
       {/* Compact Black & White Text-Oriented Print Sheet */}
       {activeBook && (
         <section className="mbook-print-sheet" aria-label="Printable Matrimony Book">
-          <h1 className="mbook-print-title">{activeBook.title}</h1>
+          <h1 className="mbook-print-title">
+            {activeBook.title}
+            {printScope === "all"
+              ? ""
+              : printScope === "compare"
+                ? " — Side-by-Side Comparison"
+                : ` — ${MATCH_STATUS_MAP[printScope].label}`}
+          </h1>
           <p className="mbook-print-primary">
             {primaryProfile
               ? `Primary: ${primaryProfile.name} (${primaryProfile.gender}) | DOB: ${displayBirthDate(primaryProfile.date)} ${primaryProfile.time}${primaryAstro
@@ -2051,27 +2713,31 @@ export default function MatrimonyBookPage({
                 : ""
               }`
               : "Primary Profile: Not selected"}{" "}
-            | Matches: {filteredEntries.length}
+            | Matches: {printEntries.length}
           </p>
 
           <table className="mbook-print-table">
+            <colgroup>
+              <col style={{ width: "4%" }} />
+              <col style={{ width: "23%" }} />
+              <col style={{ width: "25%" }} />
+              <col style={{ width: "8%" }} />
+              <col style={{ width: "40%" }} />
+            </colgroup>
             <thead>
               <tr>
                 <th>#</th>
                 <th>Name / DOB / Place</th>
                 <th>Nakshatra / Rashi / Kuja</th>
                 <th>Score</th>
-                <th>Contact &amp; Source</th>
-                <th>Status</th>
-                <th>Notes &amp; Remarks</th>
+                <th>Note</th>
               </tr>
             </thead>
             <tbody>
-              {filteredEntries.map((entry, idx) => {
+              {printEntries.map((entry, idx) => {
                 const summary = entrySummaries.get(entry.id) ?? null;
                 const gm = entryGotraMatches.get(entry.id) ?? null;
                 const age = calculateAge(entry.birth.date);
-                const statusMeta = MATCH_STATUS_MAP[entry.status];
                 const place = entry.birth.placeName || cityByKey(entry.birth.cityKey).name;
                 return (
                   <tr key={entry.id}>
@@ -2110,34 +2776,31 @@ export default function MatrimonyBookPage({
                         ? `${summary.ashtakuta.totalScore}/${summary.ashtakuta.maxScore}`
                         : "—"}
                     </td>
-                    <td>
-                      {entry.contact.phone || "—"}
-                      {entry.contact.contactPerson ? (
-                        <>
-                          <br />
-                          {entry.contact.contactPerson}
-                        </>
-                      ) : null}
-                      {entry.contact.sourceCenter ? (
-                        <>
-                          <br />
-                          {entry.contact.sourceCenter}
-                          {entry.contact.referenceId ? ` (${entry.contact.referenceId})` : ""}
-                        </>
-                      ) : null}
-                    </td>
-                    <td>{statusMeta.label}</td>
-                    <td>
-                      {entry.parentNotes ? `Family: ${entry.parentNotes}` : ""}
-                      {entry.parentNotes && entry.astrologerRemarks ? <br /> : null}
-                      {entry.astrologerRemarks ? `Astro: ${entry.astrologerRemarks}` : ""}
-                      {!entry.parentNotes && !entry.astrologerRemarks ? "—" : null}
+                    <td style={{ whiteSpace: "pre-wrap" }}>
+                      {entry.astrologerRemarks?.trim() || "—"}
                     </td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
+
+          <div className="mbook-print-disclaimer">
+            <p style={{ margin: "0 0 3pt" }}>
+              <strong>Gentle Note:</strong> The e-Jataka Matrimony Book is humbly offered as a free,
+              personal note-keeping and astrological calculation aid for parents and families. It
+              does not provide or promote any matchmaking, matrimonial, or paid consultation
+              services.
+            </p>
+            <p style={{ margin: 0 }}>
+              The numerical scores and astrological calculations presented here are intended for
+              reference only and should not be the sole basis for marriage decisions. Families are
+              respectfully encouraged to exercise thoughtful discernment, consider mutual
+              understanding, personal values, practical circumstances, and the willing consent of
+              both individuals, and seek guidance from a trusted family astrologer if desired before
+              making any final decisions.
+            </p>
+          </div>
         </section>
       )}
     </div>

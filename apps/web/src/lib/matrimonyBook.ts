@@ -761,6 +761,49 @@ export function buildPrimaryHoroscopeShareUrl(primary: BirthProfile): string {
   return url.toString();
 }
 
+export function buildWhatsAppShareUrl(message: string): string {
+  return `https://wa.me/?text=${encodeURIComponent(message.trim())}`;
+}
+
+export function buildAstrologerShareMessage(
+  primary: BirthProfile,
+  entry: MatrimonyEntry,
+  summary: MatrimonyBookMatchSummary | null,
+  primaryGotram?: string,
+): string {
+  const link = buildFullMatchShareUrl(primary, entry.birth);
+  const isPrimaryFemale = primary.gender.toLowerCase() === "female";
+  const brideBirth = isPrimaryFemale ? primary : entry.birth;
+  const groomBirth = isPrimaryFemale ? entry.birth : primary;
+  const brideGotra = (isPrimaryFemale ? primaryGotram : entry.gotram)?.trim();
+  const groomGotra = (isPrimaryFemale ? entry.gotram : primaryGotram)?.trim();
+
+  const formatPersonLine = (
+    role: "Bride" | "Groom",
+    birth: Omit<BirthProfile, "id">,
+    gotra?: string,
+  ): string => {
+    const place = birth.placeName || cityByKey(birth.cityKey).name;
+    const gotraPart = gotra ? ` | Gotram: ${gotra}` : "";
+    return `• ${role}: ${birth.name} (DOB: ${birth.date}, Time: ${birth.time}, Place: ${place}${gotraPart})`;
+  };
+
+  const lines = [
+    "Namaskaram, sharing Jataka matching details for review:",
+    formatPersonLine("Bride", brideBirth, brideGotra),
+    formatPersonLine("Groom", groomBirth, groomGotra),
+  ];
+
+  if (summary) {
+    lines.push(
+      `• Ashtakoota: ${summary.ashtakuta.totalScore}/${summary.ashtakuta.maxScore} | Kuja Dosha: ${summary.kujaCompatible ? "Compatible" : "Needs Check"}`,
+    );
+  }
+
+  lines.push("", "Open Full Match (Charts & Dasha):", link);
+  return lines.join("\n");
+}
+
 export function buildCompatibilityReportWhatsAppMessage(
   primary: BirthProfile,
   entry: MatrimonyEntry,

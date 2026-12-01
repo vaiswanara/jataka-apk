@@ -19,6 +19,10 @@
   box-sizing: border-box;
 }
 
+.app-content-wrapper > :not(.app-global-footer):not(.app-bottom-status-bar) {
+  min-height: auto;
+}
+
 /* --------------------------------------------------------------------------
    Top Navigation Menu Button (Header Hamburger on Mobile/Tablet)
    -------------------------------------------------------------------------- */
@@ -2162,11 +2166,17 @@ details.santana-wrapper-card summary.santana-header-row:hover .santana-toggle-ic
    ========================================================================== */
 .app-global-footer {
   width: 100%;
-  padding: 16px 20px 80px 20px;
+  padding: 8px 20px 24px 20px;
   box-sizing: border-box;
   display: flex;
   justify-content: center;
   background: transparent;
+}
+
+@media (max-width: 1023px) {
+  .app-global-footer {
+    padding-bottom: 80px;
+  }
 }
 
 .app-global-footer-inner {
