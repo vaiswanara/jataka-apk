@@ -1089,7 +1089,7 @@ export default function MatrimonyBookPage({
                   }}
                   title="Share Match URL & Summary with Astrologer or Friends (Privacy Safe)"
                 >
-                  <span aria-hidden="true">🔗</span>
+                  <span aria-hidden="true">🔗Share</span>
                   <span className="mbook-btn-label">Share</span>
                 </button>
               </>
@@ -1100,7 +1100,7 @@ export default function MatrimonyBookPage({
               onClick={() => handleOpenEditEntry(selectedEntry)}
               title="Edit match"
             >
-              <span aria-hidden="true">✏️</span>
+              <span aria-hidden="true">✏️Edit</span>
               <span className="mbook-btn-label">Edit</span>
             </button>
             <button
@@ -1109,7 +1109,7 @@ export default function MatrimonyBookPage({
               onClick={() => handleDeleteEntry(selectedEntry)}
               title="Delete match"
             >
-              🗑️
+              🗑️Delete
             </button>
           </div>
         </div>
@@ -2584,7 +2584,7 @@ export default function MatrimonyBookPage({
                     readOnly
                     value={shareMatchUrl}
                     onClick={(e) => (e.target as HTMLInputElement).select()}
-                    style={{ flex: 1, fontSize: "0.82rem" }}
+                    style={{ flex: 1 }}
                   />
                   <button
                     type="button"
@@ -2620,11 +2620,12 @@ export default function MatrimonyBookPage({
                 </div>
                 <textarea
                   id="mbook-custom-share-msg"
+                  className="mbook-textarea"
                   rows={5}
                   value={customShareMessage}
                   onChange={(e) => setCustomShareMessage(e.target.value)}
                   placeholder="Type your custom message here (optional) — Match URL is included automatically..."
-                  style={{ fontSize: "0.84rem", lineHeight: 1.45, resize: "vertical" }}
+                  style={{ lineHeight: 1.45, resize: "vertical" }}
                 />
               </div>
 
@@ -2635,7 +2636,7 @@ export default function MatrimonyBookPage({
                   rel="noopener noreferrer"
                   className="mbook-btn mbook-btn-wa"
                 >
-                  💬 Share via WhatsApp
+                  💬 Send(WhatsApp)
                 </a>
                 <button
                   type="button"
@@ -2643,7 +2644,7 @@ export default function MatrimonyBookPage({
                   disabled={!finalShareMessage}
                   onClick={() => handleCopyShareValue(finalShareMessage, "msg")}
                 >
-                  {copiedShareMsg ? "✅ Message Copied" : "📋 Copy Message"}
+                  {copiedShareMsg ? "✅ Message Copied" : "📋 Copy"}
                 </button>
                 {selectedSummary && (
                   <button
@@ -2654,7 +2655,7 @@ export default function MatrimonyBookPage({
                       setIsReportModalOpen(true);
                     }}
                   >
-                    📄 Compatibility PDF
+                    📄 PDF
                   </button>
                 )}
               </div>
