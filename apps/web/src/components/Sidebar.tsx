@@ -20,6 +20,7 @@ export interface PageMenuItem {
 interface SidebarProps extends NavigationSectionProps {
   isOpen: boolean;
   onClose: () => void;
+  onToggleDesktopSidebar?: () => void;
   activePage: AppPageId;
   onSelectPage: (id: AppPageId) => void;
   theme: "light" | "dark";
@@ -379,6 +380,7 @@ export const APP_PAGES: PageMenuItem[] = [
 export default function Sidebar({
   isOpen,
   onClose,
+  onToggleDesktopSidebar,
   activePage,
   onSelectPage,
   theme,
@@ -502,6 +504,17 @@ export default function Sidebar({
           >
             <CloseIcon />
           </button>
+          {onToggleDesktopSidebar && (
+            <button
+              type="button"
+              className="sidebar-desktop-toggle-btn"
+              onClick={onToggleDesktopSidebar}
+              aria-label="Hide sidebar"
+              title="Hide sidebar"
+            >
+              «
+            </button>
+          )}
         </div>
 
         <div className="sidebar-section-switch">

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState, useEffect } from "react";
 import HomePage from "./components/HomePage";
 import AnnouncementModal from "./components/AnnouncementModal";
-import Sidebar, { type AppPageId } from "./components/Sidebar";
+import Sidebar, { HamburgerIcon, type AppPageId } from "./components/Sidebar";
 import BottomStatusBar from "./components/BottomStatusBar";
 import PWAInstallPrompt from "./components/PWAInstallPrompt";
 import { readAppSettings } from "./lib/settings";
@@ -142,6 +142,23 @@ export default function App() {
     }
   });
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isDesktopSidebarHidden, setIsDesktopSidebarHidden] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("ejataka_desktop_sidebar_hidden") === "1";
+    } catch {
+      return false;
+    }
+  });
+
+  const handleToggleDesktopSidebar = () => {
+    setIsDesktopSidebarHidden((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("ejataka_desktop_sidebar_hidden", next ? "1" : "0");
+      } catch { }
+      return next;
+    });
+  };
   const [activeAnnouncement, setActiveAnnouncement] = useState<BroadcastMessage | null>(null);
 
   useEffect(() => {
@@ -252,11 +269,12 @@ export default function App() {
   };
 
   return (
-    <div className={`app-root ${theme}`}>
+    <div className={`app-root ${theme}${isDesktopSidebarHidden ? " desktop-sidebar-hidden" : ""}`}>
       {/* Sidebar Drawer Navigation */}
       <Sidebar
         isOpen={isSidebarOpen}
         onClose={handleCloseSidebar}
+        onToggleDesktopSidebar={handleToggleDesktopSidebar}
         activePage={activePage}
         onSelectPage={handleSelectPage}
         navigationSection={navigationSection}
@@ -264,6 +282,18 @@ export default function App() {
         theme={theme}
         onToggleTheme={toggleTheme}
       />
+
+      {isDesktopSidebarHidden && (
+        <button
+          type="button"
+          className="desktop-sidebar-reopen-btn"
+          onClick={handleToggleDesktopSidebar}
+          aria-label="Show sidebar"
+          title="Show sidebar"
+        >
+          <HamburgerIcon />
+        </button>
+      )}
 
       {/* Main Page Content with clearance for Bottom Status Bar */}
       <div className={`app-content-wrapper${activePage === "muhurtha-finder" ? " finder-app-content" : ""}`}>

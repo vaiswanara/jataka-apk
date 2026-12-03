@@ -722,42 +722,67 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
         </div>
       </div>
 
-      {EXTENDED_CONDITION_GROUPS.map(({ title, conditions: groupConditions }) => {
-        const query = conditionSearchQuery.trim().toLowerCase();
-        const filtered = groupConditions.filter(({ key, label }) => {
-          if (conditionActiveOnly && !overrides?.[key]) return false;
-          if (!query) return true;
-          return label.toLowerCase().includes(query) || key.toLowerCase().includes(query) || title.toLowerCase().includes(query);
-        });
-        if (filtered.length === 0) return null;
-        const enabledCount = groupConditions.filter(({ key }) => Boolean(overrides?.[key])).length;
-        return (
-          <details key={`${scopeKey}-${title}`} className="finder-condition-group" open={Boolean(query || conditionActiveOnly) ? true : undefined}>
-            <summary>
-              {title} <span>{enabledCount} / {groupConditions.length} enabled</span>
-            </summary>
-            {filtered.map(({ key, label }) => (
-              <label key={key}>
-                <input
-                  type="checkbox"
-                  checked={Boolean(overrides?.[key])}
-                  onChange={(event) => changeConditions({ [key]: event.target.checked })}
-                />
-                {label}
-              </label>
-            ))}
-          </details>
-        );
-      })}
+      {(() => {
+        const renderExtendedGroup = (
+          cat: (typeof EXTENDED_CONDITION_GROUPS)[number]["category"],
+          serialNumber: number,
+        ) => {
+          const group = EXTENDED_CONDITION_GROUPS.find((g) => g.category === cat);
+          if (!group) return null;
+          const { title, conditions: groupConditions } = group;
+          const query = conditionSearchQuery.trim().toLowerCase();
+          const filtered = groupConditions.filter(({ key, label }) => {
+            if (conditionActiveOnly && !overrides?.[key]) return false;
+            if (!query) return true;
+            return label.toLowerCase().includes(query) || key.toLowerCase().includes(query) || title.toLowerCase().includes(query);
+          });
+          if (filtered.length === 0) return null;
+          const enabledCount = groupConditions.filter(({ key }) => Boolean(overrides?.[key])).length;
+          return (
+            <details key={`${scopeKey}-${title}`} className="finder-condition-group" open={Boolean(query || conditionActiveOnly) ? true : undefined}>
+              <summary>
+                {serialNumber}. {title} <span>{enabledCount} / {groupConditions.length} enabled</span>
+              </summary>
+              {filtered.map(({ key, label }) => (
+                <label key={key}>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(overrides?.[key])}
+                    onChange={(event) => changeConditions({ [key]: event.target.checked })}
+                  />
+                  {label}
+                </label>
+              ))}
+            </details>
+          );
+        };
 
-      <FinderConditionGroups
-        key={`${scopeKey}-groups-${topicId}-${activeProfileId}`}
-        groups={conditionGroups}
-        conditions={conditions}
-        onChange={changeConditions}
-        searchQuery={conditionSearchQuery}
-        activeOnly={conditionActiveOnly}
-      />
+        return (
+          <>
+            <FinderConditionGroups
+              key={`${scopeKey}-groups-${topicId}-${activeProfileId}`}
+              groups={conditionGroups}
+              conditions={conditions}
+              onChange={changeConditions}
+              searchQuery={conditionSearchQuery}
+              activeOnly={conditionActiveOnly}
+              startNumber={1}
+            />
+
+            <FinderBhavaSettings
+              key={`${scopeKey}-bhava-main-${topicId}-${activeProfileId}`}
+              selections={conditions.bhavaRules}
+              onChange={(key, selection) => changeConditions({ bhavaRules: { ...overrides?.bhavaRules, [key]: selection } })}
+              searchQuery={conditionSearchQuery}
+              activeOnly={conditionActiveOnly}
+              onlyCategories={["placement", "rashi", "conjunction", "aspect", "avastha"]}
+              startNumber={2}
+            />
+
+            {renderExtendedGroup("varga", 7)}
+            {renderExtendedGroup("dasha", 8)}
+            {renderExtendedGroup("transit", 9)}
+            {renderExtendedGroup("strength", 10)}
 
       {(() => {
         const query = conditionSearchQuery.trim().toLowerCase();
@@ -793,7 +818,7 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
             open={Boolean(query || conditionActiveOnly) ? true : undefined}
           >
             <summary>
-              Ashtakavarga (SAV &amp; BAV) <span>{enabledCount} enabled</span>
+              11. Ashtakavarga (SAV &amp; BAV) <span>{enabledCount} enabled</span>
             </summary>
             <div className="ja-av-section">
               <div className="ja-av-row">
@@ -934,15 +959,23 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
           </details>
         );
       })()}
-      <FinderBhavaSettings
-        key={`${scopeKey}-bhava-${topicId}-${activeProfileId}`}
-        selections={conditions.bhavaRules}
-        onChange={(key, selection) => changeConditions({ bhavaRules: { ...overrides?.bhavaRules, [key]: selection } })}
-        searchQuery={conditionSearchQuery}
-        activeOnly={conditionActiveOnly}
-      />
+            {renderExtendedGroup("special", 12)}
+
+            <FinderBhavaSettings
+              key={`${scopeKey}-bhava-shuddhi-${topicId}-${activeProfileId}`}
+              selections={conditions.bhavaRules}
+              onChange={(key, selection) => changeConditions({ bhavaRules: { ...overrides?.bhavaRules, [key]: selection } })}
+              searchQuery={conditionSearchQuery}
+              activeOnly={conditionActiveOnly}
+              onlyCategories={["shuddhi"]}
+              startNumber={13}
+            />
+          </>
+        );
+      })()}
       <FinderCustomRuleSettings
         key={`${scopeKey}-custom-${topicId}-${activeProfileId}`}
+        titlePrefix="14. "
         rules={filterAnalyzerRulesForProfile(customRules, topicId, activeProfileId, overrides.customRuleIds)}
         event={topicId as SunriseEvent}
         date={date}
@@ -1227,24 +1260,14 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
                 </div>
                 <div className="ja-presets-bar">
                   <span className="ja-presets-label">Quick Presets:</span>
-                  {JATAKA_ANALYZER_PRESETS.map((preset) => (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      className={`ja-chip-btn${activePresetId === preset.id ? " active" : ""}`}
-                      onClick={() => applyPreset(preset.id)}
-                    >
-                      {preset.label}
-                    </button>
-                  ))}
                   <button
                     type="button"
                     className="ja-chip-btn"
                     style={{ borderColor: "#2563eb", color: "#1d4ed8", fontWeight: 600 }}
                     onClick={() => sutraDialog.current?.showModal()}
-                    title="Generate 3-Pillar Sutra (Sthaana • Karaka • Adhipatya)"
+                    title="Generate Trividha Parisheelana Sutra (Sthaana • Karaka • Adhipatya)"
                   >
-                    + 3-Pillar Sutra
+                    Trividha Parisheelana Sutra
                   </button>
                 </div>
               </section>
@@ -1681,7 +1704,7 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
           }}
         >
           <div className="finder-condition-content ja-sutra-content">
-            <h2 id="ja-sutra-title">3-Pillar Sutra Generator</h2>
+            <h2 id="ja-sutra-title">Trividha Parisheelana Sutra Generator</h2>
             <p className="ja-sutra-subtitle">
               Generates <strong>Sthaana Balam</strong>, <strong>Karaka Balam</strong>, and <strong>Adhipatya Balam</strong> conditions with section headers for this profile.
             </p>
@@ -1789,7 +1812,7 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
               Cancel
             </button>
             <button type="submit" className="finder-done-btn">
-              Generate 3-Pillar Sutra
+              Generate Trividha Parisheelana Sutra
             </button>
           </div>
         </form>

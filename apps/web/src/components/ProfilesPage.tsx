@@ -773,7 +773,7 @@ export default function ProfilesPage({
         name={formName}
         onNameChange={setFormName}
         nameLabel="Full Name *"
-        namePlaceholder="e.g. Srikanth, Lakshmi..."
+        namePlaceholder="e.g. Sridhar, Lakshmi..."
         gender={formGender}
         onGenderChange={setFormGender}
         date={formDate}

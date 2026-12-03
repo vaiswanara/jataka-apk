@@ -930,6 +930,22 @@
   }
 }
 
+.mbook-alliances-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--jk-text-primary, #0f172a);
+  padding: 0.15rem 0.25rem 0;
+}
+
+.mbook-alliances-count {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--jk-text-muted, #64748b);
+}
+
 .mbook-empty-card {
   background: var(--jk-bg-card, #ffffff);
   border: 1px dashed var(--jk-border, #cbd5e1);

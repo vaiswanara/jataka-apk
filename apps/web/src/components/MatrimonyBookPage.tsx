@@ -1570,6 +1570,11 @@ export default function MatrimonyBookPage({
               </div>
             </section>
 
+            <div className="mbook-alliances-heading">
+              <span>💍 Alliances / Matches</span>
+              <span className="mbook-alliances-count">({activeBook.entries.length})</span>
+            </div>
+
             {/* Search, Filter & Add Toolbar */}
             <section className="mbook-toolbar" aria-label="Search and filters">
               <div className="mbook-toolbar-top">
@@ -1654,7 +1659,7 @@ export default function MatrimonyBookPage({
               <div className="mbook-empty-card">
                 <p style={{ margin: 0, color: "var(--jk-text-secondary)" }}>
                   {activeBook.entries.length === 0
-                    ? "No matches added to this book yet. Click '+ Add Match' to record your first profile."
+                    ? "No matches added to this book yet. Click '+ Add' to record your first profile."
                     : "No matches match your current search or filter."}
                 </p>
                 {activeBook.entries.length === 0 && (
@@ -1718,7 +1723,7 @@ export default function MatrimonyBookPage({
                             )}
                             {summary && (
                               <span>
-                                {summary.kujaCompatible ? "✅ Kuja OK" : "⚠️ Check Kuja"}
+                                {summary.kujaCompatible ? "✅ Kuja Dosha: OK" : "⚠️ Kuja Dosha: Check"}
                               </span>
                             )}
                             {summary?.dashaSandhi.hasSandhi && <span>⚠️ Dasha Sandhi</span>}

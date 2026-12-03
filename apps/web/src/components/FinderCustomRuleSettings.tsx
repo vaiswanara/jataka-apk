@@ -22,6 +22,7 @@ type Props = {
   ruleStatuses?: Record<string, "pass" | "fail">;
   selectedRuleIds?: string[];
   onChangeSelectedRuleIds?: (ids: string[]) => void;
+  titlePrefix?: string;
 };
 
 function newClause(): CustomClause {
@@ -34,7 +35,7 @@ function newGroup(): CustomGroup {
 
 export default function FinderCustomRuleSettings({ rules, event, date, placeLabel, onSave, onPreview,
   fieldGroups = CUSTOM_FIELD_GROUPS, chartOptions, previewNote = "Uses this location and the birth details entered in the Finder.",
-  extraAction, defaultOpen, savedListBelow, ruleStatuses, selectedRuleIds, onChangeSelectedRuleIds,
+  extraAction, defaultOpen, savedListBelow, ruleStatuses, selectedRuleIds, onChangeSelectedRuleIds, titlePrefix = "",
 }: Props) {
   const [draft, setDraft] = useState<FinderCustomRule>();
   const [clauseCategories, setClauseCategories] = useState<Record<string, string>>({});
@@ -632,7 +633,7 @@ export default function FinderCustomRuleSettings({ rules, event, date, placeLabe
 
   return (
     <details className="finder-condition-group finder-custom-rules">
-      <summary>Custom Conditions <span>{enabledCount} enabled</span></summary>
+      <summary>{titlePrefix}Custom Conditions <span>{enabledCount} enabled</span></summary>
       {bodyContent}
     </details>
   );

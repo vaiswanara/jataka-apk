@@ -17,6 +17,8 @@ type Props = {
   searchQuery?: string;
   activeOnly?: boolean;
   excludedCategories?: BhavaRuleCategory[];
+  onlyCategories?: BhavaRuleCategory[];
+  startNumber?: number;
 };
 
 const AVASHTA_PLANET_SUBSETS: Record<string, readonly number[]> = {
@@ -75,10 +77,17 @@ export default function FinderBhavaSettings({
   searchQuery = "",
   activeOnly = false,
   excludedCategories = [],
+  onlyCategories,
+  startNumber,
 }: Props) {
   const query = searchQuery.trim().toLowerCase();
+  const visibleCategories = onlyCategories
+    ? onlyCategories
+        .map((id) => CATEGORIES.find((c) => c.id === id))
+        .filter((c): c is (typeof CATEGORIES)[number] => Boolean(c && !excludedCategories.includes(c.id)))
+    : CATEGORIES.filter((cat) => !excludedCategories.includes(cat.id));
 
-  return CATEGORIES.filter((cat) => !excludedCategories.includes(cat.id)).map((cat) => {
+  return visibleCategories.map((cat, catIdx) => {
     const rawGroups = BHAVA_RULE_GROUPS.filter((g) => g.category === cat.id);
     const activeCount = rawGroups
       .flatMap((g) => g.rules)
@@ -108,7 +117,7 @@ export default function FinderBhavaSettings({
     return (
       <details key={cat.id} className="finder-condition-group" open={isAutoOpen ? true : undefined}>
         <summary>
-          {cat.title} <span>{activeCount > 0 ? `${activeCount} active · ` : ""}{cat.subtitle}</span>
+          {startNumber !== undefined ? `${startNumber + catIdx}. ` : ""}{cat.title} <span>{activeCount > 0 ? `${activeCount} active · ` : ""}{cat.subtitle}</span>
         </summary>
         <p className="finder-category-description">{cat.description}</p>
         {filteredGroups.map(({ title, rules }) => (

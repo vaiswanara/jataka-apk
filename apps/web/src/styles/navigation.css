@@ -191,6 +191,10 @@
 }
 
 @media (max-width: 1023px) {
+  .sidebar-desktop-toggle-btn,
+  .desktop-sidebar-reopen-btn {
+    display: none !important;
+  }
   .sidebar-drawer:not(.open) {
     visibility: hidden;
     pointer-events: none;
@@ -509,7 +513,7 @@
     display: none !important;
   }
 
-  /* Permanent Docked Sidebar */
+  /* Permanent Docked Sidebar (collapsible manually on Desktop) */
   .sidebar-drawer {
     position: fixed !important;
     top: 0 !important;
@@ -519,9 +523,15 @@
     box-shadow: none !important;
     border-right: 1px solid var(--jk-border, #cbd5e1) !important;
     z-index: 100 !important;
-    transition: none !important;
+    transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.24s ease !important;
     visibility: visible !important;
     pointer-events: auto !important;
+  }
+
+  .app-root.desktop-sidebar-hidden .sidebar-drawer {
+    transform: translateX(-100%) !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
   }
 
   /* Hide close button in permanent desktop sidebar */
@@ -529,13 +539,90 @@
     display: none !important;
   }
 
-  /* Page displayed beside the permanent sidebar */
+  .sidebar-desktop-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid var(--jk-border-light, #e2e8f0);
+    background: var(--jk-bg-subtle, #f8fafc);
+    color: var(--jk-text-secondary, #475569);
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .sidebar-desktop-toggle-btn:hover {
+    background: var(--jk-bg-card, #ffffff);
+    color: var(--jk-accent, #d97706);
+    border-color: var(--jk-accent, #d97706);
+  }
+
+  .desktop-sidebar-reopen-btn {
+    position: fixed;
+    top: 10px;
+    left: 4px;
+    z-index: 950;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid var(--jk-border, #cbd5e1);
+    background: var(--jk-bg-card, #ffffff);
+    color: var(--jk-text-primary, #0f172a);
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+    cursor: pointer;
+    transition: transform 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .desktop-sidebar-reopen-btn:hover {
+    border-color: var(--jk-accent, #d97706);
+    color: var(--jk-accent, #d97706);
+    transform: translateY(-1px);
+  }
+
+  /* Page displayed beside the permanent sidebar with 1cm left/right margins */
   .app-content-wrapper {
     margin-left: var(--sidebar-width) !important;
     width: calc(100% - var(--sidebar-width)) !important;
     min-height: 100vh !important;
+    padding-left: 1cm !important;
+    padding-right: 1cm !important;
     padding-bottom: 24px !important;
+    box-sizing: border-box !important;
+    transition: margin-left 0.24s cubic-bezier(0.16, 1, 0.3, 1), width 0.24s cubic-bezier(0.16, 1, 0.3, 1);
     /* No bottom clearance needed on desktop */
+  }
+
+  .app-root.desktop-sidebar-hidden .app-content-wrapper {
+    margin-left: 0 !important;
+    width: 100% !important;
+  }
+
+  .app-content-wrapper .jataka-main-content,
+  .app-content-wrapper .jataka-analyzer-shell,
+  .app-content-wrapper .rs-container,
+  .app-content-wrapper .mbook-main,
+  .app-content-wrapper .profiles-main,
+  .app-content-wrapper .match-finder-container,
+  .app-content-wrapper .astroclock-main,
+  .app-content-wrapper .astro-terminal-container,
+  .app-content-wrapper .epata-main-container {
+    max-width: none !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  .app-content-wrapper .jataka-analyzer-page {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
   }
 
   /* Hide hamburger menu button on top nav since sidebar is already open */
@@ -548,6 +635,10 @@
    MOBILE & TABLET ADJUSTMENTS (< 1024px)
    ========================================================================== */
 @media (max-width: 1023px) {
+  .sidebar-desktop-toggle-btn,
+  .desktop-sidebar-reopen-btn {
+    display: none !important;
+  }
   .app-content-wrapper {
     margin-left: 0 !important;
     width: 100% !important;
@@ -2174,6 +2265,10 @@ details.santana-wrapper-card summary.santana-header-row:hover .santana-toggle-ic
 }
 
 @media (max-width: 1023px) {
+  .sidebar-desktop-toggle-btn,
+  .desktop-sidebar-reopen-btn {
+    display: none !important;
+  }
   .app-global-footer {
     padding-bottom: 80px;
   }

@@ -7,16 +7,18 @@ export default function FinderConditionGroups({
   onChange,
   searchQuery = "",
   activeOnly = false,
+  startNumber,
 }: {
   groups: ReturnType<typeof getFinderConditionGroups>;
   conditions: FinderConditions;
   onChange: (changes: FinderConditionOverrides) => void;
   searchQuery?: string;
   activeOnly?: boolean;
+  startNumber?: number;
 }) {
   const query = searchQuery.trim().toLowerCase();
 
-  return groups.map(({ title, conditions: group }) => {
+  return groups.map(({ title, conditions: group }, groupIdx) => {
     const filteredGroup = group.filter(({ key, label }) => {
       if (activeOnly && !conditions[key]) return false;
       if (!query) return true;
@@ -32,7 +34,7 @@ export default function FinderConditionGroups({
 
     return (
       <details key={title} className="finder-condition-group" open={isAutoOpen ? true : undefined}>
-        <summary>{title} <span>{group.filter(({ key }) => conditions[key]).length} / {group.length} enabled</span></summary>
+        <summary>{startNumber !== undefined ? `${startNumber + groupIdx}. ` : ""}{title} <span>{group.filter(({ key }) => conditions[key]).length} / {group.length} enabled</span></summary>
         {filteredGroup.map(({ key, label }) => {
           const toggle = <label key={key}>
             <input type="checkbox" checked={conditions[key]}
