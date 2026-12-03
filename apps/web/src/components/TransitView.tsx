@@ -53,17 +53,26 @@ export default function TransitView({
   const [isDoubleTransitCollapsed, setIsDoubleTransitCollapsed] = useState(false);
   const [isDashaSupportCollapsed, setIsDashaSupportCollapsed] = useState(false);
 
-  // Parse date into a Date object (defaults to noon 12:00 for stable planetary gochara)
+  // Parse date into a Date object using the current real system time
   const transitDateObj = useMemo(() => {
+    const now = new Date();
     try {
       const [year, month, day] = transitDateStr.split("-").map(Number);
       if (year && month && day) {
-        return new Date(year, month - 1, day, 12, 0, 0);
+        return new Date(
+          year,
+          month - 1,
+          day,
+          now.getHours(),
+          now.getMinutes(),
+          now.getSeconds(),
+          now.getMilliseconds()
+        );
       }
     } catch {
       // Fallback
     }
-    return new Date();
+    return now;
   }, [transitDateStr]);
 
   // Compute transit chart locally using the Swiss Ephemeris engine

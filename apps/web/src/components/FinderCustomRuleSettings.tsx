@@ -65,15 +65,13 @@ export default function FinderCustomRuleSettings({ rules, event, date, placeLabe
     [quickOpen, quickText, event, rules, editingFormulaRuleId],
   );
 
-  const quickTemplates: readonly { label: string; clause: CustomClause }[] = [
-    { label: "Lord in House", clause: { field: "bhava:lord_placement:2:require", value: 6, negate: false } },
-    { label: "Planet in House", clause: { field: "bhava:placement:Saturn:require", value: 6, negate: false } },
-    { label: "Lord in Rashi", clause: { field: "bhava:lord_rashi:1:require", value: 1, negate: false } },
-    { label: "Planet in Rashi", clause: { field: "bhava:rashi:Jupiter:require", value: 4, negate: false } },
-    { label: "Lord Strong", clause: { field: "classical:strength:lord-strong", value: 1, negate: false } },
-    { label: "Lord Weak", clause: { field: "classical:strength:lord-weak", value: 2, negate: false } },
-    { label: "Planet Assoc", clause: { field: "classical:planet-assoc:Moon", value: "Rahu", negate: false } },
-    { label: "Dasha MD Lord", clause: { field: "dasha:md:lord", value: 7, negate: false } },
+  const quickTemplates: readonly { label: string; name: string; clause: CustomClause }[] = [
+    { label: "Lord in House", name: "2nd Lord in 6th", clause: { field: "bhava:lord_placement:2:require", value: 6, negate: false } },
+    { label: "Planet in House", name: "Saturn in 6th", clause: { field: "bhava:placement:Saturn:require", value: 6, negate: false } },
+    { label: "Lord in Rashi", name: "Lagna Lord in Mesha", clause: { field: "bhava:lord_rashi:1:require", value: 1, negate: false } },
+    { label: "Planet in Rashi", name: "Jupiter in Karkataka", clause: { field: "bhava:rashi:Jupiter:require", value: 4, negate: false } },
+    { label: "Lord Strong", name: "Lagna Lord Strong", clause: { field: "classical:strength:lord-strong", value: 1, negate: false } },
+    { label: "Planet Assoc", name: "Moon-Rahu Assoc", clause: { field: "classical:planet-assoc:Moon", value: "Rahu", negate: false } },
   ];
 
   function change(next?: FinderCustomRule) {
@@ -204,6 +202,7 @@ export default function FinderCustomRuleSettings({ rules, event, date, placeLabe
           {visibleRules.map((rule) => {
             const st = ruleStatuses?.[rule.id];
             const checked = isRuleChecked(rule);
+            const formulaText = formatRuleToFormula(rule);
             return (
               <li key={rule.id}>
                 <label>
@@ -225,6 +224,9 @@ export default function FinderCustomRuleSettings({ rules, event, date, placeLabe
                   <span className="rs-rule-text">
                     <strong>{rule.name}</strong>
                     {rule.note && <span className="rs-rule-note"> ({rule.note})</span>}
+                    {formulaText && formulaText !== rule.name && (
+                      <code className="rs-rule-formula-chip">{formulaText}</code>
+                    )}
                   </span>
                 </label>
                 <div className="rs-rule-actions">
@@ -238,26 +240,22 @@ export default function FinderCustomRuleSettings({ rules, event, date, placeLabe
                     setFieldQuery("");
                     change(rule);
                   }}>Edit</button>
-                  {(() => {
-                    const formulaText = formatRuleToFormula(rule);
-                    if (!formulaText) return null;
-                    return (
-                      <button
-                        type="button"
-                        className="finder-save-button rs-btn-formula"
-                        disabled={Boolean(draft)}
-                        title="Open and edit this rule in Quick Formula"
-                        onClick={() => {
-                          const line = rule.name && rule.name !== formulaText ? `${rule.name} | ${formulaText}` : formulaText;
-                          setEditingFormulaRuleId(rule.id);
-                          setQuickText(line);
-                          setQuickOpen(true);
-                        }}
-                      >
-                        Formula
-                      </button>
-                    );
-                  })()}
+                  {formulaText && (
+                    <button
+                      type="button"
+                      className="finder-save-button rs-btn-formula"
+                      disabled={Boolean(draft)}
+                      title="Open and edit this rule in Quick Formula"
+                      onClick={() => {
+                        const line = rule.name && rule.name !== formulaText ? `${rule.name} | ${formulaText}` : formulaText;
+                        setEditingFormulaRuleId(rule.id);
+                        setQuickText(line);
+                        setQuickOpen(true);
+                      }}
+                    >
+                      Formula
+                    </button>
+                  )}
                   <button type="button" className="finder-save-button rs-btn-clone" disabled={Boolean(draft)} onClick={() => {
                     setTestDate(date);
                     setFieldQuery("");
@@ -294,58 +292,69 @@ export default function FinderCustomRuleSettings({ rules, event, date, placeLabe
   const bodyContent = (
     <>
       {!draft && <div className="finder-save-toolbar rs-action-bar">
-        <button type="button" className="finder-save-button rs-btn-primary" onClick={() => {
-          setTestDate(date);
-          setFieldQuery("");
-          setFormulaCopyMsg("");
-          change({ id: crypto.randomUUID?.() ?? `rule-${Date.now()}-${Math.random()}`, name: "", groups: [newGroup()], events: [event] });
-        }}>+ Add Condition</button>
-        <button type="button" className={`finder-save-button rs-btn-formula${quickOpen ? " rs-btn-active" : ""}`} onClick={() => {
-          setEditingFormulaRuleId(null);
-          setFormulaCopyMsg("");
-          if (quickOpen) setQuickText("");
-          setQuickOpen((v) => !v);
-        }}>
-          {quickOpen ? "Close Quick Formula" : "Quick Formula / Bulk"}
-        </button>
-        {rules.length > 0 && (
-          <button
-            type="button"
-            className="finder-save-button rs-btn-edit"
-            title="Copy all selected condition formulas as plain text (Name | Formula)"
-            onClick={async () => {
-              const targetRules = enabledCount > 0 ? rules.filter(isRuleChecked) : rules;
-              const lines = targetRules
-                .map((r) => {
-                  const formula = formatRuleToFormula(r);
-                  if (!formula) return null;
-                  return r.name && r.name !== formula ? `${r.name} | ${formula}` : formula;
-                })
-                .filter((line): line is string => Boolean(line));
-              if (lines.length === 0) {
-                setFormulaCopyMsg("No shorthand-compatible formulas found in the selected rules.");
-                return;
-              }
-              const text = lines.join("\n");
-              try {
-                await navigator.clipboard.writeText(text);
-                setFormulaCopyMsg(`Copied ${lines.length} plain-text formula(s) to clipboard! Paste into Quick Formula / Bulk to import anywhere.`);
-              } catch {
-                window.prompt(`Copy ${lines.length} formula(s):`, text);
-                setFormulaCopyMsg(`Prepared ${lines.length} plain-text formula(s).`);
-              }
-            }}
-          >
-            Copy All Formulas
+        <div className="rs-action-primary">
+          <button type="button" className="finder-save-button rs-btn-primary" onClick={() => {
+            setTestDate(date);
+            setFieldQuery("");
+            setFormulaCopyMsg("");
+            change({ id: crypto.randomUUID?.() ?? `rule-${Date.now()}-${Math.random()}`, name: "", groups: [newGroup()], events: [event] });
+          }}>+ New Condition</button>
+          <button type="button" className={`finder-save-button rs-btn-formula${quickOpen ? " rs-btn-active" : ""}`} onClick={() => {
+            setEditingFormulaRuleId(null);
+            setFormulaCopyMsg("");
+            if (quickOpen) setQuickText("");
+            setQuickOpen((v) => !v);
+          }}>
+            {quickOpen ? "Close Formula" : "Quick Formula"}
           </button>
+        </div>
+        {(rules.length > 0 || (!savedListBelow && enabledCount > 0) || extraAction) && (
+          <div className="rs-action-secondary">
+            {rules.length > 0 && (
+              <button
+                type="button"
+                className="finder-save-button rs-btn-subtle"
+                title="Copy all selected condition formulas as plain text (Name | Formula)"
+                onClick={async () => {
+                  const targetRules = enabledCount > 0 ? rules.filter(isRuleChecked) : rules;
+                  const lines = targetRules
+                    .map((r) => {
+                      const formula = formatRuleToFormula(r);
+                      if (!formula) return null;
+                      return r.name && r.name !== formula ? `${r.name} | ${formula}` : formula;
+                    })
+                    .filter((line): line is string => Boolean(line));
+                  if (lines.length === 0) {
+                    setFormulaCopyMsg("No shorthand-compatible formulas found in the selected rules.");
+                    return;
+                  }
+                  const text = lines.join("\n");
+                  try {
+                    await navigator.clipboard.writeText(text);
+                    setFormulaCopyMsg(`Copied ${lines.length} plain-text formula(s) to clipboard! Paste into Quick Formula to import anywhere.`);
+                  } catch {
+                    window.prompt(`Copy ${lines.length} formula(s):`, text);
+                    setFormulaCopyMsg(`Prepared ${lines.length} plain-text formula(s).`);
+                  }
+                }}
+              >
+                Copy All
+              </button>
+            )}
+            {!savedListBelow && enabledCount > 0 && (
+              <button type="button" className="finder-save-button rs-btn-danger" onClick={() => {
+                if (window.confirm(`Delete ${enabledCount} selected custom condition${enabledCount === 1 ? "" : "s"}? This cannot be undone.`)) {
+                  persist(rules.filter((rule) => !rule.events.includes(event)));
+                }
+              }}>Delete ({enabledCount})</button>
+            )}
+            {extraAction && (
+              <button type="button" className="finder-save-button rs-btn-subtle" onClick={extraAction.onClick}>
+                {extraAction.label}
+              </button>
+            )}
+          </div>
         )}
-        {!savedListBelow && enabledCount > 0 && <button type="button" className="finder-save-button rs-btn-danger" onClick={() => {
-          if (window.confirm(`Delete ${enabledCount} selected custom condition${enabledCount === 1 ? "" : "s"}? This cannot be undone.`)) {
-            persist(rules.filter((rule) => !rule.events.includes(event)));
-          }
-        }}>Delete Selected ({enabledCount})</button>}
-        {extraAction && <button type="button" className="finder-save-button"
-          onClick={extraAction.onClick}>{extraAction.label}</button>}
       </div>}
       {!draft && formulaCopyMsg && (
         <p style={{ margin: "0.35rem 0 0", fontSize: "0.8rem", color: "#15803d", fontWeight: 500 }}>
@@ -434,9 +443,8 @@ export default function FinderCustomRuleSettings({ rules, event, date, placeLabe
               />
             </label>
           </div>
-        <p>Every group must pass. Choose how checks within each group are combined.</p>
         <div className="rs-templates-bar">
-          <span className="rs-templates-label">Quick Templates:</span>
+          <span className="rs-templates-label">Starter Templates:</span>
           {quickTemplates.map((tpl, tplIndex) => (
             <button
               key={tpl.label}
@@ -446,9 +454,15 @@ export default function FinderCustomRuleSettings({ rules, event, date, placeLabe
                 const firstGroup = draft.groups[0];
                 if (!firstGroup) return;
                 const isDefaultSingle = firstGroup.clauses.length === 1 && firstGroup.clauses[0].field === "tithi";
-                changeGroup(0, {
-                  ...firstGroup,
-                  clauses: isDefaultSingle ? [tpl.clause] : [...firstGroup.clauses, tpl.clause],
+                const nextName = !draft.name.trim() ? tpl.name : draft.name;
+                change({
+                  ...draft,
+                  name: nextName,
+                  groups: draft.groups.map((g, gi) =>
+                    gi === 0
+                      ? { ...g, clauses: isDefaultSingle ? [tpl.clause] : [...g.clauses, tpl.clause] }
+                      : g,
+                  ),
                 });
               }}
             >
@@ -456,48 +470,44 @@ export default function FinderCustomRuleSettings({ rules, event, date, placeLabe
             </button>
           ))}
         </div>
-        <label style={{ marginBottom: "0.45rem" }}>Filter Check Fields
+        <div className="rs-field-search-row">
           <input
             type="search"
-            placeholder="Type to filter conditions (e.g. Strong, Rashi, Dasha, 6th Lord)..."
+            className="rs-field-search-input"
+            placeholder="Search check fields (e.g. Strong, Rashi, Dasha, 6th Lord)..."
             value={fieldQuery}
             onChange={(e) => setFieldQuery(e.target.value)}
           />
-        </label>
+        </div>
         {draft.groups.map((group, index) => {
-          const firstClause = group.clauses[0];
-          const firstCatKey = `${index}-0`;
-          const firstDefaultCat = firstClause
-            ? (fieldGroups.find(({ fields }) => fields.some((f) => f.key === firstClause.field))?.title ?? fieldGroups[0]?.title ?? "")
-            : "";
-          const firstSelectedCat = clauseCategories[firstCatKey] ?? firstDefaultCat;
-          const lastClauseIdx = group.clauses.length - 1;
-          const lastClause = group.clauses[lastClauseIdx];
-
           return (
             <fieldset className="finder-custom-group" key={index}>
-              <legend>Group {index + 1}</legend>
+              {draft.groups.length > 1 && <legend>Group {index + 1}</legend>}
               <div className="rs-group-top-row">
-                <label className="rs-match-field">Match
-                  <select value={group.mode} onChange={(e) => changeGroup(index, { ...group, mode: e.target.value === "any" ? "any" : "all" })}>
-                    <option value="all">All checks (AND)</option>
-                    <option value="any">Any check (OR)</option>
-                  </select>
-                </label>
-                {firstClause && (
-                  <label className="rs-category-field">Category
-                    <select value={firstSelectedCat} onChange={(e) => {
-                      const nextCat = e.target.value;
-                      setClauseCategories((prev) => ({ ...prev, [firstCatKey]: nextCat }));
-                      if (nextCat !== "__all__") {
-                        const firstField = fieldGroups.find(({ title }) => title === nextCat)?.fields[0];
-                        if (firstField) changeClause(index, 0, { field: firstField.key, value: firstField.options[0].key, negate: false, chart: firstClause.chart });
-                      }
-                    }}>
-                      <option value="__all__">All Categories</option>
-                      {fieldGroups.map(({ title }) => <option key={title} value={title}>{title}</option>)}
-                    </select>
-                  </label>
+                <div className="rs-match-pills" role="group" aria-label="Group match mode">
+                  <button
+                    type="button"
+                    className={`rs-match-pill${group.mode === "all" ? " active" : ""}`}
+                    onClick={() => changeGroup(index, { ...group, mode: "all" })}
+                  >
+                    Match ALL (AND)
+                  </button>
+                  <button
+                    type="button"
+                    className={`rs-match-pill${group.mode === "any" ? " active" : ""}`}
+                    onClick={() => changeGroup(index, { ...group, mode: "any" })}
+                  >
+                    Match ANY (OR)
+                  </button>
+                </div>
+                {draft.groups.length > 1 && (
+                  <button
+                    type="button"
+                    className="finder-save-button rs-btn-danger rs-btn-compact"
+                    onClick={() => change({ ...draft, groups: draft.groups.filter((_, i) => i !== index) })}
+                  >
+                    × Remove Group
+                  </button>
                 )}
               </div>
               {group.clauses.map((clause, clauseIndex) => {
@@ -525,77 +535,118 @@ export default function FinderCustomRuleSettings({ rules, event, date, placeLabe
                     .filter((g) => g.fields.length > 0)
                   : baseGroups;
                 return (
-                  <div className="finder-custom-clause rs-clause-row" key={clauseIndex}>
+                  <div className="finder-custom-clause rs-clause-row rs-clause-sentence" key={clauseIndex}>
                     {clauseIndex > 0 && (
-                      <label className="rs-clause-cat-inline">Category
-                        <select value={selectedCat} onChange={(e) => {
+                      <span className={`rs-connector-badge ${group.mode}`}>
+                        {group.mode === "all" ? "AND" : "OR"}
+                      </span>
+                    )}
+                    {!q && (
+                      <select
+                        className="rs-clause-cat-select"
+                        aria-label="Category"
+                        value={selectedCat}
+                        onChange={(e) => {
                           const nextCat = e.target.value;
                           setClauseCategories((prev) => ({ ...prev, [catKey]: nextCat }));
                           if (nextCat !== "__all__") {
                             const firstField = fieldGroups.find(({ title }) => title === nextCat)?.fields[0];
                             if (firstField) changeClause(index, clauseIndex, { field: firstField.key, value: firstField.options[0].key, negate: false, chart: clause.chart });
                           }
-                        }}>
-                          <option value="__all__">All Categories</option>
-                          {fieldGroups.map(({ title }) => <option key={title} value={title}>{title}</option>)}
-                        </select>
-                      </label>
+                        }}
+                      >
+                        <option value="__all__">All Categories</option>
+                        {fieldGroups.map(({ title }) => <option key={title} value={title}>{title}</option>)}
+                      </select>
                     )}
-                    <label className="rs-check-field">Check {clauseIndex + 1}
-                      <select value={clause.field} onChange={(e) => {
+                    <select
+                      className="rs-check-select"
+                      aria-label={`Check ${clauseIndex + 1}`}
+                      value={clause.field}
+                      onChange={(e) => {
                         const choice = customField(e.target.value);
                         changeClause(index, clauseIndex, { field: choice.key, value: choice.options[0].key, negate: false });
-                      }}>
-                        {visibleGroups.map(({ title, fields }) => <optgroup key={title} label={title}>
-                          {fields.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
-                        </optgroup>)}
-                      </select>
-                    </label>
-                    {(field.bhava || field.chartScoped) && chartOptions && <label className="rs-chart-field">Chart
-                      <select value={clause.chart ?? "D1"} onChange={(e) => {
-                        changeClause(index, clauseIndex, { ...clause, chart: e.target.value as CustomChartKey });
-                      }}>
+                      }}
+                    >
+                      {visibleGroups.map(({ title, fields }) => <optgroup key={title} label={title}>
+                        {fields.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
+                      </optgroup>)}
+                    </select>
+                    {(field.bhava || field.chartScoped) && chartOptions && (
+                      <select
+                        className="rs-chart-select"
+                        aria-label="Chart"
+                        value={clause.chart ?? "D1"}
+                        onChange={(e) => {
+                          changeClause(index, clauseIndex, { ...clause, chart: e.target.value as CustomChartKey });
+                        }}
+                      >
                         {chartOptions.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
                       </select>
-                    </label>}
-                    {!field.bhava && <label className="rs-comp-field">Comparison
-                      <select value={clause.negate ? "not" : "is"} onChange={(e) => changeClause(index, clauseIndex, { ...clause, negate: e.target.value === "not" })}>
-                        <option value="is">Is</option><option value="not">Is not</option>
-                      </select>
-                    </label>}
-                    <label className="rs-value-field">{field.bhava ? "House" : field.chartScoped ? "Selection" : "Value"}
-                      <select value={String(clause.value)} onChange={(e) => {
+                    )}
+                    {!field.bhava && (
+                      <button
+                        type="button"
+                        className={`rs-negate-pill${clause.negate ? " is-not" : ""}`}
+                        title="Click to toggle Is / Is not"
+                        onClick={() => changeClause(index, clauseIndex, { ...clause, negate: !clause.negate })}
+                      >
+                        {clause.negate ? "Is not" : "Is"}
+                      </button>
+                    )}
+                    <select
+                      className="rs-value-select"
+                      aria-label={field.bhava ? "House" : field.chartScoped ? "Selection" : "Value"}
+                      value={String(clause.value)}
+                      onChange={(e) => {
                         const value = field.options.find(({ key }) => String(key) === e.target.value)?.key;
                         if (value !== undefined) changeClause(index, clauseIndex, { ...clause, value });
-                      }}>
-                        {field.options.map(({ key, label }) => <option key={key} value={String(key)}>{label}</option>)}
-                      </select>
-                    </label>
+                      }}
+                    >
+                      {field.options.map(({ key, label }) => <option key={key} value={String(key)}>{label}</option>)}
+                    </select>
+                    {group.clauses.length > 1 && (
+                      <button
+                        type="button"
+                        className="rs-remove-clause-btn"
+                        title="Remove this check"
+                        aria-label="Remove check"
+                        onClick={() => changeGroup(index, { ...group, clauses: group.clauses.filter((_, ci) => ci !== clauseIndex) })}
+                      >
+                        ×
+                      </button>
+                    )}
                   </div>
                 );
               })}
               <div className="finder-save-toolbar rs-group-actions-row">
-                <button type="button" className="finder-save-button rs-btn-edit" onClick={() => changeGroup(index, { ...group, clauses: [...group.clauses, newClause()] })}>Add check</button>
-                <button type="button" className="finder-save-button rs-btn-clone" disabled={!lastClause}
-                  onClick={() => lastClause && changeGroup(index, { ...group, clauses: [...group.clauses, { ...lastClause }] })}>Clone check</button>
-                <button type="button" className="finder-save-button rs-btn-danger" disabled={group.clauses.length === 1}
-                  onClick={() => changeGroup(index, { ...group, clauses: group.clauses.slice(0, -1) })}>Remove check</button>
-                <button type="button" className="finder-save-button rs-btn-danger" disabled={draft.groups.length === 1}
-                  onClick={() => change({ ...draft, groups: draft.groups.filter((_, i) => i !== index) })}>Remove group</button>
+                <button
+                  type="button"
+                  className="finder-save-button rs-btn-edit rs-btn-compact"
+                  onClick={() => changeGroup(index, { ...group, clauses: [...group.clauses, newClause()] })}
+                >
+                  + {group.mode === "all" ? "AND" : "OR"}
+                </button>
               </div>
             </fieldset>
           );
         })}
-        <button type="button" className="finder-save-button" onClick={() => change({ ...draft, groups: [...draft.groups, newGroup()] })}>Add group</button>
-        <fieldset className="finder-custom-group">
-          <legend>Test at {placeLabel}</legend>
-          <div className="finder-custom-test-fields">
+        <button
+          type="button"
+          className="finder-save-button rs-btn-subtle rs-btn-compact"
+          onClick={() => change({ ...draft, groups: [...draft.groups, newGroup()] })}
+        >
+          + Add Group (AND)
+        </button>
+        <details className="finder-custom-group rs-test-details" open={Boolean(preview)}>
+          <summary className="rs-test-summary">Test on Chart ({placeLabel})</summary>
+          <div className="finder-custom-test-fields" style={{ marginTop: "0.55rem" }}>
             <label>Date<input type="date" value={testDate} onChange={(e) => { setTestDate(e.target.value); setPreview(undefined); setError(""); }} /></label>
             {needsTime && <label>Local time<input type="time" value={time} onChange={(e) => { setTime(e.target.value); setPreview(undefined); setError(""); }} /></label>}
-            <button type="button" className="finder-save-button" disabled={!testDate || Boolean(needsTime && !time)}
-              onClick={() => void testRule()}>{testing ? "Testing…" : "Test condition"}</button>
+            <button type="button" className="finder-save-button rs-btn-edit" disabled={!testDate || Boolean(needsTime && !time)}
+              onClick={() => void testRule()}>{testing ? "Testing…" : "Test Condition"}</button>
           </div>
-          <p>{previewNote}</p>
+          <p className="rs-test-note">{previewNote}</p>
           {preview && <div className="finder-custom-preview" role="status">
             <strong>{statusLabel(preview.status)}</strong>
             {preview.groups.map(({ status, results }, index) => <div key={index}>
@@ -605,11 +656,11 @@ export default function FinderCustomRuleSettings({ rules, event, date, placeLabe
               </li>)}</ul>
             </div>)}
           </div>}
-        </fieldset>
+        </details>
         <div className="finder-save-toolbar">
-          <button type="submit" className="finder-save-button">Save condition</button>
+          <button type="submit" className="finder-save-button rs-btn-primary">Save Condition</button>
           <button type="button" className="finder-save-button" onClick={() => change(undefined)}>Cancel</button>
-          {rules.some(({ id }) => id === draft.id) && <button type="button" className="finder-save-button"
+          {rules.some(({ id }) => id === draft.id) && <button type="button" className="finder-save-button rs-btn-danger"
             onClick={() => { if (window.confirm(`Delete "${draft.name}" from all events?`)) persist(rules.filter(({ id }) => id !== draft.id)); }}>Delete</button>}
         </div>
       </fieldset>

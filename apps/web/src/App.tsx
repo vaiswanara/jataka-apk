@@ -31,6 +31,7 @@ const ToolsPage = lazy(() => import("./components/ToolsPage"));
 const ResearchPage = lazy(() => import("./components/ResearchPage"));
 const PrashnaPage = lazy(() => import("./components/PrashnaPage"));
 const AstroTerminal = lazy(() => import("./components/AstroTerminal"));
+const AstrologyFundamentalsPage = lazy(() => import("./components/AstrologyFundamentalsPage"));
 const StudentLearningPage = lazy(() => import("./components/StudentLearningPage"));
 const DashaGocharaLab = lazy(() => import("./components/DashaGocharaLab"));
 const JatakaAnalyzerPage = lazy(() => import("./components/JatakaAnalyzerPage"));
@@ -93,6 +94,7 @@ function getInitialActivePage(): AppPageId {
       p === "research" ||
       p === "prashna" ||
       p === "terminal" ||
+      p === "astrology-fundamentals" ||
       p === "student-learning" ||
       p === "chart-practice" ||
       p === "dasha-gochara-lab" ||
@@ -470,6 +472,7 @@ export default function App() {
             />
           )}
 
+          {activePage === "astrology-fundamentals" && <AstrologyFundamentalsPage />}
           {activePage === "student-learning" && <StudentLearningPage />}
           {activePage === "chart-practice" && <StudentLearningPage practice />}
           {activePage === "dasha-gochara-lab" && <DashaGocharaLab />}

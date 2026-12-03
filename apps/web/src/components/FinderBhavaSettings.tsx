@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   BHAVA_NUMBERS,
   BHAVA_RULE_GROUPS,
@@ -26,6 +27,13 @@ const AVASHTA_PLANET_SUBSETS: Record<string, readonly number[]> = {
   combust: [3, 4, 5, 6, 7],
   retrograde: [3, 4, 5, 6, 7],
 };
+
+const HOUSE_SHORTCUTS: { label: string; houses: readonly number[] }[] = [
+  { label: "Kendra", houses: [1, 4, 7, 10] },
+  { label: "Trikona", houses: [1, 5, 9] },
+  { label: "Upachaya", houses: [3, 6, 10, 11] },
+  { label: "Dusthana", houses: [6, 8, 12] },
+];
 
 const CATEGORIES: {
   id: BhavaRuleCategory;
@@ -81,11 +89,42 @@ export default function FinderBhavaSettings({
   startNumber,
 }: Props) {
   const query = searchQuery.trim().toLowerCase();
+  const [targetFilterByCat, setTargetFilterByCat] = useState<Record<string, "all" | "graha" | "lord">>({});
+  const [modeFilterByCat, setModeFilterByCat] = useState<Record<string, "all" | "require" | "avoid">>({});
+
   const visibleCategories = onlyCategories
     ? onlyCategories
         .map((id) => CATEGORIES.find((c) => c.id === id))
         .filter((c): c is (typeof CATEGORIES)[number] => Boolean(c && !excludedCategories.includes(c.id)))
     : CATEGORIES.filter((cat) => !excludedCategories.includes(cat.id));
+
+  const formatSelectionPreview = (
+    houses: number[],
+    isRashi: boolean,
+    isConjunction: boolean,
+    isAvasthaLord: boolean,
+    isAvasthaPlanet: boolean,
+  ): string => {
+    if (houses.length === 0) return "";
+    if (houses.length > 4) return `${houses.length} selected`;
+    if (isRashi) {
+      return houses
+        .map((id) => RASHI_NAMES.find((r) => r.index === id)?.name.slice(0, 3) ?? String(id))
+        .join(", ");
+    }
+    if (isConjunction) {
+      return houses
+        .map((id) => CONJUNCTION_OPTIONS.find((c) => c.id === id)?.name ?? String(id))
+        .join(", ");
+    }
+    if (isAvasthaLord) return houses.map((id) => `L${id}`).join(", ");
+    if (isAvasthaPlanet) {
+      return houses
+        .map((id) => SANSKRIT_PLANET_SHORT[PLANETS[id - 1]] ?? PLANETS[id - 1] ?? String(id))
+        .join(", ");
+    }
+    return houses.map((h) => `H${h}`).join(", ");
+  };
 
   return visibleCategories.map((cat, catIdx) => {
     const rawGroups = BHAVA_RULE_GROUPS.filter((g) => g.category === cat.id);
@@ -93,11 +132,22 @@ export default function FinderBhavaSettings({
       .flatMap((g) => g.rules)
       .filter((r) => selections[r.key]?.enabled && (selections[r.key]?.houses.length ?? 0) > 0).length;
 
+    const targetFilter = query || activeOnly ? "all" : (targetFilterByCat[cat.id] ?? "all");
+    const modeFilter = query || activeOnly ? "all" : (modeFilterByCat[cat.id] ?? "all");
+    const hasSubgroupFilters = rawGroups.length > 1;
+
     const filteredGroups = rawGroups
+      .filter((g) => {
+        if (targetFilter === "graha") return g.title.startsWith("Graha");
+        if (targetFilter === "lord") return g.title.startsWith("Bhava Lord");
+        return true;
+      })
       .map(({ title, rules, category }) => {
-        const matchingRules = rules.filter(({ key, label, target }) => {
+        const matchingRules = rules.filter(({ key, label, target, required }) => {
           const isEnabled = selections[key]?.enabled && (selections[key]?.houses.length ?? 0) > 0;
           if (activeOnly && !isEnabled) return false;
+          if (modeFilter === "require" && required === false) return false;
+          if (modeFilter === "avoid" && required !== false) return false;
           if (!query) return true;
           const keyMatches = key.toLowerCase().includes(query);
           const labelMatches = label.toLowerCase().includes(query);
@@ -110,7 +160,8 @@ export default function FinderBhavaSettings({
       })
       .filter((g) => g.rules.length > 0);
 
-    if (filteredGroups.length === 0) return null;
+    if (filteredGroups.length === 0 && !hasSubgroupFilters) return null;
+    if (filteredGroups.length === 0 && (query || activeOnly)) return null;
 
     const isAutoOpen = Boolean(query || activeOnly);
 
@@ -120,6 +171,34 @@ export default function FinderBhavaSettings({
           {startNumber !== undefined ? `${startNumber + catIdx}. ` : ""}{cat.title} <span>{activeCount > 0 ? `${activeCount} active · ` : ""}{cat.subtitle}</span>
         </summary>
         <p className="finder-category-description">{cat.description}</p>
+        {hasSubgroupFilters && !query && !activeOnly && (
+          <div className="finder-bhava-filter-bar">
+            <div className="finder-bhava-filter-group" role="group" aria-label="Target filter">
+              {(["all", "graha", "lord"] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  className={`finder-chip${targetFilter === t ? " active" : ""}`}
+                  onClick={() => setTargetFilterByCat((prev) => ({ ...prev, [cat.id]: t }))}
+                >
+                  {t === "all" ? "All" : t === "graha" ? "Graha" : "Bhava Lord"}
+                </button>
+              ))}
+            </div>
+            <div className="finder-bhava-filter-group" role="group" aria-label="Rule mode filter">
+              {(["all", "require", "avoid"] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  className={`finder-chip${modeFilter === m ? " active" : ""}`}
+                  onClick={() => setModeFilterByCat((prev) => ({ ...prev, [cat.id]: m }))}
+                >
+                  {m === "all" ? "Both" : m === "require" ? "Require" : "Avoid"}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {filteredGroups.map(({ title, rules }) => (
           <div key={title} className="finder-subgroup-container">
             {filteredGroups.length > 1 && (
@@ -127,159 +206,154 @@ export default function FinderBhavaSettings({
                 <h4>{title}</h4>
               </div>
             )}
-            {title === "Graha Placement" && (
-              <p className="finder-category-description">
-                A named planet can occupy any one selected house. A group requirement applies to every selected house.
-              </p>
-            )}
-            {title === "Bhava Lord Placement" && (
-              <p className="finder-category-description">
-                The lord of each house is determined dynamically based on the Muhurtha Lagna.
-              </p>
-            )}
-            {title === "Graha Drishti" && (
-              <p className="finder-category-description">
-                Aspect requirements apply to every selected house. Group aspects use Guru/Sukra as benefics and Kuja/Shani as malefics.
-              </p>
-            )}
-            {title === "Bhava Lord Drishti" && (
-              <p className="finder-category-description">
-                Aspects cast by dynamic Bhava Lords or Functional Benefics (1, 4, 5, 7, 9, 10) / Malefics (6, 8, 12).
-              </p>
-            )}
-            {title === "Graha Conjunction" && (
-              <p className="finder-category-description">
-                Required or forbidden conjunction in the same sign. Use Benefics (Guru, Sukra) or Malefics (Surya, Kuja, Shani, Rahu, Ketu).
-              </p>
-            )}
-            {title === "Bhava Lord Conjunction" && (
-              <p className="finder-category-description">
-                Conjunction requirements for each dynamic Bhava Lord in any house.
-              </p>
-            )}
-            {title === "Graha Rashi Placement" && (
-              <p className="finder-category-description">
-                A named planet can occupy any one selected zodiac sign.
-              </p>
-            )}
             {rules.map(({ key, label, target, kind }) => {
               const { enabled, houses } = selections[key] ?? { enabled: false, houses: [] };
               const isRashi = kind === "rashi" || kind === "lord_rashi";
               const isAvasthaLord = kind === "avastha_lord";
               const isAvasthaPlanet = kind === "avastha_planet";
               const isConjunction = kind === "conjunction" || kind === "lord_conjunction";
+              const isHouseRule = !isRashi && !isAvasthaLord && !isAvasthaPlanet && !isConjunction;
               const autoOpenRule = Boolean(
                 query && (label.toLowerCase().includes(query) || (target && target.toLowerCase().includes(query)))
               );
+              const previewText = formatSelectionPreview(
+                houses,
+                isRashi,
+                isConjunction,
+                isAvasthaLord,
+                isAvasthaPlanet,
+              );
+
+              const toggleValue = (val: number) => {
+                const exists = houses.includes(val);
+                const nextHouses = exists
+                  ? houses.filter((v) => v !== val)
+                  : [...houses, val].sort((a, b) => a - b);
+                onChange(key, {
+                  enabled: nextHouses.length > 0 ? true : false,
+                  houses: nextHouses,
+                });
+              };
+
+              const applyPresetHouses = (presetHouses: readonly number[]) => {
+                const allPresent = presetHouses.every((h) => houses.includes(h));
+                const nextHouses = allPresent
+                  ? houses.filter((h) => !presetHouses.includes(h))
+                  : Array.from(new Set([...houses, ...presetHouses])).sort((a, b) => a - b);
+                onChange(key, {
+                  enabled: nextHouses.length > 0,
+                  houses: nextHouses,
+                });
+              };
+
               return (
                 <details key={key} className="finder-condition-options" open={autoOpenRule ? true : undefined}>
                   <summary>
-                    {label}
-                    {target && SANSKRIT_PLANET_SHORT[target] && ` (${SANSKRIT_PLANET_SHORT[target]})`}{" "}
                     <span>
-                      {houses.length} selected{!enabled && " · Filter off"}
+                      {label}
+                      {target && SANSKRIT_PLANET_SHORT[target] && ` (${SANSKRIT_PLANET_SHORT[target]})`}
+                    </span>
+                    <span className={enabled && houses.length > 0 ? "finder-rule-active-pill" : ""}>
+                      {enabled && houses.length > 0
+                        ? previewText
+                        : houses.length > 0
+                          ? `${houses.length} (off)`
+                          : "Off"}
                     </span>
                   </summary>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={enabled}
-                      onChange={(event) => onChange(key, { houses, enabled: event.target.checked })}
-                    />
-                    Apply this rule
-                  </label>
-                  <div className="finder-option-grid" role="group" aria-label={label}>
-                    {isConjunction ? (
-                      CONJUNCTION_OPTIONS.map(({ id: optId, name: optName }) => (
-                        <label key={optId}>
-                          <input
-                            type="checkbox"
-                            checked={houses.includes(optId)}
-                            onChange={(event) =>
-                              onChange(key, {
-                                enabled: enabled || (event.target.checked && houses.length === 0),
-                                houses: event.target.checked
-                                  ? [...houses, optId].sort((a, b) => a - b)
-                                  : houses.filter((value) => value !== optId),
-                              })
-                            }
-                          />
-                          {optName}
-                        </label>
-                      ))
-                    ) : isAvasthaLord ? (
-                      LORD_NUMBERS.map((lordNum) => (
-                        <label key={lordNum}>
-                          <input
-                            type="checkbox"
-                            checked={houses.includes(lordNum)}
-                            onChange={(event) =>
-                              onChange(key, {
-                                enabled: enabled || (event.target.checked && houses.length === 0),
-                                houses: event.target.checked
-                                  ? [...houses, lordNum].sort((a, b) => a - b)
-                                  : houses.filter((value) => value !== lordNum),
-                              })
-                            }
-                          />
-                          {formatLordName(lordNum)}
-                        </label>
-                      ))
-                    ) : isAvasthaPlanet ? (
-                      (AVASHTA_PLANET_SUBSETS[target ?? ""] ?? AVASHTA_PLANET_SUBSETS.neecha).map((planetIndex) => (
-                        <label key={planetIndex}>
-                          <input
-                            type="checkbox"
-                            checked={houses.includes(planetIndex)}
-                            onChange={(event) =>
-                              onChange(key, {
-                                enabled: enabled || (event.target.checked && houses.length === 0),
-                                houses: event.target.checked
-                                  ? [...houses, planetIndex].sort((a, b) => a - b)
-                                  : houses.filter((value) => value !== planetIndex),
-                              })
-                            }
-                          />
-                          {formatPlanetName(PLANETS[planetIndex - 1], "sanskrit")}
-                        </label>
-                      ))
-                    ) : isRashi ? (
-                      RASHI_NAMES.map(({ index: rashiNum, name }) => (
-                        <label key={rashiNum}>
-                          <input
-                            type="checkbox"
-                            checked={houses.includes(rashiNum)}
-                            onChange={(event) =>
-                              onChange(key, {
-                                enabled: enabled || (event.target.checked && houses.length === 0),
-                                houses: event.target.checked
-                                  ? [...houses, rashiNum].sort((a, b) => a - b)
-                                  : houses.filter((value) => value !== rashiNum),
-                              })
-                            }
-                          />
-                          {name}
-                        </label>
-                      ))
-                    ) : (
-                      BHAVA_NUMBERS.map((house) => (
-                        <label key={house}>
-                          <input
-                            type="checkbox"
-                            checked={houses.includes(house)}
-                            onChange={(event) =>
-                              onChange(key, {
-                                enabled: enabled || (event.target.checked && houses.length === 0),
-                                houses: event.target.checked
-                                  ? [...houses, house].sort((a, b) => a - b)
-                                  : houses.filter((value) => value !== house),
-                              })
-                            }
-                          />
-                          House {house}
-                        </label>
-                      ))
-                    )}
+
+                  <div className="finder-rule-compact-body">
+                    <div className="finder-rule-actions-row">
+                      {isHouseRule && (
+                        <div className="finder-house-shortcuts">
+                          {HOUSE_SHORTCUTS.map((sc) => {
+                            const active = sc.houses.every((h) => houses.includes(h));
+                            return (
+                              <button
+                                key={sc.label}
+                                type="button"
+                                className={`finder-shortcut-btn${active ? " active" : ""}`}
+                                onClick={() => applyPresetHouses(sc.houses)}
+                              >
+                                {sc.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                      {houses.length > 0 && (
+                        <button
+                          type="button"
+                          className="finder-shortcut-btn finder-shortcut-clear"
+                          onClick={() => onChange(key, { enabled: false, houses: [] })}
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
+
+                    <div
+                      className={`finder-pill-grid${isHouseRule ? " houses" : isRashi ? " rashis" : ""}`}
+                      role="group"
+                      aria-label={label}
+                    >
+                      {isConjunction ? (
+                        CONJUNCTION_OPTIONS.map(({ id: optId, name: optName }) => (
+                          <button
+                            key={optId}
+                            type="button"
+                            className={`finder-option-pill${houses.includes(optId) ? " active" : ""}`}
+                            onClick={() => toggleValue(optId)}
+                          >
+                            {optName}
+                          </button>
+                        ))
+                      ) : isAvasthaLord ? (
+                        LORD_NUMBERS.map((lordNum) => (
+                          <button
+                            key={lordNum}
+                            type="button"
+                            className={`finder-option-pill${houses.includes(lordNum) ? " active" : ""}`}
+                            onClick={() => toggleValue(lordNum)}
+                          >
+                            {formatLordName(lordNum)}
+                          </button>
+                        ))
+                      ) : isAvasthaPlanet ? (
+                        (AVASHTA_PLANET_SUBSETS[target ?? ""] ?? AVASHTA_PLANET_SUBSETS.neecha).map((planetIndex) => (
+                          <button
+                            key={planetIndex}
+                            type="button"
+                            className={`finder-option-pill${houses.includes(planetIndex) ? " active" : ""}`}
+                            onClick={() => toggleValue(planetIndex)}
+                          >
+                            {formatPlanetName(PLANETS[planetIndex - 1], "sanskrit")}
+                          </button>
+                        ))
+                      ) : isRashi ? (
+                        RASHI_NAMES.map(({ index: rashiNum, name }) => (
+                          <button
+                            key={rashiNum}
+                            type="button"
+                            className={`finder-option-pill${houses.includes(rashiNum) ? " active" : ""}`}
+                            onClick={() => toggleValue(rashiNum)}
+                          >
+                            {name}
+                          </button>
+                        ))
+                      ) : (
+                        BHAVA_NUMBERS.map((house) => (
+                          <button
+                            key={house}
+                            type="button"
+                            className={`finder-option-pill${houses.includes(house) ? " active" : ""}`}
+                            onClick={() => toggleValue(house)}
+                          >
+                            H{house}
+                          </button>
+                        ))
+                      )}
+                    </div>
                   </div>
                 </details>
               );

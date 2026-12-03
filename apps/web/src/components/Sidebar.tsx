@@ -1,12 +1,12 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Calculator, CalendarDays, ClipboardCheck, Grid2X2, HeartHandshake, Hourglass, ListChecks, Orbit, Telescope } from "lucide-react";
+import { BookOpen, Calculator, CalendarDays, ClipboardCheck, Grid2X2, HeartHandshake, Hourglass, ListChecks, Orbit, Telescope } from "lucide-react";
 import { BUILD_INFO } from "../lib/buildInfo";
 import { APP_DISPLAY_NAME } from "../lib/appVersion";
 import { getUnreadMessagesCount, MESSAGES_CHANGED_EVENT } from "../lib/messages";
 import { DASHA_GOCHARA_FINDER_TITLE, getPageSection, PLANET_PLACEMENT_FINDER_TITLE } from "../lib/navigationSections";
 import NavigationSectionSwitch, { type NavigationSectionProps } from "./NavigationSectionSwitch";
 
-export type AppPageId = "home" | "jataka" | "epata" | "live-classes" | "tools" | "research" | "matching" | "matrimony-book" | "match-finder" | "profiles" | "panchanga" | "sankalpa" | "astroclock" | "muhurtha" | "finder" | "muhurtha-finder" | "settings" | "about" | "support" | "privacy" | "messages" | "prashna" | "terminal" | "student-learning" | "chart-practice" | "dasha-gochara-lab" | "jataka-analyzer" | "rule-studio" | "birth-death";
+export type AppPageId = "home" | "jataka" | "epata" | "live-classes" | "tools" | "research" | "matching" | "matrimony-book" | "match-finder" | "profiles" | "panchanga" | "sankalpa" | "astroclock" | "muhurtha" | "finder" | "muhurtha-finder" | "settings" | "about" | "support" | "privacy" | "messages" | "prashna" | "terminal" | "astrology-fundamentals" | "student-learning" | "chart-practice" | "dasha-gochara-lab" | "jataka-analyzer" | "rule-studio" | "birth-death";
 
 export interface PageMenuItem {
   id: AppPageId;
@@ -349,6 +349,13 @@ export const APP_PAGES: PageMenuItem[] = [
     description: "Vedic CLI & Command Interface",
     icon: <TerminalIcon />,
     badge: "CLI",
+  },
+  {
+    id: "astrology-fundamentals",
+    title: "Astrology Fundamentals",
+    description: "Interactive Grahas, Rashis, Nakshatras, Bhavas & Maitri",
+    icon: <BookOpen size={20} aria-hidden="true" />,
+    href: "./?page=astrology-fundamentals",
   },
   {
     id: "settings",

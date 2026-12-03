@@ -255,6 +255,113 @@
 .finder-condition-options summary { padding: .5rem 0; font-weight: 600; }
 .finder-condition-options .finder-option-note { margin: 0 0 .35rem .75rem; font-size: .875rem; color: var(--mf-muted); }
 .finder-option-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); padding-bottom: .5rem; }
+
+.finder-bhava-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem;
+  margin: .25rem 0 .5rem;
+}
+
+.finder-bhava-filter-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: .3rem;
+}
+
+.finder-rule-active-pill {
+  padding: .1rem .45rem;
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.12);
+  color: #1d4ed8 !important;
+  font-weight: 700;
+  font-size: .78rem;
+}
+
+.finder-rule-compact-body {
+  display: flex;
+  flex-direction: column;
+  gap: .45rem;
+  padding: .25rem 0 .6rem .35rem;
+}
+
+.finder-rule-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .35rem;
+}
+
+.finder-house-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3rem;
+}
+
+.finder-shortcut-btn {
+  padding: .2rem .5rem;
+  border: 1px solid var(--mf-border, #cbd5e1);
+  border-radius: 6px;
+  background: var(--mf-surface, #ffffff);
+  color: var(--mf-muted, #475569);
+  font-size: .74rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.finder-shortcut-btn.active {
+  border-color: #2563eb;
+  background: rgba(37, 99, 235, 0.1);
+  color: #1d4ed8;
+}
+
+.finder-shortcut-clear {
+  border-color: rgba(220, 38, 38, 0.35);
+  color: #dc2626;
+}
+
+.finder-pill-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: .35rem;
+}
+
+.finder-pill-grid.houses {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.finder-pill-grid.rashis {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.finder-option-pill {
+  padding: .35rem .3rem;
+  border: 1px solid var(--mf-border, #cbd5e1);
+  border-radius: 7px;
+  background: var(--mf-surface, #ffffff);
+  color: var(--mf-ink, #0f172a);
+  font-size: .78rem;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  transition: background .12s ease, border-color .12s ease, color .12s ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.finder-option-pill:hover {
+  border-color: #2563eb;
+}
+
+.finder-option-pill.active {
+  border-color: #1d4ed8;
+  background: #1d4ed8;
+  color: #ffffff;
+}
 .finder-condition-footer {
   position: sticky;
   bottom: 0;

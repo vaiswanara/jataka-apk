@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState } from "react";
-import { CheckCircle2, Code2, HelpCircle, ListChecks, Pencil, Plus, Printer, Search, Settings, Users, X, XCircle } from "lucide-react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
+import { CheckCircle2, ChevronDown, ChevronUp, Code2, Copy, HelpCircle, ListChecks, Pencil, Plus, Printer, Search, Settings, Users, X, XCircle } from "lucide-react";
 import { cityByKey, getAllCities } from "../engine/cities";
 import { birthUtcOffsetHours } from "../lib/format";
 import { displayBirthDate } from "../lib/profiles";
@@ -113,9 +113,20 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
   // UI state
   const [resultFilter, setResultFilter] = useState<ResultFilter>("all");
   const [showInlineConditions, setShowInlineConditions] = useState(false);
+  const [birthBarCompact, setBirthBarCompact] = useState(false);
+  const [summaryCopied, setSummaryCopied] = useState(false);
+  const [metaEditor, setMetaEditor] = useState<
+    | { kind: "new-header"; level: 1 | 2 | 3 | 4; title: string; reference: string }
+    | { kind: "edit-header"; id: string; level: 1 | 2 | 3 | 4; title: string; reference: string }
+    | { kind: "edit-card"; id: string; originalTitle: string; customTitle: string; reference: string }
+    | null
+  >(null);
+  const metaDialog = useRef<HTMLDialogElement>(null);
   const [conditionSearchQuery, setConditionSearchQuery] = useState("");
   const [conditionActiveOnly, setConditionActiveOnly] = useState(false);
   const [activePresetId, setActivePresetId] = useState<string>("");
+  const inlineConditionsRef = useRef<HTMLDivElement>(null);
+  const dialogConditionsRef = useRef<HTMLDivElement>(null);
   const [dialogSnapshot, setDialogSnapshot] = useState<{
     overrides: AnalyzerConditionOverrides;
     customRules: FinderCustomRule[];
@@ -131,7 +142,6 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
   const [sutraHouse, setSutraHouse] = useState(7);
   const [sutraKaraka, setSutraKaraka] = useState("Venus");
   const [sutraMaitri, setSutraMaitri] = useState<"panchadha" | "natural">("panchadha");
-  const [sutraCombust, setSutraCombust] = useState(true);
   const [sutraPositive, setSutraPositive] = useState(false);
   const [sutraBhavatVarga, setSutraBhavatVarga] = useState(false);
   const [sutraDashaGochara, setSutraDashaGochara] = useState(false);
@@ -497,10 +507,16 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
     if (!analysis) return [];
     type ResultEntry =
       | { kind: "item"; id: string; item: (typeof analysis.items)[number] }
-      | { kind: "header"; id: string; title: string; level: 1 | 2 | 3 | 4 };
+      | { kind: "header"; id: string; title: string; level: 1 | 2 | 3 | 4; reference?: string };
     const entries: ResultEntry[] = [
       ...analysis.items.map((item) => ({ kind: "item" as const, id: item.id, item })),
-      ...(overrides?.resultHeaders ?? []).map((h) => ({ kind: "header" as const, id: h.id, title: h.title, level: (h.level ?? 3) as 1 | 2 | 3 | 4 })),
+      ...(overrides?.resultHeaders ?? []).map((h) => ({
+        kind: "header" as const,
+        id: h.id,
+        title: h.title,
+        level: (h.level ?? 3) as 1 | 2 | 3 | 4,
+        reference: h.reference,
+      })),
     ];
     const savedOrder = overrides?.resultOrder;
     if (!savedOrder || savedOrder.length === 0) return entries;
@@ -521,28 +537,181 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
   }, [orderedEntries, resultFilter]);
 
   const handleAddSectionHeader = (level: 1 | 2 | 3 | 4) => {
-    const raw = window.prompt(`Enter H${level} header title (e.g., ${level <= 2 ? "Main Section" : "Sub Section"}):`);
-    const title = raw?.trim();
-    if (!title) return;
-    const id = `header:${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-    const nextHeaders = [...(overrides?.resultHeaders ?? []), { id, title, level }];
-    const currentOrder = orderedEntries.map((e) => e.id);
-    const nextOrder = [id, ...currentOrder];
-    changeConditions({ resultHeaders: nextHeaders, resultOrder: nextOrder });
+    setMetaEditor({ kind: "new-header", level, title: "", reference: "" });
+    metaDialog.current?.showModal();
   };
 
-  const handleRenameSectionHeader = (headerId: string, currentTitle: string) => {
-    const raw = window.prompt("Rename section header:", currentTitle);
-    const title = raw?.trim();
-    if (!title || title === currentTitle) return;
-    const nextHeaders = (overrides?.resultHeaders ?? []).map((h) => (h.id === headerId ? { ...h, title } : h));
-    changeConditions({ resultHeaders: nextHeaders });
+  const handleEditSectionHeader = (header: { id: string; title: string; level: 1 | 2 | 3 | 4; reference?: string }) => {
+    setMetaEditor({
+      kind: "edit-header",
+      id: header.id,
+      level: header.level,
+      title: header.title,
+      reference: header.reference ?? "",
+    });
+    metaDialog.current?.showModal();
+  };
+
+  const handleEditCardMeta = (itemId: string, originalTitle: string) => {
+    const existing = overrides?.resultCardMeta?.[itemId];
+    setMetaEditor({
+      kind: "edit-card",
+      id: itemId,
+      originalTitle,
+      customTitle: existing?.customTitle ?? "",
+      reference: existing?.reference ?? "",
+    });
+    metaDialog.current?.showModal();
+  };
+
+  const handleSaveMetaEditor = (e: FormEvent) => {
+    e.preventDefault();
+    if (!metaEditor) return;
+    if (metaEditor.kind === "new-header") {
+      const title = metaEditor.title.trim();
+      if (!title) return;
+      const reference = metaEditor.reference.trim() || undefined;
+      const id = `header:${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+      const nextHeaders = [...(overrides?.resultHeaders ?? []), { id, title, level: metaEditor.level, reference }];
+      const currentOrder = orderedEntries.map((entry) => entry.id);
+      changeConditions({ resultHeaders: nextHeaders, resultOrder: [...currentOrder, id] });
+    } else if (metaEditor.kind === "edit-header") {
+      const title = metaEditor.title.trim();
+      if (!title) return;
+      const reference = metaEditor.reference.trim() || undefined;
+      const nextHeaders = (overrides?.resultHeaders ?? []).map((h) =>
+        h.id === metaEditor.id ? { ...h, title, reference } : h,
+      );
+      changeConditions({ resultHeaders: nextHeaders });
+    } else {
+      const customTitle = metaEditor.customTitle.trim() || undefined;
+      const reference = metaEditor.reference.trim() || undefined;
+      const nextMeta = { ...(overrides?.resultCardMeta ?? {}) };
+      if (!customTitle && !reference) {
+        delete nextMeta[metaEditor.id];
+      } else {
+        nextMeta[metaEditor.id] = { customTitle, reference };
+      }
+      changeConditions({ resultCardMeta: nextMeta });
+    }
+    metaDialog.current?.close();
+    setMetaEditor(null);
   };
 
   const handleDeleteSectionHeader = (headerId: string) => {
     const nextHeaders = (overrides?.resultHeaders ?? []).filter((h) => h.id !== headerId);
     const nextOrder = (overrides?.resultOrder ?? []).filter((id) => id !== headerId);
     changeConditions({ resultHeaders: nextHeaders, resultOrder: nextOrder });
+  };
+
+  const handleRemoveResultCard = (itemId: string, displayTitle: string) => {
+    if (!window.confirm(`Remove "${displayTitle}" from active conditions?`)) return;
+
+    const nextOrder = (overrides?.resultOrder ?? []).filter((id) => id !== itemId);
+    const nextMeta = { ...(overrides?.resultCardMeta ?? {}) };
+    delete nextMeta[itemId];
+    const baseCleanup: Partial<AnalyzerConditionOverrides> = {
+      resultOrder: nextOrder,
+      resultCardMeta: nextMeta,
+    };
+
+    if (itemId.startsWith("panchanga-")) {
+      const key = itemId.slice("panchanga-".length);
+      if (key === "tithi" || key === "nakshatra" || key === "vara" || key === "yoga" || key === "karana") {
+        changeConditions({ ...baseCleanup, [key]: false });
+      }
+      return;
+    }
+
+    if (itemId.startsWith("bhava-")) {
+      const ruleKey = itemId.slice("bhava-".length);
+      const nextBhava = { ...(overrides?.bhavaRules ?? conditions.bhavaRules) };
+      delete nextBhava[ruleKey];
+      changeConditions({
+        ...baseCleanup,
+        bhavaRules: nextBhava,
+      });
+      return;
+    }
+
+    if (itemId.startsWith("custom-")) {
+      const ruleId = itemId.slice("custom-".length);
+      const currentIds =
+        overrides?.customRuleIds ??
+        customRules.filter((r) => r.events.includes(topicId as SunriseEvent)).map((r) => r.id);
+      changeConditions({
+        ...baseCleanup,
+        customRuleIds: currentIds.filter((id) => id !== ruleId),
+      });
+      return;
+    }
+
+    if (itemId.startsWith("strength-sav-")) {
+      const suffix = itemId.slice("strength-sav-".length);
+      const houseNum = Number(suffix);
+      if (Number.isInteger(houseNum) && houseNum >= 1 && houseNum <= 12) {
+        changeConditions({
+          ...baseCleanup,
+          savHouses: (overrides?.savHouses ?? []).filter((h) => h !== houseNum),
+        });
+        return;
+      }
+    }
+
+    if (itemId.startsWith("strength-bav-")) {
+      const suffix = itemId.slice("strength-bav-".length);
+      if ((ASHTAKAVARGA_BAV_PLANETS as readonly string[]).includes(suffix)) {
+        changeConditions({
+          ...baseCleanup,
+          bavPlanets: (overrides?.bavPlanets ?? []).filter((p) => p !== suffix),
+        });
+        return;
+      }
+    }
+
+    const EXTENDED_ID_MAP: Record<string, keyof AnalyzerConditionOverrides> = {
+      "special-balarishta": "balarishta",
+      "special-nakshatra-pada-dosha": "nakshatraPadaDosha",
+      "special-vargottama-lagna": "vargottamaLagna",
+      "special-shubha-kartari-lagna": "shubhaKartariLagna",
+      "special-no-papa-kartari-lagna": "noPapaKartariLagna",
+      "special-gajakesari": "gajakesariYoga",
+      "special-budhaditya": "budhadityaYoga",
+      "special-pancha-mahapurusha": "panchaMahapurusha",
+      "special-no-kemadruma": "noKemadruma",
+      "special-neecha-bhanga": "neechaBhanga",
+      "special-no-graha-yuddha": "noGrahaYuddha",
+      "varga-d9-benefics-kendra": "d9BeneficsKendra",
+      "varga-d9-lagna-lord": "d9LagnaLordKendraTrikona",
+      "varga-d9-moon": "d9MoonKendraTrikona",
+      "varga-pushkara-lagna": "pushkaraNavamshaLagna",
+      "varga-pushkara-benefics": "pushkaraNavamshaBenefics",
+      "strength-shadbala-lagna-lord": "shadbalaLagnaLord",
+      "strength-bav-lagna-lord": "bavLagnaLord4",
+      "strength-bav-debilitated": "bavDebilitated4",
+      "strength-sav-kendra-gt-dusthana": "savKendraGtDusthana",
+      "strength-sav-trikona-gt-dusthana": "savTrikonaGtDusthana",
+      "strength-sav-1-gt-6": "sav1Gt6",
+      "strength-sav-11-gt-12": "sav11Gt12",
+      "transit-guru-favorable": "transitGuruFavorable",
+      "transit-shani-favorable": "transitShaniFavorable",
+      "transit-no-sade-sati": "noSadeSati",
+      "transit-no-ashtama-shani": "noAshtamaShani",
+      "transit-doubleTransitLagna": "doubleTransitLagna",
+      "transit-doubleTransit10th": "doubleTransit10th",
+      "transit-doubleTransit7th": "doubleTransit7th",
+      "dasha-md-kendra-trikona": "mdLordKendraTrikona",
+      "dasha-ad-kendra-trikona": "adLordKendraTrikona",
+      "dasha-md-not-dusthana": "mdLordNotDusthana",
+      "dasha-ad-not-dusthana": "adLordNotDusthana",
+      "dasha-md-benefic": "mdBenefic",
+      "dasha-md-ad-mutual": "mdAdMutualKendraTrikona",
+    };
+
+    const flagKey = EXTENDED_ID_MAP[itemId];
+    if (flagKey) {
+      changeConditions({ ...baseCleanup, [flagKey]: false });
+    }
   };
 
   const handleDropResultCard = (targetId: string) => {
@@ -1112,93 +1281,102 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
         </header>
 
         {/* Horoscope Input Bar */}
-        <section className="ja-card ja-input-card">
-          <div className="ja-input-row">
-            {birthProfiles.length > 0 && (
+        <section className={`ja-card ja-input-card${birthBarCompact && chartState.chart ? " ja-input-compact" : ""}`}>
+          {!(birthBarCompact && chartState.chart) && (
+            <div className="ja-input-row">
+              {birthProfiles.length > 0 && (
+                <div className="ja-field">
+                  <label htmlFor="ja-birth-profile">Horoscope</label>
+                  <select
+                    id="ja-birth-profile"
+                    value={selectedBirthProfileId}
+                    onChange={(e) => handleSelectBirthProfile(e.target.value)}
+                  >
+                    <option value="">Custom Entry</option>
+                    {birthProfiles.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} ({p.date})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
               <div className="ja-field">
-                <label htmlFor="ja-birth-profile">Horoscope</label>
+                <label htmlFor="ja-date">Birth Date</label>
+                <input
+                  id="ja-date"
+                  type="date"
+                  value={date}
+                  onChange={(e) => {
+                    setSelectedBirthProfileId("");
+                    setDate(e.target.value);
+                  }}
+                />
+              </div>
+
+              <div className="ja-field">
+                <label htmlFor="ja-time">Time</label>
+                <input
+                  id="ja-time"
+                  type="time"
+                  value={time}
+                  onChange={(e) => {
+                    setSelectedBirthProfileId("");
+                    setTime(e.target.value);
+                  }}
+                />
+              </div>
+
+              <div className="ja-field">
+                <label htmlFor="ja-city">Place</label>
                 <select
-                  id="ja-birth-profile"
-                  value={selectedBirthProfileId}
-                  onChange={(e) => handleSelectBirthProfile(e.target.value)}
+                  id="ja-city"
+                  value={cityKey}
+                  onChange={(e) => {
+                    setSelectedBirthProfileId("");
+                    setCityKey(e.target.value);
+                  }}
                 >
-                  <option value="">Custom Entry</option>
-                  {birthProfiles.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name} ({p.date})
+                  {cities.map((c) => (
+                    <option key={c.key} value={c.key}>
+                      {c.name}
                     </option>
                   ))}
                 </select>
               </div>
-            )}
 
-            <div className="ja-field">
-              <label htmlFor="ja-date">Birth Date</label>
-              <input
-                id="ja-date"
-                type="date"
-                value={date}
-                onChange={(e) => {
-                  setSelectedBirthProfileId("");
-                  setDate(e.target.value);
-                }}
-              />
+              <div className="ja-field">
+                <label htmlFor="ja-target-date">Transit / Dasha Date</label>
+                <input
+                  id="ja-target-date"
+                  type="date"
+                  value={targetDate}
+                  onChange={(e) => setTargetDate(e.target.value)}
+                />
+              </div>
             </div>
-
-            <div className="ja-field">
-              <label htmlFor="ja-time">Time</label>
-              <input
-                id="ja-time"
-                type="time"
-                value={time}
-                onChange={(e) => {
-                  setSelectedBirthProfileId("");
-                  setTime(e.target.value);
-                }}
-              />
-            </div>
-
-            <div className="ja-field">
-              <label htmlFor="ja-city">Place</label>
-              <select
-                id="ja-city"
-                value={cityKey}
-                onChange={(e) => {
-                  setSelectedBirthProfileId("");
-                  setCityKey(e.target.value);
-                }}
-              >
-                {cities.map((c) => (
-                  <option key={c.key} value={c.key}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="ja-field">
-              <label htmlFor="ja-target-date">Transit / Dasha Date</label>
-              <input
-                id="ja-target-date"
-                type="date"
-                value={targetDate}
-                onChange={(e) => setTargetDate(e.target.value)}
-              />
-            </div>
-          </div>
+          )}
 
           {chartState.chart && (
             <>
-              <div className="ja-birth-meta-line">
-                <span><strong>Profile:</strong> {selectedBirthProfile?.name || "Custom Entry"}</span>
-                <span><strong>DOB:</strong> {displayBirthDate(date)}</span>
-                <span><strong>Time:</strong> {time}</span>
-                <span><strong>Place:</strong> {chartState.placeLabel}</span>
-                <span><strong>Lat / Lon:</strong> {chartState.latitude.toFixed(4)}, {chartState.longitude.toFixed(4)}</span>
-                <span><strong>Timezone:</strong> UTC{chartState.tzOffsetHours >= 0 ? `+${chartState.tzOffsetHours}` : chartState.tzOffsetHours}</span>
-                <span><strong>Analysis Date:</strong> {targetDate}</span>
-              </div>
+              {!birthBarCompact && (
+                <div className="ja-birth-meta-line">
+                  <span><strong>Profile:</strong> {selectedBirthProfile?.name || "Custom Entry"}</span>
+                  <span><strong>DOB:</strong> {displayBirthDate(date)}</span>
+                  <span><strong>Time:</strong> {time}</span>
+                  <span><strong>Place:</strong> {chartState.placeLabel}</span>
+                  <span><strong>Lat / Lon:</strong> {chartState.latitude.toFixed(4)}, {chartState.longitude.toFixed(4)}</span>
+                  <span><strong>Timezone:</strong> UTC{chartState.tzOffsetHours >= 0 ? `+${chartState.tzOffsetHours}` : chartState.tzOffsetHours}</span>
+                  <span><strong>Analysis Date:</strong> {targetDate}</span>
+                </div>
+              )}
               <div className="ja-summary-strip">
+                {birthBarCompact && (
+                  <span className="ja-summary-pill ja-summary-profile">
+                    <strong>{selectedBirthProfile?.name || "Custom Entry"}</strong> ({displayBirthDate(date)})
+                  </span>
+                )}
                 <span className="ja-summary-pill">
                   <strong>Lagna:</strong> {formatRashiName(chartState.chart.ascendant.rasiIndex, settings.rashiNaming)}
                 </span>
@@ -1216,6 +1394,15 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
                     <strong>Dasha:</strong> {formatPlanetName(activeDasha.mahadasha, settings.planetNaming)} - {formatPlanetName(activeDasha.antardasha, settings.planetNaming)} - {formatPlanetName(activeDasha.pratyantardasha, settings.planetNaming)}
                   </span>
                 )}
+                <button
+                  type="button"
+                  className="ja-birth-toggle-btn"
+                  onClick={() => setBirthBarCompact((v) => !v)}
+                  title={birthBarCompact ? "Expand birth details form" : "Minimize birth details form"}
+                >
+                  {birthBarCompact ? <ChevronDown size={13} aria-hidden="true" /> : <ChevronUp size={13} aria-hidden="true" />}
+                  {birthBarCompact ? "Edit Birth" : "Compact"}
+                </button>
               </div>
             </>
           )}
@@ -1334,19 +1521,57 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
                     </button>
                   ))}
                 </div>
-                {orderedEntries.length > 1 && (
-                  <button
-                    type="button"
-                    className="ja-mode-btn"
-                    onClick={() => {
-                      setOrganizeDraftOrder(orderedEntries.map((e) => e.id));
-                      organizeDialog.current?.showModal();
-                    }}
-                    title="Open compact list to sort or jump items by row number"
-                  >
-                    <ListChecks size={13} aria-hidden="true" />
-                    Organize
-                  </button>
+                {(orderedEntries.length > 1 || (analysis && analysis.totalCount > 0)) && (
+                  <div className="ja-toolbar-actions">
+                    {orderedEntries.length > 1 && (
+                      <button
+                        type="button"
+                        className="ja-mode-btn"
+                        onClick={() => {
+                          setOrganizeDraftOrder(orderedEntries.map((e) => e.id));
+                          organizeDialog.current?.showModal();
+                        }}
+                        title="Open compact list to sort or jump items by row number"
+                      >
+                        <ListChecks size={13} aria-hidden="true" />
+                        <span>Organize</span>
+                      </button>
+                    )}
+                    {analysis && analysis.totalCount > 0 && (
+                      <button
+                        type="button"
+                        className={`ja-mode-btn${summaryCopied ? " active" : ""}`}
+                        onClick={async () => {
+                          const lines = [
+                            `${selectedBirthProfile?.name || "Custom Entry"} (${displayBirthDate(date)} ${time}, ${chartState.placeLabel})`,
+                            `${topicLabel} · ${profileLabel} — ${analysis.passedCount} Passed, ${analysis.failedCount} Failed (${passRate}%)`,
+                            "",
+                            ...filteredEntries.map((entry) => {
+                              if (entry.kind === "header") {
+                                return `\n[${entry.title}]${entry.reference ? ` (${entry.reference})` : ""}`;
+                              }
+                              const cardMeta = overrides?.resultCardMeta?.[entry.item.id];
+                              const displayTitle = cardMeta?.customTitle || entry.item.title;
+                              const refNote = cardMeta?.reference ? ` [Ref: ${cardMeta.reference}]` : "";
+                              return `${entry.item.status === "pass" ? "PASS" : "FAIL"}: ${displayTitle}${entry.item.detail ? ` — ${entry.item.detail}` : ""}${refNote}`;
+                            }),
+                          ];
+                          const text = lines.join("\n").trim();
+                          try {
+                            await navigator.clipboard.writeText(text);
+                            setSummaryCopied(true);
+                            window.setTimeout(() => setSummaryCopied(false), 2000);
+                          } catch {
+                            window.prompt("Copy Analysis Summary:", text);
+                          }
+                        }}
+                        title="Copy filtered Pass/Fail results as plain text"
+                      >
+                        <Copy size={13} aria-hidden="true" />
+                        <span>{summaryCopied ? "Copied!" : "Copy Summary"}</span>
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
 
@@ -1389,15 +1614,18 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
                           title="Drag to position this section header"
                           className={`ja-result-section-header ja-header-h${entry.level}${draggedResultId === entry.id ? " ja-dragging" : ""}${dragOverResultId === entry.id && draggedResultId !== entry.id ? " ja-drag-over" : ""}`}
                         >
-                          <span className="ja-section-header-title">{entry.title}</span>
+                          <div className="ja-section-header-main">
+                            <span className="ja-section-header-title">{entry.title}</span>
+                            {entry.reference && <span className="ja-section-header-ref">{entry.reference}</span>}
+                          </div>
                           <span className="ja-section-header-actions">
                             <button
                               type="button"
                               className="ja-section-icon-btn"
-                              title="Rename section header"
+                              title="Edit section header & reference"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                handleRenameSectionHeader(entry.id, entry.title);
+                                handleEditSectionHeader(entry);
                               }}
                             >
                               <Pencil size={12} aria-hidden="true" />
@@ -1418,6 +1646,7 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
                       );
                     }
                     const item = entry.item;
+                    const cardMeta = overrides?.resultCardMeta?.[item.id];
                     return (
                       <div
                         key={item.id}
@@ -1446,10 +1675,36 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
                         className={`ja-result-item ${item.status}${draggedResultId === item.id ? " ja-dragging" : ""}${dragOverResultId === item.id && draggedResultId !== item.id ? " ja-drag-over" : ""}`}
                       >
                         <div className="ja-result-main">
-                          <div className="ja-result-title">{item.title}</div>
+                          <div className="ja-result-title">{cardMeta?.customTitle || item.title}</div>
+                          {cardMeta?.customTitle && <div className="ja-result-subtitle">{item.title}</div>}
                           <div className="ja-result-detail">{item.detail}</div>
+                          {cardMeta?.reference && <div className="ja-result-ref">{cardMeta.reference}</div>}
                         </div>
                         <div className="ja-result-meta">
+                          <div className="ja-result-card-actions">
+                            <button
+                              type="button"
+                              className="ja-section-icon-btn"
+                              title="Edit condition name & shloka/reference"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleEditCardMeta(item.id, item.title);
+                              }}
+                            >
+                              <Pencil size={12} aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              className="ja-section-icon-btn ja-section-del-btn"
+                              title="Remove condition"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleRemoveResultCard(item.id, cardMeta?.customTitle || item.title);
+                              }}
+                            >
+                              <X size={13} aria-hidden="true" />
+                            </button>
+                          </div>
                           <span className={`ja-status-badge ${item.status}`}>
                             {item.status === "pass" ? <CheckCircle2 size={13} /> : <XCircle size={13} />}
                             {item.status === "pass" ? "PASS" : "FAIL"}
@@ -1475,6 +1730,18 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
                   <div className="ja-score-badges">
                     <button
                       type="button"
+                      className="ja-clear-btn"
+                      onClick={() => {
+                        inlineConditionsRef.current?.querySelectorAll("details[open]").forEach((el) => {
+                          (el as HTMLDetailsElement).open = false;
+                        });
+                      }}
+                      title="Collapse all open condition sections"
+                    >
+                      Collapse All
+                    </button>
+                    <button
+                      type="button"
                       className="ja-clear-all-btn"
                       onClick={clearAllConditions}
                     >
@@ -1490,7 +1757,7 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
                   </div>
                 </div>
                 {conflict && <p className="finder-error" role="alert">{conflict}</p>}
-                <div className="ja-conditions-scroll">
+                <div className="ja-conditions-scroll" ref={inlineConditionsRef}>
                   {renderConditionsEditor("inline")}
                 </div>
               </section>
@@ -1524,7 +1791,7 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
         aria-labelledby="ja-conditions-title"
         onCancel={cancelSettingsDialog}
       >
-        <div className="finder-condition-content">
+        <div className="finder-condition-content" ref={dialogConditionsRef}>
           <h2 id="ja-conditions-title">Analyzer Conditions</h2>
           <p>{topicLabel} · <strong>{profileLabel}</strong></p>
           <p>Select conditions to test on this horoscope. Turn off any filter to skip it.</p>
@@ -1532,6 +1799,17 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
           {renderConditionsEditor("dialog")}
         </div>
         <div className="finder-condition-footer">
+          <button
+            type="button"
+            className="ja-clear-btn"
+            onClick={() => {
+              dialogConditionsRef.current?.querySelectorAll("details[open]").forEach((el) => {
+                (el as HTMLDetailsElement).open = false;
+              });
+            }}
+          >
+            Collapse All
+          </button>
           <button type="button" className="ja-clear-all-btn" onClick={clearAllConditions}>
             Clear All
           </button>
@@ -1542,6 +1820,85 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
             Done
           </button>
         </div>
+      </dialog>
+
+      {/* Header / Card Name & Reference Editor Dialog */}
+      <dialog
+        ref={metaDialog}
+        className="finder-condition-dialog ja-meta-dialog"
+        aria-labelledby="ja-meta-title"
+        onCancel={() => {
+          metaDialog.current?.close();
+          setMetaEditor(null);
+        }}
+      >
+        {metaEditor && (
+          <form onSubmit={handleSaveMetaEditor} className="ja-meta-form">
+            <div className="finder-condition-content">
+              <h2 id="ja-meta-title">
+                {metaEditor.kind === "new-header"
+                  ? `Add H${metaEditor.level} Header`
+                  : metaEditor.kind === "edit-header"
+                    ? `Edit H${metaEditor.level} Header`
+                    : "Edit Condition Name & Reference"}
+              </h2>
+              {metaEditor.kind === "edit-card" && (
+                <p className="ja-sutra-subtitle">Original Rule: <strong>{metaEditor.originalTitle}</strong></p>
+              )}
+              <div className="ja-meta-fields">
+                <label className="ja-field">
+                  <span>{metaEditor.kind === "edit-card" ? "Custom Display Name (optional)" : "Header Title"}</span>
+                  <input
+                    type="text"
+                    required={metaEditor.kind !== "edit-card"}
+                    maxLength={100}
+                    autoFocus
+                    placeholder={metaEditor.kind === "edit-card" ? "e.g. Hamsa Yoga / Harsha Yoga" : "e.g. Raja Yogas"}
+                    value={metaEditor.kind === "edit-card" ? metaEditor.customTitle : metaEditor.title}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setMetaEditor((prev) =>
+                        !prev
+                          ? prev
+                          : prev.kind === "edit-card"
+                            ? { ...prev, customTitle: val }
+                            : { ...prev, title: val },
+                      );
+                    }}
+                  />
+                </label>
+                <label className="ja-field">
+                  <span>Classical Reference / Shloka (optional)</span>
+                  <textarea
+                    rows={2}
+                    maxLength={240}
+                    placeholder="e.g. Phaladeepika Ch. 6, Sl. 1 — కేంద్రే స్వర్క్షోచ్చగే జీవే..."
+                    value={metaEditor.reference}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setMetaEditor((prev) => (prev ? { ...prev, reference: val } : prev));
+                    }}
+                  />
+                </label>
+              </div>
+            </div>
+            <div className="finder-condition-footer">
+              <button
+                type="button"
+                className="finder-cancel-btn"
+                onClick={() => {
+                  metaDialog.current?.close();
+                  setMetaEditor(null);
+                }}
+              >
+                Cancel
+              </button>
+              <button type="submit" className="finder-done-btn">
+                Save
+              </button>
+            </div>
+          </form>
+        )}
       </dialog>
 
       {/* Organize Results Order Dialog */}
@@ -1674,7 +2031,7 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
               topicId,
               profileId: activeProfileId,
               maitriMode: sutraMaitri,
-              includeCombust: sutraCombust,
+              includeCombust: false,
               includePositiveStrength: sutraPositive,
               includeBhavatBhavamVarga: sutraBhavatVarga,
               includeDashaGochara: sutraDashaGochara,
@@ -1687,13 +2044,14 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
                   .filter((r) => r.events.length === 0 || r.events.includes(topicId as SunriseEvent))
                   .map((r) => r.id))
               : [];
-            const nextRuleIds = [...existingRuleIds, ...generated.rules.map((r) => r.id)];
+            const nextRuleIds = Array.from(new Set([...existingRuleIds, ...generated.rules.map((r) => r.id)]));
             const nextHeaders = sutraAppend
               ? [...(overrides.resultHeaders ?? []), ...generated.headers]
               : generated.headers;
             const nextOrder = sutraAppend
-              ? [...(overrides.resultOrder ?? orderedEntries.map((x) => x.id)), ...generated.order]
+              ? Array.from(new Set([...(overrides.resultOrder ?? orderedEntries.map((x) => x.id)), ...generated.order]))
               : generated.order;
+            setResultFilter("all");
             changeConditions({
               ...(sutraAppend ? {} : { bhavaRules: {} }),
               customRuleIds: nextRuleIds,
@@ -1765,14 +2123,6 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
               </label>
             </div>
             <div className="ja-sutra-options">
-              <label className="ja-sutra-checkbox">
-                <input
-                  type="checkbox"
-                  checked={sutraCombust}
-                  onChange={(e) => setSutraCombust(e.target.checked)}
-                />
-                <span>Include Not Combust (Astangata)</span>
-              </label>
               <label className="ja-sutra-checkbox">
                 <input
                   type="checkbox"
