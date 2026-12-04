@@ -1,4 +1,4 @@
-import { CITIES } from "../engine/cities";
+import { getAllCities } from "../engine/cities";
 import { AYANAMSHAS, type AyanamshaMode } from "../engine/ayanamsha";
 
 export interface PanchangaPreferences {
@@ -253,7 +253,7 @@ export function readAppSettings(): AppSettings {
     }
 
     const parsed = JSON.parse(raw) as Partial<AppSettings>;
-    const cityKey = CITIES.some((city) => city.key === parsed.defaultCityKey)
+    const cityKey = getAllCities().some((city) => city.key === parsed.defaultCityKey)
       ? parsed.defaultCityKey!
       : DEFAULT_SETTINGS.defaultCityKey;
     const ayanamsha = typeof parsed.ayanamsha === "number" && AYANAMSHAS.some((a) => a.value === parsed.ayanamsha)

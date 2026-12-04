@@ -9,24 +9,8 @@
       "label": "General"
     },
     {
-      "id": "custom-basic-mwvxo5bt",
-      "label": "1. Lagna"
-    },
-    {
-      "id": "custom-education-mwx1h5ti",
-      "label": "2. Vidya (Education)"
-    },
-    {
-      "id": "custom-career-mwx1hd59",
-      "label": "3. Career"
-    },
-    {
-      "id": "custom-vivaaha-mwx0n59n",
-      "label": "4. Vivaaha(Marriage)"
-    },
-    {
-      "id": "custom-santhaana-mwx1hrcq",
-      "label": "5. Santhaana(Progeny)"
+      "id": "preset",
+      "label": "Preset"
     }
   ],
   "profilesByTopic": {
@@ -36,48 +20,36 @@
         "label": "Default"
       }
     ],
-    "custom-basic-mwvxo5bt": [
+    "preset": [
       {
         "id": "default",
-        "label": "Default"
+        "label": "1. Lagna"
       },
       {
-        "id": "profile-1795657916167",
+        "id": "preset-birth-time-check",
         "label": "Birth_Time_Check"
-      }
-    ],
-    "custom-education-mwx1h5ti": [
+      },
       {
-        "id": "default",
-        "label": "Default"
-      }
-    ],
-    "custom-career-mwx1hd59": [
+        "id": "preset-vidya",
+        "label": "2. Vidya (Education)"
+      },
       {
-        "id": "default",
-        "label": "Default"
-      }
-    ],
-    "custom-vivaaha-mwx0n59n": [
+        "id": "preset-career",
+        "label": "3. Career"
+      },
       {
-        "id": "default",
-        "label": "Default"
-      }
-    ],
-    "custom-santhaana-mwx1hrcq": [
+        "id": "preset-vivaaha",
+        "label": "4. Vivaaha(Marriage)"
+      },
       {
-        "id": "default",
-        "label": "Default"
+        "id": "preset-santhaana",
+        "label": "5. Santhaana(Progeny)"
       }
     ]
   },
   "activeProfileByTopic": {
     "general": "default",
-    "custom-basic-mwvxo5bt": "profile-1795657916167",
-    "custom-education-mwx1h5ti": "default",
-    "custom-career-mwx1hd59": "default",
-    "custom-vivaaha-mwx0n59n": "default",
-    "custom-santhaana-mwx1hrcq": "default"
+    "preset": "default"
   },
   "conditionsByTopicProfile": {
     "general:default": {
@@ -154,7 +126,7 @@
         "custom-quick-mwwbcpwt-4-jzns"
       ]
     },
-    "custom-basic-mwvxo5bt:default": {
+    "preset:default": {
       "bhavaRules": {},
       "customRuleIds": [
         "sutra-mwx1mpli-w9k2-1",
@@ -227,7 +199,7 @@
         "custom-sutra-mwx1mpli-w9k2-12"
       ]
     },
-    "custom-basic-mwvxo5bt:profile-1795657916167": {
+    "preset:preset-birth-time-check": {
       "bhavaRules": {
         "placement:Malefics:exclude": {
           "enabled": true,
@@ -296,9 +268,10 @@
       "nakshatraPadaDosha": true,
       "neechaBhanga": true,
       "bavDebilitated4": true,
-      "sav1Gt6": true
+      "sav1Gt6": true,
+      "customRuleIds": []
     },
-    "custom-education-mwx1h5ti:default": {
+    "preset:preset-vidya": {
       "bhavaRules": {},
       "customRuleIds": [
         "quick-mwwan6na-0-6jx6",
@@ -388,7 +361,7 @@
         "custom-sutra-mwx1o6or-vu1b-14"
       ]
     },
-    "custom-career-mwx1hd59:default": {
+    "preset:preset-career": {
       "bhavaRules": {},
       "customRuleIds": [
         "sutra-mwx1pugg-74fz-1",
@@ -443,7 +416,7 @@
         "custom-sutra-mwx1pugg-74fz-14"
       ]
     },
-    "custom-vivaaha-mwx0n59n:default": {
+    "preset:preset-vivaaha": {
       "bhavaRules": {},
       "customRuleIds": [
         "sutra-mwx2xn1s-z7ml-1",
@@ -498,7 +471,7 @@
         "custom-sutra-mwx2xn1s-z7ml-14"
       ]
     },
-    "custom-santhaana-mwx1hrcq:default": {
+    "preset:preset-santhaana": {
       "bhavaRules": {},
       "customRuleIds": [
         "sutra-mwx2xx2t-zvjw-1",
@@ -559,7 +532,7 @@
       "id": "sutra-mwx1mpli-w9k2-1",
       "name": "Lagna: No Malefics in H1",
       "events": [
-        "custom-basic-mwvxo5bt"
+        "preset"
       ],
       "groups": [
         {
@@ -572,13 +545,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:default"
     },
     {
       "id": "sutra-mwx1mpli-w9k2-2",
       "name": "Lagna: No Malefic Aspect on H1",
       "events": [
-        "custom-basic-mwvxo5bt"
+        "preset"
       ],
       "groups": [
         {
@@ -591,13 +565,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:default"
     },
     {
       "id": "sutra-mwx1mpli-w9k2-3",
       "name": "Lagna: Surya Not Debilitated",
       "events": [
-        "custom-basic-mwvxo5bt"
+        "preset"
       ],
       "groups": [
         {
@@ -610,13 +585,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:default"
     },
     {
       "id": "sutra-mwx1mpli-w9k2-5",
       "name": "Lagna: Surya Not in 6, 8, 12",
       "events": [
-        "custom-basic-mwvxo5bt"
+        "preset"
       ],
       "groups": [
         {
@@ -639,13 +615,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:default"
     },
     {
       "id": "sutra-mwx1mpli-w9k2-6",
       "name": "Lagna: Surya Not with Malefics",
       "events": [
-        "custom-basic-mwvxo5bt"
+        "preset"
       ],
       "groups": [
         {
@@ -673,13 +650,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:default"
     },
     {
       "id": "sutra-mwx1mpli-w9k2-7",
       "name": "Lagna: Surya Not Aspected by Malefics",
       "events": [
-        "custom-basic-mwvxo5bt"
+        "preset"
       ],
       "groups": [
         {
@@ -707,13 +685,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:default"
     },
     {
       "id": "sutra-mwx1mpli-w9k2-8",
       "name": "Lagna: Surya Not in Enemy Sign",
       "events": [
-        "custom-basic-mwvxo5bt"
+        "preset"
       ],
       "groups": [
         {
@@ -731,13 +710,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:default"
     },
     {
       "id": "sutra-mwx1mpli-w9k2-9",
       "name": "Lagna: L1 Not Debilitated",
       "events": [
-        "custom-basic-mwvxo5bt"
+        "preset"
       ],
       "groups": [
         {
@@ -750,13 +730,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:default"
     },
     {
       "id": "sutra-mwx1mpli-w9k2-10",
       "name": "Lagna: L1 Not Combust",
       "events": [
-        "custom-basic-mwvxo5bt"
+        "preset"
       ],
       "groups": [
         {
@@ -769,13 +750,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:default"
     },
     {
       "id": "sutra-mwx1mpli-w9k2-11",
       "name": "Lagna: L1 Not in 6, 8, 12",
       "events": [
-        "custom-basic-mwvxo5bt"
+        "preset"
       ],
       "groups": [
         {
@@ -798,13 +780,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:default"
     },
     {
       "id": "sutra-mwx1mpli-w9k2-12",
       "name": "Lagna: L1 Not with Malefics",
       "events": [
-        "custom-basic-mwvxo5bt"
+        "preset"
       ],
       "groups": [
         {
@@ -837,13 +820,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:default"
     },
     {
       "id": "sutra-mwx1mpli-w9k2-13",
       "name": "Lagna: L1 Not Aspected by Malefics",
       "events": [
-        "custom-basic-mwvxo5bt"
+        "preset"
       ],
       "groups": [
         {
@@ -876,13 +860,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:default"
     },
     {
       "id": "sutra-mwx1mpli-w9k2-14",
       "name": "Lagna: L1 Not in Enemy Sign",
       "events": [
-        "custom-basic-mwvxo5bt"
+        "preset"
       ],
       "groups": [
         {
@@ -900,13 +885,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:default"
     },
     {
       "id": "sutra-mwx1o6or-vu1b-1",
       "name": "Vidya: No Malefics in H4",
       "events": [
-        "custom-education-mwx1h5ti"
+        "preset"
       ],
       "groups": [
         {
@@ -919,13 +905,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-vidya"
     },
     {
       "id": "sutra-mwx1o6or-vu1b-2",
       "name": "Vidya: No Malefic Aspect on H4",
       "events": [
-        "custom-education-mwx1h5ti"
+        "preset"
       ],
       "groups": [
         {
@@ -938,13 +925,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-vidya"
     },
     {
       "id": "sutra-mwx1o6or-vu1b-3",
       "name": "Vidya: Budha Not Debilitated",
       "events": [
-        "custom-education-mwx1h5ti"
+        "preset"
       ],
       "groups": [
         {
@@ -957,13 +945,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-vidya"
     },
     {
       "id": "sutra-mwx1o6or-vu1b-4",
       "name": "Vidya: Budha Not Combust",
       "events": [
-        "custom-education-mwx1h5ti"
+        "preset"
       ],
       "groups": [
         {
@@ -976,13 +965,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-vidya"
     },
     {
       "id": "sutra-mwx1o6or-vu1b-5",
       "name": "Vidya: Budha Not in 6, 8, 12",
       "events": [
-        "custom-education-mwx1h5ti"
+        "preset"
       ],
       "groups": [
         {
@@ -1005,13 +995,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-vidya"
     },
     {
       "id": "sutra-mwx1o6or-vu1b-6",
       "name": "Vidya: Budha Not with Malefics",
       "events": [
-        "custom-education-mwx1h5ti"
+        "preset"
       ],
       "groups": [
         {
@@ -1044,13 +1035,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-vidya"
     },
     {
       "id": "sutra-mwx1o6or-vu1b-7",
       "name": "Vidya: Budha Not Aspected by Malefics",
       "events": [
-        "custom-education-mwx1h5ti"
+        "preset"
       ],
       "groups": [
         {
@@ -1083,13 +1075,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-vidya"
     },
     {
       "id": "sutra-mwx1o6or-vu1b-8",
       "name": "Vidya: Budha Not in Enemy Sign",
       "events": [
-        "custom-education-mwx1h5ti"
+        "preset"
       ],
       "groups": [
         {
@@ -1107,13 +1100,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-vidya"
     },
     {
       "id": "sutra-mwx1o6or-vu1b-9",
       "name": "Vidya: L4 Not Debilitated",
       "events": [
-        "custom-education-mwx1h5ti"
+        "preset"
       ],
       "groups": [
         {
@@ -1126,13 +1120,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-vidya"
     },
     {
       "id": "sutra-mwx1o6or-vu1b-10",
       "name": "Vidya: L4 Not Combust",
       "events": [
-        "custom-education-mwx1h5ti"
+        "preset"
       ],
       "groups": [
         {
@@ -1145,13 +1140,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-vidya"
     },
     {
       "id": "sutra-mwx1o6or-vu1b-11",
       "name": "Vidya: L4 Not in 6, 8, 12",
       "events": [
-        "custom-education-mwx1h5ti"
+        "preset"
       ],
       "groups": [
         {
@@ -1174,13 +1170,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-vidya"
     },
     {
       "id": "sutra-mwx1o6or-vu1b-12",
       "name": "Vidya: L4 Not with Malefics",
       "events": [
-        "custom-education-mwx1h5ti"
+        "preset"
       ],
       "groups": [
         {
@@ -1213,13 +1210,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-vidya"
     },
     {
       "id": "sutra-mwx1o6or-vu1b-13",
       "name": "Vidya: L4 Not Aspected by Malefics",
       "events": [
-        "custom-education-mwx1h5ti"
+        "preset"
       ],
       "groups": [
         {
@@ -1252,13 +1250,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-vidya"
     },
     {
       "id": "sutra-mwx1o6or-vu1b-14",
       "name": "Vidya: L4 Not in Enemy Sign",
       "events": [
-        "custom-education-mwx1h5ti"
+        "preset"
       ],
       "groups": [
         {
@@ -1276,13 +1275,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-vidya"
     },
     {
       "id": "sutra-mwx1peei-i9ig-1",
       "name": "Kalatra: No Malefics in H7",
       "events": [
-        "custom-career-mwx1hd59"
+        "preset"
       ],
       "groups": [
         {
@@ -1295,13 +1295,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-career"
     },
     {
       "id": "sutra-mwx1peei-i9ig-2",
       "name": "Kalatra: No Malefic Aspect on H7",
       "events": [
-        "custom-career-mwx1hd59"
+        "preset"
       ],
       "groups": [
         {
@@ -1314,13 +1315,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-career"
     },
     {
       "id": "sutra-mwx1peei-i9ig-3",
       "name": "Kalatra: Sukra Not Debilitated",
       "events": [
-        "custom-career-mwx1hd59"
+        "preset"
       ],
       "groups": [
         {
@@ -1333,13 +1335,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-career"
     },
     {
       "id": "sutra-mwx1peei-i9ig-4",
       "name": "Kalatra: Sukra Not Combust",
       "events": [
-        "custom-career-mwx1hd59"
+        "preset"
       ],
       "groups": [
         {
@@ -1352,13 +1355,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-career"
     },
     {
       "id": "sutra-mwx1peei-i9ig-5",
       "name": "Kalatra: Sukra Not in 6, 8, 12",
       "events": [
-        "custom-career-mwx1hd59"
+        "preset"
       ],
       "groups": [
         {
@@ -1381,13 +1385,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-career"
     },
     {
       "id": "sutra-mwx1peei-i9ig-6",
       "name": "Kalatra: Sukra Not with Malefics",
       "events": [
-        "custom-career-mwx1hd59"
+        "preset"
       ],
       "groups": [
         {
@@ -1420,13 +1425,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-career"
     },
     {
       "id": "sutra-mwx1peei-i9ig-7",
       "name": "Kalatra: Sukra Not Aspected by Malefics",
       "events": [
-        "custom-career-mwx1hd59"
+        "preset"
       ],
       "groups": [
         {
@@ -1459,13 +1465,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-career"
     },
     {
       "id": "sutra-mwx1peei-i9ig-8",
       "name": "Kalatra: Sukra Not in Enemy Sign",
       "events": [
-        "custom-career-mwx1hd59"
+        "preset"
       ],
       "groups": [
         {
@@ -1483,13 +1490,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-career"
     },
     {
       "id": "sutra-mwx1peei-i9ig-9",
       "name": "Kalatra: L7 Not Debilitated",
       "events": [
-        "custom-career-mwx1hd59"
+        "preset"
       ],
       "groups": [
         {
@@ -1502,13 +1510,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-career"
     },
     {
       "id": "sutra-mwx1peei-i9ig-10",
       "name": "Kalatra: L7 Not Combust",
       "events": [
-        "custom-career-mwx1hd59"
+        "preset"
       ],
       "groups": [
         {
@@ -1521,13 +1530,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-career"
     },
     {
       "id": "sutra-mwx1peei-i9ig-11",
       "name": "Kalatra: L7 Not in 6, 8, 12",
       "events": [
-        "custom-career-mwx1hd59"
+        "preset"
       ],
       "groups": [
         {
@@ -1550,13 +1560,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-career"
     },
     {
       "id": "sutra-mwx1peei-i9ig-12",
       "name": "Kalatra: L7 Not with Malefics",
       "events": [
-        "custom-career-mwx1hd59"
+        "preset"
       ],
       "groups": [
         {
@@ -1589,13 +1600,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-career"
     },
     {
       "id": "sutra-mwx1peei-i9ig-13",
       "name": "Kalatra: L7 Not Aspected by Malefics",
       "events": [
-        "custom-career-mwx1hd59"
+        "preset"
       ],
       "groups": [
         {
@@ -1628,13 +1640,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-career"
     },
     {
       "id": "sutra-mwx1peei-i9ig-14",
       "name": "Kalatra: L7 Not in Enemy Sign",
       "events": [
-        "custom-career-mwx1hd59"
+        "preset"
       ],
       "groups": [
         {
@@ -1652,13 +1665,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-career"
     },
     {
       "id": "sutra-mwx1pugg-74fz-1",
       "name": "Udyoga: No Malefics in H10",
       "events": [
-        "custom-career-mwx1hd59"
+        "preset"
       ],
       "groups": [
         {
@@ -1671,13 +1685,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-career"
     },
     {
       "id": "sutra-mwx1pugg-74fz-2",
       "name": "Udyoga: No Malefic Aspect on H10",
       "events": [
-        "custom-career-mwx1hd59"
+        "preset"
       ],
       "groups": [
         {
@@ -1690,13 +1705,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-career"
     },
     {
       "id": "sutra-mwx1pugg-74fz-3",
       "name": "Udyoga: Shani Not Debilitated",
       "events": [
-        "custom-career-mwx1hd59"
+        "preset"
       ],
       "groups": [
         {
@@ -1709,13 +1725,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-career"
     },
     {
       "id": "sutra-mwx1pugg-74fz-4",
       "name": "Udyoga: Shani Not Combust",
       "events": [
-        "custom-career-mwx1hd59"
+        "preset"
       ],
       "groups": [
         {
@@ -1728,13 +1745,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-career"
     },
     {
       "id": "sutra-mwx1pugg-74fz-5",
       "name": "Udyoga: Shani Not in 6, 8, 12",
       "events": [
-        "custom-career-mwx1hd59"
+        "preset"
       ],
       "groups": [
         {
@@ -1757,13 +1775,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-career"
     },
     {
       "id": "sutra-mwx1pugg-74fz-6",
       "name": "Udyoga: Shani Not with Malefics",
       "events": [
-        "custom-career-mwx1hd59"
+        "preset"
       ],
       "groups": [
         {
@@ -1791,13 +1810,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-career"
     },
     {
       "id": "sutra-mwx1pugg-74fz-7",
       "name": "Udyoga: Shani Not Aspected by Malefics",
       "events": [
-        "custom-career-mwx1hd59"
+        "preset"
       ],
       "groups": [
         {
@@ -1825,13 +1845,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-career"
     },
     {
       "id": "sutra-mwx1pugg-74fz-8",
       "name": "Udyoga: Shani Not in Enemy Sign",
       "events": [
-        "custom-career-mwx1hd59"
+        "preset"
       ],
       "groups": [
         {
@@ -1849,13 +1870,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-career"
     },
     {
       "id": "sutra-mwx1pugg-74fz-9",
       "name": "Udyoga: L10 Not Debilitated",
       "events": [
-        "custom-career-mwx1hd59"
+        "preset"
       ],
       "groups": [
         {
@@ -1868,13 +1890,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-career"
     },
     {
       "id": "sutra-mwx1pugg-74fz-10",
       "name": "Udyoga: L10 Not Combust",
       "events": [
-        "custom-career-mwx1hd59"
+        "preset"
       ],
       "groups": [
         {
@@ -1887,13 +1910,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-career"
     },
     {
       "id": "sutra-mwx1pugg-74fz-11",
       "name": "Udyoga: L10 Not in 6, 8, 12",
       "events": [
-        "custom-career-mwx1hd59"
+        "preset"
       ],
       "groups": [
         {
@@ -1916,13 +1940,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-career"
     },
     {
       "id": "sutra-mwx1pugg-74fz-12",
       "name": "Udyoga: L10 Not with Malefics",
       "events": [
-        "custom-career-mwx1hd59"
+        "preset"
       ],
       "groups": [
         {
@@ -1955,13 +1980,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-career"
     },
     {
       "id": "sutra-mwx1pugg-74fz-13",
       "name": "Udyoga: L10 Not Aspected by Malefics",
       "events": [
-        "custom-career-mwx1hd59"
+        "preset"
       ],
       "groups": [
         {
@@ -1994,13 +2020,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-career"
     },
     {
       "id": "sutra-mwx1pugg-74fz-14",
       "name": "Udyoga: L10 Not in Enemy Sign",
       "events": [
-        "custom-career-mwx1hd59"
+        "preset"
       ],
       "groups": [
         {
@@ -2018,13 +2045,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-career"
     },
     {
       "id": "sutra-mwx1qhwe-qfna-1",
       "name": "Kalatra: No Malefics in H7",
       "events": [
-        "custom-vivaaha-mwx0n59n"
+        "preset"
       ],
       "groups": [
         {
@@ -2037,13 +2065,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-vivaaha"
     },
     {
       "id": "sutra-mwx1qhwe-qfna-2",
       "name": "Kalatra: No Malefic Aspect on H7",
       "events": [
-        "custom-vivaaha-mwx0n59n"
+        "preset"
       ],
       "groups": [
         {
@@ -2056,13 +2085,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-vivaaha"
     },
     {
       "id": "sutra-mwx1qhwe-qfna-3",
       "name": "Kalatra: Sukra Not Debilitated",
       "events": [
-        "custom-vivaaha-mwx0n59n"
+        "preset"
       ],
       "groups": [
         {
@@ -2075,13 +2105,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-vivaaha"
     },
     {
       "id": "sutra-mwx1qhwe-qfna-4",
       "name": "Kalatra: Sukra Not Combust",
       "events": [
-        "custom-vivaaha-mwx0n59n"
+        "preset"
       ],
       "groups": [
         {
@@ -2094,13 +2125,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-vivaaha"
     },
     {
       "id": "sutra-mwx1qhwe-qfna-5",
       "name": "Kalatra: Sukra Not in 6, 8, 12",
       "events": [
-        "custom-vivaaha-mwx0n59n"
+        "preset"
       ],
       "groups": [
         {
@@ -2123,13 +2155,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-vivaaha"
     },
     {
       "id": "sutra-mwx1qhwe-qfna-6",
       "name": "Kalatra: Sukra Not with Malefics",
       "events": [
-        "custom-vivaaha-mwx0n59n"
+        "preset"
       ],
       "groups": [
         {
@@ -2162,13 +2195,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-vivaaha"
     },
     {
       "id": "sutra-mwx1qhwe-qfna-7",
       "name": "Kalatra: Sukra Not Aspected by Malefics",
       "events": [
-        "custom-vivaaha-mwx0n59n"
+        "preset"
       ],
       "groups": [
         {
@@ -2201,13 +2235,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-vivaaha"
     },
     {
       "id": "sutra-mwx1qhwe-qfna-8",
       "name": "Kalatra: Sukra Not in Enemy Sign",
       "events": [
-        "custom-vivaaha-mwx0n59n"
+        "preset"
       ],
       "groups": [
         {
@@ -2225,13 +2260,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-vivaaha"
     },
     {
       "id": "sutra-mwx1qhwe-qfna-9",
       "name": "Kalatra: L7 Not Debilitated",
       "events": [
-        "custom-vivaaha-mwx0n59n"
+        "preset"
       ],
       "groups": [
         {
@@ -2244,13 +2280,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-vivaaha"
     },
     {
       "id": "sutra-mwx1qhwe-qfna-10",
       "name": "Kalatra: L7 Not Combust",
       "events": [
-        "custom-vivaaha-mwx0n59n"
+        "preset"
       ],
       "groups": [
         {
@@ -2263,13 +2300,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-vivaaha"
     },
     {
       "id": "sutra-mwx1qhwe-qfna-11",
       "name": "Kalatra: L7 Not in 6, 8, 12",
       "events": [
-        "custom-vivaaha-mwx0n59n"
+        "preset"
       ],
       "groups": [
         {
@@ -2292,13 +2330,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-vivaaha"
     },
     {
       "id": "sutra-mwx1qhwe-qfna-12",
       "name": "Kalatra: L7 Not with Malefics",
       "events": [
-        "custom-vivaaha-mwx0n59n"
+        "preset"
       ],
       "groups": [
         {
@@ -2331,13 +2370,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-vivaaha"
     },
     {
       "id": "sutra-mwx1qhwe-qfna-13",
       "name": "Kalatra: L7 Not Aspected by Malefics",
       "events": [
-        "custom-vivaaha-mwx0n59n"
+        "preset"
       ],
       "groups": [
         {
@@ -2370,13 +2410,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-vivaaha"
     },
     {
       "id": "sutra-mwx1qhwe-qfna-14",
       "name": "Kalatra: L7 Not in Enemy Sign",
       "events": [
-        "custom-vivaaha-mwx0n59n"
+        "preset"
       ],
       "groups": [
         {
@@ -2394,13 +2435,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-vivaaha"
     },
     {
       "id": "sutra-mwx1qr0r-uj9z-1",
       "name": "Santana: No Malefics in H5",
       "events": [
-        "custom-santhaana-mwx1hrcq"
+        "preset"
       ],
       "groups": [
         {
@@ -2413,13 +2455,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-santhaana"
     },
     {
       "id": "sutra-mwx1qr0r-uj9z-2",
       "name": "Santana: No Malefic Aspect on H5",
       "events": [
-        "custom-santhaana-mwx1hrcq"
+        "preset"
       ],
       "groups": [
         {
@@ -2432,13 +2475,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-santhaana"
     },
     {
       "id": "sutra-mwx1qr0r-uj9z-3",
       "name": "Santana: Guru Not Debilitated",
       "events": [
-        "custom-santhaana-mwx1hrcq"
+        "preset"
       ],
       "groups": [
         {
@@ -2451,13 +2495,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-santhaana"
     },
     {
       "id": "sutra-mwx1qr0r-uj9z-4",
       "name": "Santana: Guru Not Combust",
       "events": [
-        "custom-santhaana-mwx1hrcq"
+        "preset"
       ],
       "groups": [
         {
@@ -2470,13 +2515,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-santhaana"
     },
     {
       "id": "sutra-mwx1qr0r-uj9z-5",
       "name": "Santana: Guru Not in 6, 8, 12",
       "events": [
-        "custom-santhaana-mwx1hrcq"
+        "preset"
       ],
       "groups": [
         {
@@ -2499,13 +2545,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-santhaana"
     },
     {
       "id": "sutra-mwx1qr0r-uj9z-6",
       "name": "Santana: Guru Not with Malefics",
       "events": [
-        "custom-santhaana-mwx1hrcq"
+        "preset"
       ],
       "groups": [
         {
@@ -2538,13 +2585,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-santhaana"
     },
     {
       "id": "sutra-mwx1qr0r-uj9z-7",
       "name": "Santana: Guru Not Aspected by Malefics",
       "events": [
-        "custom-santhaana-mwx1hrcq"
+        "preset"
       ],
       "groups": [
         {
@@ -2577,13 +2625,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-santhaana"
     },
     {
       "id": "sutra-mwx1qr0r-uj9z-8",
       "name": "Santana: Guru Not in Enemy Sign",
       "events": [
-        "custom-santhaana-mwx1hrcq"
+        "preset"
       ],
       "groups": [
         {
@@ -2601,13 +2650,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-santhaana"
     },
     {
       "id": "sutra-mwx1qr0r-uj9z-9",
       "name": "Santana: L5 Not Debilitated",
       "events": [
-        "custom-santhaana-mwx1hrcq"
+        "preset"
       ],
       "groups": [
         {
@@ -2620,13 +2670,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-santhaana"
     },
     {
       "id": "sutra-mwx1qr0r-uj9z-10",
       "name": "Santana: L5 Not Combust",
       "events": [
-        "custom-santhaana-mwx1hrcq"
+        "preset"
       ],
       "groups": [
         {
@@ -2639,13 +2690,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-santhaana"
     },
     {
       "id": "sutra-mwx1qr0r-uj9z-11",
       "name": "Santana: L5 Not in 6, 8, 12",
       "events": [
-        "custom-santhaana-mwx1hrcq"
+        "preset"
       ],
       "groups": [
         {
@@ -2668,13 +2720,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-santhaana"
     },
     {
       "id": "sutra-mwx1qr0r-uj9z-12",
       "name": "Santana: L5 Not with Malefics",
       "events": [
-        "custom-santhaana-mwx1hrcq"
+        "preset"
       ],
       "groups": [
         {
@@ -2707,13 +2760,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-santhaana"
     },
     {
       "id": "sutra-mwx1qr0r-uj9z-13",
       "name": "Santana: L5 Not Aspected by Malefics",
       "events": [
-        "custom-santhaana-mwx1hrcq"
+        "preset"
       ],
       "groups": [
         {
@@ -2746,13 +2800,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-santhaana"
     },
     {
       "id": "sutra-mwx1qr0r-uj9z-14",
       "name": "Santana: L5 Not in Enemy Sign",
       "events": [
-        "custom-santhaana-mwx1hrcq"
+        "preset"
       ],
       "groups": [
         {
@@ -2770,13 +2825,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:preset-santhaana"
     },
     {
       "id": "quick-mwx1vld7-0-xymn",
       "name": "Lagna: Chandra Not in 6, 8, 12",
       "events": [
-        "custom-basic-mwvxo5bt"
+        "preset"
       ],
       "groups": [
         {
@@ -2799,13 +2855,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:default"
     },
     {
       "id": "quick-mwx1vld8-1-bpj7",
       "name": "Lagna: Chandra Not with Malefics",
       "events": [
-        "custom-basic-mwvxo5bt"
+        "preset"
       ],
       "groups": [
         {
@@ -2833,13 +2890,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:default"
     },
     {
       "id": "quick-mwx1vld9-2-y4ek",
       "name": "Lagna: Chandra Not Aspected by Malefics",
       "events": [
-        "custom-basic-mwvxo5bt"
+        "preset"
       ],
       "groups": [
         {
@@ -2867,13 +2925,14 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:default"
     },
     {
       "id": "quick-mwx1vld9-3-lkk0",
       "name": "Lagna: Chandra Not in Enemy Sign",
       "events": [
-        "custom-basic-mwvxo5bt"
+        "preset"
       ],
       "groups": [
         {
@@ -2891,7 +2950,8 @@
             }
           ]
         }
-      ]
+      ],
+      "profileKey": "preset:default"
     },
     {
       "id": "sutra-mwx2t9tj-nf3j-1",
@@ -3677,9 +3737,9 @@
       "id": "sutra-mwx2xn1s-z7ml-1",
       "name": "Kalatra: No Malefics in H7",
       "events": [
-        "custom-vivaaha-mwx0n59n"
+        "preset"
       ],
-      "profileKey": "custom-vivaaha-mwx0n59n:default",
+      "profileKey": "preset:preset-vivaaha",
       "groups": [
         {
           "mode": "all",
@@ -3697,9 +3757,9 @@
       "id": "sutra-mwx2xn1s-z7ml-2",
       "name": "Kalatra: No Malefic Aspect on H7",
       "events": [
-        "custom-vivaaha-mwx0n59n"
+        "preset"
       ],
-      "profileKey": "custom-vivaaha-mwx0n59n:default",
+      "profileKey": "preset:preset-vivaaha",
       "groups": [
         {
           "mode": "all",
@@ -3717,9 +3777,9 @@
       "id": "sutra-mwx2xn1s-z7ml-3",
       "name": "Kalatra: Sukra Not Debilitated",
       "events": [
-        "custom-vivaaha-mwx0n59n"
+        "preset"
       ],
-      "profileKey": "custom-vivaaha-mwx0n59n:default",
+      "profileKey": "preset:preset-vivaaha",
       "groups": [
         {
           "mode": "all",
@@ -3737,9 +3797,9 @@
       "id": "sutra-mwx2xn1s-z7ml-4",
       "name": "Kalatra: Sukra Not Combust",
       "events": [
-        "custom-vivaaha-mwx0n59n"
+        "preset"
       ],
-      "profileKey": "custom-vivaaha-mwx0n59n:default",
+      "profileKey": "preset:preset-vivaaha",
       "groups": [
         {
           "mode": "all",
@@ -3757,9 +3817,9 @@
       "id": "sutra-mwx2xn1s-z7ml-5",
       "name": "Kalatra: Sukra Not in 6, 8, 12",
       "events": [
-        "custom-vivaaha-mwx0n59n"
+        "preset"
       ],
-      "profileKey": "custom-vivaaha-mwx0n59n:default",
+      "profileKey": "preset:preset-vivaaha",
       "groups": [
         {
           "mode": "all",
@@ -3787,9 +3847,9 @@
       "id": "sutra-mwx2xn1s-z7ml-6",
       "name": "Kalatra: Sukra Not with Malefics",
       "events": [
-        "custom-vivaaha-mwx0n59n"
+        "preset"
       ],
-      "profileKey": "custom-vivaaha-mwx0n59n:default",
+      "profileKey": "preset:preset-vivaaha",
       "groups": [
         {
           "mode": "all",
@@ -3827,9 +3887,9 @@
       "id": "sutra-mwx2xn1s-z7ml-7",
       "name": "Kalatra: Sukra Not Aspected by Malefics",
       "events": [
-        "custom-vivaaha-mwx0n59n"
+        "preset"
       ],
-      "profileKey": "custom-vivaaha-mwx0n59n:default",
+      "profileKey": "preset:preset-vivaaha",
       "groups": [
         {
           "mode": "all",
@@ -3867,9 +3927,9 @@
       "id": "sutra-mwx2xn1s-z7ml-8",
       "name": "Kalatra: Sukra Not in Enemy Sign",
       "events": [
-        "custom-vivaaha-mwx0n59n"
+        "preset"
       ],
-      "profileKey": "custom-vivaaha-mwx0n59n:default",
+      "profileKey": "preset:preset-vivaaha",
       "groups": [
         {
           "mode": "all",
@@ -3892,9 +3952,9 @@
       "id": "sutra-mwx2xn1s-z7ml-9",
       "name": "Kalatra: L7 Not Debilitated",
       "events": [
-        "custom-vivaaha-mwx0n59n"
+        "preset"
       ],
-      "profileKey": "custom-vivaaha-mwx0n59n:default",
+      "profileKey": "preset:preset-vivaaha",
       "groups": [
         {
           "mode": "all",
@@ -3912,9 +3972,9 @@
       "id": "sutra-mwx2xn1s-z7ml-10",
       "name": "Kalatra: L7 Not Combust",
       "events": [
-        "custom-vivaaha-mwx0n59n"
+        "preset"
       ],
-      "profileKey": "custom-vivaaha-mwx0n59n:default",
+      "profileKey": "preset:preset-vivaaha",
       "groups": [
         {
           "mode": "all",
@@ -3932,9 +3992,9 @@
       "id": "sutra-mwx2xn1s-z7ml-11",
       "name": "Kalatra: L7 Not in 6, 8, 12",
       "events": [
-        "custom-vivaaha-mwx0n59n"
+        "preset"
       ],
-      "profileKey": "custom-vivaaha-mwx0n59n:default",
+      "profileKey": "preset:preset-vivaaha",
       "groups": [
         {
           "mode": "all",
@@ -3962,9 +4022,9 @@
       "id": "sutra-mwx2xn1s-z7ml-12",
       "name": "Kalatra: L7 Not with Malefics",
       "events": [
-        "custom-vivaaha-mwx0n59n"
+        "preset"
       ],
-      "profileKey": "custom-vivaaha-mwx0n59n:default",
+      "profileKey": "preset:preset-vivaaha",
       "groups": [
         {
           "mode": "all",
@@ -4002,9 +4062,9 @@
       "id": "sutra-mwx2xn1s-z7ml-13",
       "name": "Kalatra: L7 Not Aspected by Malefics",
       "events": [
-        "custom-vivaaha-mwx0n59n"
+        "preset"
       ],
-      "profileKey": "custom-vivaaha-mwx0n59n:default",
+      "profileKey": "preset:preset-vivaaha",
       "groups": [
         {
           "mode": "all",
@@ -4042,9 +4102,9 @@
       "id": "sutra-mwx2xn1s-z7ml-14",
       "name": "Kalatra: L7 Not in Enemy Sign",
       "events": [
-        "custom-vivaaha-mwx0n59n"
+        "preset"
       ],
-      "profileKey": "custom-vivaaha-mwx0n59n:default",
+      "profileKey": "preset:preset-vivaaha",
       "groups": [
         {
           "mode": "all",
@@ -4067,9 +4127,9 @@
       "id": "sutra-mwx2xx2t-zvjw-1",
       "name": "Santana: No Malefics in H5",
       "events": [
-        "custom-santhaana-mwx1hrcq"
+        "preset"
       ],
-      "profileKey": "custom-santhaana-mwx1hrcq:default",
+      "profileKey": "preset:preset-santhaana",
       "groups": [
         {
           "mode": "all",
@@ -4087,9 +4147,9 @@
       "id": "sutra-mwx2xx2t-zvjw-2",
       "name": "Santana: No Malefic Aspect on H5",
       "events": [
-        "custom-santhaana-mwx1hrcq"
+        "preset"
       ],
-      "profileKey": "custom-santhaana-mwx1hrcq:default",
+      "profileKey": "preset:preset-santhaana",
       "groups": [
         {
           "mode": "all",
@@ -4107,9 +4167,9 @@
       "id": "sutra-mwx2xx2t-zvjw-3",
       "name": "Santana: Guru Not Debilitated",
       "events": [
-        "custom-santhaana-mwx1hrcq"
+        "preset"
       ],
-      "profileKey": "custom-santhaana-mwx1hrcq:default",
+      "profileKey": "preset:preset-santhaana",
       "groups": [
         {
           "mode": "all",
@@ -4127,9 +4187,9 @@
       "id": "sutra-mwx2xx2t-zvjw-4",
       "name": "Santana: Guru Not Combust",
       "events": [
-        "custom-santhaana-mwx1hrcq"
+        "preset"
       ],
-      "profileKey": "custom-santhaana-mwx1hrcq:default",
+      "profileKey": "preset:preset-santhaana",
       "groups": [
         {
           "mode": "all",
@@ -4147,9 +4207,9 @@
       "id": "sutra-mwx2xx2t-zvjw-5",
       "name": "Santana: Guru Not in 6, 8, 12",
       "events": [
-        "custom-santhaana-mwx1hrcq"
+        "preset"
       ],
-      "profileKey": "custom-santhaana-mwx1hrcq:default",
+      "profileKey": "preset:preset-santhaana",
       "groups": [
         {
           "mode": "all",
@@ -4177,9 +4237,9 @@
       "id": "sutra-mwx2xx2t-zvjw-6",
       "name": "Santana: Guru Not with Malefics",
       "events": [
-        "custom-santhaana-mwx1hrcq"
+        "preset"
       ],
-      "profileKey": "custom-santhaana-mwx1hrcq:default",
+      "profileKey": "preset:preset-santhaana",
       "groups": [
         {
           "mode": "all",
@@ -4217,9 +4277,9 @@
       "id": "sutra-mwx2xx2t-zvjw-7",
       "name": "Santana: Guru Not Aspected by Malefics",
       "events": [
-        "custom-santhaana-mwx1hrcq"
+        "preset"
       ],
-      "profileKey": "custom-santhaana-mwx1hrcq:default",
+      "profileKey": "preset:preset-santhaana",
       "groups": [
         {
           "mode": "all",
@@ -4257,9 +4317,9 @@
       "id": "sutra-mwx2xx2t-zvjw-8",
       "name": "Santana: Guru Not in Enemy Sign",
       "events": [
-        "custom-santhaana-mwx1hrcq"
+        "preset"
       ],
-      "profileKey": "custom-santhaana-mwx1hrcq:default",
+      "profileKey": "preset:preset-santhaana",
       "groups": [
         {
           "mode": "all",
@@ -4282,9 +4342,9 @@
       "id": "sutra-mwx2xx2t-zvjw-9",
       "name": "Santana: L5 Not Debilitated",
       "events": [
-        "custom-santhaana-mwx1hrcq"
+        "preset"
       ],
-      "profileKey": "custom-santhaana-mwx1hrcq:default",
+      "profileKey": "preset:preset-santhaana",
       "groups": [
         {
           "mode": "all",
@@ -4302,9 +4362,9 @@
       "id": "sutra-mwx2xx2t-zvjw-10",
       "name": "Santana: L5 Not Combust",
       "events": [
-        "custom-santhaana-mwx1hrcq"
+        "preset"
       ],
-      "profileKey": "custom-santhaana-mwx1hrcq:default",
+      "profileKey": "preset:preset-santhaana",
       "groups": [
         {
           "mode": "all",
@@ -4322,9 +4382,9 @@
       "id": "sutra-mwx2xx2t-zvjw-11",
       "name": "Santana: L5 Not in 6, 8, 12",
       "events": [
-        "custom-santhaana-mwx1hrcq"
+        "preset"
       ],
-      "profileKey": "custom-santhaana-mwx1hrcq:default",
+      "profileKey": "preset:preset-santhaana",
       "groups": [
         {
           "mode": "all",
@@ -4352,9 +4412,9 @@
       "id": "sutra-mwx2xx2t-zvjw-12",
       "name": "Santana: L5 Not with Malefics",
       "events": [
-        "custom-santhaana-mwx1hrcq"
+        "preset"
       ],
-      "profileKey": "custom-santhaana-mwx1hrcq:default",
+      "profileKey": "preset:preset-santhaana",
       "groups": [
         {
           "mode": "all",
@@ -4392,9 +4452,9 @@
       "id": "sutra-mwx2xx2t-zvjw-13",
       "name": "Santana: L5 Not Aspected by Malefics",
       "events": [
-        "custom-santhaana-mwx1hrcq"
+        "preset"
       ],
-      "profileKey": "custom-santhaana-mwx1hrcq:default",
+      "profileKey": "preset:preset-santhaana",
       "groups": [
         {
           "mode": "all",
@@ -4432,9 +4492,9 @@
       "id": "sutra-mwx2xx2t-zvjw-14",
       "name": "Santana: L5 Not in Enemy Sign",
       "events": [
-        "custom-santhaana-mwx1hrcq"
+        "preset"
       ],
-      "profileKey": "custom-santhaana-mwx1hrcq:default",
+      "profileKey": "preset:preset-santhaana",
       "groups": [
         {
           "mode": "all",

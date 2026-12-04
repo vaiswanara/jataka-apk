@@ -110,8 +110,10 @@ export default function AnalyzerTopicManager({ dialog, topics, onAdd, onUpdate }
                 </button>
                 <button
                   type="button"
-                  disabled={topics.length === 1}
+                  disabled={id === "preset" || topics.length === 1}
+                  title={id === "preset" ? "Preset topic cannot be deleted" : undefined}
                   onClick={() => {
+                    if (id === "preset") return;
                     if (window.confirm(`Delete "${topicLabel}" from the topic list?`)
                       && update(topics.filter((item) => item.id !== id)) && editing === id) reset();
                   }}

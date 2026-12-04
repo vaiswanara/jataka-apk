@@ -7,7 +7,7 @@ export const SUNRISE_EVENTS = {
 } as const;
 
 type BuiltInEvent = keyof typeof SUNRISE_EVENTS;
-export type SunriseEvent = BuiltInEvent | `custom-${string}`;
+export type SunriseEvent = BuiltInEvent | "preset" | `custom-${string}`;
 export type FinderEvent = { id: SunriseEvent; label: string; includeSecondPerson?: boolean };
 const EVENT_STORAGE_KEY = "ejataka-muhurtha-finder-events";
 
@@ -16,7 +16,7 @@ function isBuiltInEvent(id: string): id is BuiltInEvent {
 }
 
 export function isSunriseEvent(id: unknown): id is SunriseEvent {
-  return typeof id === "string" && (isBuiltInEvent(id) || /^custom-[a-z0-9-]{1,80}$/.test(id));
+  return typeof id === "string" && (isBuiltInEvent(id) || id === "preset" || /^custom-[a-z0-9-]{1,80}$/.test(id));
 }
 
 export function getSunriseEventPreset(id: SunriseEvent) {

@@ -240,6 +240,7 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
   }
 
   function deleteProfile(id: string) {
+    if (topicId === "preset") return;
     removeAnalyzerProfileOverrides(topicId, id);
     const next = profiles.filter((p) => p.id !== id);
     updateProfiles(next);
@@ -277,7 +278,7 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
     if (
       !backup
       || typeof backup !== "object"
-      || (backup.type !== "jataka-analyzer-single-profile" && backup.type !== "muhurtha-single-profile")
+      || (backup.type !== "jataka-analyzer-single-profile" && backup.type !== "jataka-analyzer-profile" && backup.type !== "muhurtha-single-profile")
       || !backup.profile
       || typeof backup.profile !== "object"
       || typeof (backup.profile as { label?: unknown }).label !== "string"

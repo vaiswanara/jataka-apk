@@ -42,12 +42,16 @@ export default function FinderProfileManager({
   const [copyFromId, setCopyFromId] = useState<string>("default");
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
+  const [pasteOpen, setPasteOpen] = useState(false);
+  const [pasteText, setPasteText] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   function reset() {
     setLabel("");
     setEditing(undefined);
     setCopyFromId(activeProfileId || "default");
+    setPasteOpen(false);
+    setPasteText("");
     setStatus("");
     setError("");
   }
@@ -74,8 +78,8 @@ export default function FinderProfileManager({
     }
   }
 
-  function importProfileShareCode() {
-    const raw = prompt("Paste the Profile Code (plain JSON or legacy share code):");
+  function importProfileShareCode(rawInput?: string) {
+    const raw = rawInput ?? pasteText;
     if (!raw?.trim()) return;
     try {
       const trimmed = raw.trim().replace(/^\uFEFF/, "");
@@ -88,8 +92,10 @@ export default function FinderProfileManager({
       onImport(imported);
       setStatus(`Profile "${imported.label}" imported from profile code!`);
       setError("");
-    } catch {
-      setError("Invalid or corrupt Profile Code.");
+      setPasteOpen(false);
+      setPasteText("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Invalid or corrupt Profile Code.");
       setStatus("");
     }
   }
@@ -211,12 +217,39 @@ export default function FinderProfileManager({
           <button
             type="button"
             className="finder-profile-import-btn"
-            onClick={importProfileShareCode}
-            title="Import a profile from share code text"
+            onClick={() => {
+              setPasteOpen((prev) => !prev);
+              setError("");
+              setStatus("");
+            }}
+            title="Import a profile from JSON or share code text"
           >
             📥 Import Profile Code
           </button>
         </div>
+
+        {pasteOpen && (
+          <div className="finder-save-current" style={{ flexDirection: "column", alignItems: "stretch", gap: "0.5rem" }}>
+            <label>
+              Paste Profile JSON or Share Code
+              <textarea
+                rows={5}
+                value={pasteText}
+                onChange={(e) => setPasteText(e.target.value)}
+                placeholder='Paste {"type": "jataka-analyzer-single-profile", ...} or share code here...'
+                style={{ width: "100%", fontFamily: "monospace", fontSize: "0.85rem" }}
+              />
+            </label>
+            <div style={{ display: "flex", gap: "0.5rem" }}>
+              <button type="button" onClick={() => importProfileShareCode()} disabled={!pasteText.trim()}>
+                Import Pasted Code
+              </button>
+              <button type="button" onClick={() => { setPasteOpen(false); setPasteText(""); }}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
 
         <p>Condition profiles allow saving distinct classical rule sets or traditions (e.g. Muhurtha Chintamani, BPHS) for this event.</p>
         {status && <p role="status" className="finder-success">{status}</p>}
@@ -226,6 +259,7 @@ export default function FinderProfileManager({
           {profiles.map(({ id, label: profileLabel, isBuiltIn }, index) => {
             const isActive = id === activeProfileId;
             const isDefault = id === "default" || Boolean(isBuiltIn);
+            const isProtected = isDefault || event === "preset";
             return (
               <li key={id}>
                 <div>
@@ -265,8 +299,10 @@ export default function FinderProfileManager({
                   </button>
                   <button
                     type="button"
-                    disabled={isDefault || profiles.length === 1}
+                    disabled={isProtected || profiles.length === 1}
+                    title={isProtected ? "Preset/built-in profile cannot be deleted" : undefined}
                     onClick={() => {
+                      if (isProtected) return;
                       if (window.confirm(`Delete profile "${profileLabel}"? Its saved conditions will be removed.`)) {
                         onDelete(id);
                         if (editing === id) reset();

@@ -98,9 +98,11 @@ const PROFILES_KEY_PREFIX = "ejataka-jataka-analyzer-profiles:";
 const ACTIVE_PROFILE_KEY_PREFIX = "ejataka-jataka-analyzer-active-profile:";
 const CONDITIONS_KEY_PREFIX = "ejataka-jataka-analyzer-conditions:";
 const CUSTOM_STORAGE_KEY = "ejataka-jataka-analyzer-custom-rules";
+const PRESET_TOPIC_MIGRATION_KEY = "ejataka-jataka-analyzer-preset-topic-v4";
 
 export const DEFAULT_ANALYZER_TOPICS: AnalyzerTopic[] = [
   { id: "general", label: "General" },
+  { id: "preset", label: "Preset" },
 ];
 
 const JATAKA_PANCHANGA_CONDITIONS: readonly { key: FinderConditionKey; label: string }[] = [
@@ -209,6 +211,119 @@ function starterCustomRules(): FinderCustomRule[] {
 
 let didCheckAnalyzerSeed = false;
 
+const LEGACY_PRESET_TOPIC_MAPPINGS = [
+  { oldTopicId: "custom-basic-mwvxo5bt", oldProfileId: "default", newProfileId: "default", newLabel: "1. Lagna" },
+  { oldTopicId: "custom-basic-mwvxo5bt", oldProfileId: "profile-1795657916167", newProfileId: "preset-birth-time-check", newLabel: "Birth_Time_Check" },
+  { oldTopicId: "custom-education-mwx1h5ti", oldProfileId: "default", newProfileId: "preset-vidya", newLabel: "2. Vidya (Education)" },
+  { oldTopicId: "custom-career-mwx1hd59", oldProfileId: "default", newProfileId: "preset-career", newLabel: "3. Career" },
+  { oldTopicId: "custom-vivaaha-mwx0n59n", oldProfileId: "default", newProfileId: "preset-vivaaha", newLabel: "4. Vivaaha(Marriage)" },
+  { oldTopicId: "custom-santhaana-mwx1hrcq", oldProfileId: "default", newProfileId: "preset-santhaana", newLabel: "5. Santhaana(Progeny)" },
+] as const;
+
+const LEGACY_PRESET_TOPIC_DEFAULT_PROFILE: Readonly<Record<string, string>> = {
+  "custom-basic-mwvxo5bt": "default",
+  "custom-education-mwx1h5ti": "preset-vidya",
+  "custom-career-mwx1hd59": "preset-career",
+  "custom-vivaaha-mwx0n59n": "preset-vivaaha",
+  "custom-santhaana-mwx1hrcq": "preset-santhaana",
+};
+
+function migrateLegacyPresetTopicsToPreset() {
+  const existingTopicsRaw = JSON.parse(localStorage.getItem(TOPICS_STORAGE_KEY) ?? "null");
+  if (!Array.isArray(existingTopicsRaw)) return;
+  const existingTopics = existingTopicsRaw.filter(
+    (t): t is AnalyzerTopic =>
+      Boolean(t && typeof t === "object" && typeof t.id === "string" && t.id && typeof t.label === "string" && t.label.trim()),
+  );
+  if (existingTopics.length === 0) return;
+
+  const hasLegacy = existingTopics.some((t) => t.id in LEGACY_PRESET_TOPIC_DEFAULT_PROFILE);
+  const hasPreset = existingTopics.some((t) => t.id === "preset");
+
+  const backup = defaultJatakaAnalyzerBackup as Partial<JatakaAnalyzerBackup>;
+  if (hasLegacy || !hasPreset) {
+    const filteredTopics = existingTopics.filter((t) => !(t.id in LEGACY_PRESET_TOPIC_DEFAULT_PROFILE));
+    if (!filteredTopics.some((t) => t.id === "preset")) {
+      const generalIdx = filteredTopics.findIndex((t) => t.id === "general");
+      if (generalIdx >= 0) {
+        filteredTopics.splice(generalIdx + 1, 0, { id: "preset", label: "Preset" });
+      } else {
+        filteredTopics.unshift({ id: "preset", label: "Preset" });
+      }
+    }
+    localStorage.setItem(TOPICS_STORAGE_KEY, JSON.stringify(filteredTopics));
+  }
+
+  const rawRules = JSON.parse(localStorage.getItem(CUSTOM_STORAGE_KEY) ?? "null");
+  const existingRules: FinderCustomRule[] = Array.isArray(rawRules)
+    ? rawRules
+    : (rawRules && typeof rawRules === "object" && Array.isArray((rawRules as { rules?: unknown }).rules))
+      ? (rawRules as { rules: FinderCustomRule[] }).rules
+      : [];
+  const updatedRules: FinderCustomRule[] = existingRules.map((rule) => {
+    if (!rule || typeof rule !== "object" || !Array.isArray(rule.events)) return rule;
+    const oldEv = rule.events.find((ev: unknown): ev is string => typeof ev === "string" && ev in LEGACY_PRESET_TOPIC_DEFAULT_PROFILE);
+    if (!oldEv) return rule;
+    const targetProfileId = LEGACY_PRESET_TOPIC_DEFAULT_PROFILE[oldEv];
+    return {
+      ...rule,
+      events: rule.events.map((ev: string) => (ev in LEGACY_PRESET_TOPIC_DEFAULT_PROFILE ? "preset" : ev)) as SunriseEvent[],
+      profileKey: `preset:${targetProfileId}`,
+    };
+  });
+  const existingRuleIds = new Set(updatedRules.map((r) => r?.id).filter(Boolean));
+  for (const backupRule of (backup.customRules ?? [])) {
+    if (backupRule.profileKey?.startsWith("preset:") && !existingRuleIds.has(backupRule.id)) {
+      updatedRules.push(backupRule);
+      existingRuleIds.add(backupRule.id);
+    }
+  }
+  writeAnalyzerCustomRules(updatedRules);
+
+  const presetProfiles: FinderProfile[] = [];
+  for (const mapping of LEGACY_PRESET_TOPIC_MAPPINGS) {
+    presetProfiles.push({ id: mapping.newProfileId, label: mapping.newLabel });
+    const oldCondRaw = localStorage.getItem(`${CONDITIONS_KEY_PREFIX}${mapping.oldTopicId}:${mapping.oldProfileId}`);
+    const newCondKey = `${CONDITIONS_KEY_PREFIX}preset:${mapping.newProfileId}`;
+    const existingNewCondRaw = localStorage.getItem(newCondKey);
+    const candidateRaw = oldCondRaw ?? existingNewCondRaw;
+    let hasValidConditions = false;
+    if (candidateRaw) {
+      try {
+        const parsedCond = JSON.parse(candidateRaw) as AnalyzerConditionOverrides;
+        const hasBhava = Boolean(parsedCond?.bhavaRules && Object.keys(parsedCond.bhavaRules).length > 0);
+        const hasMatchingRules = Boolean(
+          Array.isArray(parsedCond?.customRuleIds) &&
+          parsedCond.customRuleIds.some((id) => existingRuleIds.has(id)),
+        );
+        hasValidConditions = hasBhava || hasMatchingRules;
+      } catch {
+        hasValidConditions = false;
+      }
+    }
+    if (hasValidConditions && candidateRaw) {
+      localStorage.setItem(newCondKey, candidateRaw);
+    } else {
+      const fallbackCond = backup.conditionsByTopicProfile?.[`preset:${mapping.newProfileId}`];
+      if (fallbackCond) {
+        localStorage.setItem(newCondKey, JSON.stringify(fallbackCond));
+      }
+    }
+  }
+
+  localStorage.setItem(`${PROFILES_KEY_PREFIX}preset`, JSON.stringify(presetProfiles));
+  if (!localStorage.getItem(`${ACTIVE_PROFILE_KEY_PREFIX}preset`)) {
+    localStorage.setItem(`${ACTIVE_PROFILE_KEY_PREFIX}preset`, "default");
+  }
+
+  for (const oldTopicId of Object.keys(LEGACY_PRESET_TOPIC_DEFAULT_PROFILE)) {
+    localStorage.removeItem(`${PROFILES_KEY_PREFIX}${oldTopicId}`);
+    localStorage.removeItem(`${ACTIVE_PROFILE_KEY_PREFIX}${oldTopicId}`);
+    localStorage.removeItem(`${CONDITIONS_KEY_PREFIX}${oldTopicId}:default`);
+  }
+  localStorage.removeItem(`${CONDITIONS_KEY_PREFIX}custom-basic-mwvxo5bt:profile-1795657916167`);
+}
+
 function ensureAnalyzerSeeded() {
   if (didCheckAnalyzerSeed) return;
   didCheckAnalyzerSeed = true;
@@ -217,6 +332,12 @@ function ensureAnalyzerSeeded() {
     const hasCustom = localStorage.getItem(CUSTOM_STORAGE_KEY) !== null;
     if (!hasTopics && !hasCustom) {
       restoreJatakaAnalyzerBackup(defaultJatakaAnalyzerBackup);
+      localStorage.setItem(PRESET_TOPIC_MIGRATION_KEY, "1");
+      return;
+    }
+    if (localStorage.getItem(PRESET_TOPIC_MIGRATION_KEY) !== "1") {
+      migrateLegacyPresetTopicsToPreset();
+      localStorage.setItem(PRESET_TOPIC_MIGRATION_KEY, "1");
     }
   } catch { /* ignore storage errors */ }
 }
