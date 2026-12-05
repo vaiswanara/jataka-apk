@@ -23,6 +23,44 @@ type Props = {
   onRestoreBackup?: (input: unknown) => FinderProfile;
 };
 
+function parseProfileImportText(rawText: string): unknown {
+  const trimmed = rawText.trim().replace(/^\uFEFF/, "");
+  if (!trimmed) throw new Error("Empty profile input.");
+
+  // 1. Direct JSON
+  if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+    try {
+      return JSON.parse(trimmed);
+    } catch { /* fall through to code-block / brace extraction */ }
+  }
+
+  // 2. Extract from the last ```json ... ``` or ``` ... ``` block (common with NotebookLM / ChatGPT)
+  const fenceMatches = [...trimmed.matchAll(/```(?:json)?\s*([\s\S]*?)```/gi)];
+  for (let i = fenceMatches.length - 1; i >= 0; i--) {
+    try {
+      return JSON.parse(fenceMatches[i][1].trim());
+    } catch { /* try earlier fence */ }
+  }
+
+  // 3. Extract from the last `{`..`}` block if trailing text/prose was pasted
+  const lastBrace = trimmed.lastIndexOf("}");
+  if (lastBrace !== -1) {
+    let searchFrom = 0;
+    while (searchFrom < lastBrace) {
+      const openBrace = trimmed.indexOf("{", searchFrom);
+      if (openBrace === -1 || openBrace > lastBrace) break;
+      try {
+        return JSON.parse(trimmed.slice(openBrace, lastBrace + 1));
+      } catch {
+        searchFrom = openBrace + 1;
+      }
+    }
+  }
+
+  // 4. Legacy base64 share code
+  return JSON.parse(decodeURIComponent(escape(atob(trimmed))));
+}
+
 export default function FinderProfileManager({
   dialog,
   event,
@@ -82,10 +120,7 @@ export default function FinderProfileManager({
     const raw = rawInput ?? pasteText;
     if (!raw?.trim()) return;
     try {
-      const trimmed = raw.trim().replace(/^\uFEFF/, "");
-      const json = trimmed.startsWith("{") || trimmed.startsWith("[")
-        ? JSON.parse(trimmed)
-        : JSON.parse(decodeURIComponent(escape(atob(trimmed))));
+      const json = parseProfileImportText(raw);
       const imported = onRestoreBackup
         ? onRestoreBackup(json)
         : restoreSingleProfileBackup(json, event).profile;
@@ -147,9 +182,10 @@ export default function FinderProfileManager({
     if (!file) return;
     try {
       const text = await file.text();
+      const json = parseProfileImportText(text);
       const imported = onRestoreBackup
-        ? onRestoreBackup(text)
-        : restoreSingleProfileBackup(text, event).profile;
+        ? onRestoreBackup(json)
+        : restoreSingleProfileBackup(json, event).profile;
       onImport(imported);
       setStatus(`Profile "${imported.label}" imported successfully!`);
       setError("");

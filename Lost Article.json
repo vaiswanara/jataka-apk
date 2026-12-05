@@ -1,0 +1,479 @@
+{
+  "type": "jataka-analyzer-single-profile",
+  "version": 1,
+  "topicId": "general",
+  "topicLabel": "General",
+  "profile": {
+    "id": "profile-daivajna-vallabha-ch9",
+    "label": "Daivajna Vallabha Ch. 9 — Recovery of Lost Articles"
+  },
+  "conditions": {
+    "tithi": false,
+    "vara": false,
+    "nakshatra": false,
+    "yoga": false,
+    "karana": false,
+    "bhavaRules": {},
+    "resultHeaders": [
+      {
+        "id": "header:thief-characteristics",
+        "title": "1. Thief Characteristics",
+        "level": 2,
+        "reference": "Daivajna-Vallabha, Ch. 9"
+      },
+      {
+        "id": "header:recovery-yogas",
+        "title": "2. Recovery of Lost Articles (Labha Yogas)",
+        "level": 2,
+        "reference": "Daivajna-Vallabha, Ch. 9"
+      },
+      {
+        "id": "header:non-recovery-yogas",
+        "title": "3. Non-Recovery of Lost Articles (Alabha Yogas)",
+        "level": 2,
+        "reference": "Daivajna-Vallabha, Ch. 9"
+      }
+    ],
+    "resultOrder": [
+      "header:thief-characteristics",
+      "custom-dv-ch9-sl6a",
+      "header:recovery-yogas",
+      "custom-dv-ch9-sl10",
+      "custom-dv-ch9-sl11",
+      "custom-dv-ch9-sl12",
+      "custom-dv-ch9-sl13a",
+      "bhava-shuddhi:benefic_aspect",
+      "custom-dv-ch9-sl14",
+      "custom-dv-ch9-sl15",
+      "custom-dv-ch9-sl16b",
+      "header:non-recovery-yogas",
+      "custom-dv-ch9-sl16a",
+      "custom-dv-ch9-sl17b"
+    ],
+    "resultCardMeta": {
+      "custom-dv-ch9-sl6a": {
+        "customTitle": "Blind Thief Combination (Leo Lagna)",
+        "reference": "Daivajna-Vallabha, Ch. 9 (Lost Articles), Shloka 6",
+        "explanation": "If the ascendant falls in Leo with the Sun and Moon placed therein, and is aspected by Saturn and Mars, the thief will be blind."
+      },
+      "custom-dv-ch9-sl10": {
+        "customTitle": "Venus in 2nd, Jupiter in 12th & Benefic in Lagna",
+        "reference": "Daivajna-Vallabha, Ch. 9 (Lost Articles), Shloka 10",
+        "explanation": "If Venus is in the 2nd house, Jupiter in the 12th house, and a benefic occupies the ascendant, the stolen article is got back."
+      },
+      "custom-dv-ch9-sl11": {
+        "customTitle": "Quick Recovery (Moon in Lagna or Benefic in 11th)",
+        "reference": "Daivajna-Vallabha, Ch. 9 (Lost Articles), Shloka 11",
+        "explanation": "Full Moon in the ascendant, or a very strong benefic in the 11th house, causes the lost article to be got back quickly."
+      },
+      "custom-dv-ch9-sl12": {
+        "customTitle": "Benefics in 2nd, 3rd, 4th, 7th, or 10th",
+        "reference": "Daivajna-Vallabha, Ch. 9 (Lost Articles), Shloka 12",
+        "explanation": "If a benefic is in the 2nd, 3rd, or 4th house, or in the 4th, 7th, and 10th houses, the stolen article is got back without any doubt."
+      },
+      "custom-dv-ch9-sl13a": {
+        "customTitle": "Moon in Lagna Aspected by Jupiter or Venus",
+        "reference": "Daivajna-Vallabha, Ch. 9 (Lost Articles), Shloka 13",
+        "explanation": "If Full Moon is posited in the ascendant and aspected by Jupiter or Venus, the stolen articles are got back."
+      },
+      "bhava-shuddhi:benefic_aspect": {
+        "customTitle": "Benefic Influence in Quadrants, 2nd, or Upachayasthanas",
+        "reference": "Daivajna-Vallabha, Ch. 9 (Lost Articles), Shloka 13",
+        "explanation": "If benefics are placed in quadrants (1, 4, 7, 10) and upachayasthanas (3, 6, 11), or in the 2nd and upachayasthanas, the stolen articles are got back."
+      },
+      "custom-dv-ch9-sl14": {
+        "customTitle": "Benefic in Ascendant or 7th House",
+        "reference": "Daivajna-Vallabha, Ch. 9 (Lost Articles), Shloka 14",
+        "explanation": "If Full Moon, Jupiter, Venus, or Mercury is placed in the ascendant, or if benefics are placed in the 7th house, the stolen article is got back."
+      },
+      "custom-dv-ch9-sl15": {
+        "customTitle": "Benefic in 2nd, 3rd, 5th, or 6th House",
+        "reference": "Daivajna-Vallabha, Ch. 9 (Lost Articles), Shloka 15",
+        "explanation": "If there is a benefic in the 2nd or 3rd house from the ascendant or from the 4th house (2nd, 3rd, 5th, or 6th house), the stolen article is got back definitely."
+      },
+      "custom-dv-ch9-sl16b": {
+        "customTitle": "Benefic in Lagna Aspected by Benefic",
+        "reference": "Daivajna-Vallabha, Ch. 9 (Lost Articles), Shloka 16",
+        "explanation": "If there is a benefic in the ascendant aspected by another benefic, the stolen article will be definitely got back."
+      },
+      "custom-dv-ch9-sl16a": {
+        "customTitle": "Malefic Sign Ascendant Aspected by Malefic",
+        "reference": "Daivajna-Vallabha, Ch. 9 (Lost Articles), Shloka 16",
+        "explanation": "If the ascendant falls on the sign of a malefic (Sun, Mars, or Saturn) and is aspected by a malefic, the stolen article will not be got back."
+      },
+      "custom-dv-ch9-sl17b": {
+        "customTitle": "Mars in 8th House in Leo/Scorpio/Aquarius Navamsha",
+        "reference": "Daivajna-Vallabha, Ch. 9 (Lost Articles), Shloka 17",
+        "explanation": "If Mars is placed in the 8th house in the Navamshas of Leo, Scorpio, or Aquarius, the lost article will not be got back."
+      }
+    },
+    "customRuleIds": [
+      "dv-ch9-sl6a",
+      "dv-ch9-sl10",
+      "dv-ch9-sl11",
+      "dv-ch9-sl12",
+      "dv-ch9-sl13a",
+      "dv-ch9-sl14",
+      "dv-ch9-sl15",
+      "dv-ch9-sl16b",
+      "dv-ch9-sl16a",
+      "dv-ch9-sl17b"
+    ]
+  },
+  "customRules": [
+    {
+      "id": "dv-ch9-sl6a",
+      "name": "Leo Lagna with Sun & Moon Aspected by Saturn & Mars",
+      "note": "DV Ch.9 Sl.6: Indicates the thief will be blind.",
+      "events": [
+        "general"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:lord-owns-rashi:1",
+              "value": 4,
+              "negate": false
+            },
+            {
+              "field": "bhava:placement:Sun:require",
+              "value": 1,
+              "negate": false
+            },
+            {
+              "field": "bhava:placement:Moon:require",
+              "value": 1,
+              "negate": false
+            },
+            {
+              "field": "bhava:aspect:Saturn:require",
+              "value": 1,
+              "negate": false
+            },
+            {
+              "field": "bhava:aspect:Mars:require",
+              "value": 1,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dv-ch9-sl10",
+      "name": "Venus in 2nd, Jupiter in 12th & Benefic in 1st",
+      "note": "DV Ch.9 Sl.10: Stolen article is got back.",
+      "events": [
+        "general"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "bhava:placement:Venus:require",
+              "value": 2,
+              "negate": false
+            },
+            {
+              "field": "bhava:placement:Jupiter:require",
+              "value": 12,
+              "negate": false
+            },
+            {
+              "field": "classical:house-benefic-influence",
+              "value": 1,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dv-ch9-sl11",
+      "name": "Moon in 1st or Benefic Influence on 11th",
+      "note": "DV Ch.9 Sl.11: Quick recovery (Full Moon/Sirshodaya need manual check).",
+      "events": [
+        "general"
+      ],
+      "groups": [
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "bhava:placement:Moon:require",
+              "value": 1,
+              "negate": false
+            },
+            {
+              "field": "classical:house-benefic-influence",
+              "value": 11,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dv-ch9-sl12",
+      "name": "Benefic Influence on 2nd, 3rd, 4th, 7th, or 10th",
+      "note": "DV Ch.9 Sl.12: Stolen article got back without doubt.",
+      "events": [
+        "general"
+      ],
+      "groups": [
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "classical:house-benefic-influence",
+              "value": 2,
+              "negate": false
+            },
+            {
+              "field": "classical:house-benefic-influence",
+              "value": 3,
+              "negate": false
+            },
+            {
+              "field": "classical:house-benefic-influence",
+              "value": 4,
+              "negate": false
+            },
+            {
+              "field": "classical:house-benefic-influence",
+              "value": 7,
+              "negate": false
+            },
+            {
+              "field": "classical:house-benefic-influence",
+              "value": 10,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dv-ch9-sl13a",
+      "name": "Moon in 1st Aspected by Jupiter or Venus",
+      "note": "DV Ch.9 Sl.13: Stolen articles are got back.",
+      "events": [
+        "general"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "bhava:placement:Moon:require",
+              "value": 1,
+              "negate": false
+            }
+          ]
+        },
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "bhava:aspect:Jupiter:require",
+              "value": 1,
+              "negate": false
+            },
+            {
+              "field": "bhava:aspect:Venus:require",
+              "value": 1,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dv-ch9-sl14",
+      "name": "Benefic Influence on 1st or 7th House",
+      "note": "DV Ch.9 Sl.14: Stolen article is got back.",
+      "events": [
+        "general"
+      ],
+      "groups": [
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "classical:house-benefic-influence",
+              "value": 1,
+              "negate": false
+            },
+            {
+              "field": "classical:house-benefic-influence",
+              "value": 7,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dv-ch9-sl15",
+      "name": "Benefic Influence on 2nd, 3rd, 5th, or 6th House",
+      "note": "DV Ch.9 Sl.15: Stolen article is got back definitely.",
+      "events": [
+        "general"
+      ],
+      "groups": [
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "classical:house-benefic-influence",
+              "value": 2,
+              "negate": false
+            },
+            {
+              "field": "classical:house-benefic-influence",
+              "value": 3,
+              "negate": false
+            },
+            {
+              "field": "classical:house-benefic-influence",
+              "value": 5,
+              "negate": false
+            },
+            {
+              "field": "classical:house-benefic-influence",
+              "value": 6,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dv-ch9-sl16b",
+      "name": "Benefic in Lagna Aspected by Benefic",
+      "note": "DV Ch.9 Sl.16: Stolen article definitely got back.",
+      "events": [
+        "general"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:house-benefic-influence",
+              "value": 1,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dv-ch9-sl16a",
+      "name": "Malefic Sign Ascendant Aspected by Malefic",
+      "note": "DV Ch.9 Sl.16: Stolen article will not be got back.",
+      "events": [
+        "general"
+      ],
+      "groups": [
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "classical:lord-owns-rashi:1",
+              "value": 0,
+              "negate": false
+            },
+            {
+              "field": "classical:lord-owns-rashi:1",
+              "value": 4,
+              "negate": false
+            },
+            {
+              "field": "classical:lord-owns-rashi:1",
+              "value": 7,
+              "negate": false
+            },
+            {
+              "field": "classical:lord-owns-rashi:1",
+              "value": 9,
+              "negate": false
+            },
+            {
+              "field": "classical:lord-owns-rashi:1",
+              "value": 10,
+              "negate": false
+            }
+          ]
+        },
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "bhava:aspect:Sun:require",
+              "value": 1,
+              "negate": false
+            },
+            {
+              "field": "bhava:aspect:Mars:require",
+              "value": 1,
+              "negate": false
+            },
+            {
+              "field": "bhava:aspect:Saturn:require",
+              "value": 1,
+              "negate": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dv-ch9-sl17b",
+      "name": "Mars in 8th House in Leo/Scorpio/Aquarius Navamsha",
+      "note": "DV Ch.9 Sl.17: Lost article will not be got back.",
+      "events": [
+        "general"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "bhava:placement:Mars:require",
+              "value": 8,
+              "negate": false,
+              "chart": "D1"
+            }
+          ]
+        },
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "bhava:rashi:Mars:require",
+              "value": 4,
+              "negate": false,
+              "chart": "D9"
+            },
+            {
+              "field": "bhava:rashi:Mars:require",
+              "value": 7,
+              "negate": false,
+              "chart": "D9"
+            },
+            {
+              "field": "bhava:rashi:Mars:require",
+              "value": 10,
+              "negate": false,
+              "chart": "D9"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

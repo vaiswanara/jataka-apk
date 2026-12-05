@@ -16,7 +16,7 @@ import {
   type FinderConditionKey, type FinderConditionOverrides, type FinderConditions,
 } from "./sunriseFinderConditions";
 import {
-  calculateDaytimeLagnaRanges, getTimeConditions, scanDaytimeLagnas, type LagnaCandidate,
+  calculateDaytimeLagnaRanges, getTimeConditions, scanDaytimeLagnas, withMuhurthaLagnaValues, type LagnaCandidate,
 } from "./sunriseLagna";
 import { getDaytimeExclusions, type TimeWindow } from "./sunriseTimeExclusions";
 
@@ -107,7 +107,15 @@ export function evaluateSunriseDate(
   ];
   const checks = panchangaChecks.map(({ key, ...check }) => ({ ...check, enabled: conditions[key] }));
   checks.push(...birthChecks(person, includeSecondPerson ? "Person 1 " : "", nakshatra.index, moonSign, guruSign, conditions, values, 1));
-  if (includeSecondPerson) checks.push(...birthChecks(secondPerson, "Person 2 ", nakshatra.index, moonSign, guruSign, conditions, values, 2));
+  if (typeof person?.lagna === "number" && person.lagna >= 0 && person.lagna <= 11) {
+    values["janmaLagna:1"] = person.lagna + 1;
+  }
+  if (includeSecondPerson) {
+    checks.push(...birthChecks(secondPerson, "Person 2 ", nakshatra.index, moonSign, guruSign, conditions, values, 2));
+    if (typeof secondPerson?.lagna === "number" && secondPerson.lagna >= 0 && secondPerson.lagna <= 11) {
+      values["janmaLagna:2"] = secondPerson.lagna + 1;
+    }
+  }
   return { dateKey, panchanga, checks, values };
 }
 
@@ -127,7 +135,8 @@ export function previewFinderCustomRule(
   const jd = instant / DAY_MS + 2440587.5;
   const planets = computePlanets(jd, AYANAMSHA_MODE);
   const { ascendant } = computeHouses(jd, place.latitude, place.longitude, "P", AYANAMSHA_MODE);
-  return evaluateCustomRule(rule, values, createBhavaEvaluator(planets, rashiIndex(ascendant)));
+  const lagna = rashiIndex(ascendant);
+  return evaluateCustomRule(rule, withMuhurthaLagnaValues(values, lagna), createBhavaEvaluator(planets, lagna));
 }
 
 type SunriseChecks = ReturnType<typeof evaluateSunriseDate>["checks"];
@@ -167,7 +176,8 @@ export async function searchSunriseDates(
   const conflict = bhavaRuleConflict(conditions.bhavaRules);
   if (conflict) throw new Error(conflict);
 
-  const timeConditions = getTimeConditions(conditions, timeRules);
+  const isMarriage = event === "marriage";
+  const timeConditions = getTimeConditions(conditions, timeRules, isMarriage);
   const scanTimes = timeConditions.houseRules.length > 0 || timeConditions.doshaChecks.length > 0;
   const eclipses = conditions.grahanam || conditions.grahanaUtpataDosha ? readEclipseEvents() : [];
   const results: SunriseResult[] = [];
@@ -187,9 +197,9 @@ export async function searchSunriseDates(
     const passed = checks.every((check) => !check.enabled || check.passed);
     const exclusions = passed && scanTimes ? getDaytimeExclusions(dateKey, panchanga, conditions) : [];
     const candidates = passed && scanTimes
-      ? scanDaytimeLagnas(place, dateKey, panchanga, conditions, eclipses, exclusions, timeRules, values, fromTime, toTime) : [];
+      ? scanDaytimeLagnas(place, dateKey, panchanga, conditions, eclipses, exclusions, timeRules, values, fromTime, toTime, isMarriage) : [];
     const ranges = passed && scanTimes
-      ? calculateDaytimeLagnaRanges(place, dateKey, panchanga, conditions, eclipses, exclusions, timeRules, values, fromTime, toTime) : [];
+      ? calculateDaytimeLagnaRanges(place, dateKey, panchanga, conditions, eclipses, exclusions, timeRules, values, fromTime, toTime, isMarriage) : [];
     results.push({
       dateKey, sunrise: panchanga.sunrise, checks, candidates, exclusions, scanTimes, timeConditions, ranges,
       passed: passed && (!scanTimes || ranges.length > 0),

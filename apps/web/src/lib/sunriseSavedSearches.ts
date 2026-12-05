@@ -82,7 +82,9 @@ function isDateKey(value: unknown): value is string {
 
 function isBirth(value: unknown) {
   return isRecord(value) && (value.nakshatra === "" || NAKSHATRAS.some((name) => name === value.nakshatra))
-    && (value.pada === "" || PADAS.some((pada) => pada === value.pada));
+    && (value.pada === "" || PADAS.some((pada) => pada === value.pada))
+    && (value.lagna === undefined || value.lagna === ""
+      || (typeof value.lagna === "number" && Number.isInteger(value.lagna) && value.lagna >= 0 && value.lagna <= 11));
 }
 
 function isPlace(value: unknown) {
@@ -125,7 +127,8 @@ function isReport(value: unknown): value is FinderReport {
     && (conditions.customRules === undefined || isCustomRuleList(conditions.customRules))
     && getFinderConditionGroups().every(({ title, conditions: group }) =>
       (title === "Lagna Doshas" && !Object.hasOwn(conditions, "bhavaRules") && value.eventType !== "marriage")
-      || group.every(({ key }) => typeof conditions[key] === "boolean" || (key === "guruBala" && conditions[key] === undefined)))
+      || group.every(({ key }) => typeof conditions[key] === "boolean"
+        || ((key === "guruBala" || key === "ashtamaLagnaDoshamu") && conditions[key] === undefined)))
     && Object.entries(FINDER_OPTIONS).every(([key, allowed]) => {
       const selected = options[key];
       return Array.isArray(selected) && selected.every((item) => allowed.some(({ key: option }) => option === item));

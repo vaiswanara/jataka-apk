@@ -42,7 +42,11 @@ import {
 import { readBirthProfiles, type BirthProfile } from "../lib/profiles";
 import { formatPlanetName, formatRashiName, readAppSettings } from "../lib/settings";
 import { bhavaRuleConflict } from "../lib/sunriseBhavaRules";
-import type { FinderCustomRule } from "../lib/sunriseCustomRules";
+import {
+  customField,
+  isCustomRuleList,
+  type FinderCustomRule,
+} from "../lib/sunriseCustomRules";
 import type { SunriseEvent } from "../lib/sunriseEventRules";
 import type { FinderConditionOverrides, FinderProfile } from "../lib/sunriseFinderConditions";
 import AnalyzerTopicManager from "./AnalyzerTopicManager";
@@ -112,13 +116,30 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
 
   // UI state
   const [resultFilter, setResultFilter] = useState<ResultFilter>("all");
+  const [cardFontScale, setCardFontScale] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem("ejataka-ja-card-font-scale"));
+      return Number.isFinite(saved) && saved >= 0.8 && saved <= 1.6 ? saved : 1;
+    } catch {
+      return 1;
+    }
+  });
+  const updateCardFontScale = (delta: number) => {
+    setCardFontScale((prev) => {
+      const next = Math.min(1.6, Math.max(0.8, Number((prev + delta).toFixed(2))));
+      try {
+        localStorage.setItem("ejataka-ja-card-font-scale", String(next));
+      } catch { /* ignore storage errors */ }
+      return next;
+    });
+  };
   const [showInlineConditions, setShowInlineConditions] = useState(false);
   const [birthBarCompact, setBirthBarCompact] = useState(false);
   const [summaryCopied, setSummaryCopied] = useState(false);
   const [metaEditor, setMetaEditor] = useState<
     | { kind: "new-header"; level: 1 | 2 | 3 | 4; title: string; reference: string }
     | { kind: "edit-header"; id: string; level: 1 | 2 | 3 | 4; title: string; reference: string }
-    | { kind: "edit-card"; id: string; originalTitle: string; customTitle: string; reference: string }
+    | { kind: "edit-card"; id: string; originalTitle: string; customTitle: string; reference: string; explanation: string }
     | null
   >(null);
   const metaDialog = useRef<HTMLDialogElement>(null);
@@ -329,6 +350,16 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
               ? r.events
               : [...r.events, topicId as SunriseEvent],
         }));
+      for (const rule of newRules) {
+        if (!isCustomRuleList([rule])) {
+          const badClause = rule.groups?.flatMap((g) => g.clauses ?? []).find((c) => !customField(c.field));
+          throw new Error(
+            badClause
+              ? `Invalid rule "${rule.name}": unsupported field "${badClause.field}".`
+              : `Invalid rule "${rule.name}": check field, option value, or name/note length.`,
+          );
+        }
+      }
       if (newRules.length > 0) rulesChanged = true;
       if (rulesChanged) {
         updateCustomRules([...updatedExisting, ...newRules]);
@@ -561,6 +592,7 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
       originalTitle,
       customTitle: existing?.customTitle ?? "",
       reference: existing?.reference ?? "",
+      explanation: existing?.explanation ?? "",
     });
     metaDialog.current?.showModal();
   };
@@ -587,11 +619,12 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
     } else {
       const customTitle = metaEditor.customTitle.trim() || undefined;
       const reference = metaEditor.reference.trim() || undefined;
+      const explanation = metaEditor.explanation.trim() || undefined;
       const nextMeta = { ...(overrides?.resultCardMeta ?? {}) };
-      if (!customTitle && !reference) {
+      if (!customTitle && !reference && !explanation) {
         delete nextMeta[metaEditor.id];
       } else {
-        nextMeta[metaEditor.id] = { customTitle, reference };
+        nextMeta[metaEditor.id] = { customTitle, reference, explanation };
       }
       changeConditions({ resultCardMeta: nextMeta });
     }
@@ -1470,13 +1503,26 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
                   <p className="ja-sub-meta">{topicLabel} · {profileLabel}</p>
                 </div>
                 <div className="ja-score-badges">
-                  {analysis && (
-                    <>
-                      <span className="ja-score-pill pass">{analysis.passedCount} Passed</span>
-                      <span className="ja-score-pill fail">{analysis.failedCount} Failed</span>
-                      <span className="ja-score-pill neutral">{passRate}%</span>
-                    </>
-                  )}
+                  <div className="ja-font-scale-group" role="group" aria-label="Result card text size">
+                    <button
+                      type="button"
+                      className="ja-clear-btn ja-font-btn"
+                      disabled={cardFontScale <= 0.8}
+                      onClick={() => updateCardFontScale(-0.1)}
+                      title="Decrease card text size"
+                    >
+                      A-
+                    </button>
+                    <button
+                      type="button"
+                      className="ja-clear-btn ja-font-btn"
+                      disabled={cardFontScale >= 1.6}
+                      onClick={() => updateCardFontScale(0.1)}
+                      title="Increase card text size"
+                    >
+                      A+
+                    </button>
+                  </div>
                   <button
                     type="button"
                     className={`ja-clear-btn${showInlineConditions ? " active" : ""}`}
@@ -1501,7 +1547,11 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
                       className={`ja-tab-btn${resultFilter === filter ? " active" : ""}`}
                       onClick={() => setResultFilter(filter)}
                     >
-                      {filter === "all" ? `All (${analysis?.totalCount ?? 0})` : filter === "pass" ? "Passed" : "Failed"}
+                      {filter === "all"
+                        ? `All (${analysis?.totalCount ?? 0})`
+                        : filter === "pass"
+                          ? `Passed (${analysis?.passedCount ?? 0})`
+                          : `Failed (${analysis?.failedCount ?? 0})`}
                     </button>
                   ))}
                 </div>
@@ -1554,7 +1604,8 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
                               const cardMeta = overrides?.resultCardMeta?.[entry.item.id];
                               const displayTitle = cardMeta?.customTitle || entry.item.title;
                               const refNote = cardMeta?.reference ? ` [Ref: ${cardMeta.reference}]` : "";
-                              return `${entry.item.status === "pass" ? "PASS" : "FAIL"}: ${displayTitle}${entry.item.detail ? ` — ${entry.item.detail}` : ""}${refNote}`;
+                              const expNote = cardMeta?.explanation ? ` [Effect: ${cardMeta.explanation}]` : "";
+                              return `${entry.item.status === "pass" ? "PASS" : "FAIL"}: ${displayTitle}${entry.item.detail ? ` — ${entry.item.detail}` : ""}${refNote}${expNote}`;
                             }),
                           ];
                           const text = lines.join("\n").trim();
@@ -1585,7 +1636,10 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
                   No {resultFilter === "pass" ? "passed" : "failed"} conditions found.
                 </div>
               ) : (
-                <div className="ja-results-list">
+                <div
+                  className="ja-results-list"
+                  style={{ "--ja-card-scale": cardFontScale } as React.CSSProperties}
+                >
                   {filteredEntries.map((entry) => {
                     if (entry.kind === "header") {
                       return (
@@ -1680,6 +1734,7 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
                           {cardMeta?.customTitle && <div className="ja-result-subtitle">{item.title}</div>}
                           <div className="ja-result-detail">{item.detail}</div>
                           {cardMeta?.reference && <div className="ja-result-ref">{cardMeta.reference}</div>}
+                          {cardMeta?.explanation && <div className="ja-result-explanation">{cardMeta.explanation}</div>}
                         </div>
                         <div className="ja-result-meta">
                           <div className="ja-result-card-actions">
@@ -1881,6 +1936,23 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
                     }}
                   />
                 </label>
+                {metaEditor.kind === "edit-card" && (
+                  <label className="ja-field">
+                    <span>Effect / Explanation in Horoscope (Phala) (optional)</span>
+                    <textarea
+                      rows={3}
+                      maxLength={500}
+                      placeholder="e.g. Grants strong intellect, wisdom, respect in society, and steady rise in status."
+                      value={metaEditor.explanation}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setMetaEditor((prev) =>
+                          prev && prev.kind === "edit-card" ? { ...prev, explanation: val } : prev,
+                        );
+                      }}
+                    />
+                  </label>
+                )}
               </div>
             </div>
             <div className="finder-condition-footer">

@@ -238,3 +238,42 @@ First activate a chart in the Terminal with `load <number>` or `chart <YYYY-MM-D
   Tithi notin 4 AND Tithi notin 8 AND Tithi notin 14 AND Tithi notin 30
   Nakshatra in Pushya
   ```
+
+---
+
+## 5. AI-Generated Profiles, Section Headers & Explanations (JSON)
+
+For generating full **Jataka Analyzer Profiles** via Google Gemini or ChatGPT (including **Special Conditions**, **Section Headers** via `resultHeaders` + `resultOrder`, **Classical Shloka References** via `resultCardMeta[].reference`, and **Horoscope Effect / Phala Explanations** via `resultCardMeta[].explanation`), see **`Jataka_Analyzer_AI_Reference.md`** and import the generated JSON via **Profile → + Manage → Import Profile (JSON)** or **Import Profile Code**.
+
+---
+
+## 6. Muhurtha Finder Custom Conditions (Ashtama Lagna Doshamu Example)
+
+In **Muhurtha Finder** (`Settings (⚙️) → Custom Conditions`), you can build rules using **Person 1 / Person 2 Janma Lagna** (`janmaLagna:1`, `janmaLagna:2`) and **Muhurtha Lagna from Janma Lagna** (`muhurthaLagnaFromJanma:1`, `muhurthaLagnaFromJanma:2`).
+
+### Ashtama Lagna Doshamu (Marriage Only)
+- **Rule:** For **2. Marriage**, the Muhurtha Lagna must **not** be the **8th sign** from either Person 1's or Person 2's **Janma Lagna (D1-H1)**.
+  - *Example:* If Bride's Janma Lagna is **Tula** (Libra) and the candidate Muhurtha Lagna is **Vrishabha** (Taurus), Vrishabha is the 8th sign from Tula — so that Muhurtha Lagna is rejected.
+- **Built-in Toggle:** **Settings (⚙️) → Lagna Doshas → `Ashtama Lagna Doshamu`** (automatically applies to `2. Marriage` when `Person 1 Janma Lagna` or `Person 2 Janma Lagna` is selected).
+- **Custom Condition Setup (UI):**
+  1. Select **Event Type**: `2. Marriage` and choose **Person 1 Janma Lagna** / **Person 2 Janma Lagna**.
+  2. Open **Settings (⚙️) → Custom Conditions → Add custom condition** with **Group Mode: `All`**:
+     - `Person 1 Muhurtha Lagna from Janma Lagna` **`is not`** `Position 8 from Janma Lagna`
+     - `Person 2 Muhurtha Lagna from Janma Lagna` **`is not`** `Position 8 from Janma Lagna`
+- **JSON Equivalent:**
+  ```json
+  {
+    "id": "custom-ashtama-lagna",
+    "name": "Ashtama Lagna Doshamu",
+    "events": ["marriage"],
+    "groups": [
+      {
+        "mode": "all",
+        "clauses": [
+          { "field": "muhurthaLagnaFromJanma:1", "value": 8, "negate": true },
+          { "field": "muhurthaLagnaFromJanma:2", "value": 8, "negate": true }
+        ]
+      }
+    ]
+  }
+  ```

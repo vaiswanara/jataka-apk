@@ -145,6 +145,7 @@ export const CLASSICAL_SHLOKA_PRESETS: readonly ClassicalShlokaPreset[] = [
       chandraPapaKartari: true,
       ashtamasthaKuja: true,
       chandraIn6812: true,
+      ashtamaLagnaDoshamu: true,
     },
     bhavaRules: {
       empty: { enabled: true, houses: [7, 8] },

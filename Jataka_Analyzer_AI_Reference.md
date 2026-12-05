@@ -10,7 +10,7 @@
 
 Copy and paste a prompt like this along with this file:
 
-> *"Using `Jataka_Analyzer_AI_Reference.md`, create a Jataka Analyzer Profile JSON (for Import Profile Code) for **[Topic Name, e.g., Rajayoga / Medical Career / Foreign Travel]** with 10–15 classical astrological rules. Use exact field keys, option values, and chart keys from the reference. Where a verified Classical Reference / Shloka exists (e.g., BPHS, Phaladeepika, Saravali, Jataka Parijata), include the grantha, chapter/shloka, and short Sanskrit/meaning in `conditions.resultCardMeta["custom-<ruleId>"].reference` (and optionally a brief summary in `note`, max 160 chars). Only cite a shloka/verse if you are certain it is authentic; otherwise omit the verse number."*
+> *"Using `Jataka_Analyzer_AI_Reference.md`, create a Jataka Analyzer Profile JSON (for Import Profile Code) for **[Topic Name, e.g., Rajayoga / Medical Career / Foreign Travel]** with 10–15 classical astrological rules. Use exact field keys, option values, and chart keys from the reference. Group the rules logically using topic-appropriate section headers in `conditions.resultHeaders` (with `level` 2 or 3) and order all headers and rule IDs (`"header:..."`, `"bhava-..."`, `"custom-..."`) in `conditions.resultOrder`. For each rule, include `conditions.resultCardMeta["custom-<ruleId>"]` (or `"bhava-<bhavaKey>"`) with an optional `explanation` describing what astrological effect/result (Phala) this condition produces in the horoscope, and where a verified Classical Reference / Shloka exists (e.g., BPHS, Phaladeepika, Saravali, Jataka Parijata), include the grantha, chapter/shloka, and short Sanskrit/meaning in `reference` (and optionally a brief summary in `note`, max 160 chars). Only cite a shloka/verse if you are certain it is authentic; otherwise omit the verse number. Output ONLY valid JSON inside a single ` ```json ` code block with NO citation brackets (like `[1]` or `[3-10]`) inside the JSON."*
 
 ---
 
@@ -93,17 +93,17 @@ Each key in `bhavaRules` maps to `{ "enabled": true, "houses": [1, 4, 7, 10] }` 
 
 | Pattern | Example Keys |
 | :--- | :--- |
-| `placement:<Planet>:require` / `exclude` | `placement:Jupiter:require`, `placement:Saturn:exclude` |
+| `placement:<Planet>:require` / `exclude` | `placement:Jupiter:require`, `placement:Saturn:exclude` (all 9 planets + `"Benefics"`, `"Malefics"`) |
 | `lord_placement:<1-12>:require` / `exclude` | `lord_placement:1:require`, `lord_placement:7:exclude` |
-| `aspect:<Planet>:require` / `exclude` | `aspect:Jupiter:require`, `aspect:Mars:exclude` |
+| `aspect:<Planet>:require` / `exclude` | `aspect:Jupiter:require`, `aspect:Mars:exclude` (**7 planets `Sun`..`Saturn` + `"Benefics"`, `"Malefics"` ONLY — NOT `Rahu`/`Ketu`**; for Rahu/Ketu use `classical:planet-house-assoc:Rahu`) |
 | `lord_aspect:<1-12>:require` / `exclude` | `lord_aspect:5:require`, `lord_aspect:9:require` |
 | `conjunction:<Planet>:require` / `exclude` | `conjunction:Venus:require` |
 | `lord_conjunction:<1-12>:require` / `exclude` | `lord_conjunction:1:require` |
 | `rashi:<Planet>:require` / `exclude` | `rashi:Moon:require` |
 | `lord_rashi:<1-12>:require` / `exclude` | `lord_rashi:10:require` |
-| `avastha:planet:<state>` | `exalted`, `own`, `debilitated`, `neecha`, `combust`, `retrograde`, `enemy` |
-| `avastha:lord:<state>` | `exalted`, `own`, `debilitated`, `neecha`, `combust`, `retrograde`, `enemy` |
-| `shuddhi:<type>` | `shuddhi:empty`, `shuddhi:no_malefics`, `shuddhi:benefic_aspect` |
+| `avastha:planet:<state>` | `neecha`, `combust`, `retrograde` (`negate: false` only) |
+| `avastha:lord:<state>` | `neecha`, `combust`, `retrograde` (`negate: false` only) |
+| `empty` | `empty` (Houses must be empty; in custom rules use `bhava:empty`) |
 
 ---
 
@@ -200,13 +200,32 @@ Each Custom Rule has:
 | `classical:lord-is-planet:<H>` | Lord `<H>` is Planet | Planet |
 
 ### D. Bhava Rule Fields inside Custom Rules (`bhava:*`)
-Prefix any `bhavaRules` key with `bhava:` (e.g., `bhava:placement:Jupiter:require`, `bhava:lord_placement:1:require`, `bhava:shuddhi:no_malefics`) with `value` = House number `1`–`12` (or Rashi `0`–`11` for `rashi` / `lord_rashi`).
+Prefix any valid `bhavaRules` key above with `bhava:` (e.g., `bhava:placement:Jupiter:require`, `bhava:lord_placement:1:require`, `bhava:empty`) with `value` = House number `1`–`12` (or Rashi `0`–`11` for `rashi` / `lord_rashi`). Note: `bhava:*` clauses only support `"negate": false`, and `bhava:aspect:*` only supports `Sun`..`Saturn` (use `classical:planet-house-assoc:Rahu` / `Ketu` for Rahu/Ketu, and `classical:house-benefic-influence` for benefic influence on a house).
 
 ---
 
-## 5. Importable Profile Backup JSON Template
+## 5. Section Headers & Card Ordering (`resultHeaders` & `resultOrder`)
 
-Gemini can output this exact JSON structure, which you can import directly via **Profile → + Manage → Import Profile Code**:
+You can organize the generated results into clean, topic-appropriate sections using `resultHeaders` and `resultOrder` inside `conditions`:
+
+- **`resultHeaders`**: Array of header objects:
+  ```json
+  { "id": "header:unique-id", "title": "Section Title", "level": 2, "reference": "Optional Grantha / Note" }
+  ```
+  - `id`: Must be unique and start with `"header:"` (e.g., `"header:lagna-strength"`).
+  - `level`: `1` (H1), `2` (H2), `3` (H3, default), or `4` (H4).
+  - `reference` (optional): Displayed beside/below the header.
+- **`resultOrder`**: Array of IDs controlling the exact top-to-bottom display order of headers and cards:
+  - Header ID: `"header:<unique-id>"`
+  - Custom Rule ID: `"custom-<rule.id>"` (e.g., `"custom-rajayoga-rule-1"`)
+  - Bhava Rule ID: `"bhava-<bhavaKey>"` (e.g., `"bhava-lord_placement:1:require"`)
+  *(Any items not listed in `resultOrder` will appear after the ordered items.)*
+
+---
+
+## 6. Importable Profile Backup JSON Template
+
+Gemini can output this exact JSON structure, which you can import directly via **Profile → + Manage → Import Profile Code** (or **Import Profile (JSON)**):
 
 ```json
 {
@@ -229,9 +248,21 @@ Gemini can output this exact JSON structure, which you can import directly via *
     "bhavaRules": {
       "lord_placement:1:require": { "enabled": true, "houses": [1, 4, 5, 7, 9, 10] }
     },
+    "resultHeaders": [
+      { "id": "header:lagna-foundation", "title": "1. Lagna & Kendra-Trikona Foundation", "level": 2 },
+      { "id": "header:classical-yogas", "title": "2. Classical Rajayoga Combinations", "level": 2, "reference": "BPHS Ch. 41" }
+    ],
+    "resultOrder": [
+      "header:lagna-foundation",
+      "bhava-lord_placement:1:require",
+      "header:classical-yogas",
+      "custom-rajayoga-rule-1"
+    ],
     "resultCardMeta": {
       "custom-rajayoga-rule-1": {
-        "reference": "BPHS (Laghu Parashari) — 9th & 10th/Kendra-Trikona association produces Rajayoga."
+        "customTitle": "Dharma-Kendra Rajayoga",
+        "reference": "BPHS (Laghu Parashari) — 9th & 10th/Kendra-Trikona association produces Rajayoga.",
+        "explanation": "Bestows fortune, leadership, ethical authority, and steady rise in status and prosperity."
       }
     },
     "customRuleIds": ["rajayoga-rule-1"]

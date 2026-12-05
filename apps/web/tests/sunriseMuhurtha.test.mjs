@@ -15,7 +15,7 @@ const { computeHouses, computePanchang, computePlanets } = await server.ssrLoadM
 const { calculatePersonBala, emptyBalaPerson, NAKSHATRAS } = await server.ssrLoadModule("/src/lib/bala.ts");
 const { formatClock } = await server.ssrLoadModule("/src/lib/format.ts");
 const { searchSunriseDates, previewFinderCustomRule, applyBalaToSunriseResults } = await server.ssrLoadModule("/src/lib/sunriseMuhurtha.ts");
-const { isCustomRuleList, readCustomRules, writeCustomRules } = await server.ssrLoadModule("/src/lib/sunriseCustomRules.ts");
+const { customRuleNeedsTime, isCustomRuleList, readCustomRules, writeCustomRules } = await server.ssrLoadModule("/src/lib/sunriseCustomRules.ts");
 const { calculateLunarMasa } = await server.ssrLoadModule("/src/lib/muhurthaFinder.ts");
 const { getTimeConditions, scanDaytimeLagnas, calculateDaytimeLagnaRanges } = await server.ssrLoadModule("/src/lib/sunriseLagna.ts");
 const {
@@ -1216,5 +1216,78 @@ test("Papa Kartari, Shubha Kartari, and Vargottama Lagna evaluate correctly", ()
   assert.ok(vivahaPreset);
   assert.equal(vivahaPreset.defaultConditions.lagnaPapaKartari, true);
   assert.equal(vivahaPreset.bhavaRules.empty.houses.includes(7), true);
+});
+
+test("Ashtama Lagna Doshamu rejects 8th Lagna from Person 1 or Person 2 Janma Lagna only for Marriage", async () => {
+  const lagnaGroup = getFinderConditionGroups().find(({ title }) => title === "Lagna Doshas");
+  assert.ok(lagnaGroup);
+  assert.equal(lagnaGroup.conditions.some(({ key, label }) => key === "ashtamaLagnaDoshamu" && label === "Ashtama Lagna Doshamu"), true);
+
+  const bengaluru = cityByKey("bengaluru");
+  const date = "2026-06-15";
+  const panchanga = computePanchang(2026, 6, 15, bengaluru.latitude, bengaluru.longitude, bengaluru.altitude, "lahiri");
+  const baseConditions = resolveFinderConditions(DEFAULT_SETTINGS.muhurtha, {
+    rahuKalam: false, yamagandam: false, durmuhurtham: false, gulikaKalam: false,
+    varjyam: false, sankrantiDosha: false, kruraMuhurtha: false, asthangatha: false,
+    chandraIn6812: false, sagrahaChandraDosha: false, bhriguShatka: false, dagdhaTithi: false,
+    badPanchakam: false, ashtamasthaKuja: false, grahanam: false, grahanaUtpataDosha: false,
+    gandantaMoon: false, lagnaGandanta: false, lagnaTyajyam: false, lagnaSandhi: false,
+    lagnaPapaKartari: false, chandraPapaKartari: false, vargottamaLagna: false,
+    ashtamaLagnaDoshamu: true, bhavaRules: {},
+  }, undefined, "marriage");
+
+  // Person 2 (e.g. Bride) Janma Lagna = Makara (9, 1-indexed 10). 8th from Makara is Simha (4), which occurs during daytime on 2026-06-15.
+  const sunriseValues = { "janmaLagna:2": 10 };
+  const marriageCandidates = scanDaytimeLagnas(
+    bengaluru, date, panchanga, baseConditions, [], [], [], sunriseValues, undefined, undefined, true,
+  );
+  const simhaMarriage = marriageCandidates.filter(({ lagna }) => lagna === "Simha");
+  assert.ok(simhaMarriage.length > 0);
+  assert.equal(simhaMarriage.every(({ issues }) => issues.some((issue) => issue.startsWith("Ashtama Lagna Doshamu:"))), true);
+
+  const otherMarriage = marriageCandidates.filter(({ lagna }) => lagna !== "Simha");
+  assert.ok(otherMarriage.length > 0);
+  assert.equal(otherMarriage.every(({ issues }) => !issues.some((issue) => issue.startsWith("Ashtama Lagna Doshamu:"))), true);
+
+  const marriageRanges = calculateDaytimeLagnaRanges(
+    bengaluru, date, panchanga, baseConditions, [], [], [], sunriseValues, undefined, undefined, true,
+  );
+  assert.equal(marriageRanges.some(({ lagna }) => lagna === "Simha"), false);
+
+  // Non-marriage event must NOT apply Ashtama Lagna Doshamu even when ashtamaLagnaDoshamu is true.
+  assert.equal(getTimeConditions(baseConditions, [], true).doshaChecks.includes("Ashtama Lagna Doshamu"), true);
+  assert.equal(getTimeConditions(baseConditions, [], false).doshaChecks.includes("Ashtama Lagna Doshamu"), false);
+  const generalCandidates = scanDaytimeLagnas(
+    bengaluru, date, panchanga, baseConditions, [], [], [], sunriseValues, undefined, undefined, false,
+  );
+  const simhaGeneral = generalCandidates.filter(({ lagna }) => lagna === "Simha");
+  assert.ok(simhaGeneral.length > 0);
+  assert.equal(simhaGeneral.every(({ issues }) => !issues.some((issue) => issue.startsWith("Ashtama Lagna Doshamu:"))), true);
+});
+
+test("Custom Condition supports Janma Lagna and Muhurtha Lagna position from Janma Lagna", () => {
+  const bengaluru = cityByKey("bengaluru");
+  const rule = {
+    id: "custom-ashtama-lagna",
+    name: "No Ashtama Lagna for Person 1",
+    events: ["marriage"],
+    groups: [{
+      mode: "all",
+      clauses: [{ field: "muhurthaLagnaFromJanma:1", value: 8, negate: true }],
+    }],
+  };
+  assert.equal(isCustomRuleList([rule]), true);
+  assert.equal(customRuleNeedsTime(rule), true);
+
+  // At 06:30 on 2026-06-15 in Bengaluru, Lagna is Mithuna (2).
+  // From Vrischika (7, i.e. 8th backwards from Mithuna): Mithuna (2) is 8th from Vrischika (7)!
+  const vrischikaPerson = { ...emptyBalaPerson(), lagna: 7 };
+  const meshaPerson = { ...emptyBalaPerson(), lagna: 0 };
+  const blocked = previewFinderCustomRule(rule, "2026-06-15", "06:30", bengaluru, vrischikaPerson);
+  assert.equal(blocked.status, false);
+  const allowed = previewFinderCustomRule(rule, "2026-06-15", "06:30", bengaluru, meshaPerson);
+  assert.equal(allowed.status, true);
+  const missing = previewFinderCustomRule(rule, "2026-06-15", "06:30", bengaluru, emptyBalaPerson());
+  assert.equal(missing.status, null);
 });
 

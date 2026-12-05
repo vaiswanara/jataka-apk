@@ -3,6 +3,7 @@ import { computeHouses, computePlanets, type PanchangSnapshot } from "../engine/
 import {
   AYANAMSHA_MODE, beneficCombustionDetail, calculateMuhurthaDoshas, calculatePanchaka,
 } from "./doshas";
+import { positionFromBirthRashi, type BalaPerson } from "./bala";
 import type { EclipseEvent } from "./eclipseCatalog";
 import { birthUtcOffsetHours, formatClock, rashiIndex } from "./format";
 import { formatRashiName } from "./settings";
@@ -18,11 +19,39 @@ export interface LagnaCandidate {
   issues: string[];
 }
 
-export function getTimeConditions(preferences: FinderConditions, timeRules: FinderCustomRule[] = []) {
+export function getTimeConditions(preferences: FinderConditions, timeRules: FinderCustomRule[] = [], isMarriage = false) {
   const houseRules = [...bhavaRuleLabels(preferences.bhavaRules), ...timeRules.map(({ name }) => `Custom · ${name}`)];
   const doshaChecks: string[] = [...COMMON_TIME_CONDITIONS, ...ADDITIONAL_DOSHAS]
-    .filter(({ key }) => preferences[key]).map(({ label }) => label);
+    .filter(({ key }) => (key !== "ashtamaLagnaDoshamu" || isMarriage) && preferences[key])
+    .map(({ label }) => label);
   return { houseRules, doshaChecks };
+}
+
+export function withMuhurthaLagnaValues(sunriseValues: CustomSunriseValues, lagna: number): CustomSunriseValues {
+  const p1 = sunriseValues["janmaLagna:1"];
+  const p2 = sunriseValues["janmaLagna:2"];
+  if (typeof p1 !== "number" && typeof p2 !== "number") return sunriseValues;
+  return {
+    ...sunriseValues,
+    ...(typeof p1 === "number" ? { "muhurthaLagnaFromJanma:1": positionFromBirthRashi(lagna, p1 - 1) } : {}),
+    ...(typeof p2 === "number" ? { "muhurthaLagnaFromJanma:2": positionFromBirthRashi(lagna, p2 - 1) } : {}),
+  };
+}
+
+function ashtamaLagnaIssues(lagna: number, sunriseValues: CustomSunriseValues, enabled: boolean): string[] {
+  if (!enabled) return [];
+  const issues: string[] = [];
+  for (const personNumber of [1, 2] as const) {
+    const janmaLagna = sunriseValues[`janmaLagna:${personNumber}`];
+    if (typeof janmaLagna !== "number") continue;
+    const birthSign = janmaLagna - 1;
+    if (positionFromBirthRashi(lagna, birthSign) === 8) {
+      issues.push(
+        `Ashtama Lagna Doshamu: ${formatRashiName(lagna, "sanskrit")} is 8th from Person ${personNumber} Janma Lagna (${formatRashiName(birthSign, "sanskrit")})`,
+      );
+    }
+  }
+  return issues;
 }
 
 export function scanDaytimeLagnas(
@@ -30,7 +59,7 @@ export function scanDaytimeLagnas(
   preferences: FinderConditions, eclipses: EclipseEvent[],
   exclusions = getDaytimeExclusions(date, panchanga, preferences),
   timeRules: FinderCustomRule[] = [], sunriseValues: CustomSunriseValues = {},
-  fromTime?: string, toTime?: string,
+  fromTime?: string, toTime?: string, isMarriage = false,
 ): LagnaCandidate[] {
   const { sunrise, sunset } = panchanga;
   if (!(sunset > sunrise)) throw new Error(`Sunset is unavailable for ${date} at the selected location.`);
@@ -56,7 +85,9 @@ export function scanDaytimeLagnas(
   if (windowStart >= windowEnd) return [];
 
   const checkBhavas = compileBhavaRules(preferences.bhavaRules);
-  const scanDoshas = ADDITIONAL_DOSHAS.some(({ key }) => key !== "dagdhaTithi" && key !== "badPanchakam" && preferences[key]);
+  const scanDoshas = ADDITIONAL_DOSHAS.some(
+    ({ key }) => key !== "dagdhaTithi" && key !== "badPanchakam" && key !== "ashtamaLagnaDoshamu" && preferences[key],
+  );
   const asJulianDay = (time: number) => time / 86_400_000 + 2440587.5;
   const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
   const vara = ["Ravivara", "Somavara", "Mangalavara", "Budhavara", "Guruvara", "Shukravara", "Shanivara"][weekday];
@@ -75,11 +106,15 @@ export function scanDaytimeLagnas(
     const planets = computePlanets(jd, AYANAMSHA_MODE);
     const { ascendant } = computeHouses(jd, place.latitude, place.longitude, "P", AYANAMSHA_MODE);
     const lagna = rashiIndex(ascendant);
-    const issues = checkBhavas(planets, lagna);
+    const issues = [
+      ...checkBhavas(planets, lagna),
+      ...ashtamaLagnaIssues(lagna, sunriseValues, isMarriage && preferences.ashtamaLagnaDoshamu),
+    ];
     if (timeRules.length) {
       const evaluateBhava = createBhavaEvaluator(planets, lagna);
+      const timeValues = withMuhurthaLagnaValues(sunriseValues, lagna);
       for (const rule of timeRules) {
-        const { status } = evaluateCustomRule(rule, sunriseValues, evaluateBhava);
+        const { status } = evaluateCustomRule(rule, timeValues, evaluateBhava);
         if (status !== true) issues.push(`Custom · ${rule.name}: ${status === null ? "Birth details unavailable" : "Rule did not match"}`);
       }
     }
@@ -194,7 +229,7 @@ export function calculateDaytimeLagnaRanges(
   preferences: FinderConditions, eclipses: EclipseEvent[],
   exclusions = getDaytimeExclusions(date, panchanga, preferences),
   timeRules: FinderCustomRule[] = [], sunriseValues: CustomSunriseValues = {},
-  fromTime?: string, toTime?: string,
+  fromTime?: string, toTime?: string, isMarriage = false,
 ): { from: number; to: number; lagna: string }[] {
   const { sunrise, sunset } = panchanga;
   if (!(sunset > sunrise)) return [];
@@ -220,7 +255,9 @@ export function calculateDaytimeLagnaRanges(
   if (windowStart >= windowEnd) return [];
 
   const checkBhavas = compileBhavaRules(preferences.bhavaRules);
-  const scanDoshas = ADDITIONAL_DOSHAS.some(({ key }) => key !== "dagdhaTithi" && key !== "badPanchakam" && preferences[key]);
+  const scanDoshas = ADDITIONAL_DOSHAS.some(
+    ({ key }) => key !== "dagdhaTithi" && key !== "badPanchakam" && key !== "ashtamaLagnaDoshamu" && preferences[key],
+  );
   const asJulianDay = (time: number) => time / 86_400_000 + 2440587.5;
   const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
   const vara = ["Ravivara", "Somavara", "Mangalavara", "Budhavara", "Guruvara", "Shukravara", "Shanivara"][weekday];
@@ -241,12 +278,16 @@ export function calculateDaytimeLagnaRanges(
     const planets = computePlanets(jd, AYANAMSHA_MODE);
     const { ascendant } = computeHouses(jd, place.latitude, place.longitude, "P", AYANAMSHA_MODE);
     const lagna = span.sign;
-    const issues = checkBhavas(planets, lagna);
+    const issues = [
+      ...checkBhavas(planets, lagna),
+      ...ashtamaLagnaIssues(lagna, sunriseValues, isMarriage && preferences.ashtamaLagnaDoshamu),
+    ];
 
     if (timeRules.length) {
       const evaluateBhava = createBhavaEvaluator(planets, lagna);
+      const timeValues = withMuhurthaLagnaValues(sunriseValues, lagna);
       for (const rule of timeRules) {
-        const { status } = evaluateCustomRule(rule, sunriseValues, evaluateBhava);
+        const { status } = evaluateCustomRule(rule, timeValues, evaluateBhava);
         if (status !== true) issues.push(`Custom · ${rule.name}: ${status === null ? "Birth details unavailable" : "Rule did not match"}`);
       }
     }

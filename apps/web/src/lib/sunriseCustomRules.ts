@@ -66,6 +66,7 @@ type Field = {
   options: readonly { key: Value; label: string }[];
   bhava?: BhavaRule;
   chartScoped?: boolean;
+  needsTime?: boolean;
 };
 export type CustomClause = { field: string; value: Value; negate: boolean; chart?: CustomChartKey };
 export type CustomGroup = { mode: "all" | "any"; clauses: CustomClause[] };
@@ -94,6 +95,15 @@ export const CUSTOM_FIELD_GROUPS: { title: string; fields: Field[] }[] = [
         key: `${name.toLowerCase()}Bala:${person}`, label: `Person ${person} ${name} Bala`,
         options: BHAVA_NUMBERS.map((key) => ({ key, label: `Position ${key} from Janma Rashi` }))
       })),
+      {
+        key: `janmaLagna:${person}`, label: `Person ${person} Janma Lagna`,
+        options: RASHI_NAMES.map(({ index: key, name }) => ({ key, label: name }))
+      },
+      {
+        key: `muhurthaLagnaFromJanma:${person}`, label: `Person ${person} Muhurtha Lagna from Janma Lagna`,
+        needsTime: true,
+        options: BHAVA_NUMBERS.map((key) => ({ key, label: `Position ${key} from Janma Lagna` }))
+      },
     ]
   })),
   ...BHAVA_RULE_GROUPS.map(({ title, rules }) => ({
@@ -540,7 +550,10 @@ export function customField(key: string): Field {
 }
 
 export function customRuleNeedsTime(rule: FinderCustomRule) {
-  return rule.groups.some(({ clauses }) => clauses.some(({ field }) => Boolean(customField(field)?.bhava)));
+  return rule.groups.some(({ clauses }) => clauses.some(({ field }) => {
+    const resolved = customField(field);
+    return Boolean(resolved?.bhava || resolved?.needsTime);
+  }));
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {

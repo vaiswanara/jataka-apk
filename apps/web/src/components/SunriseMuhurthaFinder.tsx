@@ -2,7 +2,7 @@ import { lazy, Suspense, useRef, useState, type FormEvent } from "react";
 import { Code2, Save, Search, Settings, SlidersHorizontal, Sparkles } from "lucide-react";
 import { getAllCities, type City } from "../engine/cities";
 import { emptyBalaPerson, NAKSHATRAS, PADAS, type BalaPerson } from "../lib/bala";
-import { bhavaRuleConflict } from "../lib/sunriseBhavaRules";
+import { bhavaRuleConflict, RASHI_NAMES } from "../lib/sunriseBhavaRules";
 import { readCustomRules, writeCustomRules, type FinderCustomRule } from "../lib/sunriseCustomRules";
 import {
   finderEventIncludesSecondPerson, getFinderEventLabel, groupMatchingTimes, readFinderEvents, writeFinderEvents,
@@ -49,6 +49,14 @@ function BirthFields({ person, prefix = "", onChange }: {
         onChange={(event) => onChange({ ...person, pada: Number(event.target.value) || "" })}>
         <option value="">Select</option>
         {PADAS.map((pada) => <option key={pada} value={pada}>{pada}</option>)}
+      </select>
+    </label>
+    <label>
+      {prefix}Janma Lagna
+      <select value={person.lagna ?? ""}
+        onChange={(event) => onChange({ ...person, lagna: event.target.value === "" ? "" : Number(event.target.value) })}>
+        <option value="">Select Lagna</option>
+        {RASHI_NAMES.map(({ index, name }) => <option key={index} value={index - 1}>{name}</option>)}
       </select>
     </label>
   </>;
@@ -109,8 +117,8 @@ export default function SunriseMuhurthaFinder({
     overrides: FinderConditionOverrides;
     customRules: FinderCustomRule[];
   }>();
-  const [person, setPerson] = useState<BalaPerson>({ nakshatra: "", pada: "" });
-  const [secondPerson, setSecondPerson] = useState<BalaPerson>({ nakshatra: "", pada: "" });
+  const [person, setPerson] = useState<BalaPerson>(emptyBalaPerson);
+  const [secondPerson, setSecondPerson] = useState<BalaPerson>(emptyBalaPerson);
   const [report, setReport] = useState<FinderReport>();
   const [showAll, setShowAll] = useState(false);
   const [busy, setBusy] = useState(false);

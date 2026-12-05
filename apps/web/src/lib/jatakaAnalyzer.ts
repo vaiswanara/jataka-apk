@@ -502,15 +502,30 @@ export function resolveAnalyzerConditions(
 // Custom Rules Persistence
 // ----------------------------------------------------------------------------
 
+function filterValidCustomRules(input: unknown): FinderCustomRule[] | null {
+  if (!Array.isArray(input)) return null;
+  if (isCustomRuleList(input)) return input;
+  const seenIds = new Set<string>();
+  const valid: FinderCustomRule[] = [];
+  for (const item of input) {
+    if (isCustomRuleList([item]) && !seenIds.has(item[0].id)) {
+      seenIds.add(item[0].id);
+      valid.push(item[0]);
+    }
+  }
+  return valid;
+}
+
 export function readAnalyzerCustomRules(): FinderCustomRule[] {
   ensureAnalyzerSeeded();
   try {
     const stored: unknown = JSON.parse(localStorage.getItem(CUSTOM_STORAGE_KEY) ?? "null");
     if (stored && typeof stored === "object" && !Array.isArray(stored)) {
-      const rules = (stored as { rules?: unknown }).rules;
-      if (isCustomRuleList(rules)) return rules;
+      const valid = filterValidCustomRules((stored as { rules?: unknown }).rules);
+      if (valid) return valid;
     }
-    if (isCustomRuleList(stored) && stored.length) return stored;
+    const validArray = filterValidCustomRules(stored);
+    if (validArray && validArray.length) return validArray;
   } catch { /* ignore storage errors */ }
   return starterCustomRules();
 }

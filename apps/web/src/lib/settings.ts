@@ -34,6 +34,7 @@ export const MUHURTHA_CONDITIONS = [
   { key: "lagnaPapaKartari", label: "Lagna Papa Kartari" },
   { key: "chandraPapaKartari", label: "Chandra Papa Kartari" },
   { key: "vargottamaLagna", label: "Vargottama Lagna Required" },
+  { key: "ashtamaLagnaDoshamu", label: "Ashtama Lagna Doshamu" },
 ] as const;
 
 export type MuhurthaConditionKey = typeof MUHURTHA_CONDITIONS[number]["key"];
@@ -202,6 +203,7 @@ export const DEFAULT_MUHURTHA_PREFERENCES: MuhurthaPreferences = {
   lagnaPapaKartari: false,
   chandraPapaKartari: false,
   vargottamaLagna: false,
+  ashtamaLagnaDoshamu: true,
 };
 
 export const PANCHANGA_OPTIONS = {

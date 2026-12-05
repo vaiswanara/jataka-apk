@@ -101,7 +101,7 @@ export type ExtendedConditionFlags = Partial<Record<ExtendedConditionKey, boolea
   customRuleIds?: string[];
   resultOrder?: string[];
   resultHeaders?: { id: string; title: string; level?: 1 | 2 | 3 | 4; reference?: string }[];
-  resultCardMeta?: Record<string, { customTitle?: string; reference?: string }>;
+  resultCardMeta?: Record<string, { customTitle?: string; reference?: string; explanation?: string }>;
 };
 
 export const ASHTAKAVARGA_BAV_PLANETS = [

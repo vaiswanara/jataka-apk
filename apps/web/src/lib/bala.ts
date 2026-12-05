@@ -10,8 +10,8 @@ export function positionFromBirthRashi(rashi: number, birthRashi: number) {
   return ((rashi - birthRashi + 12) % 12) + 1;
 }
 
-export type BalaPerson = { nakshatra: string; pada: number | "" };
-export const emptyBalaPerson = (): BalaPerson => ({ nakshatra: "", pada: "" });
+export type BalaPerson = { nakshatra: string; pada: number | ""; lagna?: number | "" };
+export const emptyBalaPerson = (): BalaPerson => ({ nakshatra: "", pada: "", lagna: "" });
 
 export function calculatePersonBala(person: BalaPerson, currentNakshatra: number, currentMoonSign: number) {
   if (!person.nakshatra || !person.pada) return null;
