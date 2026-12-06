@@ -6,6 +6,10 @@
 
 ## 2026-12-06
 
+### 10:45 IST — [Fixed] Update Jyeshtha Nakshatra Yoni to Deer in Ashtakuta Yoni Kuta
+- **File:** `apps/web/src/lib/ashtakuta.ts`
+- **Change:** Updated `NAKSHATRA_YONIS[17]` (Jyeshtha) from `Tiger` to `Deer` so both Anuradha and Jyeshtha map to `Deer` in Yoni Kuta.
+
 ### 10:38 IST — [Added] Add "What's New" Icon to e-Jataka & e-PATA Home Screen
 - **Files:** `apps/web/src/components/HomePage.tsx`, `apps/web/src/styles/homePage.css`, `apps/web/src/App.tsx`
 - **Change:** Added the `What's New` icon with an unread `New` badge to the shared tools grid on the Home screen so it appears in both e-Jataka and e-PATA views and opens the updates popup directly.

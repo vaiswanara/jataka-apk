@@ -156,7 +156,7 @@ const NAKSHATRA_YONIS: string[] = [
   "Buffalo",  // 14: Swati
   "Tiger",    // 15: Vishakha
   "Deer",     // 16: Anuradha
-  "Tiger",    // 17: Jyeshtha (In system matching screenshot: Tiger)
+  "Deer",     // 17: Jyeshtha
   "Dog",      // 18: Mula
   "Monkey",   // 19: Purva Ashadha
   "Mongoose", // 20: Uttara Ashadha
