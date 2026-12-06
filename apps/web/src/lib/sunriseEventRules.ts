@@ -47,6 +47,18 @@ export function readFinderEvents(): FinderEvent[] {
   return (Object.keys(SUNRISE_EVENTS) as BuiltInEvent[]).map((id) => ({ id, label: SUNRISE_EVENTS[id].label }));
 }
 
+export function readVisibleFinderEvents(): FinderEvent[] {
+  const all = readFinderEvents();
+  const visible = all
+    .filter((e) => e.id === "general" || e.id === "preset" || e.id.startsWith("custom-"))
+    .map((e) => (e.id === "general" && e.label === "1. General" ? { ...e, label: "General" } : e));
+  if (!visible.some((e) => e.id === "preset")) {
+    const genIdx = visible.findIndex((e) => e.id === "general");
+    visible.splice(genIdx >= 0 ? genIdx + 1 : 0, 0, { id: "preset", label: "Preset" });
+  }
+  return visible;
+}
+
 export function writeFinderEvents(events: FinderEvent[]) {
   localStorage.setItem(EVENT_STORAGE_KEY, JSON.stringify(events));
 }

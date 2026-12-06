@@ -93,10 +93,16 @@ export default function FinderEventManager({ dialog, events, onAdd, onUpdate }: 
               setIncludeSecondPerson(finderEventIncludesSecondPerson(id, useSecondPerson));
               setError("");
             }}>Edit</button>
-            <button type="button" disabled={events.length === 1} onClick={() => {
-              if (window.confirm(`Delete "${eventLabel}" from the event list? Saved searches will remain available.`)
-                && update(events.filter((item) => item.id !== id)) && editing === id) reset();
-            }}>Delete</button>
+            <button
+              type="button"
+              disabled={id === "preset" || events.length === 1}
+              title={id === "preset" ? "Preset topic cannot be deleted" : undefined}
+              onClick={() => {
+                if (id === "preset") return;
+                if (window.confirm(`Delete "${eventLabel}" from the event list? Saved searches will remain available.`)
+                  && update(events.filter((item) => item.id !== id)) && editing === id) reset();
+              }}
+            >Delete</button>
           </div>
         </li>)}
       </ul>

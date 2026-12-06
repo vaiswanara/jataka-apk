@@ -18,6 +18,7 @@ type Props = {
   onClose: () => void;
   profiles: MatchProfile[];
   activeProfileId: string;
+  isPresetTopic?: boolean;
   onSelect: (id: string) => void;
   onAdd: (name: string, copyFromId: string) => void;
   onUpdate: (profiles: MatchProfile[]) => void;
@@ -30,6 +31,7 @@ export default function MatchFinderProfileManager({
   onClose,
   profiles,
   activeProfileId,
+  isPresetTopic = false,
   onSelect,
   onAdd,
   onUpdate,
@@ -390,6 +392,7 @@ export default function MatchFinderProfileManager({
               p.id === "default" ||
               p.id === "standard-chintamani" ||
               Boolean(p.isBuiltIn);
+            const isProtected = isDefault || isPresetTopic;
 
             return (
               <li key={p.id}>
@@ -467,14 +470,15 @@ export default function MatchFinderProfileManager({
                   <button
                     type="button"
                     className="mf-icon-btn mf-btn-delete"
-                    disabled={isDefault || profiles.length === 1}
+                    disabled={isProtected || profiles.length === 1}
                     title={
-                      isDefault
-                        ? "Permanent default profile cannot be deleted"
+                      isProtected
+                        ? "Preset/built-in profile cannot be deleted"
                         : `Delete "${p.name}"`
                     }
                     aria-label={`Delete ${p.name}`}
                     onClick={() => {
+                      if (isProtected) return;
                       if (
                         window.confirm(
                           `Delete profile "${p.name}"? Its saved conditions will be permanently removed.`,

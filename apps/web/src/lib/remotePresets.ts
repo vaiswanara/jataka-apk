@@ -12,7 +12,9 @@ import {
 } from "./jatakaAnalyzer";
 import {
   readMatchProfiles,
+  readMatchTopics,
   writeMatchProfiles,
+  writeMatchTopics,
   type MatchProfile,
 } from "./matchConditions";
 import { normalizeBhavaSelections } from "./sunriseBhavaRules";
@@ -93,71 +95,101 @@ function applyMatchFinderPreset(entry: RemotePresetEntry, data: unknown): boolea
   const remoteProfile = sourceList.find((p): p is MatchProfile => isRecord(p) && isRecord(p.rules));
   if (!remoteProfile) return false;
 
-  const existing = readMatchProfiles("general");
-  if (entry.isDefault) {
-    const updatedDefault: MatchProfile = {
-      ...remoteProfile,
-      id: "default",
-      name: "Default",
-      isBuiltIn: true,
-    };
-    const rest = existing.filter((p) => p.id !== "default");
-    return writeMatchProfiles([updatedDefault, ...rest], "general");
+  const remoteTopicId = "preset";
+  const existingTopics = readMatchTopics();
+  if (!existingTopics.some((t) => t.id === remoteTopicId)) {
+    writeMatchTopics([...existingTopics, { id: remoteTopicId, label: "Preset", scope: "both" }]);
   }
 
-  const remoteId = `remote:${entry.id}`;
-  const upserted: MatchProfile = {
-    ...remoteProfile,
-    id: remoteId,
-    name: entry.name,
-    subCategory: entry.subCategory && entry.subCategory !== "General" ? entry.subCategory : undefined,
-    isBuiltIn: true,
-  };
-  const filtered = existing.filter((p) => p.id !== remoteId);
-  return writeMatchProfiles([...filtered, upserted], "general");
+  const targetTopics = entry.isDefault ? ["general", remoteTopicId] : [remoteTopicId];
+  let savedAny = false;
+  for (const tid of targetTopics) {
+    const existing = readMatchProfiles(tid);
+    if (entry.isDefault) {
+      const updatedDefault: MatchProfile = {
+        ...remoteProfile,
+        id: "default",
+        name: "Default",
+        isBuiltIn: true,
+      };
+      const rest = existing.filter((p) => p.id !== "default");
+      if (writeMatchProfiles([updatedDefault, ...rest], tid)) savedAny = true;
+    } else {
+      const remoteId = `remote:${entry.id}`;
+      const upserted: MatchProfile = {
+        ...remoteProfile,
+        id: remoteId,
+        name: entry.name,
+        subCategory: entry.subCategory && entry.subCategory !== "General" ? entry.subCategory : undefined,
+        isBuiltIn: true,
+      };
+      const filtered = existing.filter((p) => p.id !== remoteId);
+      if (writeMatchProfiles([...filtered, upserted], tid)) savedAny = true;
+    }
+  }
+  return savedAny;
 }
 
 function applyMuhurthaFinderPreset(entry: RemotePresetEntry, data: unknown): boolean {
   if (!isRecord(data)) return false;
   const bhavaRuleVersion = typeof data.bhavaRuleVersion === "number" ? data.bhavaRuleVersion : undefined;
+
+  // Format 1: Single-profile export ("muhurtha-single-profile") -> always lives under "preset" topic
+  if (data.type === "muhurtha-single-profile" && isRecord(data.profile) && isRecord(data.conditions)) {
+    const sourceEvent = (typeof data.event === "string" ? data.event : "general") as SunriseEvent;
+    const rawLabel = typeof data.profile.label === "string" && data.profile.label.trim() ? data.profile.label.trim() : entry.name;
+    const subCategory = entry.subCategory && entry.subCategory !== "General" ? entry.subCategory : undefined;
+    const remoteProfileId = entry.isDefault
+      ? "default"
+      : `remote-${entry.id.replace(/[^a-z0-9_-]+/gi, "-")}`;
+
+    const existingProfiles = readEventProfiles("preset");
+    const profileMap = new Map(existingProfiles.map((p) => [p.id, p]));
+    profileMap.set(remoteProfileId, {
+      id: remoteProfileId,
+      label: entry.isDefault ? "Default" : rawLabel,
+      subCategory,
+      isBuiltIn: true,
+    });
+    writeEventProfiles("preset", Array.from(profileMap.values()));
+
+    const normalized = normalizeFinderOverrides(sourceEvent, data.conditions as FinderConditionOverrides, bhavaRuleVersion);
+    return saveFinderOverrides("preset", normalized, remoteProfileId);
+  }
+
+  // Format 2: Full settings backup ("muhurtha-finder-settings")
   const conditionsMap = isRecord(data.conditions) ? data.conditions : null;
   const profileConditionsMap = isRecord(data.profileConditions) ? data.profileConditions : null;
   if (!conditionsMap && !profileConditionsMap) return false;
 
-  const eventIds = new Set<string>([
-    ...Object.keys(conditionsMap ?? {}),
-    ...Object.keys(profileConditionsMap ?? {}),
-  ]);
-
-  let applied = false;
-  for (const eventId of eventIds) {
-    const event = eventId as SunriseEvent;
-    const rawOverrides =
-      (profileConditionsMap && isRecord(profileConditionsMap[eventId]) && isRecord(profileConditionsMap[eventId].default)
-        ? profileConditionsMap[eventId].default
-        : conditionsMap?.[eventId]) as FinderConditionOverrides | undefined;
-    if (!isRecord(rawOverrides)) continue;
-
-    const normalized = normalizeFinderOverrides(event, rawOverrides, bhavaRuleVersion);
-    if (entry.isDefault) {
-      if (saveFinderOverrides(event, normalized, "default")) {
-        applied = true;
-      }
-    } else {
-      const remoteId = `remote-${entry.id.replace(/[^a-z0-9_-]+/gi, "-")}`;
-      const existingProfiles = readEventProfiles(event);
-      if (!existingProfiles.some((p) => p.id === remoteId)) {
-        writeEventProfiles(event, [
-          ...existingProfiles,
-          { id: remoteId, label: formatPresetLabel(entry), isBuiltIn: true },
-        ]);
-      }
-      if (saveFinderOverrides(event, normalized, remoteId)) {
-        applied = true;
-      }
-    }
+  if (entry.isDefault) {
+    // Update default conditions for "general" and "preset" (from general conditions)
+    const rawGeneral =
+      (profileConditionsMap && isRecord(profileConditionsMap.general) && isRecord(profileConditionsMap.general.default)
+        ? profileConditionsMap.general.default
+        : conditionsMap?.general) as FinderConditionOverrides | undefined;
+    if (!isRecord(rawGeneral)) return false;
+    const normalizedGeneral = normalizeFinderOverrides("general", rawGeneral, bhavaRuleVersion);
+    const okGen = saveFinderOverrides("general", normalizedGeneral, "default");
+    const okPreset = saveFinderOverrides("preset", normalizedGeneral, "default");
+    return okGen || okPreset;
   }
-  return applied;
+
+  const rawDefault =
+    (profileConditionsMap && isRecord(profileConditionsMap.general) && isRecord(profileConditionsMap.general.default)
+      ? profileConditionsMap.general.default
+      : conditionsMap?.general) as FinderConditionOverrides | undefined;
+  if (!isRecord(rawDefault)) return false;
+
+  const remoteId = `remote-${entry.id.replace(/[^a-z0-9_-]+/gi, "-")}`;
+  const subCategory = entry.subCategory && entry.subCategory !== "General" ? entry.subCategory : undefined;
+  const existingProfiles = readEventProfiles("preset");
+  const profileMap = new Map(existingProfiles.map((p) => [p.id, p]));
+  profileMap.set(remoteId, { id: remoteId, label: entry.name, subCategory, isBuiltIn: true });
+  writeEventProfiles("preset", Array.from(profileMap.values()));
+
+  const normalized = normalizeFinderOverrides("general", rawDefault, bhavaRuleVersion);
+  return saveFinderOverrides("preset", normalized, remoteId);
 }
 
 function applyJatakaAnalyzerPreset(entry: RemotePresetEntry, data: unknown): boolean {

@@ -131,6 +131,7 @@ const MATCH_ACTIVE_TOPIC_STORAGE_KEY = "ejataka-match-finder-active-topic";
 
 export const DEFAULT_MATCH_TOPICS: MatchTopic[] = [
   { id: "general", label: "General", scope: "both" },
+  { id: "preset", label: "Preset", scope: "both" },
 ];
 
 export function readMatchTopics(): MatchTopic[] {
@@ -141,7 +142,10 @@ export function readMatchTopics(): MatchTopic[] {
         (t): t is MatchTopic =>
           Boolean(t && typeof t === "object" && typeof t.id === "string" && t.id && typeof t.label === "string" && t.label.trim()),
       );
-      if (valid.length > 0) return valid;
+      if (valid.length > 0) {
+        const hasPreset = valid.some((t) => t.id === "preset");
+        return hasPreset ? valid : [...valid, { id: "preset", label: "Preset", scope: "both" }];
+      }
     }
   } catch { /* ignore storage errors */ }
   return DEFAULT_MATCH_TOPICS;

@@ -5,7 +5,7 @@ import { emptyBalaPerson, NAKSHATRAS, PADAS, type BalaPerson } from "../lib/bala
 import { bhavaRuleConflict, RASHI_NAMES } from "../lib/sunriseBhavaRules";
 import { readCustomRules, writeCustomRules, type FinderCustomRule } from "../lib/sunriseCustomRules";
 import {
-  finderEventIncludesSecondPerson, getFinderEventLabel, groupMatchingTimes, readFinderEvents, writeFinderEvents,
+  finderEventIncludesSecondPerson, getFinderEventLabel, groupMatchingTimes, readVisibleFinderEvents, writeFinderEvents,
   type FinderEvent, type SunriseEvent
 } from "../lib/sunriseEventRules";
 import {
@@ -119,7 +119,7 @@ export default function SunriseMuhurthaFinder({
   const [to, setTo] = useState(initialDates.to);
   const [fromTime, setFromTime] = useState("06:00");
   const [toTime, setToTime] = useState("12:30");
-  const [events, setEvents] = useState(readFinderEvents);
+  const [events, setEvents] = useState(readVisibleFinderEvents);
   const [eventType, setEventType] = useState<SunriseEvent>(() => events.find(({ id }) => id === "general")?.id ?? events[0].id);
   const [profiles, setProfiles] = useState<FinderProfile[]>(() => readEventProfiles(events.find(({ id }) => id === "general")?.id ?? events[0].id));
   const [activeProfileId, setActiveProfileId] = useState<string>(() => readActiveProfileId(events.find(({ id }) => id === "general")?.id ?? events[0].id));
@@ -176,7 +176,9 @@ export default function SunriseMuhurthaFinder({
   const eventLabel = getFinderEventLabel(events, eventType, report?.eventLabel);
   const reportEventLabel = report ? getFinderEventLabel(events, report.eventType, report.eventLabel) : eventLabel;
   const activeEvent = events.find(({ id }) => id === eventType);
-  const eventIncludesSecondPerson = finderEventIncludesSecondPerson(eventType, activeEvent?.includeSecondPerson);
+  const eventIncludesSecondPerson =
+    finderEventIncludesSecondPerson(eventType, activeEvent?.includeSecondPerson)
+    || activeProfile?.subCategory?.toLowerCase() === "marriage";
   const includeSecondPerson = report
     ? finderEventIncludesSecondPerson(report.eventType, report.includeSecondPerson)
     : eventIncludesSecondPerson;
@@ -476,7 +478,7 @@ export default function SunriseMuhurthaFinder({
         <h1>Muhurtha Finder</h1>
         <div className="finder-header-controls">
           <label className="finder-event-field">
-            Event Type
+            Topic
             <select value={eventType} disabled={busy} onChange={(event) => {
               const value = event.target.value;
               if (value === "manage-events") eventManager.current?.showModal();
@@ -486,7 +488,7 @@ export default function SunriseMuhurthaFinder({
                 <option key={id} value={id}>{label}</option>
               ))}
               {!events.some(({ id }) => id === eventType) && <option value={eventType}>{eventLabel}</option>}
-              <option value="manage-events">+ Add</option>
+              <option value="manage-events">+ Manage</option>
             </select>
           </label>
           <label className="finder-event-field">
@@ -496,9 +498,30 @@ export default function SunriseMuhurthaFinder({
               if (value === "manage-profiles") profileManager.current?.showModal();
               else selectProfile(value);
             }}>
-              {profiles.map(({ id, label: pLabel }) => (
-                <option key={id} value={id}>{pLabel}</option>
-              ))}
+              {(() => {
+                const ungrouped = profiles.filter((p) => !p.subCategory);
+                const groups = new Map<string, typeof profiles>();
+                for (const p of profiles) {
+                  if (!p.subCategory) continue;
+                  const arr = groups.get(p.subCategory) ?? [];
+                  arr.push(p);
+                  groups.set(p.subCategory, arr);
+                }
+                return (
+                  <>
+                    {ungrouped.map(({ id, label: pLabel }) => (
+                      <option key={id} value={id}>{pLabel}</option>
+                    ))}
+                    {Array.from(groups.entries()).map(([sub, items]) => (
+                      <optgroup key={sub} label={sub}>
+                        {items.map(({ id, label: pLabel }) => (
+                          <option key={id} value={id}>{pLabel}</option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </>
+                );
+              })()}
               <option value="manage-profiles">+ Manage</option>
             </select>
           </label>

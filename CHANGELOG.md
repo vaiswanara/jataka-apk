@@ -6,6 +6,18 @@
 
 ## 2026-12-06
 
+### 15:36 IST — [Modified] Protect `Preset` Topic and Its Profiles From Deletion Across All 3 Modules
+- **Files:** `apps/web/src/components/FinderEventManager.tsx`, `apps/web/src/components/MatchFinderProfileManager.tsx`, `apps/web/src/components/MatchFinderPage.tsx`
+- **Change:** Disabled deletion of the `Preset` topic in Muhurtha Finder (`FinderEventManager`) and all profiles inside `Preset` in Match Finder (`MatchFinderProfileManager` / `MatchFinderPage`), matching the existing protection in Jataka Analyzer.
+
+### 14:54 IST — [Modified] Standardize Muhurtha Finder & Match Finder Topics to `General`, `Preset`, `+ Manage`
+- **Files:** `apps/web/src/lib/sunriseEventRules.ts`, `apps/web/src/lib/matchConditions.ts`, `apps/web/src/lib/remotePresets.ts`, `apps/web/src/components/SunriseMuhurthaFinder.tsx`
+- **Change:** Removed legacy built-in Muhurtha Finder event categories from the Topic dropdown so both Muhurtha Finder and Match Finder show only `General`, `Preset`, and `+ Manage` (plus user custom topics); routed all remote `Muhurtha-Finder/Preset/` profiles into the `Preset` topic grouped by `<optgroup>` sub-categories.
+
+### 14:47 IST — [Fixed] Support `muhurtha-single-profile` & Create `Preset` Topic in Match Finder Sync
+- **Files:** `apps/web/src/lib/remotePresets.ts`, `apps/web/src/components/MatchFinderPage.tsx`
+- **Change:** Added `muhurtha-single-profile` support in `applyMuhurthaFinderPreset()` so per-event `default.json` and named profiles (e.g., `Strict_Rules`) sync to their corresponding Muhurtha Finder event, and ensured Match Finder creates and refreshes the `Preset` topic when remote presets sync.
+
 ### 14:06 IST — [Modified] Redesign Presets Tab UI & Remove Duplicate Module Dropdown in `epata-admin.html`
 - **File:** `epata-admin.html`
 - **Change:** Removed the duplicate Module selector inside the upload card so the top Module dropdown drives both uploading and listing; styled the Presets editor card (3-column responsive grid) and preset rows (`.item-row` with `.preset-pill` badges and right-aligned action buttons).

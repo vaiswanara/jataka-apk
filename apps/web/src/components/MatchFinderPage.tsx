@@ -298,6 +298,8 @@ export default function MatchFinderPage({
   // Synchronize profiles if updated externally (e.g. from Settings Backup Restore)
   useEffect(() => {
     const handleProfilesChanged = () => {
+      const nextTopics = readMatchTopics();
+      setTopics(nextTopics);
       const list = readMatchProfiles(activeTopicId);
       setProfiles(list);
       const activeId = readActiveMatchProfileId(list, activeTopicId);
@@ -567,7 +569,8 @@ export default function MatchFinderPage({
   };
 
   const handleDeleteProfile = (id: string) => {
-    if (id === "default" || id === "standard-chintamani") return;
+    const target = profiles.find((p) => p.id === id);
+    if (activeTopicId === "preset" || id === "default" || id === "standard-chintamani" || target?.isBuiltIn) return;
     const updated = profiles.filter((p) => p.id !== id);
     setProfiles(updated);
     writeMatchProfiles(updated, activeTopicId);
@@ -2292,6 +2295,7 @@ export default function MatchFinderPage({
             onClose={() => setIsProfileManagerOpen(false)}
             profiles={profiles}
             activeProfileId={activeProfileId}
+            isPresetTopic={activeTopicId === "preset"}
             onSelect={(id) => {
               handleSelectProfile(id);
               setIsProfileManagerOpen(false);
