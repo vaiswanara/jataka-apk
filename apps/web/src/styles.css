@@ -1175,6 +1175,39 @@ body {
   font: inherit;
 }
 
+.settings-city-select-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.settings-city-select-row select {
+  flex: 1;
+  min-width: 0;
+}
+
+.settings-map-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.settings-map-btn:hover {
+  border-color: var(--gold);
+  background: rgba(255, 255, 255, 0.1);
+}
+
 .settings-category-list {
   display: grid;
   gap: 14px;
@@ -1398,6 +1431,17 @@ body {
 :root[data-theme="light"] .settings-city-field select {
   background: #fff;
   color: var(--text);
+}
+
+:root[data-theme="light"] .settings-map-btn {
+  background: #fff;
+  color: var(--text);
+  border-color: rgba(100, 113, 132, 0.35);
+}
+
+:root[data-theme="light"] .settings-map-btn:hover {
+  background: rgba(242, 140, 24, 0.08);
+  border-color: var(--gold);
 }
 
 :root[data-theme="light"] .eclipse-form input:not([type="checkbox"]),

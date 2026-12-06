@@ -34,7 +34,7 @@ export const MUHURTHA_CONDITIONS = [
   { key: "lagnaPapaKartari", label: "Lagna Papa Kartari" },
   { key: "chandraPapaKartari", label: "Chandra Papa Kartari" },
   { key: "vargottamaLagna", label: "Vargottama Lagna Required" },
-  { key: "ashtamaLagnaDoshamu", label: "Ashtama Lagna Doshamu" },
+  { key: "ashtamaLagnaDoshamu", label: "Ashtama Lagna Dosham" },
 ] as const;
 
 export type MuhurthaConditionKey = typeof MUHURTHA_CONDITIONS[number]["key"];
@@ -250,7 +250,7 @@ export function readAppSettings(): AppSettings {
     if (!raw) {
       try {
         localStorage.setItem(DEFAULTS_VERSION_KEY, "v4");
-      } catch {}
+      } catch { }
       return DEFAULT_SETTINGS;
     }
 
@@ -289,7 +289,7 @@ export function readAppSettings(): AppSettings {
           panchanga: DEFAULT_SETTINGS.panchanga,
         };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedSettings));
-      } catch {}
+      } catch { }
     }
 
     return {

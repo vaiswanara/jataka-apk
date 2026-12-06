@@ -247,14 +247,14 @@ For generating full **Jataka Analyzer Profiles** via Google Gemini or ChatGPT (i
 
 ---
 
-## 6. Muhurtha Finder Custom Conditions (Ashtama Lagna Doshamu Example)
+## 6. Muhurtha Finder Custom Conditions (Ashtama Lagna Dosham Example)
 
 In **Muhurtha Finder** (`Settings (⚙️) → Custom Conditions`), you can build rules using **Person 1 / Person 2 Janma Lagna** (`janmaLagna:1`, `janmaLagna:2`) and **Muhurtha Lagna from Janma Lagna** (`muhurthaLagnaFromJanma:1`, `muhurthaLagnaFromJanma:2`).
 
-### Ashtama Lagna Doshamu (Marriage Only)
+### Ashtama Lagna Dosham (Marriage Only)
 - **Rule:** For **2. Marriage**, the Muhurtha Lagna must **not** be the **8th sign** from either Person 1's or Person 2's **Janma Lagna (D1-H1)**.
   - *Example:* If Bride's Janma Lagna is **Tula** (Libra) and the candidate Muhurtha Lagna is **Vrishabha** (Taurus), Vrishabha is the 8th sign from Tula — so that Muhurtha Lagna is rejected.
-- **Built-in Toggle:** **Settings (⚙️) → Lagna Doshas → `Ashtama Lagna Doshamu`** (automatically applies to `2. Marriage` when `Person 1 Janma Lagna` or `Person 2 Janma Lagna` is selected).
+- **Built-in Toggle:** **Settings (⚙️) → Lagna Doshas → `Ashtama Lagna Dosham`** (automatically applies to `2. Marriage` when `Person 1 Janma Lagna` or `Person 2 Janma Lagna` is selected).
 - **Custom Condition Setup (UI):**
   1. Select **Event Type**: `2. Marriage` and choose **Person 1 Janma Lagna** / **Person 2 Janma Lagna**.
   2. Open **Settings (⚙️) → Custom Conditions → Add custom condition** with **Group Mode: `All`**:
@@ -264,7 +264,7 @@ In **Muhurtha Finder** (`Settings (⚙️) → Custom Conditions`), you can buil
   ```json
   {
     "id": "custom-ashtama-lagna",
-    "name": "Ashtama Lagna Doshamu",
+    "name": "Ashtama Lagna Dosham",
     "events": ["marriage"],
     "groups": [
       {

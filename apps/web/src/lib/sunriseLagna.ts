@@ -47,7 +47,7 @@ function ashtamaLagnaIssues(lagna: number, sunriseValues: CustomSunriseValues, e
     const birthSign = janmaLagna - 1;
     if (positionFromBirthRashi(lagna, birthSign) === 8) {
       issues.push(
-        `Ashtama Lagna Doshamu: ${formatRashiName(lagna, "sanskrit")} is 8th from Person ${personNumber} Janma Lagna (${formatRashiName(birthSign, "sanskrit")})`,
+        `Ashtama Lagna Dosham: ${formatRashiName(lagna, "sanskrit")} is 8th from Person ${personNumber} Janma Lagna (${formatRashiName(birthSign, "sanskrit")})`,
       );
     }
   }

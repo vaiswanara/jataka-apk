@@ -4,15 +4,25 @@
 
 ---
 
+## 2026-12-06
+
+### 06:33 IST — [Added] Add `Maps` Button and Custom City Picker to Settings Default City
+- **Files:** `apps/web/src/components/SettingsPage.tsx`, `apps/web/src/styles.css`
+- **Change:** Added a compact `📍 Maps` button next to the `Default city` dropdown in Settings (`General` tab) that opens `MapLocationModal` (OpenStreetMap search & manual coordinate entry) and sets the selected custom city/village as `defaultCityKey`.
+
 ## 2026-12-05
 
-### 19:18 IST — [Modified] Document Muhurtha Finder Ashtama Lagna Doshamu Custom Condition in `Custom_Code_Syntax.md`
-- **File:** `Custom_Code_Syntax.md`
-- **Change:** Added Section 6 documenting how to configure `Ashtama Lagna Doshamu` in Muhurtha Finder using `Person 1/2 Muhurtha Lagna from Janma Lagna` (`muhurthaLagnaFromJanma:1`, `muhurthaLagnaFromJanma:2`) along with the UI steps and JSON example.
+### 19:55 IST — [Fixed] Ensure `Ashtama Lagna Dosham` Appears in Marriage Search Results (`doshaChecks`)
+- **File:** `apps/web/src/lib/sunriseFinderConditions.ts`
+- **Change:** Added `DEFAULT_MUHURTHA_PREFERENCES[key]` fallback in `resolveFinderConditions()` so `ashtamaLagnaDoshamu` is enabled by default for `2. Marriage` and displayed as `Ashtama Lagna Dosham clear` in `Matched Conditions` even when loaded from older settings/state.
 
-### 19:03 IST — [Added] Add Ashtama Lagna Doshamu and Janma Lagna Inputs to Muhurtha Finder
+### 19:18 IST — [Modified] Document Muhurtha Finder Ashtama Lagna Dosham Custom Condition in `Custom_Code_Syntax.md`
+- **File:** `Custom_Code_Syntax.md`
+- **Change:** Added Section 6 documenting how to configure `Ashtama Lagna Dosham` in Muhurtha Finder using `Person 1/2 Muhurtha Lagna from Janma Lagna` (`muhurthaLagnaFromJanma:1`, `muhurthaLagnaFromJanma:2`) along with the UI steps and JSON example.
+
+### 19:03 IST — [Added] Add Ashtama Lagna Dosham and Janma Lagna Inputs to Muhurtha Finder
 - **Files:** `apps/web/src/lib/bala.ts`, `apps/web/src/lib/settings.ts`, `apps/web/src/lib/sunriseFinderConditions.ts`, `apps/web/src/lib/sunriseLagna.ts`, `apps/web/src/lib/sunriseMuhurtha.ts`, `apps/web/src/lib/sunriseCustomRules.ts`, `apps/web/src/lib/sunriseSavedSearches.ts`, `apps/web/src/components/SunriseMuhurthaFinder.tsx`, `apps/web/src/styles/sunriseMuhurtha.css`, `apps/web/tests/sunriseMuhurtha.test.mjs`
-- **Change:** Added `Janma Lagna` inputs for Person 1 and Person 2, added `Ashtama Lagna Doshamu` under `Lagna Doshas` (evaluated exclusively for `2. Marriage` when Muhurtha Lagna is 8th from either person's Janma Lagna), and exposed `janmaLagna` and `muhurthaLagnaFromJanma` fields in Custom Conditions.
+- **Change:** Added `Janma Lagna` inputs for Person 1 and Person 2, added `Ashtama Lagna Dosham` under `Lagna Doshas` (evaluated exclusively for `2. Marriage` when Muhurtha Lagna is 8th from either person's Janma Lagna), and exposed `janmaLagna` and `muhurthaLagnaFromJanma` fields in Custom Conditions.
 
 ### 13:18 IST — [Modified] Show Counts on Filter Tabs, Remove Percentage Pill, and Add `A-`/`A+` Card Font Controls
 - **Files:** `apps/web/src/components/JatakaAnalyzerPage.tsx`, `apps/web/src/styles/jatakaAnalyzer.css`

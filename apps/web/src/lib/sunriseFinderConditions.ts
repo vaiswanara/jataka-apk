@@ -1,5 +1,5 @@
 import { FAVORABLE_CHANDRA_POSITIONS, FAVORABLE_TARAS, NAIDHANA_TARA, TARA_NAMES } from "./bala";
-import { DEFAULT_SETTINGS, MUHURTHA_CONDITIONS, PANCHANGA_OPTIONS, type MuhurthaConditionKey, type MuhurthaPreferences } from "./settings";
+import { DEFAULT_MUHURTHA_PREFERENCES, DEFAULT_SETTINGS, MUHURTHA_CONDITIONS, PANCHANGA_OPTIONS, type MuhurthaConditionKey, type MuhurthaPreferences } from "./settings";
 import { getSunriseEventPreset, type SunriseEvent } from "./sunriseEventRules";
 import { KENDRAS, MALEFIC_PLACEMENT_EXCLUSION, normalizeBhavaSelections, type BhavaSelections } from "./sunriseBhavaRules";
 import { isCustomRuleList, type FinderCustomRule } from "./sunriseCustomRules";
@@ -86,7 +86,9 @@ export function resolveFinderConditions(
   event: SunriseEvent = "general",
 ): FinderConditions {
   const { emptyHouses, kendraShuddhi, useSettingsDoshas } = getSunriseEventPreset(event);
-  const additionalDoshas = Object.fromEntries(ADDITIONAL_DOSHAS.map(({ key }) => [key, useSettingsDoshas && muhurtha[key]]));
+  const additionalDoshas = Object.fromEntries(
+    ADDITIONAL_DOSHAS.map(({ key }) => [key, useSettingsDoshas && (muhurtha[key] ?? DEFAULT_MUHURTHA_PREFERENCES[key])]),
+  );
   return {
     tithi: true, vara: true, nakshatra: true, yoga: true, karana: true, masa: true,
     taraBala: true, chandraBala: true, guruBala: event === "upanayana",

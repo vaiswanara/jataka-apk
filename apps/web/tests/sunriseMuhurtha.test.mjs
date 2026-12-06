@@ -1150,7 +1150,7 @@ test("Muhurtha finder evaluates and displays Dagdha Tithi dosha at sunrise", asy
   const city = cityByKey("bengaluru");
   // 10 March 2027 is Wednesday with Shukla Dwitiya (a Dagdha Tithi)
   const date = "2027-03-10";
-  const [result] = await searchSunriseDates(date, date, city, { nakshatra: "", pada: "" }, () => {}, "general");
+  const [result] = await searchSunriseDates(date, date, city, { nakshatra: "", pada: "" }, () => { }, "general");
   const dagdhaCheck = result.checks.find(({ label }) => label === "Dagdha Tithi");
   assert.ok(dagdhaCheck);
   assert.equal(dagdhaCheck.enabled, true);
@@ -1160,7 +1160,7 @@ test("Muhurtha finder evaluates and displays Dagdha Tithi dosha at sunrise", asy
 
   // When Dagdha Tithi filter is disabled in overrides
   const [ignoredResult] = await searchSunriseDates(
-    date, date, city, { nakshatra: "", pada: "" }, () => {}, "general", undefined, { dagdhaTithi: false }
+    date, date, city, { nakshatra: "", pada: "" }, () => { }, "general", undefined, { dagdhaTithi: false }
   );
   const ignoredCheck = ignoredResult.checks.find(({ label }) => label === "Dagdha Tithi");
   assert.ok(ignoredCheck);
@@ -1218,10 +1218,10 @@ test("Papa Kartari, Shubha Kartari, and Vargottama Lagna evaluate correctly", ()
   assert.equal(vivahaPreset.bhavaRules.empty.houses.includes(7), true);
 });
 
-test("Ashtama Lagna Doshamu rejects 8th Lagna from Person 1 or Person 2 Janma Lagna only for Marriage", async () => {
+test("Ashtama Lagna Dosham rejects 8th Lagna from Person 1 or Person 2 Janma Lagna only for Marriage", async () => {
   const lagnaGroup = getFinderConditionGroups().find(({ title }) => title === "Lagna Doshas");
   assert.ok(lagnaGroup);
-  assert.equal(lagnaGroup.conditions.some(({ key, label }) => key === "ashtamaLagnaDoshamu" && label === "Ashtama Lagna Doshamu"), true);
+  assert.equal(lagnaGroup.conditions.some(({ key, label }) => key === "ashtamaLagnaDoshamu" && label === "Ashtama Lagna Dosham"), true);
 
   const bengaluru = cityByKey("bengaluru");
   const date = "2026-06-15";
@@ -1243,26 +1243,26 @@ test("Ashtama Lagna Doshamu rejects 8th Lagna from Person 1 or Person 2 Janma La
   );
   const simhaMarriage = marriageCandidates.filter(({ lagna }) => lagna === "Simha");
   assert.ok(simhaMarriage.length > 0);
-  assert.equal(simhaMarriage.every(({ issues }) => issues.some((issue) => issue.startsWith("Ashtama Lagna Doshamu:"))), true);
+  assert.equal(simhaMarriage.every(({ issues }) => issues.some((issue) => issue.startsWith("Ashtama Lagna Dosham:"))), true);
 
   const otherMarriage = marriageCandidates.filter(({ lagna }) => lagna !== "Simha");
   assert.ok(otherMarriage.length > 0);
-  assert.equal(otherMarriage.every(({ issues }) => !issues.some((issue) => issue.startsWith("Ashtama Lagna Doshamu:"))), true);
+  assert.equal(otherMarriage.every(({ issues }) => !issues.some((issue) => issue.startsWith("Ashtama Lagna Dosham:"))), true);
 
   const marriageRanges = calculateDaytimeLagnaRanges(
     bengaluru, date, panchanga, baseConditions, [], [], [], sunriseValues, undefined, undefined, true,
   );
   assert.equal(marriageRanges.some(({ lagna }) => lagna === "Simha"), false);
 
-  // Non-marriage event must NOT apply Ashtama Lagna Doshamu even when ashtamaLagnaDoshamu is true.
-  assert.equal(getTimeConditions(baseConditions, [], true).doshaChecks.includes("Ashtama Lagna Doshamu"), true);
-  assert.equal(getTimeConditions(baseConditions, [], false).doshaChecks.includes("Ashtama Lagna Doshamu"), false);
+  // Non-marriage event must NOT apply Ashtama Lagna Dosham even when ashtamaLagnaDoshamu is true.
+  assert.equal(getTimeConditions(baseConditions, [], true).doshaChecks.includes("Ashtama Lagna Dosham"), true);
+  assert.equal(getTimeConditions(baseConditions, [], false).doshaChecks.includes("Ashtama Lagna Dosham"), false);
   const generalCandidates = scanDaytimeLagnas(
     bengaluru, date, panchanga, baseConditions, [], [], [], sunriseValues, undefined, undefined, false,
   );
   const simhaGeneral = generalCandidates.filter(({ lagna }) => lagna === "Simha");
   assert.ok(simhaGeneral.length > 0);
-  assert.equal(simhaGeneral.every(({ issues }) => !issues.some((issue) => issue.startsWith("Ashtama Lagna Doshamu:"))), true);
+  assert.equal(simhaGeneral.every(({ issues }) => !issues.some((issue) => issue.startsWith("Ashtama Lagna Dosham:"))), true);
 });
 
 test("Custom Condition supports Janma Lagna and Muhurtha Lagna position from Janma Lagna", () => {

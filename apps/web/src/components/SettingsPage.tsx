@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect, useMemo } from "react";
-import { getAllCities } from "../engine/cities";
+import { cityByKey, getAllCities } from "../engine/cities";
 import { AYANAMSHAS, type AyanamshaMode } from "../engine/panchangam";
 import { MUHURTHA_CONDITIONS, PANCHANGA_OPTIONS, DEFAULT_SETTINGS, LANDING_PAGE_OPTIONS, saveAppSettings, type AppSettings, type MuhurthaConditionKey, type PanchangaPreferences, type LandingPageId } from "../lib/settings";
 import { downloadEclipseCatalog, parseEclipseCatalog, type EclipseEvent } from "../lib/eclipseCatalog";
@@ -46,6 +46,7 @@ import {
   BUILTIN_MATCH_PROFILES,
 } from "../lib/matchConditions";
 import "../styles/backup.css";
+import MapLocationModal from "./MapLocationModal";
 
 interface SettingsPageProps {
   settings: AppSettings;
@@ -70,6 +71,7 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
   const [eclipseForm, setEclipseForm] = useState({ dateTimeIst: "", type: "solar" as "solar" | "lunar", nakshatra: "", visibleCityKeys: [] as string[], enabled: true });
   const [catalogError, setCatalogError] = useState("");
   const [statusMessage, setStatusMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
+  const [isMapModalOpen, setIsMapModalOpen] = useState(false);
 
   const eclipseFileRef = useRef<HTMLInputElement>(null);
   const profileInputRef = useRef<HTMLInputElement>(null);
@@ -705,15 +707,26 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
               </select>
             </label>
 
-            <label className="settings-city-field">
-              <span>Default city</span>
-              <select
-                value={settings.defaultCityKey}
-                onChange={(event) => onChange({ ...settings, defaultCityKey: event.target.value })}
-              >
-                {getAllCities().map((city) => <option key={city.key} value={city.key}>{city.isCustom ? `📍 ${city.name}` : city.name}</option>)}
-              </select>
-            </label>
+            <div className="settings-city-field">
+              <label htmlFor="settings-default-city">Default city</label>
+              <div className="settings-city-select-row">
+                <select
+                  id="settings-default-city"
+                  value={settings.defaultCityKey}
+                  onChange={(event) => onChange({ ...settings, defaultCityKey: event.target.value })}
+                >
+                  {getAllCities().map((city) => <option key={city.key} value={city.key}>{city.isCustom ? `📍 ${city.name}` : city.name}</option>)}
+                </select>
+                <button
+                  type="button"
+                  className="settings-map-btn"
+                  onClick={() => setIsMapModalOpen(true)}
+                  title="Search or choose a custom city/village on the map"
+                >
+                  📍 Maps
+                </button>
+              </div>
+            </div>
 
             <label className="settings-city-field">
               <span>Ayanamsha</span>
@@ -1846,6 +1859,21 @@ export default function SettingsPage({ settings, eclipseEvents, onEclipseEventsC
           <span>• {BUILD_INFO.date}</span>
         </div>
       </footer>
+
+      <MapLocationModal
+        isOpen={isMapModalOpen}
+        onClose={() => {
+          setIsMapModalOpen(false);
+          if (!getAllCities().some((city) => city.key === settings.defaultCityKey)) {
+            onChange({ ...settings, defaultCityKey: DEFAULT_SETTINGS.defaultCityKey });
+          }
+        }}
+        onSelectCity={(cityKey) => {
+          onChange({ ...settings, defaultCityKey: cityKey });
+          setIsMapModalOpen(false);
+        }}
+        currentCity={cityByKey(settings.defaultCityKey)}
+      />
     </section>
   );
 }
