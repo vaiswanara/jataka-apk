@@ -5,6 +5,7 @@ import {
   readCustomCities,
   saveCustomCity,
 } from "../engine/cities";
+import { detectTimeZone } from "../lib/timezoneLookup";
 
 interface MapLocationModalProps {
   isOpen: boolean;
@@ -65,6 +66,7 @@ export default function MapLocationModal({
   const [timeZone, setTimeZone] = useState<string>(
     currentCity.timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata"
   );
+  const [tzManuallyEdited, setTzManuallyEdited] = useState(false);
   const [showManualForm, setShowManualForm] = useState(false);
 
   const [customCities, setCustomCities] = useState<City[]>(readCustomCities);
@@ -80,6 +82,7 @@ export default function MapLocationModal({
       setSearchResults([]);
       setSearchError("");
       setIsSearching(false);
+      setTzManuallyEdited(false);
       setCustomCities(readCustomCities());
       const timer = setTimeout(() => searchInputRef.current?.focus(), 100);
       return () => {
@@ -155,13 +158,13 @@ export default function MapLocationModal({
 
   if (!isOpen) return null;
 
-  function canSelectPlace(lat: number, lon: number) {
+  function canSelectPlace(lat: number, lon: number, tzToValidate = timeZone) {
     if (!Number.isFinite(lat) || Math.abs(lat) > 90 || !Number.isFinite(lon) || Math.abs(lon) > 180) {
       setSearchError("Enter a latitude from −90 to 90 and a longitude from −180 to 180.");
       return false;
     }
     try {
-      new Intl.DateTimeFormat("en", { timeZone: timeZone.trim() });
+      new Intl.DateTimeFormat("en", { timeZone: tzToValidate.trim() });
       return true;
     } catch {
       setSearchError("Enter a valid time zone, such as Asia/Kolkata or Europe/London.");
@@ -172,7 +175,9 @@ export default function MapLocationModal({
   const handleSelectResult = (result: NominatimResult) => {
     const lat = Number(parseFloat(result.lat).toFixed(5));
     const lon = Number(parseFloat(result.lon).toFixed(5));
-    if (!canSelectPlace(lat, lon)) return;
+    const resolvedTimeZone = detectTimeZone(lat, lon) ?? timeZone.trim();
+    if (!canSelectPlace(lat, lon, resolvedTimeZone)) return;
+    setTimeZone(resolvedTimeZone);
 
     const shortName =
       result.name ||
@@ -191,7 +196,7 @@ export default function MapLocationModal({
       latitude: lat,
       longitude: lon,
       altitude: 20,
-      timeZone: timeZone.trim(),
+      timeZone: resolvedTimeZone,
       isCustom: true,
     };
 
@@ -348,8 +353,11 @@ export default function MapLocationModal({
               </div>
               <div className="loc-results-list">
                 {searchResults.map((r) => {
-                  const lat = parseFloat(r.lat).toFixed(4);
-                  const lon = parseFloat(r.lon).toFixed(4);
+                  const latNum = parseFloat(r.lat);
+                  const lonNum = parseFloat(r.lon);
+                  const lat = latNum.toFixed(4);
+                  const lon = lonNum.toFixed(4);
+                  const detectedTz = detectTimeZone(latNum, lonNum);
                   const primaryName =
                     r.name ||
                     r.address?.village ||
@@ -377,7 +385,7 @@ export default function MapLocationModal({
                           {r.display_name}
                         </div>
                         <div className="loc-result-coords">
-                          {lat}° N, {lon}° E
+                          {lat}° N, {lon}° E{detectedTz ? ` • ${detectedTz}` : ""}
                         </div>
                       </div>
                       <button
@@ -469,9 +477,14 @@ export default function MapLocationModal({
                     type="number"
                     step="0.0001"
                     value={latitude}
-                    onChange={(e) =>
-                      setLatitude(parseFloat(e.target.value) || 0)
-                    }
+                    onChange={(e) => {
+                      const nextLat = parseFloat(e.target.value) || 0;
+                      setLatitude(nextLat);
+                      if (!tzManuallyEdited) {
+                        const detected = detectTimeZone(nextLat, longitude);
+                        if (detected) setTimeZone(detected);
+                      }
+                    }}
                   />
                 </div>
 
@@ -482,9 +495,14 @@ export default function MapLocationModal({
                     type="number"
                     step="0.0001"
                     value={longitude}
-                    onChange={(e) =>
-                      setLongitude(parseFloat(e.target.value) || 0)
-                    }
+                    onChange={(e) => {
+                      const nextLon = parseFloat(e.target.value) || 0;
+                      setLongitude(nextLon);
+                      if (!tzManuallyEdited) {
+                        const detected = detectTimeZone(latitude, nextLon);
+                        if (detected) setTimeZone(detected);
+                      }
+                    }}
                   />
                 </div>
 
@@ -505,7 +523,10 @@ export default function MapLocationModal({
                   <select
                     id="man-tz"
                     value={timeZone}
-                    onChange={(e) => setTimeZone(e.target.value)}
+                    onChange={(e) => {
+                      setTzManuallyEdited(true);
+                      setTimeZone(e.target.value);
+                    }}
                   >
                     {!COMMON_TIMEZONES.includes(timeZone) && (
                       <option value={timeZone}>{timeZone}</option>

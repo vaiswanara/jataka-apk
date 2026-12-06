@@ -6,6 +6,10 @@
 
 ## 2026-12-06
 
+### 22:30 IST — [Added] Auto-Detect IANA Time Zone From Coordinates in Map Location Modal
+- **Files:** `apps/web/src/lib/timezoneLookup.ts`, `apps/web/src/components/MapLocationModal.tsx`, `apps/web/package.json`
+- **Change:** Added offline coordinate-to-IANA timezone lookup via `@photostructure/tz-lookup` (`detectTimeZone()`). Map search results now display and automatically apply the detected IANA time zone (e.g., `America/Chicago`, `America/Los_Angeles`) on selection, and manual latitude/longitude edits auto-update the time zone dropdown unless manually overridden, ensuring accurate DST handling for USA and international locations.
+
 ### 22:10 IST — [Fixed] Allow Disabling Custom Conditions Without Deleting in Jataka Analyzer
 - **File:** `apps/web/src/components/JatakaAnalyzerPage.tsx`
 - **Change:** Passed `selectedRuleIds` (backed by `overrides.customRuleIds`) and `onChangeSelectedRuleIds` to `FinderCustomRuleSettings` so unchecking a custom condition in the inline panel or modal disables it for the active profile instead of being reverted by `mergeAnalyzerRulesForProfile()`.
