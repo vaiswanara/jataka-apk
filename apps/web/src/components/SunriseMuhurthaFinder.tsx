@@ -29,6 +29,18 @@ import SavedFinderSearchesDialog from "./SavedFinderSearchesDialog";
 import "../styles/sunriseMuhurtha.css";
 
 const displayDate = new Intl.DateTimeFormat("en-IN", { dateStyle: "long", timeZone: "UTC" });
+const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const weekdayFormatter = new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: "UTC" });
+
+function formatResultDate(dateKey: string): string {
+  const date = new Date(dateKey);
+  if (Number.isNaN(date.getTime())) return dateKey;
+  const day = date.getUTCDate();
+  const month = SHORT_MONTHS[date.getUTCMonth()] ?? "";
+  const year = date.getUTCFullYear();
+  const weekday = weekdayFormatter.format(date);
+  return `${day}-${month}-${year} ${weekday}`;
+}
 const SunriseChartPreview = lazy(() => import("./SunriseChartPreview"));
 
 function BirthFields({ person, prefix = "", onChange }: {
@@ -612,14 +624,8 @@ export default function SunriseMuhurthaFinder({
       </dialog>
 
       <form ref={searchForm} className="finder-panel" onSubmit={search}>
-        <fieldset className="finder-form-row finder-birth-row" aria-label="Birth details and location" disabled={busy}>
+        <fieldset className="finder-form-row finder-birth-row" aria-label="Birth details" disabled={busy}>
           <BirthFields person={person} prefix={includeSecondPerson ? "Person 1 " : ""} onChange={setPerson} />
-          <label className="finder-location-field">
-            Event Location
-            <select required value={placeKey} onChange={(event) => setPlaceKey(event.target.value)}>
-              {cities.map((city) => <option key={city.key} value={city.key}>{city.name}</option>)}
-            </select>
-          </label>
           {includeSecondPerson && <div className="finder-second-birth">
             <BirthFields person={secondPerson} prefix="Person 2 " onChange={setSecondPerson} />
           </div>}
@@ -670,16 +676,24 @@ export default function SunriseMuhurthaFinder({
               />
             </div>
           </div>
-          <button type="submit">{busy ? "Checking Dates..." : "Find Dates"}</button>
+        </fieldset>
+        <fieldset className="finder-form-row finder-actions-row" aria-label="Location and search actions" disabled={busy}>
+          <div className="finder-saved-buttons-row">
+            <button type="button" className="finder-save-button finder-open-saved" disabled={busy}
+              aria-haspopup="dialog" onClick={() => savedDialog.current?.showModal()}>Saved Searches</button>
+            <button type="button" className="finder-save-button finder-open-saved" disabled={busy}
+              aria-haspopup="dialog" onClick={() => masaDialog.current?.showModal()}>Maasa</button>
+          </div>
+          <label className="finder-location-field">
+            Event Location
+            <select required value={placeKey} onChange={(event) => setPlaceKey(event.target.value)}>
+              {cities.map((city) => <option key={city.key} value={city.key}>{city.name}</option>)}
+            </select>
+          </label>
+          <button type="submit" className="finder-submit-btn">{busy ? "Checking Dates..." : "Find Dates"}</button>
         </fieldset>
         {error && <p className="finder-error" role="alert">{error}</p>}
         <p className="finder-progress" role="status">{progress}</p>
-        <div className="finder-saved-buttons-row">
-          <button type="button" className="finder-save-button finder-open-saved" disabled={busy}
-            aria-haspopup="dialog" onClick={() => savedDialog.current?.showModal()}>Saved Searches</button>
-          <button type="button" className="finder-save-button finder-open-saved" disabled={busy}
-            aria-haspopup="dialog" onClick={() => masaDialog.current?.showModal()}>Maasa</button>
-        </div>
       </form>
 
       {report && <section aria-labelledby="results-heading" className="finder-panel">
@@ -727,16 +741,17 @@ export default function SunriseMuhurthaFinder({
           {!showAll && <p>No dates in this range matched the selected criteria.</p>}
           <RejectionDetails dates={report.dates} />
         </>}
-        {[...masaGroups].map(([masa, dates]) => (
+        {[...masaGroups].map(([masa, dates]) => {
+          const matchedCount = dates.filter((d) => d.passed).length;
+          return (
           <div key={masa} className="finder-masa-group">
-            <h3 className="finder-masa-heading">{masa ? `${masa} Maasa` : "Lunar Month Unavailable"}</h3>
+            <h3 className="finder-masa-heading">{masa ? `${masa} Maasa (${matchedCount})` : `Lunar Month Unavailable (${matchedCount})`}</h3>
             {dates.map((result) => {
-              const sunrise = displayTime?.format(result.sunrise);
               const ranges = result.ranges ?? groupMatchingTimes(result.candidates, result.exclusions);
               return <div key={result.dateKey} className="finder-date">
                 <details className="finder-day-details">
                   <summary>
-                    <span>{displayDate.format(new Date(result.dateKey))} · Sunrise {sunrise}</span>
+                    <span>{formatResultDate(result.dateKey)}</span>
                     <span className={result.passed ? "passed" : "failed"}>{result.passed ? "Matched" : "Did Not Match"}</span>
                   </summary>
                   <dl>{result.checks
@@ -788,7 +803,8 @@ export default function SunriseMuhurthaFinder({
               </div>;
             })}
           </div>
-        ))}
+          );
+        })}
       </section>}
     </main>
   );

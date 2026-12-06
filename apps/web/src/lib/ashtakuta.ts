@@ -414,13 +414,13 @@ export function calculateAshtakuta(
   const d2 = ((brideNakshatra - groomNakshatra + 27) % 27) + 1;
   const taraFromGroom = ((d2 - 1) % 9) + 1; // 1..9
 
-  const brideTaraName = TARA_NAMES[taraFromGroom - 1] ?? "Janma";
-  const groomTaraName = TARA_NAMES[taraFromBride - 1] ?? "Janma";
+  const brideTaraName = TARA_NAMES[taraFromBride - 1] ?? "Janma";
+  const groomTaraName = TARA_NAMES[taraFromGroom - 1] ?? "Janma";
 
   // Auspicious taras: 2, 4, 6, 8, 9
   const goodTaras = [2, 4, 6, 8, 9];
-  const bGood = goodTaras.includes(taraFromGroom);
-  const gGood = goodTaras.includes(taraFromBride);
+  const bGood = goodTaras.includes(taraFromBride);
+  const gGood = goodTaras.includes(taraFromGroom);
 
   let taraScore = 0;
   if (bGood && gGood) {

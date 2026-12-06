@@ -244,6 +244,7 @@ function buildMarriageShareUrl(bride: PersonMatchData, groom: PersonMatchData): 
 interface MarriageMatchingPageProps {
   theme?: "light" | "dark";
   onOpenSidebar?: () => void;
+  onBackToMatrimonyBook?: () => void;
 }
 
 function calculatePersonMatch(person: PersonMatchData) {
@@ -297,6 +298,7 @@ function calculatePersonMatch(person: PersonMatchData) {
 export default function MarriageMatchingPage({
   theme = "light",
   onOpenSidebar,
+  onBackToMatrimonyBook,
 }: MarriageMatchingPageProps) {
   const defaultCityKey = useMemo(() => {
     try {
@@ -756,6 +758,18 @@ export default function MarriageMatchingPage({
           </div>
         </div>
         <div className="jataka-top-actions">
+          {onBackToMatrimonyBook && (
+            <button
+              type="button"
+              className="btn-back-matrimony"
+              onClick={onBackToMatrimonyBook}
+              title="Back to Matrimony Book"
+              aria-label="Back to Matrimony Book"
+            >
+              <span className="top-action-icon" aria-hidden="true">←</span>
+              <span className="btn-back-matrimony-label">Matrimony Book</span>
+            </button>
+          )}
           <button
             type="button"
             className={`btn-share-action ${copySuccess ? "is-copied" : ""}`}

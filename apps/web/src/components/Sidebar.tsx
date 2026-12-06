@@ -1,5 +1,5 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { BookOpen, Calculator, CalendarDays, ClipboardCheck, Grid2X2, HeartHandshake, Hourglass, ListChecks, Orbit, Telescope } from "lucide-react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { BookOpen, Calculator, CalendarDays, ClipboardCheck, Grid2X2, HeartHandshake, Hourglass, ListChecks, Orbit, Sparkles, Telescope } from "lucide-react";
 import { BUILD_INFO } from "../lib/buildInfo";
 import { APP_DISPLAY_NAME } from "../lib/appVersion";
 import { getUnreadMessagesCount, MESSAGES_CHANGED_EVENT } from "../lib/messages";
@@ -25,6 +25,8 @@ interface SidebarProps extends NavigationSectionProps {
   onSelectPage: (id: AppPageId) => void;
   theme: "light" | "dark";
   onToggleTheme: () => void;
+  onOpenWhatsNew?: () => void;
+  hasUnreadUpdates?: boolean;
 }
 
 // Uniform Emoji Icons (Matching Home Screen & Status Bar)
@@ -394,6 +396,8 @@ export default function Sidebar({
   onToggleTheme,
   navigationSection,
   onSelectSection,
+  onOpenWhatsNew,
+  hasUnreadUpdates = false,
 }: SidebarProps) {
   const [unreadCount, setUnreadCount] = useState(getUnreadMessagesCount);
 
@@ -482,6 +486,32 @@ export default function Sidebar({
     );
   }
 
+  function renderWhatsNewButton() {
+    if (!onOpenWhatsNew) return null;
+    return (
+      <button
+        key="whats-new"
+        type="button"
+        className="sidebar-page-item"
+        onClick={() => {
+          onOpenWhatsNew();
+          if (typeof window !== "undefined" && window.innerWidth < 1024) handleClose();
+        }}
+        title="What's New - View recent features, improvements, and bug fixes"
+      >
+        <div className="sidebar-page-icon">
+          <Sparkles size={20} aria-hidden="true" />
+        </div>
+        <div className="sidebar-page-text">
+          <div className="sidebar-page-title-row">
+            <span className="sidebar-page-title">What&apos;s New</span>
+            {hasUnreadUpdates && <span className="sidebar-badge-pill">New</span>}
+          </div>
+        </div>
+      </button>
+    );
+  }
+
   return (
     <>
       {/* Backdrop overlay */}
@@ -533,7 +563,11 @@ export default function Sidebar({
 
         {/* Navigation list */}
         <nav className="sidebar-content">
-          {visiblePages.map(renderPage)}
+          {visiblePages.map((page) => (
+            page.id === "messages"
+              ? <Fragment key={page.id}>{renderPage(page)}{renderWhatsNewButton()}</Fragment>
+              : renderPage(page)
+          ))}
 
           {/* Quick Install App option for Android & iOS */}
           <button

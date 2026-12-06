@@ -6,6 +6,30 @@
 
 ## 2026-12-06
 
+### 10:38 IST — [Added] Add "What's New" Icon to e-Jataka & e-PATA Home Screen
+- **Files:** `apps/web/src/components/HomePage.tsx`, `apps/web/src/styles/homePage.css`, `apps/web/src/App.tsx`
+- **Change:** Added the `What's New` icon with an unread `New` badge to the shared tools grid on the Home screen so it appears in both e-Jataka and e-PATA views and opens the updates popup directly.
+
+### 10:33 IST — [Added] Add Student-Friendly "What's New" Changelog Popup in Sidebar
+- **Files:** `apps/web/vite.config.ts`, `apps/web/src/vite-env.d.ts`, `apps/web/src/lib/changelog.ts`, `apps/web/src/components/WhatsNewModal.tsx`, `apps/web/src/styles/whatsNewModal.css`, `apps/web/src/components/Sidebar.tsx`, `apps/web/src/App.tsx`
+- **Change:** Added a `What's New` button next to `Messages` and `Settings` (visible in both e-Jataka and e-PATA) with an unread `New` badge that opens a responsive, scrollable popup displaying recent updates by date, time, category, and summary without internal file paths.
+
+### 10:12 IST — [Modified] Reorganize Muhurtha Finder Form Layout and Format Result Dates/Maasa Counts
+- **Files:** `apps/web/src/components/SunriseMuhurthaFinder.tsx`, `apps/web/src/styles/sunriseMuhurtha.css`
+- **Change:** Formatted search result dates as `D-MMM-YYYY Weekday` (e.g. `6-Dec-2026 Sunday`) and added matched date counts to Maasa headings (`Kartika Maasa (N)`). Reorganized the desktop/mobile form into clean responsive rows (Person 1 Nakshatra/Pada/Lagna, optional Person 2 row, From/To Date & Time with non-cropping time inputs, and Saved Searches/Maasa/Event Location/Find Dates).
+
+### 09:35 IST — [Fixed] Fix Planet Placement Finder Full-Width & Responsive Layout
+- **Files:** `apps/web/src/styles/research.css`, `apps/web/src/styles/planetPlacementGraph.css`
+- **Change:** Raised `.research-page .research-form` specificity so `.tools-form` (`max-width: 40rem`) no longer overrides it on production CSS bundle order, refined `@container research` breakpoints for filters and workspace across desktop and mobile, and prevented planet selector buttons from breaking mid-word.
+
+### 07:22 IST — [Added] Add `← Matrimony Book` Return Button in Marriage Matching Header
+- **Files:** `apps/web/src/App.tsx`, `apps/web/src/components/MarriageMatchingPage.tsx`, `apps/web/src/styles/jataka.css`
+- **Change:** Tracked navigation from `MatrimonyBookPage` (`Full Match ↗`) to `MarriageMatchingPage` and rendered a `← Matrimony Book` button in the Marriage Matching top action bar to return directly to Matrimony Book and clear temporary match URL parameters.
+
+### 07:16 IST — [Fixed] Unswap Bride and Groom Tara Kuta Values in Ashtakuta Calculation
+- **File:** `apps/web/src/lib/ashtakuta.ts`
+- **Change:** Fixed `brideTaraName` and `groomTaraName` (and `bGood`/`gGood`) in `calculateAshtakuta()` so the Bride column displays `taraFromBride` (Bride-to-Groom count) and the Groom column displays `taraFromGroom` (Groom-to-Bride count) instead of being swapped.
+
 ### 06:33 IST — [Added] Add `Maps` Button and Custom City Picker to Settings Default City
 - **Files:** `apps/web/src/components/SettingsPage.tsx`, `apps/web/src/styles.css`
 - **Change:** Added a compact `📍 Maps` button next to the `Default city` dropdown in Settings (`General` tab) that opens `MapLocationModal` (OpenStreetMap search & manual coordinate entry) and sets the selected custom city/village as `defaultCityKey`.

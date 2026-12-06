@@ -121,6 +121,21 @@ export default defineConfig({
         });
       },
     },
+    {
+      name: "virtual-changelog",
+      resolveId(id) {
+        if (id === "virtual:changelog") return "\0virtual:changelog";
+      },
+      load(id) {
+        if (id === "\0virtual:changelog") {
+          let raw = "";
+          try {
+            raw = readFileSync(new URL("../../CHANGELOG.md", import.meta.url), "utf8");
+          } catch {}
+          return `export default ${JSON.stringify(raw)};`;
+        }
+      },
+    },
   ],
   define: {
     __BUILD_INFO__: JSON.stringify({

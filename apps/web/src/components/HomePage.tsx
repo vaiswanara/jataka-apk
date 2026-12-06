@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Calculator, CalendarDays, ClipboardCheck, GraduationCap, Grid2X2, HeartHandshake, Hourglass, ListChecks, Orbit, Telescope } from "lucide-react";
+import { Calculator, CalendarDays, ClipboardCheck, GraduationCap, Grid2X2, HeartHandshake, Hourglass, ListChecks, Orbit, Sparkles, Telescope } from "lucide-react";
 import type { AppPageId } from "./Sidebar";
 import NavigationSectionSwitch, { type NavigationSectionProps } from "./NavigationSectionSwitch";
 import { subscribeToAppUpdate, applyAppUpdate, checkForAppUpdate } from "../lib/appUpdate";
@@ -11,6 +11,8 @@ interface HomePageProps extends NavigationSectionProps {
   theme?: "light" | "dark";
   onNavigatePage: (pageId: AppPageId) => void;
   onOpenSidebar?: () => void;
+  onOpenWhatsNew?: () => void;
+  hasUnreadUpdates?: boolean;
 }
 
 const HOME_ITEMS = [
@@ -35,18 +37,21 @@ const HOME_ITEMS = [
   { id: "astroclock", title: "Clock", icon: "🕒" },
   { id: "matrimony-book", title: "Matrimony Book", icon: "📖" },
   { id: "terminal", title: "Terminal", icon: "⌘" },
+  { id: "whats-new", title: "What's New", icon: <Sparkles size="1em" /> },
   { id: "settings", title: "Settings", icon: "⚙️" },
   { id: "about", title: "About Me", icon: "👤" },
   { id: "support", title: "Support", icon: "🤝" },
   { id: "privacy", title: "Privacy", icon: "🔒" },
   { id: "refresh", title: "Refresh", icon: "🔄" },
-] as const satisfies readonly { id: AppPageId | "refresh"; title: string; icon: React.ReactNode }[];
+] as const satisfies readonly { id: AppPageId | "refresh" | "whats-new"; title: string; icon: React.ReactNode }[];
 
 export default function HomePage({
   theme = "light",
   onNavigatePage,
   navigationSection,
   onSelectSection,
+  onOpenWhatsNew,
+  hasUnreadUpdates = false,
 }: HomePageProps) {
   const [hasUpdate, setHasUpdate] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
@@ -85,11 +90,20 @@ export default function HomePage({
       type="button"
       className="home-icon-item"
       data-module={id}
-      onClick={id === "refresh" ? handleHardRefresh : () => onNavigatePage(id)}
+      onClick={
+        id === "refresh"
+          ? handleHardRefresh
+          : id === "whats-new"
+            ? () => onOpenWhatsNew?.()
+            : () => onNavigatePage(id)
+      }
       title={title}
     >
       <div className="home-icon-glyph" aria-hidden="true">
         {icon}
+        {id === "whats-new" && hasUnreadUpdates && (
+          <span className="home-icon-new-badge">New</span>
+        )}
       </div>
       <span className="home-icon-label">{title}</span>
     </button>
@@ -162,11 +176,11 @@ export default function HomePage({
           className={`home-icons-grid ${isLearningSection ? "home-learning-grid" : ""}`}
           aria-label={isLearningSection ? "Learning modules" : "Astrology modules"}
         >
-          {HOME_ITEMS.filter(({ id }) => id !== "refresh" && getPageSection(id) === navigationSection).map(renderIcon)}
+          {HOME_ITEMS.filter(({ id }) => id !== "refresh" && id !== "whats-new" && getPageSection(id) === navigationSection).map(renderIcon)}
         </section>
 
         <section className="home-icons-grid home-shared-grid" aria-label="Shared app tools">
-          {HOME_ITEMS.filter(({ id }) => id === "refresh" || getPageSection(id) === "shared").map(renderIcon)}
+          {HOME_ITEMS.filter((item) => item.id === "refresh" || item.id === "whats-new" || getPageSection(item.id) === "shared").map(renderIcon)}
         </section>
 
         {/* Footer Disclaimer */}

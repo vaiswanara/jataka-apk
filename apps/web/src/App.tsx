@@ -10,6 +10,7 @@ import { initGoogleDriveAutoSync } from "./lib/googleDriveSync";
 import { hydrateStorageFromIndexedDb } from "./lib/indexedDbStore";
 import { logger } from "./lib/logger";
 import { APP_DISPLAY_NAME } from "./lib/appVersion";
+import { hasUnreadChangelog, markChangelogSeen } from "./lib/changelog";
 import { getPageSection, type NavigationSection } from "./lib/navigationSections";
 import "./styles/jataka.css";
 import "./styles/navigation.css";
@@ -33,6 +34,7 @@ const PrashnaPage = lazy(() => import("./components/PrashnaPage"));
 const AstroTerminal = lazy(() => import("./components/AstroTerminal"));
 const AstrologyFundamentalsPage = lazy(() => import("./components/AstrologyFundamentalsPage"));
 const StudentLearningPage = lazy(() => import("./components/StudentLearningPage"));
+const WhatsNewModal = lazy(() => import("./components/WhatsNewModal"));
 const DashaGocharaLab = lazy(() => import("./components/DashaGocharaLab"));
 const JatakaAnalyzerPage = lazy(() => import("./components/JatakaAnalyzerPage"));
 const RuleStudioPage = lazy(() => import("./components/RuleStudioPage"));
@@ -131,6 +133,9 @@ function getInitialActivePage(): AppPageId {
 
 export default function App() {
   const [activePage, setActivePage] = useState<AppPageId>(getInitialActivePage);
+  const [matchingReturnPage, setMatchingReturnPage] = useState<AppPageId | null>(null);
+  const [isWhatsNewOpen, setIsWhatsNewOpen] = useState(false);
+  const [hasUnreadUpdates, setHasUnreadUpdates] = useState(hasUnreadChangelog);
   const [ruleStudioPage, setRuleStudioPage] = useState<StudioPageModule>("jataka-analyzer");
   const [navigationSection, setNavigationSection] = useState<NavigationSection>(() => {
     const initialSection = getPageSection(activePage);
@@ -248,6 +253,9 @@ export default function App() {
   };
 
   const handleSelectPage = (pageId: AppPageId) => {
+    if (pageId !== "matching") {
+      setMatchingReturnPage(null);
+    }
     const pageSection = getPageSection(pageId);
     if (pageSection !== "shared") setNavigationSection(pageSection);
     if (pageId === "sankalpa") {
@@ -270,6 +278,12 @@ export default function App() {
     setIsSidebarOpen(true);
   };
 
+  const handleOpenWhatsNew = () => {
+    setIsWhatsNewOpen(true);
+    markChangelogSeen();
+    setHasUnreadUpdates(false);
+  };
+
   return (
     <div className={`app-root ${theme}${isDesktopSidebarHidden ? " desktop-sidebar-hidden" : ""}`}>
       {/* Sidebar Drawer Navigation */}
@@ -283,6 +297,8 @@ export default function App() {
         onSelectSection={setNavigationSection}
         theme={theme}
         onToggleTheme={toggleTheme}
+        hasUnreadUpdates={hasUnreadUpdates}
+        onOpenWhatsNew={handleOpenWhatsNew}
       />
 
       {isDesktopSidebarHidden && (
@@ -307,6 +323,8 @@ export default function App() {
               onOpenSidebar={handleOpenSidebar}
               navigationSection={navigationSection}
               onSelectSection={setNavigationSection}
+              onOpenWhatsNew={handleOpenWhatsNew}
+              hasUnreadUpdates={hasUnreadUpdates}
             />
           )}
 
@@ -343,6 +361,20 @@ export default function App() {
             <MarriageMatchingPage
               theme={theme}
               onOpenSidebar={handleOpenSidebar}
+              onBackToMatrimonyBook={
+                matchingReturnPage === "matrimony-book"
+                  ? () => {
+                      const url = new URL(window.location.href);
+                      url.searchParams.set("page", "matrimony-book");
+                      [
+                        "b_name", "b_dob", "b_tob", "b_city", "b_place", "b_lat", "b_lon", "b_tz",
+                        "g_name", "g_dob", "g_tob", "g_city", "g_place", "g_lat", "g_lon", "g_tz",
+                      ].forEach((k) => url.searchParams.delete(k));
+                      window.history.replaceState({}, "", url.toString());
+                      handleSelectPage("matrimony-book");
+                    }
+                  : undefined
+              }
             />
           )}
 
@@ -351,7 +383,12 @@ export default function App() {
               theme={theme}
               onToggleTheme={toggleTheme}
               onOpenSidebar={handleOpenSidebar}
-              onNavigatePage={handleSelectPage}
+              onNavigatePage={(pageId) => {
+                if (pageId === "matching") {
+                  setMatchingReturnPage("matrimony-book");
+                }
+                handleSelectPage(pageId);
+              }}
             />
           )}
 
@@ -555,6 +592,16 @@ export default function App() {
         onClose={handleDismissAnnouncement}
         onNavigateToMessages={handleOpenMessagesFromPopup}
       />
+
+      {/* What's New Changelog Modal */}
+      {isWhatsNewOpen && (
+        <Suspense fallback={null}>
+          <WhatsNewModal
+            isOpen={isWhatsNewOpen}
+            onClose={() => setIsWhatsNewOpen(false)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }
