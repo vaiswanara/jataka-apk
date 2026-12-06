@@ -1240,7 +1240,8 @@ export default function AstroTerminal({
 
       const matchCalc = calculateAshtakuta(
         brideMoon.nakshatraIndex, brideMoon.rasiIndex, groomMoon.nakshatraIndex, groomMoon.rasiIndex,
-        brideMoon.pada, groomMoon.pada, brideMoon.navamshaRasiIndex, groomMoon.navamshaRasiIndex, "sanskrit",
+        brideMoon.pada, groomMoon.pada, brideMoon.navamshaRasiIndex, groomMoon.navamshaRasiIndex,
+        "sanskrit", brideMoon.degInRasi, groomMoon.degInRasi,
       );
 
       setOutputs((prev) => [

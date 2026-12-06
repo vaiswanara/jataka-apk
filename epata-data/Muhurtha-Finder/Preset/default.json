@@ -1,0 +1,123 @@
+{
+  "type": "muhurtha-finder-settings",
+  "version": 1,
+  "bhavaRuleVersion": 2,
+  "events": [
+    { "id": "general", "label": "1. General" },
+    { "id": "marriage", "label": "2. Marriage" },
+    { "id": "upanayana", "label": "3. Upanayana" },
+    { "id": "grihaPravesha", "label": "4. Gruha Pravesha" },
+    { "id": "grihaArambha", "label": "5. Gruha Arambha" }
+  ],
+  "customRules": [
+    {
+      "id": "example-fifth-house",
+      "name": "Example: Guru or Sukra in the 5th; no Shani aspect",
+      "events": [],
+      "groups": [
+        {
+          "mode": "any",
+          "clauses": [
+            { "field": "bhava:placement:Jupiter:require", "value": 5, "negate": false },
+            { "field": "bhava:placement:Venus:require", "value": 5, "negate": false }
+          ]
+        },
+        {
+          "mode": "all",
+          "clauses": [
+            { "field": "bhava:aspect:Saturn:exclude", "value": 5, "negate": false }
+          ]
+        }
+      ]
+    }
+  ],
+  "conditions": {
+    "general": {
+      "dagdhaTithi": false,
+      "options": { "taraBala": [1, 2, 4, 6, 8, 9] },
+      "chandraBala": false,
+      "sankrantiDosha": false,
+      "asthangatha": false,
+      "bhavaRules": {}
+    },
+    "marriage": {
+      "dagdhaTithi": false,
+      "options": { "taraBala": [1, 2, 4, 6, 8, 9] },
+      "chandraBala": false,
+      "ashtamaLagnaDoshamu": false,
+      "bhavaRules": {}
+    },
+    "upanayana": {
+      "dagdhaTithi": false,
+      "chandraBala": false,
+      "sankrantiDosha": false,
+      "bhavaRules": {}
+    },
+    "grihaPravesha": {
+      "dagdhaTithi": false,
+      "options": { "taraBala": [1, 2, 4, 6, 8, 9] },
+      "chandraBala": false,
+      "sankrantiDosha": false,
+      "bhavaRules": {}
+    },
+    "grihaArambha": {
+      "dagdhaTithi": false,
+      "chandraBala": false,
+      "sankrantiDosha": false,
+      "bhavaRules": {}
+    }
+  },
+  "eventProfiles": {
+    "general": [{ "id": "default", "label": "Default", "isBuiltIn": true }],
+    "marriage": [{ "id": "default", "label": "Default", "isBuiltIn": true }],
+    "upanayana": [{ "id": "default", "label": "Default", "isBuiltIn": true }],
+    "grihaPravesha": [{ "id": "default", "label": "Default", "isBuiltIn": true }],
+    "grihaArambha": [{ "id": "default", "label": "Default", "isBuiltIn": true }]
+  },
+  "profileConditions": {
+    "general": {
+      "default": {
+        "dagdhaTithi": false,
+        "options": { "taraBala": [1, 2, 4, 6, 8, 9] },
+        "chandraBala": false,
+        "sankrantiDosha": false,
+        "asthangatha": false,
+        "bhavaRules": {}
+      }
+    },
+    "marriage": {
+      "default": {
+        "dagdhaTithi": false,
+        "options": { "taraBala": [1, 2, 4, 6, 8, 9] },
+        "chandraBala": false,
+        "ashtamaLagnaDoshamu": false,
+        "bhavaRules": {}
+      }
+    },
+    "upanayana": {
+      "default": {
+        "dagdhaTithi": false,
+        "chandraBala": false,
+        "sankrantiDosha": false,
+        "bhavaRules": {}
+      }
+    },
+    "grihaPravesha": {
+      "default": {
+        "dagdhaTithi": false,
+        "options": { "taraBala": [1, 2, 4, 6, 8, 9] },
+        "chandraBala": false,
+        "sankrantiDosha": false,
+        "bhavaRules": {}
+      }
+    },
+    "grihaArambha": {
+      "default": {
+        "dagdhaTithi": false,
+        "chandraBala": false,
+        "sankrantiDosha": false,
+        "bhavaRules": {}
+      }
+    }
+  }
+}

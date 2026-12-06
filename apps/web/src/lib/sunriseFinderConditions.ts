@@ -110,6 +110,7 @@ export function resolveFinderConditions(
 export type FinderProfile = {
   id: string;
   label: string;
+  subCategory?: string;
   isBuiltIn?: boolean;
 };
 
@@ -118,6 +119,49 @@ export const DEFAULT_PROFILE: FinderProfile = {
   label: "Default",
   isBuiltIn: true,
 };
+
+export const DEFAULT_FINDER_EVENT_OVERRIDES: Partial<Record<SunriseEvent, FinderConditionOverrides>> = {
+  general: {
+    dagdhaTithi: false,
+    options: { taraBala: [1, 2, 4, 6, 8, 9] },
+    chandraBala: false,
+    sankrantiDosha: false,
+    asthangatha: false,
+    bhavaRules: {},
+  },
+  marriage: {
+    dagdhaTithi: false,
+    options: { taraBala: [1, 2, 4, 6, 8, 9] },
+    chandraBala: false,
+    ashtamaLagnaDoshamu: false,
+    bhavaRules: {},
+  },
+  upanayana: {
+    dagdhaTithi: false,
+    chandraBala: false,
+    sankrantiDosha: false,
+    bhavaRules: {},
+  },
+  grihaPravesha: {
+    dagdhaTithi: false,
+    options: { taraBala: [1, 2, 4, 6, 8, 9] },
+    chandraBala: false,
+    sankrantiDosha: false,
+    bhavaRules: {},
+  },
+  grihaArambha: {
+    dagdhaTithi: false,
+    chandraBala: false,
+    sankrantiDosha: false,
+    bhavaRules: {},
+  },
+};
+
+export function readDefaultFinderOverrides(event: SunriseEvent, profileId = "default"): FinderConditionOverrides {
+  const saved = readFinderOverrides(event, profileId);
+  if (Object.keys(saved).length > 0 || profileId !== "default") return saved;
+  return DEFAULT_FINDER_EVENT_OVERRIDES[event] ?? {};
+}
 
 export const CLASSICAL_SUGGESTED_PROFILES = [
   "Muhurtha Chintamani",

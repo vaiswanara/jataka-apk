@@ -304,6 +304,74 @@
       flex-shrink: 0;
     }
 
+    .preset-editor-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      background: #f8fafc;
+      display: grid;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+
+    .preset-editor-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .preset-editor-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      align-items: start;
+    }
+
+    .preset-field {
+      display: grid;
+      gap: 5px;
+    }
+
+    .preset-field label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .preset-editor-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .preset-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: #334155;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    .preset-pill.mod {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .preset-pill.def {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
     .status-toast {
       padding: 10px 14px;
       border-radius: 8px;
@@ -435,92 +503,115 @@
       header {
         padding: 12px 14px;
       }
+
       .brand {
         width: 100%;
         justify-content: space-between;
       }
+
       .brand h1 {
         font-size: 1.02rem;
       }
-      header > div:last-child {
+
+      header>div:last-child {
         width: 100%;
       }
-      header > div:last-child button {
+
+      header>div:last-child button {
         flex: 1;
         justify-content: center;
         padding: 8px 10px;
         font-size: 0.82rem;
       }
+
       .container {
         padding: 12px 10px 48px;
       }
+
       .card {
         padding: 12px;
       }
+
       .conn-bar {
         flex-direction: column;
         align-items: stretch;
       }
+
       .conn-bar .field {
         max-width: 100% !important;
         min-width: 100%;
       }
+
       .conn-bar button {
         width: 100%;
         justify-content: center;
       }
+
       .tabs {
         gap: 6px;
       }
+
       .tab-btn {
         flex: 1 1 auto;
         justify-content: center;
         padding: 8px 12px;
         font-size: 0.83rem;
       }
+
       .toolbar {
         flex-direction: column;
         align-items: stretch;
       }
-      .toolbar-left, .toolbar-right {
+
+      .toolbar-left,
+      .toolbar-right {
         width: 100%;
       }
-      .toolbar-left > select,
-      .toolbar-left > input {
+
+      .toolbar-left>select,
+      .toolbar-left>input {
         width: 100% !important;
         min-width: 100% !important;
       }
-      .toolbar-left > button {
+
+      .toolbar-left>button {
         flex: 1 1 auto;
         justify-content: center;
       }
+
       .toolbar-right {
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 8px;
       }
+
       .toolbar-right button {
         justify-content: center;
         padding: 9px 10px;
         font-size: 0.83rem;
       }
+
       #btnPublish {
         grid-column: 1 / -1;
       }
+
       .item-row {
         flex-direction: column;
         gap: 10px;
       }
+
       .item-row input[type="checkbox"] {
         width: 18px;
         height: 18px;
       }
+
       .item-actions {
         width: 100%;
         flex-wrap: wrap;
         padding-top: 8px;
         border-top: 1px solid var(--border);
       }
+
       .item-actions button {
         flex: 1 1 auto;
         justify-content: center;
@@ -528,13 +619,16 @@
         padding: 6px 10px;
         font-size: 0.82rem;
       }
+
       .modal {
         padding: 16px;
         max-height: 92dvh;
       }
+
       .modal-footer {
         flex-direction: column-reverse;
       }
+
       .modal-footer button {
         width: 100%;
         justify-content: center;
@@ -621,17 +715,21 @@
       <button type="button" class="tab-btn" data-tab="live" onclick="switchTab('live')">
         🎥 Live Classes <span class="badge" id="count-live">0</span>
       </button>
+      <button type="button" class="tab-btn" data-tab="presets" onclick="switchTab('presets')">
+        🧩 Presets <span class="badge" id="count-presets">0</span>
+      </button>
     </div>
 
     <!-- Workspace Card -->
     <div class="card">
       <div class="toolbar">
         <div class="toolbar-left" id="filterArea"></div>
-        <div class="toolbar-right">
+        <div class="toolbar-right" id="toolbarRight">
           <button type="button" onclick="openEditor(null)">+ Add New</button>
           <button type="button" onclick="exportXlsx()">📊 Export XLSX</button>
           <button type="button" onclick="triggerImportXlsx()">📥 Import XLSX</button>
-          <input type="file" id="xlsxFileInput" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handleXlsxFile(event)" />
+          <input type="file" id="xlsxFileInput" accept=".xlsx,.xls,.csv" style="display:none;"
+            onchange="handleXlsxFile(event)" />
           <button type="button" onclick="downloadCurrentJson()">⬇ Download JSON</button>
           <button type="button" class="success" id="btnPublish" onclick="saveCurrentTab()">💾 Save &amp;
             Publish</button>
@@ -780,7 +878,9 @@
       shas: { broadcast: null, lessons: null, live: null },
       dirty: { broadcast: false, lessons: false, live: false },
       data: { broadcast: [], lessons: [], live: [] },
-      filters: { search: "", playlist: "ALL", lessonOrder: "desc" },
+      presets: [],
+      editingPresetPath: null,
+      filters: { search: "", playlist: "ALL", lessonOrder: "desc", presetModule: "jataka-analyzer" },
       selectedLessons: new Set(),
       editingIndex: null,
     };
@@ -883,10 +983,11 @@
         }
         state.connected = true;
         document.getElementById("modeBadge").textContent = `GitHub: ${owner}/${repo}`;
+        await loadPresetsIndex();
         updateCounts();
         renderFilters();
         renderList();
-        showToast("Connected & loaded all 3 JSON files from GitHub!", "ok");
+        showToast("Connected & loaded all JSON files from GitHub!", "ok");
       } catch (err) {
         showToast(err.message || "Failed to connect to GitHub.", "err");
       }
@@ -909,10 +1010,11 @@
         }
         state.connected = true;
         document.getElementById("modeBadge").textContent = `Local: ${dir.name}`;
+        await loadPresetsIndex();
         updateCounts();
         renderFilters();
         renderList();
-        showToast(`Loaded all 3 JSON files from "${dir.name}"!`, "ok");
+        showToast(`Loaded JSON files from "${dir.name}"!`, "ok");
       } catch (err) {
         if (err.name !== "AbortError") {
           showToast("Could not read folder: " + err.message, "err");
@@ -1216,10 +1318,29 @@
         el.textContent = state.data[key].length + (state.dirty[key] ? " •" : "");
         el.className = "badge" + (state.dirty[key] ? " dirty" : "");
       }
+      const presetsBadge = document.getElementById("count-presets");
+      if (presetsBadge) presetsBadge.textContent = String(state.presets.length);
     }
 
     function renderFilters() {
       const area = document.getElementById("filterArea");
+      const toolbarRight = document.getElementById("toolbarRight");
+      if (toolbarRight) {
+        toolbarRight.style.display = state.activeTab === "presets" ? "none" : "flex";
+      }
+      if (state.activeTab === "presets") {
+        area.innerHTML = `
+          <select id="presetModuleFilter" onchange="syncPresetModuleFilter(this.value)" style="width:auto;">
+            <option value="jataka-analyzer" ${state.filters.presetModule === "jataka-analyzer" ? "selected" : ""}>Jataka Analyzer</option>
+            <option value="muhurtha-finder" ${state.filters.presetModule === "muhurtha-finder" ? "selected" : ""}>Muhurtha Finder</option>
+            <option value="match-finder" ${state.filters.presetModule === "match-finder" ? "selected" : ""}>Match Finder</option>
+          </select>
+          <input placeholder="Search presets..." value="${esc(state.filters.search)}" oninput="state.filters.search=this.value; renderList();" style="width:200px;" />
+          <button type="button" onclick="loadPresetsIndex().then(()=>{ updateCounts(); renderList(); showToast('Presets refreshed!', 'ok'); })">🔄 Refresh</button>
+          <button type="button" class="primary" onclick="savePresetsOrder()">💾 Save Order</button>
+        `;
+        return;
+      }
       if (state.activeTab === "lessons") {
         const playlists = Array.from(new Set(state.data.lessons.map((l) => l.playlist).filter(Boolean)));
         const selCount = state.selectedLessons.size;
@@ -1259,6 +1380,11 @@
 
       if (!state.connected) {
         container.innerHTML = `<div class="empty">Connect to GitHub or open your local <code>epata-data</code> folder above to load data.</div>`;
+        return;
+      }
+
+      if (key === "presets") {
+        renderPresetsTab(container, q);
         return;
       }
 
@@ -1681,6 +1807,450 @@
       updateCounts();
       renderFilters();
       renderList();
+    }
+
+    async function loadPresetsIndex() {
+      state.presets = [];
+      try {
+        if (state.mode === "github") {
+          const branch = document.getElementById("ghBranch").value.trim() || "main";
+          const res = await ghFetch(`presets-index.json?ref=${encodeURIComponent(branch)}`);
+          if (res.ok) {
+            const meta = await res.json();
+            const parsed = JSON.parse(base64ToUtf8(meta.content));
+            state.presets = Array.isArray(parsed.presets) ? parsed.presets : [];
+          }
+        } else if (state.dirHandle) {
+          const fh = await state.dirHandle.getFileHandle("presets-index.json");
+          const file = await fh.getFile();
+          const parsed = JSON.parse(await file.text());
+          state.presets = Array.isArray(parsed.presets) ? parsed.presets : [];
+        }
+      } catch {
+        // presets-index.json may not exist yet
+      }
+    }
+
+    function syncPresetModuleFilter(modKey) {
+      state.filters.presetModule = modKey;
+      renderList();
+    }
+
+    function renderPresetsTab(container, q) {
+      const modKey = state.filters.presetModule || "jataka-analyzer";
+      const keyToDir = {
+        "jataka-analyzer": "Jataka-analyzer",
+        "muhurtha-finder": "Muhurtha-Finder",
+        "match-finder": "Match-Finder",
+      };
+      const modSelect = keyToDir[modKey] || "Jataka-analyzer";
+      const list = state.presets.filter((p) => {
+        if (p.module !== modKey) return false;
+        if (!q) return true;
+        return JSON.stringify(p).toLowerCase().includes(q);
+      });
+
+      const existingSubs = Array.from(new Set([
+        "General",
+        ...state.presets
+          .filter((p) => p.module === modKey && p.subCategory)
+          .map((p) => p.subCategory),
+      ]));
+
+      const uploadCard = `
+        <div class="preset-editor-card">
+          <div class="preset-editor-header">
+            <div>
+              <strong>${state.editingPresetPath ? `✏️ Editing: <code>${esc(state.editingPresetPath)}</code>` : `🚀 Push New / Update Preset`}</strong>
+              <span class="preset-pill mod">${esc(modSelect)}</span>
+            </div>
+            ${state.editingPresetPath
+              ? `<button type="button" onclick="resetPresetEditor()">✕ Cancel Edit</button>`
+              : `<span class="hint">Target: <code>${esc(modSelect)}/Preset/&lt;Sub-category&gt;/&lt;file&gt;.json</code></span>`}
+          </div>
+          <div class="preset-editor-grid">
+            <div class="preset-field">
+              <label for="presetSubCategorySelect">Sub-category</label>
+              <select id="presetSubCategorySelect" onchange="toggleCustomSubCategory()">
+                ${existingSubs.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join("")}
+                <option value="__new__">+ New Sub-category...</option>
+              </select>
+              <input id="presetSubCategoryCustom" placeholder="Enter new sub-category (e.g. Vivaaha)" style="display:none; margin-top:4px;" />
+            </div>
+            <div class="preset-field">
+              <label for="presetDisplayName">Display Name (shown in App)</label>
+              <input id="presetDisplayName" placeholder="e.g. 1. Lagna or Vivaaha Simple" />
+            </div>
+            <div class="preset-field">
+              <label for="presetFileName">File Name (.json)</label>
+              <input id="presetFileName" value="default.json" placeholder="e.g. default.json or vivaaha-simple.json" />
+            </div>
+          </div>
+          <div class="preset-editor-actions">
+            <input type="file" id="presetJsonFile" accept=".json,application/json" onchange="handlePresetFileInput(event)" style="width:auto; padding:6px;" />
+            <button type="button" class="success" onclick="pushPresetFile()">🚀 Push Preset</button>
+          </div>
+          <textarea id="presetJsonContent" rows="4" placeholder="Select a .json file above or paste preset JSON here..." style="font-family:monospace; font-size:12px;"></textarea>
+        </div>
+      `;
+
+      const listHtml = list.length === 0
+        ? `<div class="empty">No presets found for <strong>${esc(modSelect)}</strong>. Upload one above!</div>`
+        : list.map((p, idx) => `
+          <div class="item-row">
+            <div class="item-main">
+              <div class="item-title">
+                <span>${esc(p.name)}</span>
+                <span class="preset-pill">${esc(p.subCategory || "General")}</span>
+                ${p.isDefault ? `<span class="preset-pill def">Default</span>` : ""}
+              </div>
+              <div class="item-meta">
+                <code>${esc(p.path)}</code>
+                <span>&middot;</span>
+                <span>hash: <code>${esc(p.hash)}</code></span>
+              </div>
+            </div>
+            <div class="item-actions">
+              <button type="button" onclick="movePresetItem('${esc(p.id)}', -1)" ${idx === 0 ? "disabled" : ""} title="Move Up">▲</button>
+              <button type="button" onclick="movePresetItem('${esc(p.id)}', 1)" ${idx === list.length - 1 ? "disabled" : ""} title="Move Down">▼</button>
+              <button type="button" onclick="editPresetFile('${esc(p.path)}')">✏️ Edit</button>
+              <button type="button" class="danger" onclick="deletePresetFile('${esc(p.path)}')">🗑 Delete</button>
+            </div>
+          </div>
+        `).join("");
+
+      container.innerHTML = uploadCard + listHtml;
+    }
+
+    function getSelectedPresetModuleDir() {
+      const keyToDir = {
+        "jataka-analyzer": "Jataka-analyzer",
+        "muhurtha-finder": "Muhurtha-Finder",
+        "match-finder": "Match-Finder",
+      };
+      return keyToDir[state.filters.presetModule || "jataka-analyzer"] || "Jataka-analyzer";
+    }
+
+    function refreshPresetSubCategories(selectedValue) {
+      const modKey = state.filters.presetModule || "jataka-analyzer";
+      const existingSubs = Array.from(new Set([
+        "General",
+        ...state.presets
+          .filter((p) => p.module === modKey && p.subCategory)
+          .map((p) => p.subCategory),
+      ]));
+      const sel = document.getElementById("presetSubCategorySelect");
+      const customInput = document.getElementById("presetSubCategoryCustom");
+      if (!sel) return;
+      sel.innerHTML = existingSubs.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join("")
+        + `<option value="__new__">+ New Sub-category...</option>`;
+      if (selectedValue && existingSubs.includes(selectedValue)) {
+        sel.value = selectedValue;
+        customInput.style.display = "none";
+      } else if (selectedValue && selectedValue !== "General") {
+        sel.value = "__new__";
+        customInput.style.display = "block";
+        customInput.value = selectedValue;
+      } else {
+        sel.value = "General";
+        customInput.style.display = "none";
+      }
+    }
+
+    function toggleCustomSubCategory() {
+      const sel = document.getElementById("presetSubCategorySelect");
+      const customInput = document.getElementById("presetSubCategoryCustom");
+      if (!sel || !customInput) return;
+      customInput.style.display = sel.value === "__new__" ? "block" : "none";
+      if (sel.value === "__new__") customInput.focus();
+    }
+
+    function resetPresetEditor() {
+      state.editingPresetPath = null;
+      renderList();
+    }
+
+    function extractPresetDisplayName(parsed) {
+      if (!parsed || typeof parsed !== "object") return "";
+      if (parsed.profile && typeof parsed.profile.label === "string") return parsed.profile.label;
+      if (typeof parsed.name === "string") return parsed.name;
+      if (typeof parsed.title === "string") return parsed.title;
+      if (typeof parsed.label === "string") return parsed.label;
+      return "";
+    }
+
+    async function handlePresetFileInput(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const text = await file.text();
+      document.getElementById("presetJsonContent").value = text;
+      if (file.name) {
+        document.getElementById("presetFileName").value = file.name.endsWith(".json") ? file.name : `${file.name}.json`;
+      }
+      try {
+        const parsed = JSON.parse(text);
+        if (parsed.type === "jataka-analyzer-single-profile" || Array.isArray(parsed.topics)) {
+          state.filters.presetModule = "jataka-analyzer";
+        } else if (parsed.type === "muhurtha-finder-settings") {
+          state.filters.presetModule = "muhurtha-finder";
+        } else if (parsed.type === "match-profiles-backup" || parsed.rules) {
+          state.filters.presetModule = "match-finder";
+        }
+        renderFilters();
+        renderList();
+        document.getElementById("presetJsonContent").value = text;
+        if (file.name) {
+          document.getElementById("presetFileName").value = file.name.endsWith(".json") ? file.name : `${file.name}.json`;
+        }
+        const detectedName = extractPresetDisplayName(parsed);
+        if (detectedName) {
+          document.getElementById("presetDisplayName").value = detectedName;
+        }
+      } catch { /* ignore invalid JSON preview */ }
+    }
+
+    async function writeLocalNestedFile(rootDir, relPath, content) {
+      const parts = relPath.split("/").filter(Boolean);
+      let dir = rootDir;
+      for (let i = 0; i < parts.length - 1; i++) {
+        dir = await dir.getDirectoryHandle(parts[i], { create: true });
+      }
+      const fh = await dir.getFileHandle(parts[parts.length - 1], { create: true });
+      const writable = await fh.createWritable();
+      await writable.write(content);
+      await writable.close();
+    }
+
+    async function pushPresetFile() {
+      const mod = getSelectedPresetModuleDir();
+      const subSel = document.getElementById("presetSubCategorySelect").value;
+      const subRaw = subSel === "__new__"
+        ? document.getElementById("presetSubCategoryCustom").value.trim()
+        : subSel;
+      const displayName = document.getElementById("presetDisplayName").value.trim();
+      let fileName = document.getElementById("presetFileName").value.trim();
+      const content = document.getElementById("presetJsonContent").value.trim();
+
+      if (!fileName) {
+        showToast("Please enter a file name (e.g. default.json).", "err");
+        return;
+      }
+      if (!fileName.toLowerCase().endsWith(".json")) fileName += ".json";
+      if (!content) {
+        showToast("Please choose a .json file or paste JSON content.", "err");
+        return;
+      }
+      let parsed;
+      try {
+        parsed = JSON.parse(content);
+      } catch (e) {
+        showToast("Invalid JSON: " + e.message, "err");
+        return;
+      }
+
+      if (displayName && parsed && typeof parsed === "object") {
+        if (parsed.profile && typeof parsed.profile === "object") {
+          parsed.profile.label = displayName;
+        } else if (typeof parsed.name === "string" || mod === "Match-Finder") {
+          parsed.name = displayName;
+        } else {
+          parsed.title = displayName;
+        }
+      }
+
+      const cleanSub = subRaw && subRaw.toLowerCase() !== "general" ? subRaw.replace(/[\\/]+/g, "-") : "";
+      const relPath = cleanSub ? `${mod}/Preset/${cleanSub}/${fileName}` : `${mod}/Preset/${fileName}`;
+      const formatted = JSON.stringify(parsed, null, 2) + "\n";
+
+      try {
+        if (state.mode === "github") {
+          const branch = document.getElementById("ghBranch").value.trim() || "main";
+          showToast(`Pushing ${relPath} to GitHub...`, "info");
+          let existingSha;
+          const checkRes = await ghFetch(`${relPath}?ref=${encodeURIComponent(branch)}`);
+          if (checkRes.ok) {
+            const meta = await checkRes.json();
+            existingSha = meta.sha;
+          }
+          const putRes = await ghFetch(relPath, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              message: `chore: update preset ${relPath} via epata-admin`,
+              content: utf8ToBase64(formatted),
+              ...(existingSha ? { sha: existingSha } : {}),
+              branch,
+            }),
+          });
+          if (!putRes.ok) {
+            const err = await putRes.json().catch(() => ({}));
+            throw new Error(err.message || `GitHub push failed (${putRes.status})`);
+          }
+          if (state.editingPresetPath && state.editingPresetPath !== relPath) {
+            const oldCheck = await ghFetch(`${state.editingPresetPath}?ref=${encodeURIComponent(branch)}`);
+            if (oldCheck.ok) {
+              const oldMeta = await oldCheck.json();
+              await ghFetch(state.editingPresetPath, {
+                method: "DELETE",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  message: `chore: move preset ${state.editingPresetPath} to ${relPath} via epata-admin`,
+                  sha: oldMeta.sha,
+                  branch,
+                }),
+              });
+            }
+          }
+          state.editingPresetPath = null;
+          renderList();
+          showToast(`Pushed ${relPath}! GitHub Action will update presets-index.json in ~20s.`, "ok");
+        } else if (state.dirHandle) {
+          await writeLocalNestedFile(state.dirHandle, relPath, formatted);
+          state.editingPresetPath = null;
+          renderList();
+          showToast(`Saved ${relPath} to local folder!`, "ok");
+        }
+      } catch (err) {
+        showToast(err.message || "Failed to push preset.", "err");
+      }
+    }
+
+    async function readLocalNestedFile(rootDir, relPath) {
+      const parts = relPath.split("/").filter(Boolean);
+      let dir = rootDir;
+      for (let i = 0; i < parts.length - 1; i++) {
+        dir = await dir.getDirectoryHandle(parts[i]);
+      }
+      const fh = await dir.getFileHandle(parts[parts.length - 1]);
+      const file = await fh.getFile();
+      return file.text();
+    }
+
+    async function editPresetFile(relPath) {
+      try {
+        showToast(`Loading ${relPath}...`, "info");
+        let raw = "";
+        if (state.mode === "github") {
+          const branch = document.getElementById("ghBranch").value.trim() || "main";
+          const res = await ghFetch(`${relPath}?ref=${encodeURIComponent(branch)}`);
+          if (!res.ok) throw new Error(`Could not load ${relPath} (${res.status})`);
+          const meta = await res.json();
+          raw = base64ToUtf8(meta.content);
+        } else if (state.dirHandle) {
+          raw = await readLocalNestedFile(state.dirHandle, relPath);
+        }
+
+        const parts = relPath.split("/");
+        const mod = parts[0] || "Jataka-analyzer";
+        const dirToKey = {
+          "Jataka-analyzer": "jataka-analyzer",
+          "Muhurtha-Finder": "muhurtha-finder",
+          "Match-Finder": "match-finder",
+        };
+        const fileName = parts[parts.length - 1] || "default.json";
+        const subCategory = parts.length > 3 ? parts.slice(2, -1).join("/") : "General";
+
+        state.filters.presetModule = dirToKey[mod] || "jataka-analyzer";
+        state.editingPresetPath = relPath;
+        renderFilters();
+        renderList();
+        refreshPresetSubCategories(subCategory);
+        document.getElementById("presetFileName").value = fileName;
+        document.getElementById("presetJsonContent").value = raw;
+        try {
+          const parsed = JSON.parse(raw);
+          document.getElementById("presetDisplayName").value = extractPresetDisplayName(parsed);
+        } catch {
+          document.getElementById("presetDisplayName").value = "";
+        }
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        showToast(`Loaded ${relPath} into editor above. Make changes & click Push Preset.`, "ok");
+      } catch (err) {
+        showToast(err.message || "Failed to load preset for editing.", "err");
+      }
+    }
+
+    function movePresetItem(presetId, delta) {
+      const idx = state.presets.findIndex((p) => p.id === presetId);
+      if (idx < 0) return;
+      const mod = state.presets[idx].module;
+      let targetIdx = idx + delta;
+      while (targetIdx >= 0 && targetIdx < state.presets.length && state.presets[targetIdx].module !== mod) {
+        targetIdx += delta;
+      }
+      if (targetIdx < 0 || targetIdx >= state.presets.length) return;
+      const copy = [...state.presets];
+      const temp = copy[idx];
+      copy[idx] = copy[targetIdx];
+      copy[targetIdx] = temp;
+      state.presets = copy;
+      renderList();
+    }
+
+    async function savePresetsOrder() {
+      const payload = JSON.stringify({
+        version: 1,
+        generatedAt: new Date().toISOString(),
+        presets: state.presets,
+      }, null, 2) + "\n";
+      try {
+        if (state.mode === "github") {
+          const branch = document.getElementById("ghBranch").value.trim() || "main";
+          let existingSha;
+          const checkRes = await ghFetch(`presets-index.json?ref=${encodeURIComponent(branch)}`);
+          if (checkRes.ok) {
+            const meta = await checkRes.json();
+            existingSha = meta.sha;
+          }
+          const putRes = await ghFetch("presets-index.json", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              message: "chore: reorder presets in presets-index.json via epata-admin",
+              content: utf8ToBase64(payload),
+              ...(existingSha ? { sha: existingSha } : {}),
+              branch,
+            }),
+          });
+          if (!putRes.ok) throw new Error(`Failed to save order (${putRes.status})`);
+          showToast("Preset order saved to GitHub!", "ok");
+        } else if (state.dirHandle) {
+          await writeLocalNestedFile(state.dirHandle, "presets-index.json", payload);
+          showToast("Preset order saved to local presets-index.json!", "ok");
+        }
+      } catch (err) {
+        showToast(err.message || "Failed to save preset order.", "err");
+      }
+    }
+
+    async function deletePresetFile(relPath) {
+      if (!confirm(`Delete preset "${relPath}"?`)) return;
+      try {
+        if (state.mode === "github") {
+          const branch = document.getElementById("ghBranch").value.trim() || "main";
+          const checkRes = await ghFetch(`${relPath}?ref=${encodeURIComponent(branch)}`);
+          if (!checkRes.ok) throw new Error(`Could not locate ${relPath} on GitHub (${checkRes.status})`);
+          const meta = await checkRes.json();
+          const delRes = await ghFetch(relPath, {
+            method: "DELETE",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              message: `chore: delete preset ${relPath} via epata-admin`,
+              sha: meta.sha,
+              branch,
+            }),
+          });
+          if (!delRes.ok) throw new Error(`GitHub delete failed (${delRes.status})`);
+          state.presets = state.presets.filter((p) => p.path !== relPath);
+          updateCounts();
+          renderList();
+          showToast(`Deleted ${relPath}! GitHub Action will refresh presets-index.json.`, "ok");
+        } else {
+          showToast("In Local mode, delete the file directly in File Explorer and re-run the index.", "info");
+        }
+      } catch (err) {
+        showToast(err.message || "Failed to delete preset.", "err");
+      }
     }
 
     function esc(str) {

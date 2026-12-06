@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { Code2, Save, Search, Settings, SlidersHorizontal, Sparkles } from "lucide-react";
 import { getAllCities, type City } from "../engine/cities";
 import { emptyBalaPerson, NAKSHATRAS, PADAS, type BalaPerson } from "../lib/bala";
@@ -9,7 +9,7 @@ import {
   type FinderEvent, type SunriseEvent
 } from "../lib/sunriseEventRules";
 import {
-  getFinderConditionGroups, readActiveProfileId, readEventProfiles, readFinderOverrides,
+  getFinderConditionGroups, readActiveProfileId, readDefaultFinderOverrides, readEventProfiles, readFinderOverrides,
   removeFinderProfileOverrides, resolveFinderConditions, saveFinderOverrides, writeActiveProfileId,
   writeEventProfiles, type FinderConditionOverrides, type FinderProfile,
 } from "../lib/sunriseFinderConditions";
@@ -149,13 +149,23 @@ export default function SunriseMuhurthaFinder({
   const [finderDefaults, setFinderDefaults] = useState(readAppSettings);
   const [customRules, setCustomRules] = useState(readCustomRules);
   const [eventOverrides, setEventOverrides] = useState(() => Object.fromEntries(
-    events.map(({ id }) => [id, readFinderOverrides(id)]),
+    events.map(({ id }) => [id, readDefaultFinderOverrides(id)]),
   ));
+  useEffect(() => {
+    const refreshFromRemote = () => {
+      setProfiles(readEventProfiles(eventType));
+      setEventOverrides(Object.fromEntries(
+        events.map(({ id }) => [id, readDefaultFinderOverrides(id)]),
+      ));
+    };
+    window.addEventListener("ejataka-remote-presets-updated", refreshFromRemote);
+    return () => window.removeEventListener("ejataka-remote-presets-updated", refreshFromRemote);
+  }, [eventType, events]);
   const [saveFailed, setSaveFailed] = useState(false);
   const activeProfile = profiles.find((p) => p.id === activeProfileId) ?? profiles[0];
   const profileLabel = activeProfile?.label ?? "Default";
   const profileKey = `${eventType}:${activeProfileId}`;
-  const overrides = eventOverrides[profileKey] ?? eventOverrides[eventType] ?? readFinderOverrides(eventType, activeProfileId);
+  const overrides = eventOverrides[profileKey] ?? eventOverrides[eventType] ?? readDefaultFinderOverrides(eventType, activeProfileId);
   const conditions = resolveFinderConditions(finderDefaults.muhurtha, {
     ...overrides,
     customRules: overrides?.customRules ?? customRules.filter(({ events }) => events.includes(eventType)),

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { CheckCircle2, ChevronDown, ChevronUp, Code2, Copy, HelpCircle, ListChecks, Pencil, Plus, Printer, Search, Settings, Users, X, XCircle } from "lucide-react";
 import { cityByKey, getAllCities } from "../engine/cities";
 import { birthUtcOffsetHours } from "../lib/format";
@@ -113,6 +113,28 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
   const [topicOverrides, setTopicOverrides] = useState<Record<string, AnalyzerConditionOverrides>>(() => ({
     [`${topicId}:${readAnalyzerActiveProfileId(topicId)}`]: readAnalyzerOverrides(topicId, readAnalyzerActiveProfileId(topicId)),
   }));
+
+  useEffect(() => {
+    const refreshFromRemote = () => {
+      const nextTopics = readAnalyzerTopics();
+      setTopics(nextTopics);
+      const nextTopicId = nextTopics.some((t) => t.id === topicId)
+        ? topicId
+        : nextTopics[0]?.id ?? "general";
+      if (nextTopicId !== topicId) setTopicId(nextTopicId);
+      const nextProfiles = readAnalyzerProfiles(nextTopicId);
+      setProfiles(nextProfiles);
+      const nextActiveId = readAnalyzerActiveProfileId(nextTopicId);
+      setActiveProfileId(nextActiveId);
+      setCustomRules(readAnalyzerCustomRules());
+      setTopicOverrides((prev) => ({
+        ...prev,
+        [`${nextTopicId}:${nextActiveId}`]: readAnalyzerOverrides(nextTopicId, nextActiveId),
+      }));
+    };
+    window.addEventListener("ejataka-remote-presets-updated", refreshFromRemote);
+    return () => window.removeEventListener("ejataka-remote-presets-updated", refreshFromRemote);
+  }, [topicId]);
 
   // UI state
   const [resultFilter, setResultFilter] = useState<ResultFilter>("all");
@@ -987,181 +1009,181 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
             {renderExtendedGroup("transit", 9)}
             {renderExtendedGroup("strength", 10)}
 
-      {(() => {
-        const query = conditionSearchQuery.trim().toLowerCase();
-        const savHouses = overrides?.savHouses ?? [
-          ...(overrides?.savLagna28 ? [1] : []),
-          ...(overrides?.sav10th28 ? [10] : []),
-          ...(overrides?.sav11th28 ? [11] : []),
-        ];
-        const bavPlanets = overrides?.bavPlanets ?? [
-          ...(overrides?.bavGuru4 ? ["Jupiter"] : []),
-          ...(overrides?.bavMoon4 ? ["Moon"] : []),
-        ];
-        const savMin = overrides?.savMinBindus ?? 28;
-        const bavMin = overrides?.bavMinBindus ?? 4;
-        const enabledCount =
-          savHouses.length +
-          bavPlanets.length +
-          (overrides?.bavLagnaLord4 ? 1 : 0) +
-          (overrides?.bavDebilitated4 ? 1 : 0) +
-          (overrides?.savKendraGtDusthana ? 1 : 0) +
-          (overrides?.savTrikonaGtDusthana ? 1 : 0) +
-          (overrides?.sav1Gt6 ? 1 : 0) +
-          (overrides?.sav11Gt12 ? 1 : 0);
-        const matchesSection = !query || "ashtakavarga sav bav bindus kendra trikona dusthana roga labha".includes(query) ||
-          ASHTAKAVARGA_BAV_PLANETS.some((p) => formatPlanetName(p, settings.planetNaming).toLowerCase().includes(query));
-        if (conditionActiveOnly && enabledCount === 0) return null;
-        if (!matchesSection) return null;
+            {(() => {
+              const query = conditionSearchQuery.trim().toLowerCase();
+              const savHouses = overrides?.savHouses ?? [
+                ...(overrides?.savLagna28 ? [1] : []),
+                ...(overrides?.sav10th28 ? [10] : []),
+                ...(overrides?.sav11th28 ? [11] : []),
+              ];
+              const bavPlanets = overrides?.bavPlanets ?? [
+                ...(overrides?.bavGuru4 ? ["Jupiter"] : []),
+                ...(overrides?.bavMoon4 ? ["Moon"] : []),
+              ];
+              const savMin = overrides?.savMinBindus ?? 28;
+              const bavMin = overrides?.bavMinBindus ?? 4;
+              const enabledCount =
+                savHouses.length +
+                bavPlanets.length +
+                (overrides?.bavLagnaLord4 ? 1 : 0) +
+                (overrides?.bavDebilitated4 ? 1 : 0) +
+                (overrides?.savKendraGtDusthana ? 1 : 0) +
+                (overrides?.savTrikonaGtDusthana ? 1 : 0) +
+                (overrides?.sav1Gt6 ? 1 : 0) +
+                (overrides?.sav11Gt12 ? 1 : 0);
+              const matchesSection = !query || "ashtakavarga sav bav bindus kendra trikona dusthana roga labha".includes(query) ||
+                ASHTAKAVARGA_BAV_PLANETS.some((p) => formatPlanetName(p, settings.planetNaming).toLowerCase().includes(query));
+              if (conditionActiveOnly && enabledCount === 0) return null;
+              if (!matchesSection) return null;
 
-        return (
-          <details
-            key={`${scopeKey}-ashtakavarga`}
-            className="finder-condition-group"
-            open={Boolean(query || conditionActiveOnly) ? true : undefined}
-          >
-            <summary>
-              11. Ashtakavarga (SAV &amp; BAV) <span>{enabledCount} enabled</span>
-            </summary>
-            <div className="ja-av-section">
-              <div className="ja-av-row">
-                <strong>SAV Minimum Bindus:</strong>
-                <select
-                  value={savMin}
-                  onChange={(e) => changeConditions({ savMinBindus: Number(e.target.value) })}
+              return (
+                <details
+                  key={`${scopeKey}-ashtakavarga`}
+                  className="finder-condition-group"
+                  open={Boolean(query || conditionActiveOnly) ? true : undefined}
                 >
-                  {[22, 24, 25, 26, 28, 30, 32, 34].map((n) => (
-                    <option key={n} value={n}>{n}+</option>
-                  ))}
-                </select>
-              </div>
-              <div className="ja-av-grid">
-                {Array.from({ length: 12 }, (_, idx) => idx + 1).map((house) => {
-                  const checked = savHouses.includes(house);
-                  if (conditionActiveOnly && !checked) return null;
-                  return (
-                    <label key={`sav-${house}`}>
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={(e) => {
-                          const next = e.target.checked
-                            ? Array.from(new Set([...savHouses, house]))
-                            : savHouses.filter((h) => h !== house);
-                          changeConditions({
-                            savHouses: next,
-                            savLagna28: false,
-                            sav10th28: false,
-                            sav11th28: false,
-                          });
-                        }}
-                      />
-                      House {house}
-                    </label>
-                  );
-                })}
-              </div>
+                  <summary>
+                    11. Ashtakavarga (SAV &amp; BAV) <span>{enabledCount} enabled</span>
+                  </summary>
+                  <div className="ja-av-section">
+                    <div className="ja-av-row">
+                      <strong>SAV Minimum Bindus:</strong>
+                      <select
+                        value={savMin}
+                        onChange={(e) => changeConditions({ savMinBindus: Number(e.target.value) })}
+                      >
+                        {[22, 24, 25, 26, 28, 30, 32, 34].map((n) => (
+                          <option key={n} value={n}>{n}+</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="ja-av-grid">
+                      {Array.from({ length: 12 }, (_, idx) => idx + 1).map((house) => {
+                        const checked = savHouses.includes(house);
+                        if (conditionActiveOnly && !checked) return null;
+                        return (
+                          <label key={`sav-${house}`}>
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={(e) => {
+                                const next = e.target.checked
+                                  ? Array.from(new Set([...savHouses, house]))
+                                  : savHouses.filter((h) => h !== house);
+                                changeConditions({
+                                  savHouses: next,
+                                  savLagna28: false,
+                                  sav10th28: false,
+                                  sav11th28: false,
+                                });
+                              }}
+                            />
+                            House {house}
+                          </label>
+                        );
+                      })}
+                    </div>
 
-              <div className="ja-av-row">
-                <strong>BAV Minimum Bindus:</strong>
-                <select
-                  value={bavMin}
-                  onChange={(e) => changeConditions({ bavMinBindus: Number(e.target.value) })}
-                >
-                  {[3, 4, 5, 6].map((n) => (
-                    <option key={n} value={n}>{n}+</option>
-                  ))}
-                </select>
-              </div>
-              <div className="ja-av-grid">
-                {ASHTAKAVARGA_BAV_PLANETS.map((planet) => {
-                  const checked = bavPlanets.includes(planet);
-                  if (conditionActiveOnly && !checked) return null;
-                  return (
-                    <label key={`bav-${planet}`}>
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={(e) => {
-                          const next = e.target.checked
-                            ? Array.from(new Set([...bavPlanets, planet]))
-                            : bavPlanets.filter((p) => p !== planet);
-                          changeConditions({
-                            bavPlanets: next,
-                            bavGuru4: false,
-                            bavMoon4: false,
-                          });
-                        }}
-                      />
-                      {formatPlanetName(planet, settings.planetNaming)}
-                    </label>
-                  );
-                })}
-              </div>
-              {(!conditionActiveOnly || overrides?.bavLagnaLord4) && (
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={Boolean(overrides?.bavLagnaLord4)}
-                    onChange={(e) => changeConditions({ bavLagnaLord4: e.target.checked })}
-                  />
-                  Lagna Lord BAV &gt;= {bavMin} Bindus
-                </label>
-              )}
-              {(!conditionActiveOnly || overrides?.bavDebilitated4) && (
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={Boolean(overrides?.bavDebilitated4)}
-                    onChange={(e) => changeConditions({ bavDebilitated4: e.target.checked })}
-                  />
-                  Debilitated Planet BAV &gt;= {bavMin} Bindus (Neecha mitigation)
-                </label>
-              )}
-              {(!conditionActiveOnly || overrides?.savKendraGtDusthana) && (
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={Boolean(overrides?.savKendraGtDusthana)}
-                    onChange={(e) => changeConditions({ savKendraGtDusthana: e.target.checked })}
-                  />
-                  SAV: Kendra (4+7+10) &gt; Dusthana (6+8+12)
-                </label>
-              )}
-              {(!conditionActiveOnly || overrides?.savTrikonaGtDusthana) && (
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={Boolean(overrides?.savTrikonaGtDusthana)}
-                    onChange={(e) => changeConditions({ savTrikonaGtDusthana: e.target.checked })}
-                  />
-                  SAV: Trikona (1+5+9) &gt; Dusthana (6+8+12)
-                </label>
-              )}
-              {(!conditionActiveOnly || overrides?.sav1Gt6) && (
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={Boolean(overrides?.sav1Gt6)}
-                    onChange={(e) => changeConditions({ sav1Gt6: e.target.checked })}
-                  />
-                  SAV: House 1 (Lagna) &gt; House 6 (Roga)
-                </label>
-              )}
-              {(!conditionActiveOnly || overrides?.sav11Gt12) && (
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={Boolean(overrides?.sav11Gt12)}
-                    onChange={(e) => changeConditions({ sav11Gt12: e.target.checked })}
-                  />
-                  SAV: House 11 (Labha) &gt; House 12 (Vyaya)
-                </label>
-              )}
-            </div>
-          </details>
-        );
-      })()}
+                    <div className="ja-av-row">
+                      <strong>BAV Minimum Bindus:</strong>
+                      <select
+                        value={bavMin}
+                        onChange={(e) => changeConditions({ bavMinBindus: Number(e.target.value) })}
+                      >
+                        {[3, 4, 5, 6].map((n) => (
+                          <option key={n} value={n}>{n}+</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="ja-av-grid">
+                      {ASHTAKAVARGA_BAV_PLANETS.map((planet) => {
+                        const checked = bavPlanets.includes(planet);
+                        if (conditionActiveOnly && !checked) return null;
+                        return (
+                          <label key={`bav-${planet}`}>
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={(e) => {
+                                const next = e.target.checked
+                                  ? Array.from(new Set([...bavPlanets, planet]))
+                                  : bavPlanets.filter((p) => p !== planet);
+                                changeConditions({
+                                  bavPlanets: next,
+                                  bavGuru4: false,
+                                  bavMoon4: false,
+                                });
+                              }}
+                            />
+                            {formatPlanetName(planet, settings.planetNaming)}
+                          </label>
+                        );
+                      })}
+                    </div>
+                    {(!conditionActiveOnly || overrides?.bavLagnaLord4) && (
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(overrides?.bavLagnaLord4)}
+                          onChange={(e) => changeConditions({ bavLagnaLord4: e.target.checked })}
+                        />
+                        Lagna Lord BAV &gt;= {bavMin} Bindus
+                      </label>
+                    )}
+                    {(!conditionActiveOnly || overrides?.bavDebilitated4) && (
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(overrides?.bavDebilitated4)}
+                          onChange={(e) => changeConditions({ bavDebilitated4: e.target.checked })}
+                        />
+                        Debilitated Planet BAV &gt;= {bavMin} Bindus (Neecha mitigation)
+                      </label>
+                    )}
+                    {(!conditionActiveOnly || overrides?.savKendraGtDusthana) && (
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(overrides?.savKendraGtDusthana)}
+                          onChange={(e) => changeConditions({ savKendraGtDusthana: e.target.checked })}
+                        />
+                        SAV: Kendra (4+7+10) &gt; Dusthana (6+8+12)
+                      </label>
+                    )}
+                    {(!conditionActiveOnly || overrides?.savTrikonaGtDusthana) && (
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(overrides?.savTrikonaGtDusthana)}
+                          onChange={(e) => changeConditions({ savTrikonaGtDusthana: e.target.checked })}
+                        />
+                        SAV: Trikona (1+5+9) &gt; Dusthana (6+8+12)
+                      </label>
+                    )}
+                    {(!conditionActiveOnly || overrides?.sav1Gt6) && (
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(overrides?.sav1Gt6)}
+                          onChange={(e) => changeConditions({ sav1Gt6: e.target.checked })}
+                        />
+                        SAV: House 1 (Lagna) &gt; House 6 (Roga)
+                      </label>
+                    )}
+                    {(!conditionActiveOnly || overrides?.sav11Gt12) && (
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(overrides?.sav11Gt12)}
+                          onChange={(e) => changeConditions({ sav11Gt12: e.target.checked })}
+                        />
+                        SAV: House 11 (Labha) &gt; House 12 (Vyaya)
+                      </label>
+                    )}
+                  </div>
+                </details>
+              );
+            })()}
             {renderExtendedGroup("special", 12)}
 
             <FinderBhavaSettings
@@ -1247,9 +1269,30 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
                   else selectProfile(value);
                 }}
               >
-                {profiles.map(({ id, label }) => (
-                  <option key={id} value={id}>{label}</option>
-                ))}
+                {(() => {
+                  const ungrouped = profiles.filter((p) => !p.subCategory);
+                  const groups = new Map<string, typeof profiles>();
+                  for (const p of profiles) {
+                    if (!p.subCategory) continue;
+                    const arr = groups.get(p.subCategory) ?? [];
+                    arr.push(p);
+                    groups.set(p.subCategory, arr);
+                  }
+                  return (
+                    <>
+                      {ungrouped.map(({ id, label }) => (
+                        <option key={id} value={id}>{label}</option>
+                      ))}
+                      {Array.from(groups.entries()).map(([sub, items]) => (
+                        <optgroup key={sub} label={sub}>
+                          {items.map(({ id, label }) => (
+                            <option key={id} value={id}>{label}</option>
+                          ))}
+                        </optgroup>
+                      ))}
+                    </>
+                  );
+                })()}
                 <option value="manage-profiles">+ Manage</option>
               </select>
             </label>

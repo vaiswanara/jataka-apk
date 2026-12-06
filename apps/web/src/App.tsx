@@ -6,6 +6,7 @@ import BottomStatusBar from "./components/BottomStatusBar";
 import PWAInstallPrompt from "./components/PWAInstallPrompt";
 import { readAppSettings } from "./lib/settings";
 import { syncBroadcastMessages, markPopupDismissed, type BroadcastMessage } from "./lib/messages";
+import { syncRemotePresets } from "./lib/remotePresets";
 import { initGoogleDriveAutoSync } from "./lib/googleDriveSync";
 import { hydrateStorageFromIndexedDb } from "./lib/indexedDbStore";
 import { logger } from "./lib/logger";
@@ -186,12 +187,14 @@ export default function App() {
     };
 
     void checkAnnouncements();
+    void syncRemotePresets();
     void hydrateStorageFromIndexedDb().finally(() => {
       initGoogleDriveAutoSync();
     });
 
     const handleOnline = () => {
       void checkAnnouncements();
+      void syncRemotePresets();
     };
 
     window.addEventListener("online", handleOnline);

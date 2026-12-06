@@ -312,9 +312,11 @@ export default function MatchFinderPage({
       }
     };
     window.addEventListener("ejataka-match-profiles-changed", handleProfilesChanged);
+    window.addEventListener("ejataka-remote-presets-updated", handleProfilesChanged);
     window.addEventListener("storage", handleProfilesChanged);
     return () => {
       window.removeEventListener("ejataka-match-profiles-changed", handleProfilesChanged);
+      window.removeEventListener("ejataka-remote-presets-updated", handleProfilesChanged);
       window.removeEventListener("storage", handleProfilesChanged);
     };
   }, []);
@@ -1114,11 +1116,30 @@ export default function MatchFinderPage({
                 aria-label="Rules Profile"
                 style={{ minWidth: "220px" }}
               >
-                {profiles.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
+                {(() => {
+                  const ungrouped = profiles.filter((p) => !p.subCategory);
+                  const groups = new Map<string, typeof profiles>();
+                  for (const p of profiles) {
+                    if (!p.subCategory) continue;
+                    const arr = groups.get(p.subCategory) ?? [];
+                    arr.push(p);
+                    groups.set(p.subCategory, arr);
+                  }
+                  return (
+                    <>
+                      {ungrouped.map((p) => (
+                        <option key={p.id} value={p.id}>{p.name}</option>
+                      ))}
+                      {Array.from(groups.entries()).map(([sub, items]) => (
+                        <optgroup key={sub} label={sub}>
+                          {items.map((p) => (
+                            <option key={p.id} value={p.id}>{p.name}</option>
+                          ))}
+                        </optgroup>
+                      ))}
+                    </>
+                  );
+                })()}
                 <option value="manage-profiles">⚙️ Manage Profiles...</option>
               </select>
             </label>

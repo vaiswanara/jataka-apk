@@ -249,21 +249,53 @@ const RASHI_VARNA_VALUES = [
   3, 2, 1, 4,
 ];
 
-// 5. Vashya by Rashi
-const RASHI_VASHYA_NAMES = [
+// 5. Vashya by Rashi (sign-only fallback when Moon degree within sign is unavailable: Dhanu = Manava, Makara = Jalachara)
+export type VashyaType = "Chatushpada" | "Manava" | "Jalachara" | "Vanachara" | "Keeta";
+
+const RASHI_VASHYA_NAMES: VashyaType[] = [
   "Chatushpada", // 0: Aries
   "Chatushpada", // 1: Taurus
-  "Manava",       // 2: Gemini
+  "Manava",      // 2: Gemini
   "Jalachara",   // 3: Cancer
   "Vanachara",   // 4: Leo
-  "Manava",       // 5: Virgo
-  "Manava",       // 6: Libra
+  "Manava",      // 5: Virgo
+  "Manava",      // 6: Libra
   "Keeta",       // 7: Scorpio
-  "Manava",       // 8: Sagittarius (first half Chatushpada, generally Manava/Chatushpada)
-  "Jalachara",   // 9: Capricorn
-  "Manava",       // 10: Aquarius
+  "Manava",      // 8: Sagittarius (first half Manava, second half Chatushpada)
+  "Jalachara",   // 9: Capricorn (first half Chatushpada, second half Jalachara)
+  "Manava",      // 10: Aquarius
   "Jalachara",   // 11: Pisces
 ];
+
+const VASHYA_SCORE_TABLE: Record<VashyaType, Record<VashyaType, number>> = {
+  Chatushpada: { Chatushpada: 2, Manava: 1, Jalachara: 1, Vanachara: 1.5, Keeta: 1 },
+  Manava:      { Chatushpada: 1, Manava: 2, Jalachara: 1.5, Vanachara: 0, Keeta: 1 },
+  Jalachara:   { Chatushpada: 1, Manava: 1.5, Jalachara: 2, Vanachara: 1, Keeta: 1 },
+  Vanachara:   { Chatushpada: 0, Manava: 0, Jalachara: 0, Vanachara: 2, Keeta: 0 },
+  Keeta:       { Chatushpada: 1, Manava: 1, Jalachara: 1, Vanachara: 0, Keeta: 2 },
+};
+
+/**
+ * Classifies Vashya using sidereal Moon Rashi (0..11) and optional degree within sign [0, 30).
+ * Falls back to sign-only classification (Dhanu = Manava, Makara = Jalachara) when degreeInSign is omitted.
+ */
+export function getVashyaForRashi(rashiIndex: number, degreeInSign?: number): VashyaType {
+  const rashi = ((Math.trunc(rashiIndex) % 12) + 12) % 12;
+  if (typeof degreeInSign === "number" && Number.isFinite(degreeInSign)) {
+    const deg = ((degreeInSign % 30) + 30) % 30;
+    if (rashi === 8) {
+      return deg < 15 ? "Manava" : "Chatushpada";
+    }
+    if (rashi === 9) {
+      return deg < 15 ? "Chatushpada" : "Jalachara";
+    }
+  }
+  return RASHI_VASHYA_NAMES[rashi] ?? "Jalachara";
+}
+
+export function calculateVashyaScore(brideVashya: VashyaType, groomVashya: VashyaType): number {
+  return VASHYA_SCORE_TABLE[brideVashya][groomVashya];
+}
 
 // Tara Names (1-9)
 const TARA_NAMES = [
@@ -326,6 +358,9 @@ export function calculateGrahaMaitriScore(lord1: string, lord2: string): number 
  * @param groomPada 1..4 (default 1)
  * @param brideNavamshaRashi 0..11 (default 0)
  * @param groomNavamshaRashi 0..11 (default 0)
+ * @param naming Optional naming language mode
+ * @param brideMoonDegreeInSign Optional sidereal Moon degree within Rashi [0, 30)
+ * @param groomMoonDegreeInSign Optional sidereal Moon degree within Rashi [0, 30)
  */
 export function calculateAshtakuta(
   brideNakshatra: number,
@@ -337,6 +372,8 @@ export function calculateAshtakuta(
   brideNavamshaRashi: number = 0,
   groomNavamshaRashi: number = 0,
   naming?: NamingLanguageMode,
+  brideMoonDegreeInSign?: number,
+  groomMoonDegreeInSign?: number,
 ): AshtakutaCalculation {
   // 1. Nadi Kuta (Max 8)
   const brideNadi = NAKSHATRA_NADIS[brideNakshatra % 27] ?? "Madhya";
@@ -432,24 +469,9 @@ export function calculateAshtakuta(
   }
 
   // 7. Vashya Kuta (Max 2)
-  const brideVashya = RASHI_VASHYA_NAMES[brideRashi % 12] ?? "Jalachara";
-  const groomVashya = RASHI_VASHYA_NAMES[groomRashi % 12] ?? "Keeta";
-  let vashyaScore = 0;
-  if (brideVashya === groomVashya) {
-    vashyaScore = 2;
-  } else if (
-    (brideVashya === "Jalachara" && groomVashya === "Keeta") ||
-    (brideVashya === "Keeta" && groomVashya === "Jalachara")
-  ) {
-    vashyaScore = 2; // Matches screenshot: Jalachara vs Keeta gives 2
-  } else if (
-    (brideVashya === "Chatushpada" && groomVashya === "Manava") ||
-    (brideVashya === "Manava" && groomVashya === "Chatushpada")
-  ) {
-    vashyaScore = 1;
-  } else {
-    vashyaScore = 0.5;
-  }
+  const brideVashya = getVashyaForRashi(brideRashi, brideMoonDegreeInSign);
+  const groomVashya = getVashyaForRashi(groomRashi, groomMoonDegreeInSign);
+  const vashyaScore = calculateVashyaScore(brideVashya, groomVashya);
 
   // 8. Varna Kuta (Max 1)
   const brideVarna = RASHI_VARNA_NAMES[brideRashi % 12] ?? "Brahmin";

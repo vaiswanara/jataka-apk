@@ -8,12 +8,14 @@ export interface AppConfig {
   broadcastFeedUrl: string;
   lessonsFeedUrl: string;
   liveClassesFeedUrl?: string;
+  presetsIndexUrl?: string;
 }
 
 export const DEFAULT_CONFIG: AppConfig = {
   broadcastFeedUrl: "https://vaiswanara.github.io/epata-data/broadcast.json",
   lessonsFeedUrl: "https://vaiswanara.github.io/epata-data/lessons.json",
   liveClassesFeedUrl: "https://vaiswanara.github.io/epata-data/live-classes.json",
+  presetsIndexUrl: "https://vaiswanara.github.io/epata-data/presets-index.json",
 };
 
 export const LOCAL_FEED_CONFIG: AppConfig = {

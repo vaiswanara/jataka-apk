@@ -708,6 +708,9 @@ export function computeEntryMatchSummary(
     groomJataka.moonPosition.pada,
     brideJataka.moonPosition.navamshaRasiIndex,
     groomJataka.moonPosition.navamshaRasiIndex,
+    undefined,
+    brideJataka.moonPosition.degInRasi,
+    groomJataka.moonPosition.degInRasi,
   );
 
   const kujaPrimary = evaluateKujaDoshaQuick(primaryJataka);
@@ -993,6 +996,9 @@ export function buildMatchingPrintData(
     boyJataka.moonPosition.pada,
     girlJataka.moonPosition.navamshaRasiIndex,
     boyJataka.moonPosition.navamshaRasiIndex,
+    undefined,
+    girlJataka.moonPosition.degInRasi,
+    boyJataka.moonPosition.degInRasi,
   );
 
   const settings = readAppSettings();

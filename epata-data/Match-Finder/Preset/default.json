@@ -1,0 +1,124 @@
+{
+  "appName": "e-Jataka",
+  "version": "1.0",
+  "type": "match-profiles-backup",
+  "exportedAt": "2026-12-06T05:57:44.931Z",
+  "activeTopicId": "general",
+  "topics": [
+    {
+      "id": "general",
+      "label": "General",
+      "scope": "both"
+    }
+  ],
+  "profilesByTopic": {
+    "general": [
+      {
+        "id": "default",
+        "name": "Default",
+        "classicalSource": "Standard Classical Benchmark",
+        "description": "Standard Vedic compatibility: minimum 18 Gunas, Nadi & Bhakoota exceptions, Kuja Samyam, and 7th Lord dignity.",
+        "isBuiltIn": true,
+        "rules": {
+          "minAshtakutaScore": 18,
+          "enabledKutas": {
+            "Nadi": true,
+            "Rashi": true,
+            "Gana": true,
+            "Maitri": true,
+            "Yoni": true,
+            "Tara": true,
+            "Vashya": true,
+            "Varna": true,
+            "Rajju": false,
+            "Vedha": false,
+            "Mahendra": false,
+            "StreeDeergha": false
+          },
+          "requireNadiPass": true,
+          "allowAmshaNadiException": true,
+          "requireBhakootaPass": true,
+          "allowBhakootaException": true,
+          "requireGanaPass": true,
+          "requireRajjuPass": true,
+          "requireVedhaPass": true,
+          "checkKujaDosha": true,
+          "kujaConfig": {
+            "enabled": true,
+            "checkLagna": true,
+            "lagnaHouses": [2, 4, 7, 8, 12],
+            "checkMoon": true,
+            "moonHouses": [2, 4, 7, 8, 12],
+            "checkVenus": false,
+            "venusHouses": [2, 4, 7, 8, 12],
+            "allowExceptions": true
+          },
+          "requireKujaDoshaBalance": true,
+          "checkLagnaLordMaitri": false,
+          "checkLagnaRelation": false,
+          "checkSeventhLordDignity": true
+        },
+        "brideBhavaRules": {},
+        "groomBhavaRules": {},
+        "bothBhavaRules": {},
+        "customRules": []
+      }
+    ]
+  },
+  "activeProfileByTopic": {
+    "general": "default"
+  },
+  "activeProfileId": "default",
+  "profiles": [
+    {
+      "id": "default",
+      "name": "Default",
+      "classicalSource": "Standard Classical Benchmark",
+      "description": "Standard Vedic compatibility: minimum 18 Gunas, Nadi & Bhakoota exceptions, Kuja Samyam, and 7th Lord dignity.",
+      "isBuiltIn": true,
+      "rules": {
+        "minAshtakutaScore": 18,
+        "enabledKutas": {
+          "Nadi": true,
+          "Rashi": true,
+          "Gana": true,
+          "Maitri": true,
+          "Yoni": true,
+          "Tara": true,
+          "Vashya": true,
+          "Varna": true,
+          "Rajju": false,
+          "Vedha": false,
+          "Mahendra": false,
+          "StreeDeergha": false
+        },
+        "requireNadiPass": true,
+        "allowAmshaNadiException": true,
+        "requireBhakootaPass": true,
+        "allowBhakootaException": true,
+        "requireGanaPass": true,
+        "requireRajjuPass": true,
+        "requireVedhaPass": true,
+        "checkKujaDosha": true,
+        "kujaConfig": {
+          "enabled": true,
+          "checkLagna": true,
+          "lagnaHouses": [2, 4, 7, 8, 12],
+          "checkMoon": true,
+          "moonHouses": [2, 4, 7, 8, 12],
+          "checkVenus": false,
+          "venusHouses": [2, 4, 7, 8, 12],
+          "allowExceptions": true
+        },
+        "requireKujaDoshaBalance": true,
+        "checkLagnaLordMaitri": false,
+        "checkLagnaRelation": false,
+        "checkSeventhLordDignity": true
+      },
+      "brideBhavaRules": {},
+      "groomBhavaRules": {},
+      "bothBhavaRules": {},
+      "customRules": []
+    }
+  ]
+}

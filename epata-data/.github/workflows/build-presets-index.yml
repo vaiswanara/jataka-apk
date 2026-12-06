@@ -1,0 +1,127 @@
+name: Build Presets Index
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "Jataka-analyzer/Preset/**"
+      - "Muhurtha-Finder/Preset/**"
+      - "Match-Finder/Preset/**"
+      - ".github/workflows/build-presets-index.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-index:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Generate presets-index.json
+        run: |
+          node <<'EOF'
+          const fs = require("node:fs");
+          const path = require("node:path");
+          const crypto = require("node:crypto");
+
+          const MODULES = [
+            { dir: "Jataka-analyzer", key: "jataka-analyzer" },
+            { dir: "Muhurtha-Finder", key: "muhurtha-finder" },
+            { dir: "Match-Finder", key: "match-finder" },
+          ];
+
+          function toTitle(fileName) {
+            return fileName
+              .replace(/\.json$/i, "")
+              .replace(/[-_]+/g, " ")
+              .replace(/\b\w/g, (c) => c.toUpperCase());
+          }
+
+          function walkJsonFiles(dir) {
+            if (!fs.existsSync(dir)) return [];
+            const out = [];
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) {
+                out.push(...walkJsonFiles(full));
+              } else if (entry.isFile() && entry.name.toLowerCase().endsWith(".json")) {
+                out.push(full);
+              }
+            }
+            return out;
+          }
+
+          const items = [];
+          for (const mod of MODULES) {
+            const presetRoot = path.join(mod.dir, "Preset");
+            for (const fullPath of walkJsonFiles(presetRoot)) {
+              const relFromPreset = path.relative(presetRoot, fullPath).replace(/\\/g, "/");
+              const parts = relFromPreset.split("/");
+              const subCategory = parts.length > 1 ? parts[0] : "General";
+              const fileName = parts[parts.length - 1];
+              const relUrlPath = `${mod.dir}/Preset/${relFromPreset}`;
+              const raw = fs.readFileSync(fullPath, "utf8");
+              const hash = crypto.createHash("sha256").update(raw).digest("hex").slice(0, 12);
+
+              let label = toTitle(fileName);
+              try {
+                const parsed = JSON.parse(raw);
+                label = parsed.name || parsed.title || parsed.label || label;
+              } catch {}
+
+              items.push({
+                id: `${mod.key}:${relFromPreset.replace(/\.json$/i, "")}`,
+                module: mod.key,
+                subCategory,
+                name: label,
+                fileName,
+                path: relUrlPath,
+                isDefault: relFromPreset.toLowerCase() === "default.json",
+                hash,
+              });
+            }
+          }
+
+          let existingOrder = new Map();
+          try {
+            const prev = JSON.parse(fs.readFileSync("presets-index.json", "utf8"));
+            if (Array.isArray(prev.presets)) {
+              prev.presets.forEach((p, i) => {
+                if (p && p.id) existingOrder.set(p.id, i);
+              });
+            }
+          } catch {}
+
+          items.sort((a, b) => {
+            const ia = existingOrder.has(a.id) ? existingOrder.get(a.id) : Number.MAX_SAFE_INTEGER;
+            const ib = existingOrder.has(b.id) ? existingOrder.get(b.id) : Number.MAX_SAFE_INTEGER;
+            return ia - ib;
+          });
+
+          const index = {
+            version: 1,
+            generatedAt: new Date().toISOString(),
+            presets: items,
+          };
+
+          fs.writeFileSync("presets-index.json", JSON.stringify(index, null, 2) + "\n");
+          console.log(`Generated presets-index.json with ${items.length} preset(s).`);
+          EOF
+
+      - name: Commit presets-index.json if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add presets-index.json
+          if git diff --cached --quiet; then
+            echo "No changes to presets-index.json"
+          else
+            git commit -m "chore: update presets-index.json"
+            git push
+          fi

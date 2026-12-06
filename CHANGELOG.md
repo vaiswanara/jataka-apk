@@ -6,6 +6,54 @@
 
 ## 2026-12-06
 
+### 14:06 IST — [Modified] Redesign Presets Tab UI & Remove Duplicate Module Dropdown in `epata-admin.html`
+- **File:** `epata-admin.html`
+- **Change:** Removed the duplicate Module selector inside the upload card so the top Module dropdown drives both uploading and listing; styled the Presets editor card (3-column responsive grid) and preset rows (`.item-row` with `.preset-pill` badges and right-aligned action buttons).
+
+### 13:59 IST — [Fixed] Always Load `Jataka-analyzer/Preset/` Profiles Under the `Preset` Topic
+- **File:** `apps/web/src/lib/remotePresets.ts`
+- **Change:** Updated `applyJatakaAnalyzerPreset()` so all remote `jataka-analyzer-single-profile` presets (even those originally exported from `general`) load under the `Preset` topic with their `subCategory` group and `"preset"` event scope on custom rules.
+
+### 13:25 IST — [Modified] Filter & Sort Presets Strictly by Selected Module in `epata-admin.html`
+- **File:** `epata-admin.html`
+- **Change:** Synced the Module selector with the Presets list filter (defaulting to `Jataka Analyzer`) so only the selected module's profiles are displayed, and updated `▲` / `▼` sorting to swap within the same module.
+
+### 13:04 IST — [Modified] Smart Sub-Category Picker, Display Name Editor & `<optgroup>` Profile Grouping
+- **Files:** `epata-admin.html`, `apps/web/src/lib/sunriseFinderConditions.ts`, `apps/web/src/lib/matchConditions.ts`, `apps/web/src/lib/remotePresets.ts`, `apps/web/src/components/JatakaAnalyzerPage.tsx`, `apps/web/src/components/MatchFinderPage.tsx`
+- **Change:** Replaced manual sub-category text input in `epata-admin.html` with a smart existing sub-category dropdown (`+ New Sub-category...`), Display Name editor, module auto-detection, and automatic move/cleanup on edit; grouped remote presets cleanly under `<optgroup>` headings in Jataka Analyzer and Match Finder dropdowns.
+
+### 12:45 IST — [Added] Add Edit & Up/Down Sort Controls for Presets in `epata-admin.html`
+- **Files:** `epata-admin.html`, `epata-data/.github/workflows/build-presets-index.yml`
+- **Change:** Added `✏️ Edit` (loads existing preset JSON into the editor), `▲` / `▼` sort buttons, and `💾 Save Order` in the `🧩 Presets` tab of `epata-admin.html`, and updated the GitHub Action to preserve custom preset ordering.
+
+### 12:38 IST — [Added] Add Presets Management & GitHub Push Tab to `epata-admin.html`
+- **File:** `epata-admin.html`
+- **Change:** Added a `🧩 Presets` tab to `epata-admin.html` supporting uploading/updating and deleting `.json` preset files directly in `Jataka-analyzer/Preset/`, `Muhurtha-Finder/Preset/`, and `Match-Finder/Preset/` (with sub-category folders) via GitHub API or Local Folder mode.
+
+### 12:28 IST — [Fixed] Replace Stale Seeded Jataka Analyzer Presets When GitHub Presets Are Active
+- **File:** `apps/web/src/lib/remotePresets.ts`
+- **Change:** Automatically pruned old built-in/seeded `preset-*` profiles from `Jataka Analyzer` topics once remote presets from `epata-data` are synced, keeping only the GitHub presets and user-created custom profiles.
+
+### 12:25 IST — [Fixed] Support Single-Profile Export Format (`jataka-analyzer-single-profile`) in Remote Presets Sync
+- **File:** `apps/web/src/lib/remotePresets.ts`
+- **Change:** Updated `applyJatakaAnalyzerPreset()` to handle `jataka-analyzer-single-profile` JSON files exported from Jataka Analyzer alongside full-backup JSON files.
+
+### 12:18 IST — [Added] Connect Jataka Analyzer Topics, Profiles & Custom Rules to Remote Presets Sync
+- **Files:** `apps/web/src/lib/remotePresets.ts`, `apps/web/src/components/JatakaAnalyzerPage.tsx`
+- **Change:** Updated `applyJatakaAnalyzerPreset()` to merge remote Jataka Analyzer topics, profiles, conditions, and custom rules into local storage without overwriting user-created custom items, and added a live sync listener in `JatakaAnalyzerPage`.
+
+### 12:04 IST — [Added] Add Remote Presets Auto-Sync from `epata-data/presets-index.json`
+- **Files:** `apps/web/src/lib/config.ts`, `apps/web/src/lib/remotePresets.ts`, `apps/web/src/App.tsx`, `apps/web/src/components/MatchFinderPage.tsx`, `apps/web/src/components/SunriseMuhurthaFinder.tsx`
+- **Change:** Added background sync from `https://vaiswanara.github.io/epata-data/presets-index.json` using SHA-256 hash diffing so updated `default.json` and sub-category preset files automatically update for both new and existing users without overwriting user custom profiles.
+
+### 11:36 IST — [Modified] Update Default Match Finder Profile & Muhurtha Finder Event Conditions
+- **Files:** `apps/web/src/lib/matchConditions.ts`, `apps/web/src/lib/sunriseFinderConditions.ts`, `apps/web/src/components/SunriseMuhurthaFinder.tsx`
+- **Change:** Updated the default Match Finder profile (Ashtakuta-only enabled Kutas, Kuja houses `[2, 4, 7, 8, 12]` with Venus disabled, and Lagna Lord Maitri/Relation disabled) and added per-event default condition overrides for Muhurtha Finder (`general`, `marriage`, `upanayana`, `grihaPravesha`, `grihaArambha`).
+
+### 11:13 IST — [Modified] Update Vashya Kuta with Half-Sign Moon Degree Classification & Directional Lookup Table
+- **Files:** `apps/web/src/lib/ashtakuta.ts`, `apps/web/src/lib/matchConditions.ts`, `apps/web/src/components/MarriageMatchingPage.tsx`, `apps/web/src/lib/matrimonyBook.ts`, `apps/web/src/components/AstroTerminal.tsx`, `apps/web/tests/vashyaKuta.test.mjs`
+- **Change:** Classified Dhanu (`[0°, 15°)` Manava, `[15°, 30°)` Chatushpada) and Makara (`[0°, 15°)` Chatushpada, `[15°, 30°)` Jalachara) using sidereal Moon degree with sign-only fallback, replaced conditional Vashya scoring with the exact directional 5×5 lookup table, and passed Moon degrees across Match Finder and Ashtakuta callers.
+
 ### 10:45 IST — [Fixed] Update Jyeshtha Nakshatra Yoni to Deer in Ashtakuta Yoni Kuta
 - **File:** `apps/web/src/lib/ashtakuta.ts`
 - **Change:** Updated `NAKSHATRA_YONIS[17]` (Jyeshtha) from `Tiger` to `Deer` so both Anuradha and Jyeshtha map to `Deer` in Yoni Kuta.

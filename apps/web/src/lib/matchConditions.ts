@@ -54,10 +54,10 @@ export const DEFAULT_ENABLED_KUTAS: EnabledKutaMap = {
   Tara: true,
   Vashya: true,
   Varna: true,
-  Rajju: true,
-  Vedha: true,
-  Mahendra: true,
-  StreeDeergha: true,
+  Rajju: false,
+  Vedha: false,
+  Mahendra: false,
+  StreeDeergha: false,
 };
 
 export const KUJA_DOSHA_HOUSES = [1, 2, 4, 7, 8, 12] as const;
@@ -76,11 +76,11 @@ export interface KujaDoshaConfig {
 export const DEFAULT_KUJA_DOSHA_CONFIG: KujaDoshaConfig = {
   enabled: true,
   checkLagna: true,
-  lagnaHouses: [1, 2, 4, 7, 8, 12],
+  lagnaHouses: [2, 4, 7, 8, 12],
   checkMoon: true,
-  moonHouses: [1, 2, 4, 7, 8, 12],
-  checkVenus: true,
-  venusHouses: [1, 2, 4, 7, 8, 12],
+  moonHouses: [2, 4, 7, 8, 12],
+  checkVenus: false,
+  venusHouses: [2, 4, 7, 8, 12],
   allowExceptions: true,
 };
 
@@ -115,8 +115,8 @@ export const DEFAULT_MARRIAGE_RULES: MatchMarriageRules = {
   checkKujaDosha: true,
   kujaConfig: { ...DEFAULT_KUJA_DOSHA_CONFIG },
   requireKujaDoshaBalance: true,
-  checkLagnaLordMaitri: true,
-  checkLagnaRelation: true,
+  checkLagnaLordMaitri: false,
+  checkLagnaRelation: false,
   checkSeventhLordDignity: true,
 };
 
@@ -180,6 +180,7 @@ export function writeActiveMatchTopicId(id: string) {
 export interface MatchProfile {
   id: string;
   name: string;
+  subCategory?: string;
   classicalSource?: string;
   description?: string;
   isBuiltIn?: boolean;
@@ -379,7 +380,22 @@ export interface PersonCalculatedData {
   pada: number;
   ascendantRasiIndex: number;
   moonNavamshaRasiIndex: number;
+  moonDegreeInSign?: number;
   planets: DetailedPlanetPosition[];
+}
+
+function getMoonDegreeInSign(person: PersonCalculatedData): number | undefined {
+  if (typeof person.moonDegreeInSign === "number" && Number.isFinite(person.moonDegreeInSign)) {
+    return person.moonDegreeInSign;
+  }
+  const moon = person.planets?.find((p) => p.name === "Moon");
+  if (typeof moon?.degInRasi === "number" && Number.isFinite(moon.degInRasi)) {
+    return moon.degInRasi;
+  }
+  if (typeof moon?.fullLongitude === "number" && Number.isFinite(moon.fullLongitude)) {
+    return ((moon.fullLongitude % 30) + 30) % 30;
+  }
+  return undefined;
 }
 
 /** Classical Kuja (Mars) Dosha evaluation */
@@ -553,6 +569,9 @@ export function evaluateAllMatchConditions(
     groom.pada,
     bride.moonNavamshaRasiIndex,
     groom.moonNavamshaRasiIndex,
+    undefined,
+    getMoonDegreeInSign(bride),
+    getMoonDegreeInSign(groom),
   );
 
   // --------------------------------------------------------------------------

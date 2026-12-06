@@ -285,6 +285,7 @@ function calculatePersonMatch(person: PersonMatchData) {
       ascendantNavamshaRasiIndex: res.ascendant.navamshaRasiIndex,
       moonNavamshaRasiIndex: res.moonPosition.navamshaRasiIndex ?? 0,
       moonNavamshaRasiName: res.moonPosition.navamshaRasiName,
+      moonDegInRasi: res.moonPosition.degInRasi,
       pada,
       nakshatraPada,
       planets: res.planets,
@@ -671,6 +672,7 @@ export default function MarriageMatchingPage({
     return calculateAshtakuta(
       brideCalc.nakshatraIndex, brideCalc.rashiIndex, groomCalc.nakshatraIndex, groomCalc.rashiIndex,
       brideCalc.pada, groomCalc.pada, brideCalc.moonNavamshaRasiIndex, groomCalc.moonNavamshaRasiIndex,
+      undefined, brideCalc.moonDegInRasi, groomCalc.moonDegInRasi,
     );
   }, [brideCalc, groomCalc]);
   const paapaSamyam = useMemo(() => {

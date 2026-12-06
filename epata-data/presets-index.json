@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-06T06:27:24.891Z",
+  "presets": [
+    {
+      "id": "muhurtha-finder:default",
+      "module": "muhurtha-finder",
+      "subCategory": "General",
+      "name": "Default",
+      "fileName": "default.json",
+      "path": "Muhurtha-Finder/Preset/default.json",
+      "isDefault": true,
+      "hash": "28ea8f9beafb"
+    },
+    {
+      "id": "match-finder:default",
+      "module": "match-finder",
+      "subCategory": "General",
+      "name": "Default",
+      "fileName": "default.json",
+      "path": "Match-Finder/Preset/default.json",
+      "isDefault": true,
+      "hash": "3bb2407b3e49"
+    }
+  ]
+}
