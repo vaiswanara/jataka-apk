@@ -1,0 +1,119 @@
+{
+  "type": "muhurtha-single-profile",
+  "version": 1,
+  "bhavaRuleVersion": 2,
+  "event": "marriage",
+  "eventLabel": "2. Marriage",
+  "profile": {
+    "id": "profile-1796547012514",
+    "label": "Strict_Rules"
+  },
+  "conditions": {
+    "dagdhaTithi": true,
+    "options": {
+      "taraBala": [
+        1,
+        2,
+        4,
+        6,
+        8,
+        9
+      ]
+    },
+    "chandraBala": false,
+    "gandantaMoon": true,
+    "lagnaGandanta": true,
+    "lagnaTyajyam": false,
+    "lagnaSandhi": true,
+    "ashtamaLagnaDoshamu": true,
+    "bhavaRules": {
+      "placement:Venus:exclude": {
+        "enabled": true,
+        "houses": [
+          6,
+          8
+        ]
+      },
+      "placement:Saturn:exclude": {
+        "enabled": true,
+        "houses": [
+          1
+        ]
+      },
+      "placement:Rahu:exclude": {
+        "enabled": true,
+        "houses": [
+          1
+        ]
+      },
+      "placement:Ketu:exclude": {
+        "enabled": true,
+        "houses": [
+          1
+        ]
+      },
+      "lord_placement:1:exclude": {
+        "enabled": true,
+        "houses": [
+          6,
+          8
+        ]
+      },
+      "lord_placement:8:exclude": {
+        "enabled": true,
+        "houses": [
+          1
+        ]
+      },
+      "aspect:Saturn:exclude": {
+        "enabled": true,
+        "houses": [
+          1
+        ]
+      },
+      "aspect:Rahu:exclude": {
+        "enabled": true,
+        "houses": [
+          1
+        ]
+      },
+      "aspect:Ketu:exclude": {
+        "enabled": true,
+        "houses": [
+          1
+        ]
+      },
+      "conjunction:Venus:exclude": {
+        "enabled": true,
+        "houses": [
+          8
+        ]
+      },
+      "avastha:lord:neecha": {
+        "enabled": true,
+        "houses": [
+          1
+        ]
+      },
+      "avastha:lord:combust": {
+        "enabled": true,
+        "houses": [
+          1
+        ]
+      },
+      "avastha:planet:neecha": {
+        "enabled": true,
+        "houses": [
+          5,
+          6
+        ]
+      },
+      "avastha:planet:combust": {
+        "enabled": true,
+        "houses": [
+          6
+        ]
+      }
+    }
+  }
+}

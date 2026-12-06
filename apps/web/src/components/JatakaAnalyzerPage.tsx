@@ -1198,31 +1198,47 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
           </>
         );
       })()}
-      <FinderCustomRuleSettings
-        key={`${scopeKey}-custom-${topicId}-${activeProfileId}`}
-        titlePrefix="14. "
-        rules={filterAnalyzerRulesForProfile(customRules, topicId, activeProfileId, overrides.customRuleIds)}
-        event={topicId as SunriseEvent}
-        date={date}
-        placeLabel={chartState.placeLabel ?? city.name}
-        fieldGroups={JATAKA_CUSTOM_FIELD_GROUPS}
-        chartOptions={CUSTOM_CHART_OPTIONS}
-        previewNote="Tests this custom rule across D1-D60 and T1-T60 charts for the selected birth chart and Transit date."
-        onSave={(updated) => {
-          const merged = mergeAnalyzerRulesForProfile(
-            customRules,
-            updated,
-            topicId,
-            activeProfileId,
-            overrides.customRuleIds,
-          );
-          updateCustomRules(merged);
-        }}
-        onPreview={async (rule) => {
-          if (!chartState.chart) return { status: null, groups: [] };
-          return previewJatakaCustomRule(rule, chartState.chart, transitChart, targetDateObj);
-        }}
-      />
+      {(() => {
+        const visibleProfileRules = filterAnalyzerRulesForProfile(customRules, topicId, activeProfileId);
+        const selectedRuleIds =
+          overrides.customRuleIds ??
+          visibleProfileRules
+            .filter((r) => r.events.length === 0 || r.events.includes(topicId as SunriseEvent))
+            .map((r) => r.id);
+        return (
+          <FinderCustomRuleSettings
+            key={`${scopeKey}-custom-${topicId}-${activeProfileId}`}
+            titlePrefix="14. "
+            rules={visibleProfileRules}
+            selectedRuleIds={selectedRuleIds}
+            onChangeSelectedRuleIds={(nextIds) => changeConditions({ customRuleIds: nextIds })}
+            event={topicId as SunriseEvent}
+            date={date}
+            placeLabel={chartState.placeLabel ?? city.name}
+            fieldGroups={JATAKA_CUSTOM_FIELD_GROUPS}
+            chartOptions={CUSTOM_CHART_OPTIONS}
+            previewNote="Tests this custom rule across D1-D60 and T1-T60 charts for the selected birth chart and Transit date."
+            onSave={(updated) => {
+              const prevIds = new Set(visibleProfileRules.map((r) => r.id));
+              const addedIds = updated.filter((r) => !prevIds.has(r.id)).map((r) => r.id);
+              const merged = mergeAnalyzerRulesForProfile(
+                customRules,
+                updated,
+                topicId,
+                activeProfileId,
+              );
+              updateCustomRules(merged);
+              if (overrides.customRuleIds !== undefined && addedIds.length > 0) {
+                changeConditions({ customRuleIds: Array.from(new Set([...overrides.customRuleIds, ...addedIds])) });
+              }
+            }}
+            onPreview={async (rule) => {
+              if (!chartState.chart) return { status: null, groups: [] };
+              return previewJatakaCustomRule(rule, chartState.chart, transitChart, targetDateObj);
+            }}
+          />
+        );
+      })()}
     </>
   );
 

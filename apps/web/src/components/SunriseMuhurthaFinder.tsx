@@ -9,8 +9,8 @@ import {
   type FinderEvent, type SunriseEvent
 } from "../lib/sunriseEventRules";
 import {
-  getFinderConditionGroups, readActiveProfileId, readDefaultFinderOverrides, readEventProfiles, readFinderOverrides,
-  removeFinderProfileOverrides, resolveFinderConditions, saveFinderOverrides, writeActiveProfileId,
+  getFinderConditionGroups, readActiveProfileId, readDefaultFinderOverrides, readEventProfiles,
+  removeFinderProfileOverrides, resolveFinderConditions, resolveProfileEvent, saveFinderOverrides, writeActiveProfileId,
   writeEventProfiles, type FinderConditionOverrides, type FinderProfile,
 } from "../lib/sunriseFinderConditions";
 import { readAppSettings } from "../lib/settings";
@@ -148,15 +148,24 @@ export default function SunriseMuhurthaFinder({
   const [chartPreview, setChartPreview] = useState<{ place: City; time: number }>();
   const [finderDefaults, setFinderDefaults] = useState(readAppSettings);
   const [customRules, setCustomRules] = useState(readCustomRules);
-  const [eventOverrides, setEventOverrides] = useState(() => Object.fromEntries(
-    events.map(({ id }) => [id, readDefaultFinderOverrides(id)]),
-  ));
+  function readAllEventProfileOverrides(eventList: FinderEvent[]): Record<string, FinderConditionOverrides> {
+    const map: Record<string, FinderConditionOverrides> = {};
+    for (const { id } of eventList) {
+      for (const p of readEventProfiles(id)) {
+        map[`${id}:${p.id}`] = readDefaultFinderOverrides(id, p.id);
+      }
+      if (!map[`${id}:default`]) {
+        map[`${id}:default`] = readDefaultFinderOverrides(id, "default");
+      }
+    }
+    return map;
+  }
+
+  const [eventOverrides, setEventOverrides] = useState(() => readAllEventProfileOverrides(events));
   useEffect(() => {
     const refreshFromRemote = () => {
       setProfiles(readEventProfiles(eventType));
-      setEventOverrides(Object.fromEntries(
-        events.map(({ id }) => [id, readDefaultFinderOverrides(id)]),
-      ));
+      setEventOverrides(readAllEventProfileOverrides(events));
     };
     window.addEventListener("ejataka-remote-presets-updated", refreshFromRemote);
     return () => window.removeEventListener("ejataka-remote-presets-updated", refreshFromRemote);
@@ -164,12 +173,13 @@ export default function SunriseMuhurthaFinder({
   const [saveFailed, setSaveFailed] = useState(false);
   const activeProfile = profiles.find((p) => p.id === activeProfileId) ?? profiles[0];
   const profileLabel = activeProfile?.label ?? "Default";
+  const effectiveEvent = resolveProfileEvent(eventType, activeProfile);
   const profileKey = `${eventType}:${activeProfileId}`;
-  const overrides = eventOverrides[profileKey] ?? eventOverrides[eventType] ?? readDefaultFinderOverrides(eventType, activeProfileId);
+  const overrides = eventOverrides[profileKey] ?? readDefaultFinderOverrides(eventType, activeProfileId);
   const conditions = resolveFinderConditions(finderDefaults.muhurtha, {
     ...overrides,
     customRules: overrides?.customRules ?? customRules.filter(({ events }) => events.includes(eventType)),
-  }, finderDefaults.panchanga.masa, eventType);
+  }, finderDefaults.panchanga.masa, effectiveEvent);
   const conditionGroups = getFinderConditionGroups();
   const conflict = bhavaRuleConflict(conditions.bhavaRules);
   const endLimit = getFinderEndDate(from);
@@ -177,7 +187,7 @@ export default function SunriseMuhurthaFinder({
   const reportEventLabel = report ? getFinderEventLabel(events, report.eventType, report.eventLabel) : eventLabel;
   const activeEvent = events.find(({ id }) => id === eventType);
   const eventIncludesSecondPerson =
-    finderEventIncludesSecondPerson(eventType, activeEvent?.includeSecondPerson)
+    finderEventIncludesSecondPerson(effectiveEvent, activeEvent?.includeSecondPerson)
     || activeProfile?.subCategory?.toLowerCase() === "marriage";
   const includeSecondPerson = report
     ? finderEventIncludesSecondPerson(report.eventType, report.includeSecondPerson)
@@ -205,7 +215,7 @@ export default function SunriseMuhurthaFinder({
     const newId = `profile-${Date.now()}`;
     const newProfile: FinderProfile = { id: newId, label };
     const nextProfiles = [...profiles, newProfile];
-    const sourceConditions = readFinderOverrides(eventType, copyFromId);
+    const sourceConditions = readDefaultFinderOverrides(eventType, copyFromId);
     saveFinderOverrides(eventType, sourceConditions, newId);
     writeEventProfiles(eventType, nextProfiles);
     setProfiles(nextProfiles);
@@ -241,7 +251,7 @@ export default function SunriseMuhurthaFinder({
   function addEvent(label: string, useSecondPerson: boolean) {
     const created = addCustomFinderEvent(events, label, useSecondPerson);
     setEvents(created.events);
-    setEventOverrides((current) => ({ ...current, [created.event.id]: created.conditions }));
+    setEventOverrides((current) => ({ ...current, [`${created.event.id}:default`]: created.conditions }));
     selectEvent(created.event.id);
   }
 
@@ -274,7 +284,7 @@ export default function SunriseMuhurthaFinder({
     setToTime(saved.toTime ?? "12:30");
     setPerson(saved.person);
     setSecondPerson(saved.secondPerson);
-    setEventOverrides((current) => ({ ...current, [`${saved.eventType}:${savedProfId}`]: saved.conditions, [saved.eventType]: saved.conditions }));
+    setEventOverrides((current) => ({ ...current, [`${saved.eventType}:${savedProfId}`]: saved.conditions }));
     setShowAll(false);
     setReport({ ...saved, dates });
     setBaseDates(dates);
@@ -285,7 +295,7 @@ export default function SunriseMuhurthaFinder({
     setFinderDefaults(readAppSettings());
     const rules = readCustomRules();
     setCustomRules(rules);
-    const initialOverrides = readFinderOverrides(eventType, activeProfileId);
+    const initialOverrides = readDefaultFinderOverrides(eventType, activeProfileId);
     setDialogSnapshot({
       overrides: JSON.parse(JSON.stringify(initialOverrides)),
       customRules: JSON.parse(JSON.stringify(rules)),
@@ -301,7 +311,6 @@ export default function SunriseMuhurthaFinder({
       setEventOverrides((current) => ({
         ...current,
         [key]: dialogSnapshot.overrides,
-        [eventType]: dialogSnapshot.overrides,
       }));
       writeCustomRules(dialogSnapshot.customRules);
       setCustomRules(dialogSnapshot.customRules);
@@ -312,7 +321,7 @@ export default function SunriseMuhurthaFinder({
   function changeConditions(changes: FinderConditionOverrides) {
     const key = `${eventType}:${activeProfileId}`;
     const next = { ...overrides, ...changes, options: { ...overrides?.options, ...changes.options } };
-    setEventOverrides((current) => ({ ...current, [key]: next, [eventType]: next }));
+    setEventOverrides((current) => ({ ...current, [key]: next }));
     const { customRules: _snapshot, ...stored } = next;
     setSaveFailed(!saveFinderOverrides(eventType, stored, activeProfileId));
     if (report?.eventType === eventType) setReport(undefined);
@@ -321,8 +330,8 @@ export default function SunriseMuhurthaFinder({
   function useCurrentCustomRules() {
     const key = `${eventType}:${activeProfileId}`;
     setEventOverrides((current) => {
-      const { customRules: _snapshot, ...next } = current[key] ?? current[eventType] ?? {};
-      return { ...current, [key]: next, [eventType]: next };
+      const { customRules: _snapshot, ...next } = current[key] ?? {};
+      return { ...current, [key]: next };
     });
     setReport(undefined);
   }
@@ -432,7 +441,7 @@ export default function SunriseMuhurthaFinder({
       const secondBirth = includeSecondPerson ? secondPerson : emptyBalaPerson();
       const dates = await searchSunriseDates(from, to, place, person, (completed, total) => {
         setProgress(`Checked ${completed} of ${total} days.`);
-      }, eventType, secondBirth, conditions, includeSecondPerson, fromTime || undefined, toTime || undefined);
+      }, effectiveEvent, secondBirth, conditions, includeSecondPerson, fromTime || undefined, toTime || undefined);
       setReport({
         place, eventType, eventLabel, profileId: activeProfileId, profileLabel: activeProfile?.label,
         from, to, fromTime: fromTime || undefined, toTime: toTime || undefined,
@@ -554,6 +563,10 @@ export default function SunriseMuhurthaFinder({
         onImport={(imported) => {
           const updated = readEventProfiles(eventType);
           setProfiles(updated);
+          setEventOverrides((current) => ({
+            ...current,
+            [`${eventType}:${imported.id}`]: readDefaultFinderOverrides(eventType, imported.id),
+          }));
           selectProfile(imported.id);
         }}
         onUpdate={updateProfiles}
@@ -623,9 +636,9 @@ export default function SunriseMuhurthaFinder({
               ))}
             </div>
           </div>
-          <FinderConditionGroups key={`groups-${eventType}`} groups={conditionGroups} conditions={conditions} onChange={changeConditions}
+          <FinderConditionGroups key={`groups-${eventType}-${activeProfileId}`} groups={conditionGroups} conditions={conditions} onChange={changeConditions}
             searchQuery={conditionSearchQuery} activeOnly={conditionActiveOnly} />
-          <FinderBhavaSettings key={`bhava-${eventType}`} selections={conditions.bhavaRules}
+          <FinderBhavaSettings key={`bhava-${eventType}-${activeProfileId}`} selections={conditions.bhavaRules}
             onChange={(key, selection) => changeConditions({ bhavaRules: { ...overrides?.bhavaRules, [key]: selection } })}
             searchQuery={conditionSearchQuery} activeOnly={conditionActiveOnly} />
           {overrides?.customRules && <p className="finder-custom-snapshot">

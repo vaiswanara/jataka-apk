@@ -1,0 +1,66 @@
+{
+  "type": "jataka-analyzer-single-profile",
+  "version": 1,
+  "topicId": "preset",
+  "topicLabel": "Preset",
+  "profile": {
+    "id": "preset-vivaaha",
+    "label": "Kalatra Sthaana"
+  },
+  "conditions": {
+    "bhavaRules": {},
+    "customRuleIds": [
+      "sutra-mwx2xn1s-z7ml-1",
+      "sutra-mwx2xn1s-z7ml-2",
+      "sutra-mwx2xn1s-z7ml-3",
+      "sutra-mwx2xn1s-z7ml-4",
+      "sutra-mwx2xn1s-z7ml-5",
+      "sutra-mwx2xn1s-z7ml-6",
+      "sutra-mwx2xn1s-z7ml-7",
+      "sutra-mwx2xn1s-z7ml-8",
+      "sutra-mwx2xn1s-z7ml-9",
+      "sutra-mwx2xn1s-z7ml-10",
+      "sutra-mwx2xn1s-z7ml-11",
+      "sutra-mwx2xn1s-z7ml-12",
+      "sutra-mwx2xn1s-z7ml-13",
+      "sutra-mwx2xn1s-z7ml-14"
+    ],
+    "resultHeaders": [
+      {
+        "id": "header:sutra-mwx2xn1s-z7ml-sthaana",
+        "title": "KALATRA STHAANA BALAM (HOUSE 7)",
+        "level": 1
+      },
+      {
+        "id": "header:sutra-mwx2xn1s-z7ml-karaka",
+        "title": "KALATRA KARAKA BALAM (SUKRA)",
+        "level": 1
+      },
+      {
+        "id": "header:sutra-mwx2xn1s-z7ml-adhipatya",
+        "title": "KALATRA ADHIPATYA BALAM (L7)",
+        "level": 1
+      }
+    ],
+    "resultOrder": [
+      "header:sutra-mwx2xn1s-z7ml-sthaana",
+      "custom-sutra-mwx2xn1s-z7ml-1",
+      "custom-sutra-mwx2xn1s-z7ml-2",
+      "header:sutra-mwx2xn1s-z7ml-karaka",
+      "custom-sutra-mwx2xn1s-z7ml-3",
+      "custom-sutra-mwx2xn1s-z7ml-4",
+      "custom-sutra-mwx2xn1s-z7ml-5",
+      "custom-sutra-mwx2xn1s-z7ml-6",
+      "custom-sutra-mwx2xn1s-z7ml-7",
+      "custom-sutra-mwx2xn1s-z7ml-8",
+      "header:sutra-mwx2xn1s-z7ml-adhipatya",
+      "custom-sutra-mwx2xn1s-z7ml-9",
+      "custom-sutra-mwx2xn1s-z7ml-10",
+      "custom-sutra-mwx2xn1s-z7ml-11",
+      "custom-sutra-mwx2xn1s-z7ml-12",
+      "custom-sutra-mwx2xn1s-z7ml-13",
+      "custom-sutra-mwx2xn1s-z7ml-14"
+    ]
+  },
+  "customRules": []
+}

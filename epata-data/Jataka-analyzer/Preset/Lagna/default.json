@@ -1,0 +1,84 @@
+{
+  "type": "jataka-analyzer-single-profile",
+  "version": 1,
+  "topicId": "preset",
+  "topicLabel": "Preset",
+  "profile": {
+    "id": "default",
+    "label": "Lagna Sthaana"
+  },
+  "conditions": {
+    "bhavaRules": {},
+    "customRuleIds": [
+      "sutra-mwx1mpli-w9k2-1",
+      "sutra-mwx1mpli-w9k2-2",
+      "sutra-mwx1mpli-w9k2-3",
+      "sutra-mwx1mpli-w9k2-5",
+      "sutra-mwx1mpli-w9k2-6",
+      "sutra-mwx1mpli-w9k2-7",
+      "sutra-mwx1mpli-w9k2-8",
+      "sutra-mwx1mpli-w9k2-9",
+      "sutra-mwx1mpli-w9k2-10",
+      "sutra-mwx1mpli-w9k2-11",
+      "sutra-mwx1mpli-w9k2-12",
+      "sutra-mwx1mpli-w9k2-13",
+      "sutra-mwx1mpli-w9k2-14",
+      "quick-mwx1vld7-0-xymn",
+      "quick-mwx1vld8-1-bpj7",
+      "quick-mwx1vld9-2-y4ek",
+      "quick-mwx1vld9-3-lkk0"
+    ],
+    "resultHeaders": [
+      {
+        "id": "header:sutra-mwx1mpli-w9k2-sthaana",
+        "title": "LAGNA STHAANA BALAM (HOUSE 1)",
+        "level": 1
+      },
+      {
+        "id": "header:sutra-mwx1mpli-w9k2-karaka",
+        "title": "LAGNA KARAKA BALAM (SURYA & CHANDRA)",
+        "level": 1
+      },
+      {
+        "id": "header:sutra-mwx1mpli-w9k2-adhipatya",
+        "title": "LAGNA ADHIPATYA BALAM (L1)",
+        "level": 1
+      },
+      {
+        "id": "header:mwx1zxq2-ag1n",
+        "title": "Karaka: Surya",
+        "level": 2
+      },
+      {
+        "id": "header:mwx2046l-ue0l",
+        "title": "Karaka: Chandra",
+        "level": 2
+      }
+    ],
+    "resultOrder": [
+      "header:sutra-mwx1mpli-w9k2-sthaana",
+      "custom-sutra-mwx1mpli-w9k2-1",
+      "custom-sutra-mwx1mpli-w9k2-2",
+      "header:sutra-mwx1mpli-w9k2-karaka",
+      "header:mwx1zxq2-ag1n",
+      "custom-sutra-mwx1mpli-w9k2-3",
+      "custom-sutra-mwx1mpli-w9k2-5",
+      "custom-sutra-mwx1mpli-w9k2-6",
+      "custom-sutra-mwx1mpli-w9k2-7",
+      "custom-sutra-mwx1mpli-w9k2-8",
+      "header:mwx2046l-ue0l",
+      "custom-quick-mwx1vld7-0-xymn",
+      "custom-quick-mwx1vld8-1-bpj7",
+      "custom-quick-mwx1vld9-2-y4ek",
+      "custom-quick-mwx1vld9-3-lkk0",
+      "header:sutra-mwx1mpli-w9k2-adhipatya",
+      "custom-sutra-mwx1mpli-w9k2-9",
+      "custom-sutra-mwx1mpli-w9k2-10",
+      "custom-sutra-mwx1mpli-w9k2-11",
+      "custom-sutra-mwx1mpli-w9k2-14",
+      "custom-sutra-mwx1mpli-w9k2-13",
+      "custom-sutra-mwx1mpli-w9k2-12"
+    ]
+  },
+  "customRules": []
+}

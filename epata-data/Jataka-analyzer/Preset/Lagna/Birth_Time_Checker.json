@@ -1,0 +1,82 @@
+{
+  "type": "jataka-analyzer-single-profile",
+  "version": 1,
+  "topicId": "preset",
+  "topicLabel": "Preset",
+  "profile": {
+    "id": "preset-birth-time-check",
+    "label": "Birth_Time_Check"
+  },
+  "conditions": {
+    "bhavaRules": {
+      "placement:Malefics:exclude": {
+        "enabled": true,
+        "houses": [
+          1
+        ]
+      },
+      "lord_placement:1:exclude": {
+        "enabled": true,
+        "houses": [
+          6,
+          8,
+          12
+        ]
+      },
+      "lord_placement:6:exclude": {
+        "enabled": true,
+        "houses": [
+          1
+        ]
+      },
+      "lord_placement:8:exclude": {
+        "enabled": true,
+        "houses": [
+          1
+        ]
+      },
+      "lord_placement:12:exclude": {
+        "enabled": true,
+        "houses": [
+          1
+        ]
+      },
+      "aspect:Malefics:exclude": {
+        "enabled": true,
+        "houses": [
+          1
+        ]
+      },
+      "lord_aspect:Functional Malefics:exclude": {
+        "enabled": true,
+        "houses": [
+          1
+        ]
+      },
+      "lord_conjunction:1:exclude": {
+        "enabled": true,
+        "houses": [
+          11
+        ]
+      },
+      "avastha:lord:neecha": {
+        "enabled": true,
+        "houses": [
+          1
+        ]
+      },
+      "avastha:lord:combust": {
+        "enabled": true,
+        "houses": [
+          1
+        ]
+      }
+    },
+    "balarishta": true,
+    "nakshatraPadaDosha": true,
+    "neechaBhanga": true,
+    "bavDebilitated4": true,
+    "sav1Gt6": true
+  },
+  "customRules": []
+}

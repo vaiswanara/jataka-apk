@@ -6,6 +6,18 @@
 
 ## 2026-12-06
 
+### 22:10 IST — [Fixed] Allow Disabling Custom Conditions Without Deleting in Jataka Analyzer
+- **File:** `apps/web/src/components/JatakaAnalyzerPage.tsx`
+- **Change:** Passed `selectedRuleIds` (backed by `overrides.customRuleIds`) and `onChangeSelectedRuleIds` to `FinderCustomRuleSettings` so unchecking a custom condition in the inline panel or modal disables it for the active profile instead of being reverted by `mergeAnalyzerRulesForProfile()`.
+
+### 21:51 IST — [Fixed] Preserve `sourceEvent` for Remote Muhurtha Finder Presets (`Upanayana`, `Gruhapravesha`, `Gruhaarambha`, `Marriage`)
+- **Files:** `apps/web/src/lib/sunriseFinderConditions.ts`, `apps/web/src/lib/remotePresets.ts`, `apps/web/src/components/SunriseMuhurthaFinder.tsx`
+- **Change:** Saved `sourceEvent` on synced `FinderProfile` entries and added `resolveProfileEvent()` (with `subCategory` fallback) so `Preset` profiles like `Upanayana`, `Gruhapravesha`, `Gruhaarambha`, and `Marriage` resolve their event-specific default rules (`emptyHouses`, `kendraShuddhi`, `guruBala`, `useSettingsDoshas`) instead of falling back to `General`.
+
+### 21:45 IST — [Fixed] Isolate Muhurtha Finder Profile Overrides by `event:profileId`
+- **File:** `apps/web/src/components/SunriseMuhurthaFinder.tsx`
+- **Change:** Keyed `eventOverrides` strictly by `${eventType}:${profileId}` (loading all profiles per event on init and remote-preset sync) and removed the bare `[eventType]` fallback/overwrite that caused `Strict_Rules` and `Default` profiles to cross-contaminate each other's conditions.
+
 ### 15:36 IST — [Modified] Protect `Preset` Topic and Its Profiles From Deletion Across All 3 Modules
 - **Files:** `apps/web/src/components/FinderEventManager.tsx`, `apps/web/src/components/MatchFinderProfileManager.tsx`, `apps/web/src/components/MatchFinderPage.tsx`
 - **Change:** Disabled deletion of the `Preset` topic in Muhurtha Finder (`FinderEventManager`) and all profiles inside `Preset` in Match Finder (`MatchFinderProfileManager` / `MatchFinderPage`), matching the existing protection in Jataka Analyzer.

@@ -149,6 +149,7 @@ function applyMuhurthaFinderPreset(entry: RemotePresetEntry, data: unknown): boo
       id: remoteProfileId,
       label: entry.isDefault ? "Default" : rawLabel,
       subCategory,
+      sourceEvent,
       isBuiltIn: true,
     });
     writeEventProfiles("preset", Array.from(profileMap.values()));

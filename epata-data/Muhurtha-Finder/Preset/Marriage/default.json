@@ -1,0 +1,28 @@
+{
+  "type": "muhurtha-single-profile",
+  "version": 1,
+  "bhavaRuleVersion": 2,
+  "event": "marriage",
+  "eventLabel": "2. Marriage",
+  "profile": {
+    "id": "default",
+    "label": "Default",
+    "isBuiltIn": true
+  },
+  "conditions": {
+    "dagdhaTithi": false,
+    "options": {
+      "taraBala": [
+        1,
+        2,
+        4,
+        6,
+        8,
+        9
+      ]
+    },
+    "chandraBala": false,
+    "ashtamaLagnaDoshamu": false,
+    "bhavaRules": {}
+  }
+}

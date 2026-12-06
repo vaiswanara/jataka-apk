@@ -1,0 +1,18 @@
+{
+  "type": "muhurtha-single-profile",
+  "version": 1,
+  "bhavaRuleVersion": 2,
+  "event": "grihaArambha",
+  "eventLabel": "5. Gruha Arambha",
+  "profile": {
+    "id": "default",
+    "label": "Default",
+    "isBuiltIn": true
+  },
+  "conditions": {
+    "dagdhaTithi": false,
+    "chandraBala": false,
+    "sankrantiDosha": false,
+    "bhavaRules": {}
+  }
+}

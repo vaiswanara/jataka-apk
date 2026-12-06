@@ -1,0 +1,18 @@
+{
+  "type": "muhurtha-single-profile",
+  "version": 1,
+  "bhavaRuleVersion": 2,
+  "event": "upanayana",
+  "eventLabel": "3. Upanayana",
+  "profile": {
+    "id": "default",
+    "label": "Default",
+    "isBuiltIn": true
+  },
+  "conditions": {
+    "dagdhaTithi": false,
+    "chandraBala": false,
+    "sankrantiDosha": false,
+    "bhavaRules": {}
+  }
+}

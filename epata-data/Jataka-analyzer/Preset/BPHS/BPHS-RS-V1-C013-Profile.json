@@ -1,0 +1,931 @@
+{
+  "type": "jataka-analyzer-single-profile",
+  "version": 1,
+  "topicId": "general",
+  "topicLabel": "General",
+  "profile": {
+    "id": "BPHS-RS-V1-C013",
+    "label": "BPHS-RS-V1-C013 - Effects of Second House"
+  },
+  "conditions": {
+    "tithi": false,
+    "vara": false,
+    "nakshatra": false,
+    "yoga": false,
+    "karana": false,
+    "bhavaRules": {},
+    "resultHeaders": [
+      {
+        "id": "header:BPHS-RS-V1-C013-wealth",
+        "title": "1. Wealth and Income",
+        "level": 2
+      },
+      {
+        "id": "header:BPHS-RS-V1-C013-challenges",
+        "title": "2. Financial Challenges",
+        "level": 2
+      },
+      {
+        "id": "header:BPHS-RS-V1-C013-dignity",
+        "title": "3. Second Lord Dignity",
+        "level": 2
+      }
+    ],
+    "resultOrder": [
+      "header:BPHS-RS-V1-C013-wealth",
+      "custom-BPHS-RS-V1-C013-S001-R01",
+      "custom-BPHS-RS-V1-C013-S003-R01",
+      "custom-BPHS-RS-V1-C013-S003-R02",
+      "custom-BPHS-RS-V1-C013-S004-R01",
+      "custom-BPHS-RS-V1-C013-S004-R02",
+      "custom-BPHS-RS-V1-C013-S004-R03",
+      "custom-BPHS-RS-V1-C013-S004-R04",
+      "custom-BPHS-RS-V1-C013-S004-R05",
+      "custom-BPHS-RS-V1-C013-S004-R06",
+      "custom-BPHS-RS-V1-C013-S004-R07",
+      "header:BPHS-RS-V1-C013-challenges",
+      "custom-BPHS-RS-V1-C013-S002-R01",
+      "custom-BPHS-RS-V1-C013-S007-R01",
+      "custom-BPHS-RS-V1-C013-S008-R01",
+      "custom-BPHS-RS-V1-C013-S008-R02",
+      "custom-BPHS-RS-V1-C013-S008-R03",
+      "custom-BPHS-RS-V1-C013-S008-R04",
+      "custom-BPHS-RS-V1-C013-S008-R05",
+      "custom-BPHS-RS-V1-C013-S008-R06",
+      "custom-BPHS-RS-V1-C013-S008-R07",
+      "custom-BPHS-RS-V1-C013-S008-R08",
+      "custom-BPHS-RS-V1-C013-S008-R09",
+      "header:BPHS-RS-V1-C013-dignity",
+      "custom-BPHS-RS-V1-C013-S010-R01",
+      "custom-BPHS-RS-V1-C013-S012-R01"
+    ],
+    "resultCardMeta": {
+      "custom-BPHS-RS-V1-C013-S001-R01": {
+        "customTitle": "Second Lord in Second, Kendra or Trikona",
+        "reference": "BPHS (R. Santhanam), Vol. 1, Ch. 13, v. 1, p. 132–133; Sanskrit Documents: धनेशो धनभावस्थः केन्द्रकोणगतोऽपि वा ॥ १॥ धनवृद्धिकरो ज्ञेयस्त्रिकस्थो धनहानिकृत् ।",
+        "explanation": "Traditionally indicates support for accumulation of wealth."
+      },
+      "custom-BPHS-RS-V1-C013-S003-R01": {
+        "customTitle": "Jupiter as Second Lord in Second House",
+        "reference": "BPHS (R. Santhanam), Vol. 1, Ch. 13, v. 3, p. 133; Sanskrit Documents: धनाधिपो गुरुर्यस्य धनभावगतो भवेत् । भौमेन सहितो वाऽपि धनवान् स नरो भवेत् ॥ ३॥",
+        "explanation": "Traditionally indicates wealth when Jupiter owns and occupies the second house."
+      },
+      "custom-BPHS-RS-V1-C013-S003-R02": {
+        "customTitle": "Jupiter conjunct Mars",
+        "reference": "BPHS (R. Santhanam), Vol. 1, Ch. 13, v. 3, p. 133; Sanskrit Documents: धनाधिपो गुरुर्यस्य धनभावगतो भवेत् । भौमेन सहितो वाऽपि धनवान् स नरो भवेत् ॥ ३॥",
+        "explanation": "The Santhanam commentary treats this conjunction as an independent wealth combination."
+      },
+      "custom-BPHS-RS-V1-C013-S004-R01": {
+        "customTitle": "Second and Eleventh Lord Exchange",
+        "reference": "BPHS (R. Santhanam), Vol. 1, Ch. 13, v. 4, p. 133; Sanskrit Documents: धनेशे लाभभावस्थे लाभेशे वा धनं गते । तावुभौ केन्द्रकोणस्थौ धनवान् स नरो भवेत् ॥ ४॥",
+        "explanation": "Mutual exchange of the wealth and gains lords traditionally supports financial gains."
+      },
+      "custom-BPHS-RS-V1-C013-S004-R02": {
+        "customTitle": "Second and Eleventh Lords together in House 1",
+        "reference": "BPHS (R. Santhanam), Vol. 1, Ch. 13, v. 4, p. 133; Sanskrit Documents: धनेशे लाभभावस्थे लाभेशे वा धनं गते । तावुभौ केन्द्रकोणस्थौ धनवान् स नरो भवेत् ॥ ४॥",
+        "explanation": "The Santhanam interpretation associates their joint placement in a Kendra or Trikona with wealth."
+      },
+      "custom-BPHS-RS-V1-C013-S004-R03": {
+        "customTitle": "Second and Eleventh Lords together in House 4",
+        "reference": "BPHS (R. Santhanam), Vol. 1, Ch. 13, v. 4, p. 133; Sanskrit Documents: धनेशे लाभभावस्थे लाभेशे वा धनं गते । तावुभौ केन्द्रकोणस्थौ धनवान् स नरो भवेत् ॥ ४॥",
+        "explanation": "The Santhanam interpretation associates their joint placement in a Kendra or Trikona with wealth."
+      },
+      "custom-BPHS-RS-V1-C013-S004-R04": {
+        "customTitle": "Second and Eleventh Lords together in House 7",
+        "reference": "BPHS (R. Santhanam), Vol. 1, Ch. 13, v. 4, p. 133; Sanskrit Documents: धनेशे लाभभावस्थे लाभेशे वा धनं गते । तावुभौ केन्द्रकोणस्थौ धनवान् स नरो भवेत् ॥ ४॥",
+        "explanation": "The Santhanam interpretation associates their joint placement in a Kendra or Trikona with wealth."
+      },
+      "custom-BPHS-RS-V1-C013-S004-R05": {
+        "customTitle": "Second and Eleventh Lords together in House 10",
+        "reference": "BPHS (R. Santhanam), Vol. 1, Ch. 13, v. 4, p. 133; Sanskrit Documents: धनेशे लाभभावस्थे लाभेशे वा धनं गते । तावुभौ केन्द्रकोणस्थौ धनवान् स नरो भवेत् ॥ ४॥",
+        "explanation": "The Santhanam interpretation associates their joint placement in a Kendra or Trikona with wealth."
+      },
+      "custom-BPHS-RS-V1-C013-S004-R06": {
+        "customTitle": "Second and Eleventh Lords together in House 5",
+        "reference": "BPHS (R. Santhanam), Vol. 1, Ch. 13, v. 4, p. 133; Sanskrit Documents: धनेशे लाभभावस्थे लाभेशे वा धनं गते । तावुभौ केन्द्रकोणस्थौ धनवान् स नरो भवेत् ॥ ४॥",
+        "explanation": "The Santhanam interpretation associates their joint placement in a Kendra or Trikona with wealth."
+      },
+      "custom-BPHS-RS-V1-C013-S004-R07": {
+        "customTitle": "Second and Eleventh Lords together in House 9",
+        "reference": "BPHS (R. Santhanam), Vol. 1, Ch. 13, v. 4, p. 133; Sanskrit Documents: धनेशे लाभभावस्थे लाभेशे वा धनं गते । तावुभौ केन्द्रकोणस्थौ धनवान् स नरो भवेत् ॥ ४॥",
+        "explanation": "The Santhanam interpretation associates their joint placement in a Kendra or Trikona with wealth."
+      },
+      "custom-BPHS-RS-V1-C013-S002-R01": {
+        "customTitle": "Second Lord in Dusthana",
+        "reference": "BPHS (R. Santhanam), Vol. 1, Ch. 13, v. 2, p. 133; Sanskrit Documents: त्रिकस्थो धनहानिकृत् ।",
+        "explanation": "Traditionally indicates financial challenges; not a prediction of actual losses."
+      },
+      "custom-BPHS-RS-V1-C013-S007-R01": {
+        "customTitle": "Second and Eleventh Lords both Combust",
+        "reference": "BPHS (R. Santhanam), Vol. 1, Ch. 13, v. 7, p. 134; Sanskrit Documents: धनलाभाधिपावस्तौ पापग्रहसमन्वितौ ।",
+        "explanation": "Santhanam commentary treats simultaneous combustion as an independent adverse financial condition; Sanskrit wording may be read cumulatively."
+      },
+      "custom-BPHS-RS-V1-C013-S008-R01": {
+        "customTitle": "Financial Penalty Combination (6, 6)",
+        "reference": "BPHS (R. Santhanam), Vol. 1, Ch. 13, v. 8, p. 135; Sanskrit Documents: षष्ठेऽष्टमे व्यये वाऽपि धनलाभाधिपौ यदि । लाभे कुजोधने राहू राजदण्डाद् धनक्षयः ॥ ८॥",
+        "explanation": "Traditionally associated with losses through official penalties; does not establish that any penalty will occur."
+      },
+      "custom-BPHS-RS-V1-C013-S008-R02": {
+        "customTitle": "Financial Penalty Combination (6, 8)",
+        "reference": "BPHS (R. Santhanam), Vol. 1, Ch. 13, v. 8, p. 135; Sanskrit Documents: षष्ठेऽष्टमे व्यये वाऽपि धनलाभाधिपौ यदि । लाभे कुजोधने राहू राजदण्डाद् धनक्षयः ॥ ८॥",
+        "explanation": "Traditionally associated with losses through official penalties; does not establish that any penalty will occur."
+      },
+      "custom-BPHS-RS-V1-C013-S008-R03": {
+        "customTitle": "Financial Penalty Combination (6, 12)",
+        "reference": "BPHS (R. Santhanam), Vol. 1, Ch. 13, v. 8, p. 135; Sanskrit Documents: षष्ठेऽष्टमे व्यये वाऽपि धनलाभाधिपौ यदि । लाभे कुजोधने राहू राजदण्डाद् धनक्षयः ॥ ८॥",
+        "explanation": "Traditionally associated with losses through official penalties; does not establish that any penalty will occur."
+      },
+      "custom-BPHS-RS-V1-C013-S008-R04": {
+        "customTitle": "Financial Penalty Combination (8, 6)",
+        "reference": "BPHS (R. Santhanam), Vol. 1, Ch. 13, v. 8, p. 135; Sanskrit Documents: षष्ठेऽष्टमे व्यये वाऽपि धनलाभाधिपौ यदि । लाभे कुजोधने राहू राजदण्डाद् धनक्षयः ॥ ८॥",
+        "explanation": "Traditionally associated with losses through official penalties; does not establish that any penalty will occur."
+      },
+      "custom-BPHS-RS-V1-C013-S008-R05": {
+        "customTitle": "Financial Penalty Combination (8, 8)",
+        "reference": "BPHS (R. Santhanam), Vol. 1, Ch. 13, v. 8, p. 135; Sanskrit Documents: षष्ठेऽष्टमे व्यये वाऽपि धनलाभाधिपौ यदि । लाभे कुजोधने राहू राजदण्डाद् धनक्षयः ॥ ८॥",
+        "explanation": "Traditionally associated with losses through official penalties; does not establish that any penalty will occur."
+      },
+      "custom-BPHS-RS-V1-C013-S008-R06": {
+        "customTitle": "Financial Penalty Combination (8, 12)",
+        "reference": "BPHS (R. Santhanam), Vol. 1, Ch. 13, v. 8, p. 135; Sanskrit Documents: षष्ठेऽष्टमे व्यये वाऽपि धनलाभाधिपौ यदि । लाभे कुजोधने राहू राजदण्डाद् धनक्षयः ॥ ८॥",
+        "explanation": "Traditionally associated with losses through official penalties; does not establish that any penalty will occur."
+      },
+      "custom-BPHS-RS-V1-C013-S008-R07": {
+        "customTitle": "Financial Penalty Combination (12, 6)",
+        "reference": "BPHS (R. Santhanam), Vol. 1, Ch. 13, v. 8, p. 135; Sanskrit Documents: षष्ठेऽष्टमे व्यये वाऽपि धनलाभाधिपौ यदि । लाभे कुजोधने राहू राजदण्डाद् धनक्षयः ॥ ८॥",
+        "explanation": "Traditionally associated with losses through official penalties; does not establish that any penalty will occur."
+      },
+      "custom-BPHS-RS-V1-C013-S008-R08": {
+        "customTitle": "Financial Penalty Combination (12, 8)",
+        "reference": "BPHS (R. Santhanam), Vol. 1, Ch. 13, v. 8, p. 135; Sanskrit Documents: षष्ठेऽष्टमे व्यये वाऽपि धनलाभाधिपौ यदि । लाभे कुजोधने राहू राजदण्डाद् धनक्षयः ॥ ८॥",
+        "explanation": "Traditionally associated with losses through official penalties; does not establish that any penalty will occur."
+      },
+      "custom-BPHS-RS-V1-C013-S008-R09": {
+        "customTitle": "Financial Penalty Combination (12, 12)",
+        "reference": "BPHS (R. Santhanam), Vol. 1, Ch. 13, v. 8, p. 135; Sanskrit Documents: षष्ठेऽष्टमे व्यये वाऽपि धनलाभाधिपौ यदि । लाभे कुजोधने राहू राजदण्डाद् धनक्षयः ॥ ८॥",
+        "explanation": "Traditionally associated with losses through official penalties; does not establish that any penalty will occur."
+      },
+      "custom-BPHS-RS-V1-C013-S010-R01": {
+        "customTitle": "Second Lord in Own or Exalted Sign",
+        "reference": "BPHS (R. Santhanam), Vol. 1, Ch. 13, v. 10, p. 135; Sanskrit Documents: स्वभोच्चस्थे धनाधीशे जातको जनपोषकः । परोपकारी ख्यातश्च विज्ञेयो द्विजसत्तम ॥ १०॥",
+        "explanation": "Traditionally associated with supporting others, generosity and reputation."
+      },
+      "custom-BPHS-RS-V1-C013-S012-R01": {
+        "customTitle": "Strong Second Lord",
+        "reference": "BPHS (R. Santhanam), Vol. 1, Ch. 13, v. 12, p. 136; Sanskrit Documents: नेत्रेशे बलसंयुक्ते शोभनाक्षो भवेन्नरः ।",
+        "explanation": "Traditionally associated with attractive eyes; the app strength test is a proxy for the classical strength requirement."
+      }
+    },
+    "customRuleIds": [
+      "BPHS-RS-V1-C013-S001-R01",
+      "BPHS-RS-V1-C013-S003-R01",
+      "BPHS-RS-V1-C013-S003-R02",
+      "BPHS-RS-V1-C013-S004-R01",
+      "BPHS-RS-V1-C013-S004-R02",
+      "BPHS-RS-V1-C013-S004-R03",
+      "BPHS-RS-V1-C013-S004-R04",
+      "BPHS-RS-V1-C013-S004-R05",
+      "BPHS-RS-V1-C013-S004-R06",
+      "BPHS-RS-V1-C013-S004-R07",
+      "BPHS-RS-V1-C013-S002-R01",
+      "BPHS-RS-V1-C013-S007-R01",
+      "BPHS-RS-V1-C013-S008-R01",
+      "BPHS-RS-V1-C013-S008-R02",
+      "BPHS-RS-V1-C013-S008-R03",
+      "BPHS-RS-V1-C013-S008-R04",
+      "BPHS-RS-V1-C013-S008-R05",
+      "BPHS-RS-V1-C013-S008-R06",
+      "BPHS-RS-V1-C013-S008-R07",
+      "BPHS-RS-V1-C013-S008-R08",
+      "BPHS-RS-V1-C013-S008-R09",
+      "BPHS-RS-V1-C013-S010-R01",
+      "BPHS-RS-V1-C013-S012-R01"
+    ]
+  },
+  "customRules": [
+    {
+      "id": "BPHS-RS-V1-C013-S001-R01",
+      "name": "Second Lord in Second, Kendra or Trikona",
+      "events": [
+        "general"
+      ],
+      "groups": [
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "bhava:lord_placement:2:require",
+              "value": 2,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:lord_placement:2:require",
+              "value": 1,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:lord_placement:2:require",
+              "value": 4,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:lord_placement:2:require",
+              "value": 7,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:lord_placement:2:require",
+              "value": 10,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:lord_placement:2:require",
+              "value": 5,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:lord_placement:2:require",
+              "value": 9,
+              "negate": false,
+              "chart": "D1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BPHS-RS-V1-C013-S003-R01",
+      "name": "Jupiter as Second Lord in Second House",
+      "events": [
+        "general"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:lord-is-planet:2",
+              "value": "Jupiter",
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:placement:Jupiter:require",
+              "value": 2,
+              "negate": false,
+              "chart": "D1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BPHS-RS-V1-C013-S003-R02",
+      "name": "Jupiter conjunct Mars",
+      "events": [
+        "general"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:planet-conj:Jupiter",
+              "value": "Mars",
+              "negate": false,
+              "chart": "D1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BPHS-RS-V1-C013-S004-R01",
+      "name": "Second and Eleventh Lord Exchange",
+      "events": [
+        "general"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "bhava:lord_placement:2:require",
+              "value": 11,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:lord_placement:11:require",
+              "value": 2,
+              "negate": false,
+              "chart": "D1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BPHS-RS-V1-C013-S004-R02",
+      "name": "Second and Eleventh Lords together in House 1",
+      "events": [
+        "general"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "bhava:lord_placement:2:require",
+              "value": 1,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:lord_placement:11:require",
+              "value": 1,
+              "negate": false,
+              "chart": "D1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BPHS-RS-V1-C013-S004-R03",
+      "name": "Second and Eleventh Lords together in House 4",
+      "events": [
+        "general"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "bhava:lord_placement:2:require",
+              "value": 4,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:lord_placement:11:require",
+              "value": 4,
+              "negate": false,
+              "chart": "D1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BPHS-RS-V1-C013-S004-R04",
+      "name": "Second and Eleventh Lords together in House 7",
+      "events": [
+        "general"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "bhava:lord_placement:2:require",
+              "value": 7,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:lord_placement:11:require",
+              "value": 7,
+              "negate": false,
+              "chart": "D1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BPHS-RS-V1-C013-S004-R05",
+      "name": "Second and Eleventh Lords together in House 10",
+      "events": [
+        "general"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "bhava:lord_placement:2:require",
+              "value": 10,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:lord_placement:11:require",
+              "value": 10,
+              "negate": false,
+              "chart": "D1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BPHS-RS-V1-C013-S004-R06",
+      "name": "Second and Eleventh Lords together in House 5",
+      "events": [
+        "general"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "bhava:lord_placement:2:require",
+              "value": 5,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:lord_placement:11:require",
+              "value": 5,
+              "negate": false,
+              "chart": "D1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BPHS-RS-V1-C013-S004-R07",
+      "name": "Second and Eleventh Lords together in House 9",
+      "events": [
+        "general"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "bhava:lord_placement:2:require",
+              "value": 9,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:lord_placement:11:require",
+              "value": 9,
+              "negate": false,
+              "chart": "D1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BPHS-RS-V1-C013-S002-R01",
+      "name": "Second Lord in Dusthana",
+      "events": [
+        "general"
+      ],
+      "groups": [
+        {
+          "mode": "any",
+          "clauses": [
+            {
+              "field": "bhava:lord_placement:2:require",
+              "value": 6,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:lord_placement:2:require",
+              "value": 8,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:lord_placement:2:require",
+              "value": 12,
+              "negate": false,
+              "chart": "D1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BPHS-RS-V1-C013-S007-R01",
+      "name": "Second and Eleventh Lords both Combust",
+      "events": [
+        "general"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:dignity:lord-combust",
+              "value": 2,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "classical:dignity:lord-combust",
+              "value": 11,
+              "negate": false,
+              "chart": "D1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BPHS-RS-V1-C013-S008-R01",
+      "name": "Financial Penalty Combination (6, 6)",
+      "events": [
+        "general"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "bhava:lord_placement:2:require",
+              "value": 6,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:lord_placement:11:require",
+              "value": 6,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:placement:Mars:require",
+              "value": 11,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:placement:Rahu:require",
+              "value": 2,
+              "negate": false,
+              "chart": "D1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BPHS-RS-V1-C013-S008-R02",
+      "name": "Financial Penalty Combination (6, 8)",
+      "events": [
+        "general"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "bhava:lord_placement:2:require",
+              "value": 6,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:lord_placement:11:require",
+              "value": 8,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:placement:Mars:require",
+              "value": 11,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:placement:Rahu:require",
+              "value": 2,
+              "negate": false,
+              "chart": "D1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BPHS-RS-V1-C013-S008-R03",
+      "name": "Financial Penalty Combination (6, 12)",
+      "events": [
+        "general"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "bhava:lord_placement:2:require",
+              "value": 6,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:lord_placement:11:require",
+              "value": 12,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:placement:Mars:require",
+              "value": 11,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:placement:Rahu:require",
+              "value": 2,
+              "negate": false,
+              "chart": "D1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BPHS-RS-V1-C013-S008-R04",
+      "name": "Financial Penalty Combination (8, 6)",
+      "events": [
+        "general"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "bhava:lord_placement:2:require",
+              "value": 8,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:lord_placement:11:require",
+              "value": 6,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:placement:Mars:require",
+              "value": 11,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:placement:Rahu:require",
+              "value": 2,
+              "negate": false,
+              "chart": "D1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BPHS-RS-V1-C013-S008-R05",
+      "name": "Financial Penalty Combination (8, 8)",
+      "events": [
+        "general"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "bhava:lord_placement:2:require",
+              "value": 8,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:lord_placement:11:require",
+              "value": 8,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:placement:Mars:require",
+              "value": 11,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:placement:Rahu:require",
+              "value": 2,
+              "negate": false,
+              "chart": "D1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BPHS-RS-V1-C013-S008-R06",
+      "name": "Financial Penalty Combination (8, 12)",
+      "events": [
+        "general"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "bhava:lord_placement:2:require",
+              "value": 8,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:lord_placement:11:require",
+              "value": 12,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:placement:Mars:require",
+              "value": 11,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:placement:Rahu:require",
+              "value": 2,
+              "negate": false,
+              "chart": "D1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BPHS-RS-V1-C013-S008-R07",
+      "name": "Financial Penalty Combination (12, 6)",
+      "events": [
+        "general"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "bhava:lord_placement:2:require",
+              "value": 12,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:lord_placement:11:require",
+              "value": 6,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:placement:Mars:require",
+              "value": 11,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:placement:Rahu:require",
+              "value": 2,
+              "negate": false,
+              "chart": "D1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BPHS-RS-V1-C013-S008-R08",
+      "name": "Financial Penalty Combination (12, 8)",
+      "events": [
+        "general"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "bhava:lord_placement:2:require",
+              "value": 12,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:lord_placement:11:require",
+              "value": 8,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:placement:Mars:require",
+              "value": 11,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:placement:Rahu:require",
+              "value": 2,
+              "negate": false,
+              "chart": "D1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BPHS-RS-V1-C013-S008-R09",
+      "name": "Financial Penalty Combination (12, 12)",
+      "events": [
+        "general"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "bhava:lord_placement:2:require",
+              "value": 12,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:lord_placement:11:require",
+              "value": 12,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:placement:Mars:require",
+              "value": 11,
+              "negate": false,
+              "chart": "D1"
+            },
+            {
+              "field": "bhava:placement:Rahu:require",
+              "value": 2,
+              "negate": false,
+              "chart": "D1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BPHS-RS-V1-C013-S010-R01",
+      "name": "Second Lord in Own or Exalted Sign",
+      "events": [
+        "general"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:dignity:lord",
+              "value": 2,
+              "negate": false,
+              "chart": "D1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BPHS-RS-V1-C013-S012-R01",
+      "name": "Strong Second Lord",
+      "events": [
+        "general"
+      ],
+      "groups": [
+        {
+          "mode": "all",
+          "clauses": [
+            {
+              "field": "classical:strength:lord-strong",
+              "value": 2,
+              "negate": false,
+              "chart": "D1"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

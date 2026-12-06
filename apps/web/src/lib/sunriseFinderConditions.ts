@@ -111,8 +111,33 @@ export type FinderProfile = {
   id: string;
   label: string;
   subCategory?: string;
+  sourceEvent?: SunriseEvent;
   isBuiltIn?: boolean;
 };
+
+const SUBCATEGORY_EVENT_MAP: Record<string, SunriseEvent> = {
+  general: "general",
+  marriage: "marriage",
+  upanayana: "upanayana",
+  upanayanam: "upanayana",
+  gruhapravesha: "grihaPravesha",
+  gruhapravesham: "grihaPravesha",
+  "gruha pravesha": "grihaPravesha",
+  grihapravesha: "grihaPravesha",
+  gruhaarambha: "grihaArambha",
+  gruhaarambham: "grihaArambha",
+  "gruha arambha": "grihaArambha",
+  grihaarambha: "grihaArambha",
+};
+
+export function resolveProfileEvent(eventType: SunriseEvent, profile?: FinderProfile): SunriseEvent {
+  if (profile?.sourceEvent) return profile.sourceEvent;
+  if (eventType === "preset" && profile?.subCategory) {
+    const mapped = SUBCATEGORY_EVENT_MAP[profile.subCategory.trim().toLowerCase()];
+    if (mapped) return mapped;
+  }
+  return eventType;
+}
 
 export const DEFAULT_PROFILE: FinderProfile = {
   id: "default",
