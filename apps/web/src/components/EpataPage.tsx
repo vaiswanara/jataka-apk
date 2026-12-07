@@ -729,13 +729,13 @@ export default function EpataPage({
                     <div className="epata-card-footer">
                       <div className="epata-card-doc-actions">
                         {/* DOCX Book Reader Icon (Only shown if docxUrl exists, icon only) */}
-                        {(lesson.docxUrl || ((lesson.title?.includes("KA01") || lesson.id?.includes("QSoXOqu8Z8E")) ? "https://epata-notes.pages.dev/kannada/astrology/2025/KA01.docx" : "")) && (
+                        {(lesson.docxUrl || ((lesson.title?.includes("KA01") || lesson.id?.includes("QSoXOqu8Z8E")) ? "https://vaiswanara.github.io/epata-notes/kannada/astrology/2025/KA01.docx" : "")) && (
                           <button
                             type="button"
                             className="epata-card-icon-btn docx-btn"
                             onClick={() => setActiveDocxLesson({
                               ...lesson,
-                              docxUrl: lesson.docxUrl || "https://epata-notes.pages.dev/kannada/astrology/2025/KA01.docx"
+                              docxUrl: lesson.docxUrl || "https://vaiswanara.github.io/epata-notes/kannada/astrology/2025/KA01.docx"
                             })}
                             title="Read Study Notes (DOCX)"
                             aria-label="Read Study Notes in Book Reader"
@@ -773,13 +773,13 @@ export default function EpataPage({
                         )}
 
                         {/* External Web Resource Link Icon (Only shown if url exists, icon only) */}
-                        {(lesson.url || ((lesson.title?.includes("KA01") || lesson.id?.includes("QSoXOqu8Z8E")) ? "https://epata-notes.pages.dev" : "")) && (
+                        {(lesson.url || ((lesson.title?.includes("KA01") || lesson.id?.includes("QSoXOqu8Z8E")) ? "https://vaiswanara.github.io/epata-notes" : "")) && (
                           <a
-                            href={lesson.url || "https://epata-notes.pages.dev"}
+                            href={lesson.url || "https://vaiswanara.github.io/epata-notes"}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="epata-card-icon-btn url-btn"
-                            title={`Open Web Resource: ${lesson.url || "https://epata-notes.pages.dev"}`}
+                            title={`Open Web Resource: ${lesson.url || "https://vaiswanara.github.io/epata-notes"}`}
                             aria-label="Open Web Resource"
                           >
                             <Globe size={17} />
@@ -884,13 +884,13 @@ export default function EpataPage({
 
               {/* Study Notes, YouTube Link, and Watched Toggle */}
               <div className="epata-player-nav-group">
-                {(activeLesson.docxUrl || ((activeLesson.title?.includes("KA01") || activeLesson.id?.includes("QSoXOqu8Z8E")) ? "https://epata-notes.pages.dev/kannada/astrology/2025/KA01.docx" : "")) && (
+                {(activeLesson.docxUrl || ((activeLesson.title?.includes("KA01") || activeLesson.id?.includes("QSoXOqu8Z8E")) ? "https://vaiswanara.github.io/epata-notes/kannada/astrology/2025/KA01.docx" : "")) && (
                   <button
                     type="button"
                     className="epata-player-btn"
                     onClick={() => setActiveDocxLesson({
                       ...activeLesson,
-                      docxUrl: activeLesson.docxUrl || "https://epata-notes.pages.dev/kannada/astrology/2025/KA01.docx"
+                      docxUrl: activeLesson.docxUrl || "https://vaiswanara.github.io/epata-notes/kannada/astrology/2025/KA01.docx"
                     })}
                     title="Read Study Notes in Book Reader"
                   >
@@ -1016,7 +1016,7 @@ export default function EpataPage({
                   downloadModalLesson.docxUrl ||
                   ((downloadModalLesson.title?.includes("KA01") ||
                     downloadModalLesson.id?.includes("QSoXOqu8Z8E"))
-                    ? "https://epata-notes.pages.dev/kannada/astrology/2025/KA01.docx"
+                    ? "https://vaiswanara.github.io/epata-notes/kannada/astrology/2025/KA01.docx"
                     : "");
                 const pdf = downloadModalLesson.pdfLink || "";
                 const notebook = downloadModalLesson.notebookUrl || "";
@@ -1024,7 +1024,7 @@ export default function EpataPage({
                   downloadModalLesson.url ||
                   ((downloadModalLesson.title?.includes("KA01") ||
                     downloadModalLesson.id?.includes("QSoXOqu8Z8E"))
-                    ? "https://epata-notes.pages.dev"
+                    ? "https://vaiswanara.github.io/epata-notes"
                     : "");
                 const youtube =
                   downloadModalLesson.videoUrl ||

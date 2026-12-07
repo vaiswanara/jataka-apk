@@ -6,6 +6,10 @@
 
 ## 2026-12-07
 
+### 13:25 IST — [Modified] Switched `epata-notes` Fallback & Sample URLs to GitHub Pages (`https://vaiswanara.github.io/epata-notes`)
+- **Files:** `apps/web/src/lib/epata.ts`, `apps/web/src/components/EpataPage.tsx`, `lessons.json`, `apps/web/public/lessons.json`, `apps/web/src/data/lessons.json`
+- **Change:** Replaced `https://epata-notes.pages.dev` fallback and `KA01` DOCX/resource URLs with `https://vaiswanara.github.io/epata-notes` for direct GitHub Pages hosting.
+
 ### 13:05 IST — [Added] NotebookLM Link in Lesson Share / Resources Modal
 - **Files:** `apps/web/src/components/EpataPage.tsx`
 - **Change:** Added `NotebookLM` (`notebookUrl`) to the Lesson Share / Links modal alongside DOCX, PDF, Web Resource, and YouTube.
