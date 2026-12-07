@@ -12,6 +12,7 @@ import {
   DIVISIONAL_CHARTS,
   type JatakaCalculationResult,
 } from "../lib/jataka";
+import { formatChartForAiPrompt } from "../lib/chartAiSummary";
 import { birthUtcOffsetHours, utcOffsetHours } from "../lib/format";
 import { readAppSettings } from "../lib/settings";
 import { APP_DISPLAY_NAME } from "../lib/appVersion";
@@ -266,12 +267,19 @@ export default function JatakaPage({
   const urlInit = useMemo(() => getInitialParamsFromUrl(), []);
   const [urlBannerDismissed, setUrlBannerDismissed] = useState(false);
   const [copySuccess, setCopySuccess] = useState(false);
+  const [aiCopySuccess, setAiCopySuccess] = useState(false);
 
   useEffect(() => {
     if (!copySuccess) return;
     const timer = setTimeout(() => setCopySuccess(false), 2500);
     return () => clearTimeout(timer);
   }, [copySuccess]);
+
+  useEffect(() => {
+    if (!aiCopySuccess) return;
+    const timer = setTimeout(() => setAiCopySuccess(false), 2500);
+    return () => clearTimeout(timer);
+  }, [aiCopySuccess]);
 
   // Form inputs state (initialised from URL if available, else defaults)
   const [personName, setPersonName] = useState(() => urlInit?.name || "");
@@ -683,6 +691,32 @@ export default function JatakaPage({
     }
   };
 
+  const handleCopyChartForAi = async () => {
+    if (!calculationResult) return;
+    const summary = formatChartForAiPrompt({
+      name: personName,
+      place: displayPlace,
+      result: calculationResult,
+    });
+    try {
+      if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(summary);
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = summary;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+      setAiCopySuccess(true);
+    } catch (e) {
+      console.error("Failed to copy chart summary for AI:", e);
+    }
+  };
+
   return (
     <div className={`jataka-app ${theme}`}>
       {/* Top Application Header */}
@@ -710,6 +744,21 @@ export default function JatakaPage({
             </span>
             <span className="top-action-label">
               {activeTab === "natal" ? "Transit" : "Natal"}
+            </span>
+          </button>
+          <button
+            type="button"
+            className={`btn-share-action ${aiCopySuccess ? "is-copied" : ""}`}
+            onClick={handleCopyChartForAi}
+            disabled={!calculationResult}
+            title={aiCopySuccess ? "Chart Summary Copied!" : "Copy Chart Summary for NotebookLM / AI"}
+            aria-label="Copy Chart Summary for AI"
+          >
+            <span className="top-action-icon" aria-hidden="true">
+              {aiCopySuccess ? "✓" : "✨"}
+            </span>
+            <span className="top-action-label">
+              {aiCopySuccess ? "AI Copied" : "AI Copy"}
             </span>
           </button>
           <button
@@ -755,10 +804,14 @@ export default function JatakaPage({
       </header>
 
       {/* Toast Notification when link copied */}
-      {copySuccess && (
+      {(copySuccess || aiCopySuccess) && (
         <div className="share-toast-notification" role="status" aria-live="polite">
           <span className="toast-icon">✓</span>
-          <span className="toast-message">Chart link copied to clipboard!</span>
+          <span className="toast-message">
+            {aiCopySuccess
+              ? "Chart summary copied! Paste it into NotebookLM to analyze."
+              : "Chart link copied to clipboard!"}
+          </span>
         </div>
       )}
 

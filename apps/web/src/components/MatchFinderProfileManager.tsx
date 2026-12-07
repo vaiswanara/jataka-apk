@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { downloadJsonFile } from "../lib/sunriseSavedSearches";
 import type { MatchProfile } from "../lib/matchConditions";
+import { downloadProfileJsonFile, parseProfileImportText } from "../lib/profileImportParser";
 
 type Props = {
   isOpen: boolean;
@@ -46,6 +47,8 @@ export default function MatchFinderProfileManager({
   const [copyFromId, setCopyFromId] = useState<string>(activeProfileId || profiles[0]?.id || "default");
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
+  const [pasteOpen, setPasteOpen] = useState(false);
+  const [pasteText, setPasteText] = useState("");
 
   // Synchronize modal open state
   useEffect(() => {
@@ -212,19 +215,16 @@ export default function MatchFinderProfileManager({
     }
   }
 
-  function importProfileShareCode() {
-    const raw = prompt("Paste the Match Finder Profile Code (plain JSON or legacy share code):");
+  function importProfileShareCode(rawInput?: string) {
+    const raw = rawInput ?? pasteText;
     if (!raw?.trim()) return;
 
     try {
-      const trimmed = raw.trim().replace(/^\uFEFF/, "");
-      const json = trimmed.startsWith("{") || trimmed.startsWith("[")
-        ? JSON.parse(trimmed)
-        : JSON.parse(decodeURIComponent(escape(atob(trimmed))));
-      const importedProf: MatchProfile = json.profile || json;
+      const json = parseProfileImportText(raw) as { profile?: MatchProfile } & Partial<MatchProfile>;
+      const importedProf: MatchProfile = (json.profile || json) as MatchProfile;
 
       if (!importedProf.name || !importedProf.rules) {
-        throw new Error("Invalid Match Profile Share Code.");
+        throw new Error("Invalid Match Profile JSON.");
       }
 
       const newId = `shared-${Date.now()}`;
@@ -242,10 +242,29 @@ export default function MatchFinderProfileManager({
       };
 
       onImport(finalized);
-      setStatus(`Profile "${uniqueName}" imported from share code!`);
+      setStatus(`Profile "${uniqueName}" imported from pasted code!`);
       setError("");
-    } catch {
-      setError("Invalid or corrupt Match Finder Profile Code.");
+      setPasteOpen(false);
+      setPasteText("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Invalid or corrupt Match Finder Profile Code.");
+      setStatus("");
+    }
+  }
+
+  function downloadValidatedPastedJson() {
+    if (!pasteText.trim()) return;
+    try {
+      const json = parseProfileImportText(pasteText) as { profile?: MatchProfile } & Partial<MatchProfile>;
+      const importedProf: MatchProfile = (json.profile || json) as MatchProfile;
+      if (!importedProf.name || !importedProf.rules) {
+        throw new Error("Invalid Match Profile JSON (requires name and rules).");
+      }
+      downloadProfileJsonFile(json, importedProf.name || "match-profile");
+      setStatus(`Validated & downloaded "${importedProf.name}.json"!`);
+      setError("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Invalid JSON — please check the pasted text.");
       setStatus("");
     }
   }
@@ -374,12 +393,42 @@ export default function MatchFinderProfileManager({
           <button
             type="button"
             className="finder-profile-import-btn"
-            onClick={importProfileShareCode}
-            title="Import a profile from share code string"
+            onClick={() => {
+              setPasteOpen((prev) => !prev);
+              setError("");
+              setStatus("");
+            }}
+            title="Paste JSON from NotebookLM / AI to validate, import, or download"
           >
             <Download size={14} aria-hidden="true" /> Import Code
           </button>
         </div>
+
+        {pasteOpen && (
+          <div className="finder-save-current" style={{ flexDirection: "column", alignItems: "stretch", gap: "0.5rem" }}>
+            <label>
+              Paste Match Profile JSON or Share Code
+              <textarea
+                rows={5}
+                value={pasteText}
+                onChange={(e) => setPasteText(e.target.value)}
+                placeholder='Paste {"type": "match-finder-profile", ...} or NotebookLM code block here...'
+                style={{ width: "100%", fontFamily: "monospace", fontSize: "0.85rem" }}
+              />
+            </label>
+            <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+              <button type="button" onClick={() => importProfileShareCode()} disabled={!pasteText.trim()}>
+                Import Pasted Code
+              </button>
+              <button type="button" onClick={downloadValidatedPastedJson} disabled={!pasteText.trim()}>
+                ⬇ Validate &amp; Download .json
+              </button>
+              <button type="button" onClick={() => { setPasteOpen(false); setPasteText(""); }}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
 
         {status && <p role="status" className="finder-success">{status}</p>}
         {error && <p role="alert" className="finder-error">{error}</p>}

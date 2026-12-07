@@ -6,6 +6,34 @@
 
 ## 2026-12-07
 
+### 16:12 IST — [Added] Paste, Auto-Clean, Validate & Download `.json` in Profile Managers
+- **Files:** `apps/web/src/lib/profileImportParser.ts`, `apps/web/src/components/FinderProfileManager.tsx`, `apps/web/src/components/MatchFinderProfileManager.tsx`
+- **Change:** Extracted shared `parseProfileImportText` (auto-stripping markdown fences, surrounding prose, BOM, and trailing commas) and `downloadProfileJsonFile`; added `Validate & Download .json` alongside `Import Pasted Code` in both `FinderProfileManager` (Jataka-Analyzer & Muhurtha-Finder) and `MatchFinderProfileManager` (replacing `window.prompt` with an inline paste box).
+
+### 16:02 IST — [Added] `NotebookLM/` FAQ, Troubleshooting & Sample Preset Profiles Guides
+- **Files:** `NotebookLM/04_FAQ_And_Troubleshooting_Guide.md`, `NotebookLM/05_Sample_Preset_Profiles_Library.md`
+- **Change:** Added common custom-rule troubleshooting, backup/Drive sync & AI Copy workflows, and ready-to-import JSON preset examples for Jataka-Analyzer, Match-Finder, and Muhurtha-Finder.
+
+### 15:52 IST — [Added] `NotebookLM/` Documentation Suite (App User Guide, Custom Rules & Profile Schemas, AstroTerminal Guide)
+- **Files:** `NotebookLM/01_eJataka_Complete_App_User_Guide.md`, `NotebookLM/02_Custom_Conditions_And_Special_Rules_Guide.md`, `NotebookLM/03_AstroTerminal_Commands_Guide.md`
+- **Change:** Created the `NotebookLM/` directory in the repository root with 3 structured Markdown guides covering every page and step-by-step workflow in e-Jataka/e-PATA, custom condition syntax, special conditions, Jataka-Analyzer/Match-Finder/Muhurtha-Finder profile JSON schemas, and all AstroTerminal CLI commands.
+
+### 15:35 IST — [Fixed] Panchanga `[object Object]` in `AI Copy` & Video Player Modal Scrolling for Study Prompts
+- **Files:** `apps/web/src/lib/chartAiSummary.ts`, `apps/web/src/styles/epata.css`
+- **Change:** Extracted `.displayName` / `.name` from `birthPanchanga` objects (`vara`, `tithi`, `yoga`, `karana`) in `formatChartForAiPrompt`; enabled vertical scrolling (`overflow-y: auto` with `justify-content: flex-start` and `margin: auto 0`) on `.epata-player-modal` so the NotebookLM Study Prompts bar is accessible on all screen heights.
+
+### 15:18 IST — [Fixed] Human-Readable Ayanamsha Name in `AI Copy` Chart Summary
+- **Files:** `apps/web/src/lib/chartAiSummary.ts`
+- **Change:** Mapped numeric `ayanamshaMode` (e.g., `1`) to its label from `AYANAMSHAS` (e.g., `Lahiri (Chitrapaksha)`) in `formatChartForAiPrompt`.
+
+### 15:12 IST — [Added] "AI Copy" Chart Summary in Jataka Page & Smart NotebookLM Study Prompts in Lessons Player
+- **Files:** `apps/web/src/lib/chartAiSummary.ts`, `apps/web/src/components/JatakaPage.tsx`, `apps/web/src/components/EpataPage.tsx`, `apps/web/src/styles/epata.css`
+- **Change:** Added an `AI Copy` button to `JatakaPage` that formats Lagna, Panchanga, D1/D9 planetary positions, and active Vimshottari Dasha into a structured text summary for pasting into NotebookLM; added 4 one-click copyable NotebookLM Study Prompts (Key Rules, Horoscope Examples, 5-Question Quiz, Common Mistakes) in the `EpataPage` video player modal.
+
+### 14:38 IST — [Modified] Populated Topic-Wise `notebookUrl` for All 75 `JYOTISHA(ಕನ್ನಡ)-2025` Lessons
+- **Files:** `lessons.json`
+- **Change:** Imported all 75 topic-wise NotebookLM URLs from `KA_NotebookLM_Urls.csv` into `lessons.json` (with `?authuser=3` automatically stripped).
+
 ### 13:25 IST — [Modified] Switched `epata-notes` Fallback & Sample URLs to GitHub Pages (`https://vaiswanara.github.io/epata-notes`)
 - **Files:** `apps/web/src/lib/epata.ts`, `apps/web/src/components/EpataPage.tsx`, `lessons.json`, `apps/web/public/lessons.json`, `apps/web/src/data/lessons.json`
 - **Change:** Replaced `https://epata-notes.pages.dev` fallback and `KA01` DOCX/resource URLs with `https://vaiswanara.github.io/epata-notes` for direct GitHub Pages hosting.

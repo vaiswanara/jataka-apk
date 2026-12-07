@@ -1,6 +1,7 @@
 import { useState, useRef, type ChangeEvent, type FormEvent, type RefObject } from "react";
 import { ChevronDown, ChevronUp, Download, Upload } from "lucide-react";
 import type { SunriseEvent } from "../lib/sunriseEventRules";
+import { downloadProfileJsonFile, parseProfileImportText } from "../lib/profileImportParser";
 import {
   createSingleProfileBackup,
   downloadJsonFile,
@@ -22,44 +23,6 @@ type Props = {
   onExportBackup?: (profile: FinderProfile) => unknown;
   onRestoreBackup?: (input: unknown) => FinderProfile;
 };
-
-function parseProfileImportText(rawText: string): unknown {
-  const trimmed = rawText.trim().replace(/^\uFEFF/, "");
-  if (!trimmed) throw new Error("Empty profile input.");
-
-  // 1. Direct JSON
-  if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
-    try {
-      return JSON.parse(trimmed);
-    } catch { /* fall through to code-block / brace extraction */ }
-  }
-
-  // 2. Extract from the last ```json ... ``` or ``` ... ``` block (common with NotebookLM / ChatGPT)
-  const fenceMatches = [...trimmed.matchAll(/```(?:json)?\s*([\s\S]*?)```/gi)];
-  for (let i = fenceMatches.length - 1; i >= 0; i--) {
-    try {
-      return JSON.parse(fenceMatches[i][1].trim());
-    } catch { /* try earlier fence */ }
-  }
-
-  // 3. Extract from the last `{`..`}` block if trailing text/prose was pasted
-  const lastBrace = trimmed.lastIndexOf("}");
-  if (lastBrace !== -1) {
-    let searchFrom = 0;
-    while (searchFrom < lastBrace) {
-      const openBrace = trimmed.indexOf("{", searchFrom);
-      if (openBrace === -1 || openBrace > lastBrace) break;
-      try {
-        return JSON.parse(trimmed.slice(openBrace, lastBrace + 1));
-      } catch {
-        searchFrom = openBrace + 1;
-      }
-    }
-  }
-
-  // 4. Legacy base64 share code
-  return JSON.parse(decodeURIComponent(escape(atob(trimmed))));
-}
 
 export default function FinderProfileManager({
   dialog,
@@ -131,6 +94,22 @@ export default function FinderProfileManager({
       setPasteText("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Invalid or corrupt Profile Code.");
+      setStatus("");
+    }
+  }
+
+  function downloadValidatedPastedJson() {
+    if (!pasteText.trim()) return;
+    try {
+      const json = parseProfileImportText(pasteText);
+      const imported = onRestoreBackup
+        ? onRestoreBackup(json)
+        : restoreSingleProfileBackup(json, event).profile;
+      downloadProfileJsonFile(json, imported.label || eventLabel || "profile");
+      setStatus(`Validated & downloaded "${imported.label || "profile"}.json"!`);
+      setError("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Invalid JSON — please check the pasted text.");
       setStatus("");
     }
   }
@@ -276,9 +255,12 @@ export default function FinderProfileManager({
                 style={{ width: "100%", fontFamily: "monospace", fontSize: "0.85rem" }}
               />
             </label>
-            <div style={{ display: "flex", gap: "0.5rem" }}>
+            <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
               <button type="button" onClick={() => importProfileShareCode()} disabled={!pasteText.trim()}>
                 Import Pasted Code
+              </button>
+              <button type="button" onClick={downloadValidatedPastedJson} disabled={!pasteText.trim()}>
+                ⬇ Validate &amp; Download .json
               </button>
               <button type="button" onClick={() => { setPasteOpen(false); setPasteText(""); }}>
                 Cancel

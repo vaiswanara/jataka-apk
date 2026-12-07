@@ -57,6 +57,15 @@ export default function EpataPage({
 
   // Active DOCX Book Reader Modal State
   const [activeDocxLesson, setActiveDocxLesson] = useState<Lesson | null>(null);
+  const [copiedPromptKey, setCopiedPromptKey] = useState<string | null>(null);
+
+  const handleCopyStudyPrompt = async (key: string, promptText: string) => {
+    try {
+      await navigator.clipboard.writeText(promptText);
+      setCopiedPromptKey(key);
+      window.setTimeout(() => setCopiedPromptKey((prev) => (prev === key ? null : prev)), 2000);
+    } catch {}
+  };
 
   // Active Download & Copy Resources Modal State
   const [downloadModalLesson, setDownloadModalLesson] = useState<Lesson | null>(null);
@@ -425,20 +434,6 @@ export default function EpataPage({
 
   return (
     <div className={`epata-page ${theme}`}>
-      {/* Top Application Header without Hamburger and Dark/Light toggle */}
-      <header className="jataka-top-nav">
-        <div className="nav-brand">
-          <div className="brand-logo-wrap">
-            <img src="./logo.png" alt="e-Jataka Logo" className="brand-logo-img" />
-          </div>
-
-          <div>
-            <h1 className="brand-title">e-PATA</h1>
-            <p className="brand-subtitle">Vedic Astrology Learning & Recorded Classes</p>
-          </div>
-        </div>
-      </header>
-
       {/* Main Container */}
       <main className="epata-main-container">
         {/* Course Banner & Progress Overview */}
@@ -969,6 +964,46 @@ export default function EpataPage({
                     : "Mark as Completed"}
                 </button>
               </div>
+
+              {activeLesson.notebookUrl && (
+                <div className="epata-study-prompts-bar">
+                  <span className="epata-study-prompts-label">✨ NotebookLM Study Prompts (click to copy):</span>
+                  <div className="epata-study-prompts-chips">
+                    {[
+                      {
+                        key: "summary",
+                        label: "📝 Key Rules Summary",
+                        prompt: `Summarize the key rules and concepts from "${activeLesson.title}" in 5 clear bullet points.`,
+                      },
+                      {
+                        key: "examples",
+                        label: "🔮 Horoscope Examples",
+                        prompt: `Give 3 practical horoscope examples illustrating the principles taught in "${activeLesson.title}".`,
+                      },
+                      {
+                        key: "quiz",
+                        label: "🧠 5-Question Quiz",
+                        prompt: `Create a 5-question multiple-choice quiz with answers and explanations based on "${activeLesson.title}".`,
+                      },
+                      {
+                        key: "mistakes",
+                        label: "⚠️ Common Mistakes",
+                        prompt: `What are the common mistakes students make when applying the rules from "${activeLesson.title}"?`,
+                      },
+                    ].map((item) => (
+                      <button
+                        key={item.key}
+                        type="button"
+                        className={`epata-study-prompt-chip ${copiedPromptKey === item.key ? "is-copied" : ""}`}
+                        onClick={() => handleCopyStudyPrompt(item.key, item.prompt)}
+                        title={item.prompt}
+                      >
+                        {copiedPromptKey === item.key ? "✓ Copied!" : item.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
