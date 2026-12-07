@@ -50,6 +50,15 @@ import {
 import type { SunriseEvent } from "../lib/sunriseEventRules";
 import type { FinderConditionOverrides, FinderProfile } from "../lib/sunriseFinderConditions";
 import AnalyzerTopicManager from "./AnalyzerTopicManager";
+import {
+  BATCH_VARGA_OPTIONS,
+  computeVargaBatchMetrics,
+  exportVargaBatchCsv,
+  VARGA_FILTER_CONDITIONS,
+  VARGA_FILTER_PLANETS,
+  type VargaFilterCondition,
+  type VargaFilterPlanet,
+} from "../lib/vargaBatchResearch";
 import FinderBhavaSettings from "./FinderBhavaSettings";
 import FinderConditionGroups from "./FinderConditionGroups";
 import FinderCustomRuleSettings from "./FinderCustomRuleSettings";
@@ -194,6 +203,9 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
   const [draggedOrgId, setDraggedOrgId] = useState<string | null>(null);
   const [dragOverOrgId, setDragOverOrgId] = useState<string | null>(null);
   const [batchOpen, setBatchOpen] = useState(false);
+  const [batchVarga, setBatchVarga] = useState<number>(9);
+  const [batchFilterPlanet, setBatchFilterPlanet] = useState<VargaFilterPlanet>("Jupiter");
+  const [batchFilterCondition, setBatchFilterCondition] = useState<VargaFilterCondition>("any");
   const [draggedResultId, setDraggedResultId] = useState<string | null>(null);
   const [dragOverResultId, setDragOverResultId] = useState<string | null>(null);
 
@@ -857,11 +869,23 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
             bpTransit,
             targetDateObj,
           );
+          const vargaMetrics = computeVargaBatchMetrics({
+            chart: bpChart,
+            varga: batchVarga,
+            filterPlanet: batchFilterPlanet,
+            filterCondition: batchFilterCondition,
+            planetNaming: settings.planetNaming,
+            rashiNaming: settings.rashiNaming,
+          });
           const rate = res.totalCount > 0 ? Math.round((res.passedCount / res.totalCount) * 100) : 0;
           return {
             profile: bp,
             lagna: formatRashiName(bpChart.ascendant.rasiIndex, settings.rashiNaming),
             moonRashi: formatRashiName(bpChart.moonPosition.rasiIndex, settings.rashiNaming),
+            vargaLagna: vargaMetrics.vargaLagnaName,
+            focusSummary: vargaMetrics.focusPlanetSummary,
+            vargottama: vargaMetrics.vargottamaNames.join(", ") || "None",
+            matchesFilter: vargaMetrics.matchesFilter,
             passedCount: res.passedCount,
             totalCount: res.totalCount,
             passRate: rate,
@@ -871,6 +895,10 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
             profile: bp,
             lagna: "-",
             moonRashi: "-",
+            vargaLagna: "-",
+            focusSummary: "-",
+            vargottama: "-",
+            matchesFilter: batchFilterCondition === "any",
             passedCount: 0,
             totalCount: 0,
             passRate: -1,
@@ -890,7 +918,15 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
     customRules,
     topicId,
     overrides,
+    batchVarga,
+    batchFilterPlanet,
+    batchFilterCondition,
   ]);
+
+  const filteredBatchResults = useMemo(
+    () => batchResults.filter((row) => row.matchesFilter),
+    [batchResults],
+  );
 
   const renderConditionsEditor = (scopeKey: string) => (
     <>
@@ -2307,58 +2343,183 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
         onClose={() => setBatchOpen(false)}
       >
         <div className="finder-condition-content">
-          <h2 id="ja-batch-title">Batch Compare Saved Profiles</h2>
-          <p>{topicLabel} · <strong>{profileLabel}</strong> · Date: {targetDate}</p>
-          {birthProfiles.length === 0 ? (
-            <div className="ja-empty-state">
-              No saved horoscope profiles found. Add profiles in the Profiles page first.
-            </div>
-          ) : (
-            <div className="ja-batch-table-wrap">
-              <table className="ja-batch-table">
-                <thead>
-                  <tr>
-                    <th>Profile</th>
-                    <th>Lagna</th>
-                    <th>Moon Rashi</th>
-                    <th>Passed</th>
-                    <th>Score</th>
-                    <th>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {batchResults.map(({ profile, lagna, moonRashi, passedCount, totalCount, passRate: rate }) => (
-                    <tr key={profile.id}>
-                      <td>
-                        <strong>{profile.name}</strong>
-                        <div className="ja-batch-sub">{profile.date}</div>
-                      </td>
-                      <td>{lagna}</td>
-                      <td>{moonRashi}</td>
-                      <td>{rate < 0 ? "Error" : `${passedCount} / ${totalCount}`}</td>
-                      <td>
-                        <span className={`ja-score-pill ${rate >= 70 ? "pass" : rate >= 40 ? "neutral" : "fail"}`}>
-                          {rate < 0 ? "-" : `${rate}%`}
-                        </span>
-                      </td>
-                      <td>
-                        <button
-                          type="button"
-                          className="ja-clear-btn"
-                          onClick={() => {
-                            handleSelectBirthProfile(profile.id);
-                            batchDialog.current?.close();
-                          }}
-                        >
-                          Load
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+          {(() => {
+            const vargaMeta = BATCH_VARGA_OPTIONS.find((v) => v.varga === batchVarga) ?? BATCH_VARGA_OPTIONS[0];
+            const focusPlanetLabel = formatPlanetName(batchFilterPlanet, settings.planetNaming);
+            const validRates = filteredBatchResults.filter((r) => r.passRate >= 0).map((r) => r.passRate);
+            const avgRate = validRates.length > 0 ? Math.round(validRates.reduce((a, b) => a + b, 0) / validRates.length) : 0;
+
+            function downloadBatchCsv() {
+              const csv = exportVargaBatchCsv({
+                rows: filteredBatchResults.map((r) => ({
+                  name: r.profile.name,
+                  date: r.profile.date,
+                  lagna: r.lagna,
+                  moonRashi: r.moonRashi,
+                  vargaLagna: r.vargaLagna,
+                  focusSummary: r.focusSummary,
+                  vargottama: r.vargottama,
+                  passedCount: r.passedCount,
+                  totalCount: r.totalCount,
+                  passRate: r.passRate,
+                })),
+                vargaLabel: vargaMeta.label,
+                focusPlanetLabel,
+              });
+              const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = `batch-cross-research-${vargaMeta.label}.csv`;
+              a.click();
+              URL.revokeObjectURL(url);
+            }
+
+            return (
+              <>
+                <div className="ja-batch-header-row">
+                  <div>
+                    <h2 id="ja-batch-title">Batch Divisional Cross-Research</h2>
+                    <p>
+                      {topicLabel} · <strong>{profileLabel}</strong> · Date: {targetDate}
+                    </p>
+                  </div>
+                  {filteredBatchResults.length > 0 && (
+                    <button type="button" className="ja-clear-btn" onClick={downloadBatchCsv}>
+                      Export CSV
+                    </button>
+                  )}
+                </div>
+
+                {birthProfiles.length > 0 && (
+                  <div className="ja-batch-controls">
+                    <label>
+                      Divisional Chart (Varga)
+                      <select value={batchVarga} onChange={(e) => setBatchVarga(Number(e.target.value))}>
+                        {BATCH_VARGA_OPTIONS.map((v) => (
+                          <option key={v.varga} value={v.varga}>
+                            {v.label} — {v.name} ({v.significance})
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Focus Planet
+                      <select
+                        value={batchFilterPlanet}
+                        onChange={(e) => setBatchFilterPlanet(e.target.value as VargaFilterPlanet)}
+                      >
+                        {VARGA_FILTER_PLANETS.map((p) => (
+                          <option key={p} value={p}>
+                            {formatPlanetName(p, settings.planetNaming)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Cross-Filter in {vargaMeta.label}
+                      <select
+                        value={batchFilterCondition}
+                        onChange={(e) => setBatchFilterCondition(e.target.value as VargaFilterCondition)}
+                      >
+                        {VARGA_FILTER_CONDITIONS.map((c) => (
+                          <option key={c.value} value={c.value}>
+                            {c.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                )}
+
+                {birthProfiles.length === 0 ? (
+                  <div className="ja-empty-state">
+                    No saved horoscope profiles found. Add profiles in the Profiles page first.
+                  </div>
+                ) : (
+                  <>
+                    <div className="ja-batch-summary">
+                      <span>
+                        Showing <strong>{filteredBatchResults.length}</strong> of {batchResults.length} profiles
+                      </span>
+                      <span>
+                        Chart: <strong>{vargaMeta.label} ({vargaMeta.name})</strong> — {vargaMeta.significance}
+                      </span>
+                      <span>
+                        Avg Rule Score: <strong>{avgRate}%</strong>
+                      </span>
+                    </div>
+                    {filteredBatchResults.length === 0 ? (
+                      <div className="ja-empty-state">
+                        No saved profiles match {focusPlanetLabel} with the selected {vargaMeta.label} filter.
+                      </div>
+                    ) : (
+                      <div className="ja-batch-table-wrap">
+                        <table className="ja-batch-table">
+                          <thead>
+                            <tr>
+                              <th>Profile</th>
+                              <th>D1 Lagna</th>
+                              <th>D1 Moon</th>
+                              <th>{vargaMeta.label} Lagna</th>
+                              <th>{focusPlanetLabel} ({vargaMeta.label})</th>
+                              <th>Vargottama</th>
+                              <th>Passed</th>
+                              <th>Score</th>
+                              <th>Action</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {filteredBatchResults.map(({
+                              profile,
+                              lagna,
+                              moonRashi,
+                              vargaLagna,
+                              focusSummary,
+                              vargottama,
+                              passedCount,
+                              totalCount,
+                              passRate: rate,
+                            }) => (
+                              <tr key={profile.id}>
+                                <td>
+                                  <strong>{profile.name}</strong>
+                                  <div className="ja-batch-sub">{profile.date}</div>
+                                </td>
+                                <td>{lagna}</td>
+                                <td>{moonRashi}</td>
+                                <td><strong>{vargaLagna}</strong></td>
+                                <td>{focusSummary}</td>
+                                <td><span className="ja-batch-sub">{vargottama}</span></td>
+                                <td>{rate < 0 ? "Error" : `${passedCount} / ${totalCount}`}</td>
+                                <td>
+                                  <span className={`ja-score-pill ${rate >= 70 ? "pass" : rate >= 40 ? "neutral" : "fail"}`}>
+                                    {rate < 0 ? "-" : `${rate}%`}
+                                  </span>
+                                </td>
+                                <td>
+                                  <button
+                                    type="button"
+                                    className="ja-clear-btn"
+                                    onClick={() => {
+                                      handleSelectBirthProfile(profile.id);
+                                      batchDialog.current?.close();
+                                    }}
+                                  >
+                                    Load
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </>
+                )}
+              </>
+            );
+          })()}
         </div>
         <div className="finder-condition-footer">
           <button type="button" className="finder-done-btn" onClick={() => batchDialog.current?.close()}>

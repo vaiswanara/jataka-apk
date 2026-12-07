@@ -13,6 +13,7 @@ export interface Lesson {
   videoUrl?: string;
   videoId?: string;
   pdfLink?: string;
+  notebookUrl?: string;
   docxUrl?: string;
   url?: string;
   thumbnail?: string;
@@ -54,6 +55,19 @@ export function extractYoutubeId(input?: string): string {
   return match ? match[1] : trimmed;
 }
 
+function sanitizeNotebookUrl(rawUrl?: string): string {
+  const trimmed = (rawUrl || "").trim();
+  if (!trimmed) return "";
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return "";
+    parsed.searchParams.delete("authuser");
+    return parsed.toString();
+  } catch {
+    return trimmed;
+  }
+}
+
 /**
  * Normalizes a lesson ensuring videoId, videoUrl, and thumbnail are properly set.
  */
@@ -81,6 +95,7 @@ export function normalizeLesson(raw: Partial<Lesson>): Lesson {
     videoId: vid,
     videoUrl,
     pdfLink: raw.pdfLink || "",
+    notebookUrl: sanitizeNotebookUrl(raw.notebookUrl),
     docxUrl,
     url,
     thumbnail,

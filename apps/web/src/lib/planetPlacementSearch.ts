@@ -1,5 +1,6 @@
 import { computeHouses, computePlanets, type AyanamshaMode, type PlanetRow } from "../engine/panchangam";
 import type { City } from "../engine/cities";
+import { getFullGrahaAspects } from "./bhavaExplorer";
 import { bisectTime, DAY_MS, signedDegrees, toJulianDay } from "./calendarToolMath";
 import { rashiIndex } from "./format";
 import { nakshatraAt } from "./astrologyTools";
@@ -17,6 +18,23 @@ export interface JanmaNakshatraFilter {
   pada?: number;
 }
 
+export type SearchablePlanet = Exclude<PlacementPoint, "Lagna">;
+
+export type PlanetMotionCondition = "retrograde" | "direct" | "combust" | "non_combust";
+
+export interface PlanetMotionFilter {
+  planet: SearchablePlanet;
+  condition: PlanetMotionCondition;
+}
+
+export type MutualAspectType = "conjunction" | "opposition" | "vedic_aspect";
+
+export interface PlanetAspectFilter {
+  planetA: SearchablePlanet;
+  planetB: SearchablePlanet;
+  relation: MutualAspectType;
+}
+
 export interface PlanetPlacementSearchRequest {
   start: number;
   end: number;
@@ -24,6 +42,8 @@ export interface PlanetPlacementSearchRequest {
   placements: Partial<Record<PlacementPoint, number>>;
   coordinates?: Pick<City, "latitude" | "longitude">;
   janmaNakshatra?: JanmaNakshatraFilter;
+  motionFilters?: PlanetMotionFilter[];
+  aspectFilters?: PlanetAspectFilter[];
 }
 
 export interface PlacementWindow {
@@ -34,7 +54,9 @@ export interface PlacementWindow {
 type PlacementCriterion =
   | { kind: "nakshatra"; index: number }
   | { kind: "pada"; pada: number }
-  | { kind: "rashi"; point: PlacementPoint; rashi: number };
+  | { kind: "rashi"; point: PlacementPoint; rashi: number }
+  | { kind: "motion"; planet: SearchablePlanet; condition: PlanetMotionCondition }
+  | { kind: "aspect"; planetA: SearchablePlanet; planetB: SearchablePlanet; relation: MutualAspectType };
 
 export interface PlacementStage {
   criterion: PlacementCriterion;
@@ -164,17 +186,20 @@ export function searchPlanetPlacements(
 }
 
 export function analyzePlanetPlacements(
-  { start, end, ayanamsha, placements, coordinates, janmaNakshatra }: PlanetPlacementSearchRequest,
+  { start, end, ayanamsha, placements, coordinates, janmaNakshatra, motionFilters = [], aspectFilters = [] }: PlanetPlacementSearchRequest,
   onProgress?: (completed: number, total: number) => void,
 ): PlanetPlacementResult {
   if (!Number.isFinite(start) || !Number.isFinite(end) || start >= end) {
     throw new Error("Choose a valid start and end date in chronological order.");
   }
   const entries = Object.entries(placements);
-  if ((!entries.length && !janmaNakshatra) || entries.some(([name, rashi]) =>
-    !Object.hasOwn(PLACEMENT_POINTS, name) || !Number.isInteger(rashi) || rashi < 0 || rashi > 11,
-  )) {
-    throw new Error("Select a valid Rashi for at least one planet or Lagna, or choose a Janma Nakshatra.");
+  if (
+    (!entries.length && !janmaNakshatra && !motionFilters.length && !aspectFilters.length) ||
+    entries.some(([name, rashi]) =>
+      !Object.hasOwn(PLACEMENT_POINTS, name) || !Number.isInteger(rashi) || rashi < 0 || rashi > 11,
+    )
+  ) {
+    throw new Error("Select a Rashi, Janma Nakshatra, Motion, or Aspect condition to search.");
   }
   if (janmaNakshatra) {
     const { index, pada } = janmaNakshatra;
@@ -192,6 +217,30 @@ export function analyzePlanetPlacements(
     const rashi = placements[name];
     return name !== "Lagna" && rashi !== undefined ? [{ name, rashi, windows: [] as PlacementWindow[] }] : [];
   });
+  const motionRuns = motionFilters.map((filter) => ({ filter, windows: [] as PlacementWindow[] }));
+  const aspectRuns = aspectFilters.map((filter) => ({ filter, windows: [] as PlacementWindow[] }));
+
+  const matchesMotion = (rows: PlanetRow[], filter: PlanetMotionFilter) => {
+    const row = position(rows, filter.planet);
+    if (filter.condition === "retrograde") return row.isRetrograde;
+    if (filter.condition === "direct") return !row.isRetrograde;
+    if (filter.condition === "combust") return row.isCombust;
+    return !row.isCombust;
+  };
+
+  const matchesAspect = (rows: PlanetRow[], filter: PlanetAspectFilter) => {
+    const rA = rashiIndex(position(rows, filter.planetA).longitude);
+    const rB = rashiIndex(position(rows, filter.planetB).longitude);
+    if (filter.relation === "conjunction") return rA === rB;
+    if (filter.relation === "opposition") return (rA + 6) % 12 === rB;
+    const aspectsA = getFullGrahaAspects(filter.planetA) ?? [7];
+    const aspectsB = getFullGrahaAspects(filter.planetB) ?? [7];
+    return (
+      aspectsA.some((offset) => (rA + offset - 1) % 12 === rB) ||
+      aspectsB.some((offset) => (rB + offset - 1) % 12 === rA)
+    );
+  };
+
   const nakshatraWindows: PlacementWindow[] = [];
   const padaWindows: PlacementWindow[] = [];
   const matchesNakshatra = (degrees: number) => nakshatraAt(degrees * 3600).index === janmaNakshatra?.index;
@@ -199,7 +248,8 @@ export function analyzePlanetPlacements(
     const { index, pada } = nakshatraAt(degrees * 3600);
     return index === janmaNakshatra?.index && pada === janmaNakshatra?.pada;
   };
-  const hasPlanetFilters = filters.length > 0 || Boolean(janmaNakshatra);
+  const hasPlanetFilters =
+    filters.length > 0 || Boolean(janmaNakshatra) || motionRuns.length > 0 || aspectRuns.length > 0;
   const at = (ms: number) => computePlanets(toJulianDay(ms), ayanamsha);
   const total = Math.ceil((end - start) / DAY_MS);
   const progressTotal = lagna !== undefined && hasPlanetFilters ? total * 2 : total;
@@ -214,6 +264,45 @@ export function analyzePlanetPlacements(
       const longitude = (ms: number) => position(at(ms), name).longitude;
       const matches = (degrees: number) => rashiIndex(degrees) === rashi;
       collectPlanetDay(windows, from, to, first, last, longitude, matches);
+    }
+    for (const { filter, windows } of motionRuns) {
+      collectWindow(
+        windows,
+        from,
+        to,
+        matchesMotion(previous, filter),
+        matchesMotion(next, filter),
+        (ms) => matchesMotion(at(ms), filter),
+      );
+    }
+    for (const { filter, windows } of aspectRuns) {
+      const involvesMoon = filter.planetA === "Moon" || filter.planetB === "Moon";
+      if (involvesMoon) {
+        const step = DAY_MS / 4;
+        let prevRows = previous;
+        for (let segStart = from; segStart < to; segStart += step) {
+          const segEnd = Math.min(segStart + step, to);
+          const nextRows = segEnd === to ? next : at(segEnd);
+          collectWindow(
+            windows,
+            segStart,
+            segEnd,
+            matchesAspect(prevRows, filter),
+            matchesAspect(nextRows, filter),
+            (ms) => matchesAspect(at(ms), filter),
+          );
+          prevRows = nextRows;
+        }
+      } else {
+        collectWindow(
+          windows,
+          from,
+          to,
+          matchesAspect(previous, filter),
+          matchesAspect(next, filter),
+          (ms) => matchesAspect(at(ms), filter),
+        );
+      }
     }
     if (janmaNakshatra) {
       const moonAt = (ms: number) => position(at(ms), "Moon").longitude;
@@ -260,6 +349,15 @@ export function analyzePlanetPlacements(
       )) matches = candidates;
     }
     addStage({ kind: "rashi", point: name, rashi }, matches);
+  }
+  for (const { filter, windows } of motionRuns) {
+    addStage({ kind: "motion", planet: filter.planet, condition: filter.condition }, intersect(candidates, windows));
+  }
+  for (const { filter, windows } of aspectRuns) {
+    addStage(
+      { kind: "aspect", planetA: filter.planetA, planetB: filter.planetB, relation: filter.relation },
+      intersect(candidates, windows),
+    );
   }
   if (lagna === undefined || !coordinates) return { range, windows: candidates, stages };
 

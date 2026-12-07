@@ -1,3 +1,8 @@
+import {
+  isCaseStudyPack,
+  readRemoteCaseStudyPacks,
+  writeRemoteCaseStudyPacks,
+} from "./caseStudyPacks";
 import { DEFAULT_CONFIG, loadServerConfig } from "./config";
 import {
   readAnalyzerCustomRules,
@@ -32,7 +37,7 @@ export const REMOTE_PRESETS_UPDATED_EVENT = "ejataka-remote-presets-updated";
 const REMOTE_PRESET_HASHES_KEY = "ejataka-remote-preset-hashes";
 const REMOTE_JATAKA_PRESETS_KEY = "ejataka-remote-jataka-presets";
 
-export type RemotePresetModule = "jataka-analyzer" | "muhurtha-finder" | "match-finder";
+export type RemotePresetModule = "jataka-analyzer" | "muhurtha-finder" | "match-finder" | "case-studies";
 
 export interface RemotePresetEntry {
   id: string;
@@ -324,6 +329,15 @@ function applyJatakaAnalyzerPreset(entry: RemotePresetEntry, data: unknown): boo
   return true;
 }
 
+function applyCaseStudyPack(data: unknown): boolean {
+  if (!isCaseStudyPack(data)) return false;
+  const existing = readRemoteCaseStudyPacks();
+  const next = existing.filter((p) => p.id !== data.id);
+  next.push(data);
+  writeRemoteCaseStudyPacks(next);
+  return true;
+}
+
 export async function syncRemotePresets(): Promise<{ updatedCount: number }> {
   if (typeof window === "undefined" || typeof fetch === "undefined") {
     return { updatedCount: 0 };
@@ -373,6 +387,8 @@ export async function syncRemotePresets(): Promise<{ updatedCount: number }> {
           ok = applyMatchFinderPreset(entry, presetJson);
         } else if (entry.module === "muhurtha-finder") {
           ok = applyMuhurthaFinderPreset(entry, presetJson);
+        } else if (entry.module === "case-studies") {
+          ok = applyCaseStudyPack(presetJson);
         } else if (entry.module === "jataka-analyzer") {
           ok = applyJatakaAnalyzerPreset(entry, presetJson);
           if (ok && isRecord(presetJson) && presetJson.type === "jataka-analyzer-single-profile" && isRecord(presetJson.profile)) {

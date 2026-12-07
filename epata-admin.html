@@ -706,7 +706,10 @@
 
     <!-- Tabs -->
     <div class="tabs">
-      <button type="button" class="tab-btn active" data-tab="broadcast" onclick="switchTab('broadcast')">
+      <button type="button" class="tab-btn active" data-tab="general" onclick="switchTab('general')">
+        ⚙️ General <span class="badge" id="count-general">All ON</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="broadcast" onclick="switchTab('broadcast')">
         📢 Broadcast Notices <span class="badge" id="count-broadcast">0</span>
       </button>
       <button type="button" class="tab-btn" data-tab="lessons" onclick="switchTab('lessons')">
@@ -864,23 +867,61 @@
       document.getElementById("lockOverlay").classList.add("hidden");
     }
 
+    const GENERAL_PAGES_CATALOG = [
+      { id: "jataka", title: "Jataka", section: "e-Jataka" },
+      { id: "matching", title: "Match", section: "e-Jataka" },
+      { id: "profiles", title: "Profiles", section: "e-Jataka" },
+      { id: "sankalpa", title: "Sankalpa", section: "e-Jataka" },
+      { id: "panchanga", title: "Daily Panchanga", section: "e-Jataka" },
+      { id: "muhurtha", title: "Muhurtha Analyzer", section: "e-Jataka" },
+      { id: "prashna", title: "Prashna", section: "e-Jataka" },
+      { id: "astroclock", title: "Clock", section: "e-Jataka" },
+      { id: "matrimony-book", title: "Matrimony Book", section: "e-Jataka" },
+      { id: "birth-death", title: "Birth & Death", section: "e-Jataka" },
+      { id: "epata", title: "Lessons", section: "e-PATA" },
+      { id: "live-classes", title: "Live Classes", section: "e-PATA" },
+      { id: "student-learning", title: "Bhava Explorer", section: "e-PATA" },
+      { id: "chart-practice", title: "Chart Practice", section: "e-PATA" },
+      { id: "jataka-analyzer", title: "Jataka Analyzer", section: "e-PATA" },
+      { id: "tools", title: "Tools", section: "e-PATA" },
+      { id: "dasha-gochara-lab", title: "Dasha & Gochara Lab", section: "e-PATA" },
+      { id: "match-finder", title: "Match Finder", section: "e-PATA" },
+      { id: "muhurtha-finder", title: "Muhurtha Finder", section: "e-PATA" },
+      { id: "research", title: "Planet Placement Finder", section: "e-PATA" },
+      { id: "terminal", title: "Terminal", section: "e-PATA" },
+      { id: "astrology-fundamentals", title: "Astrology Fundamentals", section: "e-PATA" },
+      { id: "rule-studio", title: "Rule Studio", section: "e-PATA" },
+      { id: "messages", title: "Messages", section: "Shared" },
+      { id: "settings", title: "Settings", section: "Shared" },
+      { id: "about", title: "About Me", section: "Shared" },
+      { id: "support", title: "Support", section: "Shared" },
+      { id: "privacy", title: "Privacy", section: "Shared" },
+    ];
+
+    function getDefaultGeneralPages() {
+      const map = {};
+      for (const p of GENERAL_PAGES_CATALOG) map[p.id] = true;
+      return map;
+    }
+
     const FILES = {
       broadcast: "broadcast.json",
       lessons: "lessons.json",
       live: "live-classes.json",
+      general: "general.json",
     };
 
     const state = {
       mode: "github",
       connected: false,
-      activeTab: "broadcast",
+      activeTab: "general",
       dirHandle: null,
-      shas: { broadcast: null, lessons: null, live: null },
-      dirty: { broadcast: false, lessons: false, live: false },
-      data: { broadcast: [], lessons: [], live: [] },
+      shas: { broadcast: null, lessons: null, live: null, general: null },
+      dirty: { broadcast: false, lessons: false, live: false, general: false },
+      data: { broadcast: [], lessons: [], live: [], general: getDefaultGeneralPages() },
       presets: [],
       editingPresetPath: null,
-      filters: { search: "", playlist: "ALL", lessonOrder: "desc", presetModule: "jataka-analyzer" },
+      filters: { search: "", playlist: "ALL", lessonOrder: "desc", generalSection: "ALL", presetModule: "jataka-analyzer" },
       selectedLessons: new Set(),
       editingIndex: null,
     };
@@ -1025,6 +1066,9 @@
     function loadParsedData(key, parsed) {
       if (key === "lessons") {
         state.data.lessons = Array.isArray(parsed) ? parsed : (parsed.lessons || []);
+      } else if (key === "general") {
+        const rawPages = parsed && typeof parsed === "object" && parsed.pages ? parsed.pages : {};
+        state.data.general = { ...getDefaultGeneralPages(), ...rawPages };
       } else {
         state.data[key] = Array.isArray(parsed) ? parsed : [];
       }
@@ -1033,6 +1077,9 @@
     function serializeTab(key) {
       if (key === "lessons") {
         return JSON.stringify({ lessons: state.data.lessons }, null, 4) + "\n";
+      }
+      if (key === "general") {
+        return JSON.stringify({ pages: state.data.general, updatedAt: new Date().toISOString() }, null, 2) + "\n";
       }
       return JSON.stringify(state.data[key], null, 2) + "\n";
     }
@@ -1135,10 +1182,19 @@
           title: l.title || "",
           videoUrl: l.videoUrl || "",
           pdfLink: l.pdfLink || "",
+          notebookUrl: l.notebookUrl || "",
           docxUrl: l.docxUrl || "",
           url: l.url || "",
           thumbnail: l.thumbnail || "",
           status: l.status || "ON",
+        }));
+      } else if (key === "general") {
+        sheetName = "GeneralPages";
+        rows = GENERAL_PAGES_CATALOG.map((p) => ({
+          id: p.id,
+          title: p.title,
+          section: p.section,
+          status: state.data.general[p.id] !== false ? "ON" : "OFF",
         }));
       } else {
         sheetName = "LiveClasses";
@@ -1230,11 +1286,18 @@
               title,
               videoUrl,
               pdfLink: get("pdfLink", "pdf link", "pdf"),
+              notebookUrl: get("notebookUrl", "notebook url", "notebooklm"),
               docxUrl: get("docxUrl", "docx url", "docx"),
               url: get("url", "extra url"),
               thumbnail: get("thumbnail") || (ytId ? `https://img.youtube.com/vi/${ytId}/mqdefault.jpg` : ""),
               status: get("status").toUpperCase() === "OFF" ? "OFF" : "ON",
             });
+          } else if (key === "general") {
+            const id = get("id", "page id");
+            if (!id) continue;
+            const statusRaw = get("status", "enabled").toUpperCase();
+            const enabled = !(statusRaw === "OFF" || statusRaw === "FALSE" || statusRaw === "0" || statusRaw === "NO" || statusRaw === "DISABLED");
+            normalized.push({ id, enabled });
           } else {
             const title = get("title", "class title");
             const startRaw = r.startTime ?? r.start ?? r.StartTime ?? r.Start ?? "";
@@ -1275,7 +1338,14 @@
       const key = state.activeTab;
       if (!pendingImportRows.length) return;
 
-      if (mode === "replace") {
+      if (key === "general") {
+        if (mode === "replace") {
+          state.data.general = getDefaultGeneralPages();
+        }
+        for (const row of pendingImportRows) {
+          if (row.id) state.data.general[row.id] = row.enabled;
+        }
+      } else if (mode === "replace") {
         state.data[key] = pendingImportRows.slice();
       } else {
         const byId = new Map(state.data[key].map((item, idx) => [item.id, idx]));
@@ -1318,6 +1388,12 @@
         el.textContent = state.data[key].length + (state.dirty[key] ? " •" : "");
         el.className = "badge" + (state.dirty[key] ? " dirty" : "");
       }
+      const generalEl = document.getElementById("count-general");
+      if (generalEl) {
+        const offCount = GENERAL_PAGES_CATALOG.filter((p) => state.data.general[p.id] === false).length;
+        generalEl.textContent = (offCount === 0 ? "All ON" : `${offCount} OFF`) + (state.dirty.general ? " •" : "");
+        generalEl.className = "badge" + (state.dirty.general ? " dirty" : offCount > 0 ? " off" : " on");
+      }
       const presetsBadge = document.getElementById("count-presets");
       if (presetsBadge) presetsBadge.textContent = String(state.presets.length);
     }
@@ -1327,6 +1403,8 @@
       const toolbarRight = document.getElementById("toolbarRight");
       if (toolbarRight) {
         toolbarRight.style.display = state.activeTab === "presets" ? "none" : "flex";
+        const addBtn = toolbarRight.querySelector('button[onclick="openEditor(null)"]');
+        if (addBtn) addBtn.style.display = state.activeTab === "general" ? "none" : "";
       }
       if (state.activeTab === "presets") {
         area.innerHTML = `
@@ -1366,6 +1444,17 @@
           <input placeholder="Search live classes..." value="${esc(state.filters.search)}" oninput="state.filters.search=this.value; renderList();" style="width:220px;" />
           <button type="button" class="danger" onclick="clearPastLiveClasses()">🧹 Clear Past Classes</button>
         `;
+      } else if (state.activeTab === "general") {
+        area.innerHTML = `
+          <select id="generalSectionFilter" onchange="state.filters.generalSection=this.value; renderList();" style="width:auto;">
+            <option value="ALL" ${state.filters.generalSection === "ALL" ? "selected" : ""}>All Sections</option>
+            <option value="e-Jataka" ${state.filters.generalSection === "e-Jataka" ? "selected" : ""}>e-Jataka</option>
+            <option value="e-PATA" ${state.filters.generalSection === "e-PATA" ? "selected" : ""}>e-PATA</option>
+            <option value="Shared" ${state.filters.generalSection === "Shared" ? "selected" : ""}>Shared</option>
+          </select>
+          <input placeholder="Search pages..." value="${esc(state.filters.search)}" oninput="state.filters.search=this.value; renderList();" style="width:200px;" />
+          <button type="button" onclick="enableAllGeneralPages()">✅ Enable All</button>
+        `;
       } else {
         area.innerHTML = `
           <input placeholder="Search..." value="${esc(state.filters.search)}" oninput="state.filters.search=this.value; renderList();" style="width:240px;" />
@@ -1380,6 +1469,39 @@
 
       if (!state.connected) {
         container.innerHTML = `<div class="empty">Connect to GitHub or open your local <code>epata-data</code> folder above to load data.</div>`;
+        return;
+      }
+
+      if (key === "general") {
+        const q = state.filters.search.trim().toLowerCase();
+        const filteredPages = GENERAL_PAGES_CATALOG.filter((p) => {
+          if (state.filters.generalSection !== "ALL" && p.section !== state.filters.generalSection) return false;
+          if (!q) return true;
+          return p.title.toLowerCase().includes(q) || p.id.toLowerCase().includes(q) || p.section.toLowerCase().includes(q);
+        });
+        if (!filteredPages.length) {
+          container.innerHTML = `<div class="empty">No matching pages found.</div>`;
+          return;
+        }
+        container.innerHTML = filteredPages.map((p) => {
+          const isOn = state.data.general[p.id] !== false;
+          return `
+            <div class="item-row">
+              <div class="item-main">
+                <div class="item-title">${esc(p.title)} <span style="font-weight:400; color:var(--muted); font-size:0.82rem;">(${esc(p.id)})</span></div>
+                <div class="item-meta">
+                  <span class="badge ${isOn ? "on" : "off"}">${isOn ? "ON" : "OFF"}</span>
+                  <span>📂 ${esc(p.section)}</span>
+                </div>
+              </div>
+              <div class="item-actions">
+                <button type="button" class="${isOn ? "danger" : "success"}" onclick="toggleGeneralPage('${esc(p.id)}')">
+                  ${isOn ? "Disable" : "Enable"}
+                </button>
+              </div>
+            </div>
+          `;
+        }).join("");
         return;
       }
 
@@ -1441,6 +1563,7 @@
                   <span>📂 ${esc(item.playlist || "")}</span>
                   ${item.videoUrl ? `<a href="${esc(item.videoUrl)}" target="_blank" rel="noopener">YouTube ↗</a>` : ""}
                   ${item.pdfLink ? `<a href="${esc(item.pdfLink)}" target="_blank" rel="noopener">PDF ↗</a>` : ""}
+                  ${item.notebookUrl ? `<a href="${esc(item.notebookUrl)}" target="_blank" rel="noopener">NotebookLM ↗</a>` : ""}
                   ${item.docxUrl ? `<a href="${esc(item.docxUrl)}" target="_blank" rel="noopener">DOCX ↗</a>` : ""}
                 </div>
               </div>
@@ -1497,6 +1620,24 @@
       state.dirty.lessons = true;
       updateCounts();
       renderList();
+    }
+
+    function toggleGeneralPage(pageId) {
+      const current = state.data.general[pageId] !== false;
+      state.data.general[pageId] = !current;
+      state.dirty.general = true;
+      updateCounts();
+      renderList();
+    }
+
+    function enableAllGeneralPages() {
+      for (const p of GENERAL_PAGES_CATALOG) {
+        state.data.general[p.id] = true;
+      }
+      state.dirty.general = true;
+      updateCounts();
+      renderList();
+      showToast("All pages enabled. Click Save & Publish to apply!", "ok");
     }
 
     function toggleLessonStatus(idx) {
@@ -1707,12 +1848,13 @@
           </div>
           <div class="grid-2" style="margin-top:10px;">
             <div class="field"><label>PDF Link</label><input name="pdfLink" value="${esc(item.pdfLink || "")}" /></div>
-            <div class="field"><label>DOCX URL</label><input name="docxUrl" value="${esc(item.docxUrl || "")}" /></div>
+            <div class="field"><label>NotebookLM URL (?authuser= auto-removed)</label><input name="notebookUrl" value="${esc(item.notebookUrl || "")}" placeholder="https://notebook.google.com/notebook/..." /></div>
           </div>
           <div class="grid-2" style="margin-top:10px;">
+            <div class="field"><label>DOCX URL</label><input name="docxUrl" value="${esc(item.docxUrl || "")}" /></div>
             <div class="field"><label>Extra URL</label><input name="url" value="${esc(item.url || "")}" /></div>
-            <div class="field"><label>Thumbnail URL (auto-filled from YouTube if blank)</label><input name="thumbnail" value="${esc(item.thumbnail || "")}" /></div>
           </div>
+          <div class="field" style="margin-top:10px;"><label>Thumbnail URL (auto-filled from YouTube if blank)</label><input name="thumbnail" value="${esc(item.thumbnail || "")}" /></div>
           <div class="field" style="margin-top:10px;"><label>ID (auto-generated if blank)</label><input name="id" value="${esc(item.id || "")}" /></div>
         `;
       } else {
@@ -1770,12 +1912,21 @@
           showToast("Please enter a playlist name.", "err");
           return;
         }
+        let cleanNotebookUrl = (raw.notebookUrl || "").trim();
+        if (cleanNotebookUrl) {
+          try {
+            const parsedNb = new URL(cleanNotebookUrl);
+            parsedNb.searchParams.delete("authuser");
+            cleanNotebookUrl = parsedNb.toString();
+          } catch {}
+        }
         obj = {
           id: raw.id.trim() || (ytId ? `${playlist}_${ytId}` : `${playlist}_${Date.now()}`),
           playlist,
           title: raw.title.trim(),
           videoUrl: raw.videoUrl.trim(),
           pdfLink: raw.pdfLink.trim(),
+          notebookUrl: cleanNotebookUrl,
           docxUrl: raw.docxUrl.trim(),
           url: raw.url.trim(),
           thumbnail: raw.thumbnail.trim() || (ytId ? `https://img.youtube.com/vi/${ytId}/mqdefault.jpg` : ""),

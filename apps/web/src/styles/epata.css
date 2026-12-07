@@ -521,6 +521,19 @@
   box-shadow: 0 4px 12px rgba(220, 38, 38, 0.35);
 }
 
+.epata-card-icon-btn.notebook-btn {
+  background: rgba(2, 132, 199, 0.1);
+  color: #0284c7;
+  border-color: rgba(2, 132, 199, 0.28);
+}
+
+.epata-card-icon-btn.notebook-btn:hover {
+  background: #0284c7;
+  color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35);
+}
+
 .epata-card-icon-btn.url-btn {
   background: rgba(16, 185, 129, 0.1);
   color: #059669;
@@ -579,6 +592,17 @@
 
 .epata-page.dark .epata-card-icon-btn.pdf-btn:hover {
   background: #dc2626;
+  color: #ffffff;
+}
+
+.epata-page.dark .epata-card-icon-btn.notebook-btn {
+  background: rgba(56, 189, 248, 0.14);
+  color: #38bdf8;
+  border-color: rgba(56, 189, 248, 0.28);
+}
+
+.epata-page.dark .epata-card-icon-btn.notebook-btn:hover {
+  background: #0284c7;
   color: #ffffff;
 }
 

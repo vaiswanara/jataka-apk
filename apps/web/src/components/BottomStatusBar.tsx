@@ -1,5 +1,6 @@
 import { Calculator, ClipboardCheck, GraduationCap, House, Menu, ScrollText, Heart, X, Sun } from "lucide-react";
 import type { NavigationSection } from "../lib/navigationSections";
+import { isPageEnabled, usePageVisibility } from "../lib/pageVisibility";
 import type { AppPageId } from "./Sidebar";
 
 interface BottomStatusBarProps {
@@ -34,6 +35,10 @@ export default function BottomStatusBar({
   onToggleSidebar,
   isSidebarOpen,
 }: BottomStatusBarProps) {
+  const pageVisibility = usePageVisibility();
+  const visibleShortcuts = SHORTCUTS[navigationSection].filter(({ id }) =>
+    isPageEnabled(id, pageVisibility)
+  );
   return (
     <nav className="app-bottom-status-bar" aria-label="Quick navigation">
       <div className="bottom-bar-inner">
@@ -47,7 +52,7 @@ export default function BottomStatusBar({
           <span className="bottom-bar-glyph" aria-hidden="true">{isSidebarOpen ? <X /> : <Menu />}</span>
           <span className="bottom-bar-label">Menu</span>
         </button>
-        {SHORTCUTS[navigationSection].map(({ id, label, icon: Icon }) => (
+        {visibleShortcuts.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
             type="button"

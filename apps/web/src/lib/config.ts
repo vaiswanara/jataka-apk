@@ -8,6 +8,7 @@ export interface AppConfig {
   broadcastFeedUrl: string;
   lessonsFeedUrl: string;
   liveClassesFeedUrl?: string;
+  generalFeedUrl?: string;
   presetsIndexUrl?: string;
 }
 
@@ -15,6 +16,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   broadcastFeedUrl: "https://vaiswanara.github.io/epata-data/broadcast.json",
   lessonsFeedUrl: "https://vaiswanara.github.io/epata-data/lessons.json",
   liveClassesFeedUrl: "https://vaiswanara.github.io/epata-data/live-classes.json",
+  generalFeedUrl: "https://vaiswanara.github.io/epata-data/general.json",
   presetsIndexUrl: "https://vaiswanara.github.io/epata-data/presets-index.json",
 };
 
@@ -58,6 +60,9 @@ export async function loadServerConfig(): Promise<AppConfig> {
           liveClassesFeedUrl: typeof data.liveClassesFeedUrl === "string"
             ? data.liveClassesFeedUrl.trim() || DEFAULT_CONFIG.liveClassesFeedUrl
             : DEFAULT_CONFIG.liveClassesFeedUrl,
+          generalFeedUrl: typeof data.generalFeedUrl === "string"
+            ? data.generalFeedUrl.trim() || DEFAULT_CONFIG.generalFeedUrl
+            : DEFAULT_CONFIG.generalFeedUrl,
         };
         return cachedServerConfig;
       }

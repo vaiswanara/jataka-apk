@@ -28,11 +28,32 @@ export function PlacementFilterStages({ result, rashiName, pointName }: {
         <thead><tr><th scope="col">Condition added</th><th scope="col">Periods</th><th scope="col">Total time</th></tr></thead>
         <tbody>
           <tr><th scope="row">Full date range</th><td>1</td><td>{formatPlacementDuration(result.range.end - result.range.start)}</td></tr>
-          {result.stages.map(({ criterion, count, duration }) => {
-            const label = criterion.kind === "nakshatra" ? NAKSHATRAS[criterion.index]
-              : criterion.kind === "pada" ? `Pada ${criterion.pada}`
-                : `${pointName(criterion.point)} in ${rashiName(criterion.rashi)}`;
-            return <tr key={criterion.kind === "rashi" ? criterion.point : criterion.kind}>
+          {result.stages.map(({ criterion, count, duration }, idx) => {
+            const label =
+              criterion.kind === "nakshatra"
+                ? NAKSHATRAS[criterion.index]
+                : criterion.kind === "pada"
+                  ? `Pada ${criterion.pada}`
+                  : criterion.kind === "motion"
+                    ? `${pointName(criterion.planet)} · ${
+                        criterion.condition === "retrograde"
+                          ? "Retrograde"
+                          : criterion.condition === "direct"
+                            ? "Direct"
+                            : criterion.condition === "combust"
+                              ? "Combust"
+                              : "Non-Combust"
+                      }`
+                    : criterion.kind === "aspect"
+                      ? `${pointName(criterion.planetA)} ${
+                          criterion.relation === "conjunction"
+                            ? "conjunct"
+                            : criterion.relation === "opposition"
+                              ? "7th opposite"
+                              : "aspects"
+                        } ${pointName(criterion.planetB)}`
+                      : `${pointName(criterion.point)} in ${rashiName(criterion.rashi)}`;
+            return <tr key={`${criterion.kind}-${idx}`}>
               <th scope="row">{label}</th><td>{count}</td><td>{formatPlacementDuration(duration)}</td>
             </tr>;
           })}

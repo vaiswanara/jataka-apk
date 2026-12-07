@@ -3,7 +3,7 @@ import type { AppPageId } from "../components/Sidebar";
 export type NavigationSection = "jataka" | "epata";
 
 export const PLANET_PLACEMENT_FINDER_TITLE = "Planet Placement Finder";
-export const DASHA_GOCHARA_FINDER_TITLE = "Dasha & Gochara Finder";
+export const DASHA_GOCHARA_FINDER_TITLE = "Dasha & Gochara Lab";
 
 export const NAVIGATION_SECTIONS = [
   { id: "jataka", label: "e-Jataka" },

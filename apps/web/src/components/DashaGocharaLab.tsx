@@ -1,18 +1,23 @@
-import { useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ChevronLeft, ChevronRight, Keyboard, Orbit, UserRound } from "lucide-react";
 import { AYANAMSHAS } from "../engine/ayanamsha";
 import { cityByKey, getAllCities } from "../engine/cities";
+import { computeAshtakavarga, type PlanetRow } from "../engine/panchangam";
 import { bhavaFromLagna, getBhavaDetails, getGrahaDetails, type ExplorerChart } from "../lib/bhavaExplorer";
 import { DAY_MS } from "../lib/calendarToolMath";
+import { CASE_STUDIES_UPDATED_EVENT, getAllCaseStudyPacks, type CaseStudyPack } from "../lib/caseStudyPacks";
+import type { BacktestEvent } from "../lib/eventBacktester";
 import { birthUtcOffsetHours, formatClock, formatDate, oppositeRashiIndex, utcOffsetHours } from "../lib/format";
-import { computeTransitChart, computeVimshottariDashaTree, type JatakaCalculationResult } from "../lib/jataka";
+import { computeTransitChart, computeVimshottariDashaTree, getNakshatraAndPada, type JatakaCalculationResult, type TransitCalculationResult } from "../lib/jataka";
 import { DASHA_GOCHARA_FINDER_TITLE } from "../lib/navigationSections";
 import { displayBirthDate, readBirthProfiles, type BirthProfile } from "../lib/profiles";
+import { REMOTE_PRESETS_UPDATED_EVENT } from "../lib/remotePresets";
 import { formatPlanetName, formatPlanetShortName, formatRashiName, readAppSettings } from "../lib/settings";
 import { buildLearningChartFromPlacements, calculateProfileLearningChart, PRACTICE_POINTS, type PracticePlacements } from "../lib/studentLearningChart";
 import BhavaTimingFinder, { type TimingFinderProps, type TimingReference } from "./BhavaTimingFinder";
 import DoubleTransitFinder from "./DoubleTransitFinder";
 import DashaGocharaHelp from "./DashaGocharaHelp";
+import EventBacktester from "./EventBacktester";
 import PlanetPlacementGraph from "./PlanetPlacementGraph";
 import SouthIndianKundali from "./SouthIndianKundali";
 import "../styles/studentLearning.css";
@@ -27,7 +32,11 @@ const HOUR_MS = 3_600_000;
 const dateAtDay = (day: number) => new Date(day * DAY_MS).toISOString().slice(0, 10);
 const dayOfDate = (date: string) => Date.parse(`${date}T00:00:00Z`) / DAY_MS;
 type StudyChart = Omit<ReturnType<typeof calculateProfileLearningChart>, "chart"> & {
-  chart: ExplorerChart & Pick<JatakaCalculationResult, "ayanamshaMode" | "mahadashas"> & { moonPosition: { rasiIndex: number } };
+  chart: ExplorerChart &
+    Pick<JatakaCalculationResult, "ayanamshaMode" | "mahadashas"> &
+    Partial<Pick<JatakaCalculationResult, "ashtakavarga">> & {
+      moonPosition: { rasiIndex: number; longitude?: number; nakshatraIndex?: number };
+    };
 };
 type StudySource = Pick<BirthProfile, "id" | "date" | "time">;
 type LabSettings = ReturnType<typeof readAppSettings>;
@@ -39,7 +48,21 @@ function wallClockDate(instant: Date, location: StudyChart) {
   return new Date(instant.getTime() + Math.round(offset * HOUR_MS)).toISOString().slice(0, 10);
 }
 
-const LAB_TABS = [["finder", "Bhava Timing Finder"], ["timeline", "Study Timeline"]] as const;
+const LAB_TABS = [
+  ["finder", "Bhava Timing Finder"],
+  ["timeline", "Study Timeline"],
+  ["backtester", "Event Backtester"],
+] as const;
+
+const MANUAL_AV_PLANETS: ReadonlyArray<{ id: number; name: keyof PracticePlacements }> = [
+  { id: 0, name: "Sun" },
+  { id: 1, name: "Moon" },
+  { id: 2, name: "Mars" },
+  { id: 3, name: "Mercury" },
+  { id: 4, name: "Jupiter" },
+  { id: 5, name: "Venus" },
+  { id: 6, name: "Saturn" },
+];
 
 function studyInstant(date: string, time: string, location: StudyChart) {
   const offset = birthUtcOffsetHours(date, time, location.timeZone, location.fixedOffset);
@@ -48,6 +71,7 @@ function studyInstant(date: string, time: string, location: StudyChart) {
 
 export default function DashaGocharaLab() {
   const [profiles] = useState(readBirthProfiles);
+  const [caseStudies, setCaseStudies] = useState<CaseStudyPack[]>(getAllCaseStudyPacks);
   const [profileId, setProfileId] = useState("");
   const [settings] = useState(readAppSettings);
   const [source, setSource] = useState<"profile" | "manual">("profile");
@@ -55,7 +79,23 @@ export default function DashaGocharaLab() {
   const [manual, setManual] = useState<{ profile: StudySource; study: StudyChart; draft: ManualDraft }>();
   const [manualError, setManualError] = useState("");
   const [cities] = useState(getAllCities);
-  const profile = profiles.find(({ id }) => id === profileId) ?? FICTIONAL_CHART;
+  const [tab, setTab] = useState<(typeof LAB_TABS)[number][0]>(LAB_TABS[0][0]);
+
+  useEffect(() => {
+    const refresh = () => setCaseStudies(getAllCaseStudyPacks());
+    window.addEventListener(REMOTE_PRESETS_UPDATED_EVENT, refresh);
+    window.addEventListener(CASE_STUDIES_UPDATED_EVENT, refresh);
+    return () => {
+      window.removeEventListener(REMOTE_PRESETS_UPDATED_EVENT, refresh);
+      window.removeEventListener(CASE_STUDIES_UPDATED_EVENT, refresh);
+    };
+  }, []);
+
+  const activeCaseStudy = caseStudies.find((pack) => pack.profile.id === profileId);
+  const profile =
+    profiles.find(({ id }) => id === profileId) ??
+    activeCaseStudy?.profile ??
+    FICTIONAL_CHART;
   const result = useMemo(() => {
     if (source !== "profile") return {};
     try {
@@ -94,10 +134,31 @@ export default function DashaGocharaLab() {
       const city = cityByKey(cityKey);
       const birthOffset = birthUtcOffsetHours(date, time, city.timeZone);
       const birthInstant = new Date(Date.parse(`${date}T${time}Z`) - Math.round(birthOffset * HOUR_MS));
-      const { mahadashas } = computeVimshottariDashaTree(moonRashi * 30 + degree, birthInstant);
+      const moonLon = moonRashi * 30 + degree;
+      const { mahadashas } = computeVimshottariDashaTree(moonLon, birthInstant);
+      const hasAllSevenPlanets = MANUAL_AV_PLANETS.every(({ name }) => placements[name] !== undefined);
+      const ashtakavarga = hasAllSevenPlanets
+        ? computeAshtakavarga(
+            placements.Lagna * 30 + 15,
+            MANUAL_AV_PLANETS.map(({ id, name }): PlanetRow => ({
+              id,
+              name,
+              longitude: name === "Moon" ? moonLon : (placements[name]! * 30 + 15),
+              latitude: 0,
+              distance: 1,
+              speed: 1,
+              isRetrograde: false,
+              isCombust: false,
+              dignity: "",
+            })),
+          )
+        : undefined;
       const chart = {
-        ...buildLearningChartFromPlacements(placements), moonPosition: { rasiIndex: moonRashi },
-        mahadashas, ayanamshaMode: settings.ayanamsha,
+        ...buildLearningChartFromPlacements(placements),
+        moonPosition: { rasiIndex: moonRashi, longitude: moonLon, nakshatraIndex: getNakshatraAndPada(moonLon).index },
+        mahadashas,
+        ayanamshaMode: settings.ayanamsha,
+        ashtakavarga,
       };
       const id = `manual:${JSON.stringify([date, time, cityKey, degree, settings.ayanamsha, ...PRACTICE_POINTS.map((point) => placements[point])])}`;
       setManual({ profile: { id, date, time }, study: { chart, placeName: city.name, latitude: city.latitude,
@@ -131,7 +192,20 @@ export default function DashaGocharaLab() {
             Birth chart
             <select value={profileId} onChange={(event) => setProfileId(event.target.value)}>
               <option value="">Fictional practice chart</option>
-              {profiles.map(({ id, name, date }) => <option key={id} value={id}>{name} · {displayBirthDate(date)}</option>)}
+              {profiles.length > 0 && (
+                <optgroup label="Saved Profiles">
+                  {profiles.map(({ id, name, date }) => <option key={id} value={id}>{name} · {displayBirthDate(date)}</option>)}
+                </optgroup>
+              )}
+              {caseStudies.length > 0 && (
+                <optgroup label="Research Case-Study Packs">
+                  {caseStudies.map((pack) => (
+                    <option key={pack.id} value={pack.profile.id}>
+                      {pack.title} · {displayBirthDate(pack.profile.date)}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
             </select>
           </label>
           {result.study && (
@@ -169,15 +243,69 @@ export default function DashaGocharaLab() {
           </div>
         </form>}
       </section>
-      {active && <LabStudy key={active.profile.id} profile={active.profile} study={active.study} settings={settings} />}
+      {active && (
+        <LabStudy
+          key={active.profile.id}
+          profile={active.profile}
+          fullProfile={source === "profile" ? profile : { id: active.profile.id, name: "Manual Chart", gender: "", date: active.profile.date, time: active.profile.time, cityKey: manual?.draft.cityKey ?? settings.defaultCityKey }}
+          study={active.study}
+          settings={settings}
+          tab={tab}
+          onChangeTab={setTab}
+          caseStudy={source === "profile" ? activeCaseStudy : undefined}
+          caseStudies={caseStudies}
+          savedProfiles={profiles}
+          onSelectCaseStudy={(pack) => {
+            setSource("profile");
+            setProfileId(pack.profile.id);
+          }}
+          onSwapPerson={(nextProfileId, evt) => {
+            try {
+              const key = `ejataka-dasha-backtest-events:${nextProfileId}`;
+              const raw = localStorage.getItem(key);
+              const existing: BacktestEvent[] = raw ? JSON.parse(raw) : [];
+              const list = Array.isArray(existing) ? existing : [];
+              const linkedId = profiles.some((p) => p.id === profile.id) ? profile.id : undefined;
+              const isSwappingOtherParent = evt.otherParentProfileId === nextProfileId;
+              const matchIdx = list.findIndex((item) => item.date === evt.date && item.category === evt.category);
+              const swappedEvt: BacktestEvent = isSwappingOtherParent
+                ? { ...evt, otherParentProfileId: linkedId }
+                : { ...evt, relatedProfileId: linkedId };
+              const nextList =
+                matchIdx >= 0
+                  ? list.map((item, idx) =>
+                      idx === matchIdx
+                        ? isSwappingOtherParent
+                          ? { ...item, otherParentProfileId: linkedId }
+                          : { ...item, relatedProfileId: linkedId }
+                        : item,
+                    )
+                  : [...list, swappedEvt];
+              localStorage.setItem(key, JSON.stringify(nextList));
+            } catch {
+              // Ignore storage errors
+            }
+            setSource("profile");
+            setProfileId(nextProfileId);
+          }}
+        />
+      )}
     </main>
   );
 }
 
-function LabStudy({ profile, study, settings }: {
+function LabStudy({ profile, fullProfile, study, settings, tab, onChangeTab, caseStudy, caseStudies, savedProfiles, onSelectCaseStudy, onSwapPerson }: {
   profile: StudySource;
+  fullProfile: BirthProfile;
   study: StudyChart;
   settings: LabSettings;
+  tab: (typeof LAB_TABS)[number][0];
+  onChangeTab: (tab: (typeof LAB_TABS)[number][0]) => void;
+  caseStudy?: CaseStudyPack;
+  caseStudies: CaseStudyPack[];
+  savedProfiles: BirthProfile[];
+  onSelectCaseStudy: (pack: CaseStudyPack) => void;
+  onSwapPerson: (nextProfileId: string, event: BacktestEvent) => void;
 }) {
   const { chart, timeZone, fixedOffset } = study;
   const firstDay = dayOfDate(profile.date);
@@ -187,14 +315,14 @@ function LabStudy({ profile, study, settings }: {
   const [date, setDate] = useState(initialDate);
   const [time, setTime] = useState("12:00");
   const [reference, setReference] = useState<TimingReference>("lagna");
+  const [backtestReference, setBacktestReference] = useState<TimingReference>("moon");
   const [focusSign, setFocusSign] = useState<number>();
-  const [tab, setTab] = useState<(typeof LAB_TABS)[number][0]>(LAB_TABS[0][0]);
-  const timelineTab = useRef<HTMLButtonElement>(null);
-  const finderTab = useRef<HTMLButtonElement>(null);
+  const setTab = onChangeTab;
+  const tabRefs = useRef<Partial<Record<(typeof LAB_TABS)[number][0], HTMLButtonElement | null>>>({});
   const chartDialog = useRef<HTMLDialogElement>(null);
   const [preview, setPreview] = useState<{
-    instant: number; transitRashi: number; natalRashi: number; bhava: number;
-    transit?: ReturnType<typeof computeTransitChart>; error?: string;
+    instant: number; transitRashi?: number; natalRashi?: number; bhava?: number; title?: string;
+    transit?: TransitCalculationResult; error?: string;
   }>();
   const [previewDivision, setPreviewDivision] = useState<"D1" | "T1">("T1");
   const referenceSign = reference === "lagna" ? chart.ascendant.rasiIndex : chart.moonPosition.rasiIndex;
@@ -254,6 +382,18 @@ function LabStudy({ profile, study, settings }: {
     chartDialog.current?.showModal();
   }
 
+  function viewBacktestChart(event: BacktestEvent, instant: number, eventTransit: TransitCalculationResult) {
+    setPreview({ instant, title: event.title, transit: eventTransit });
+    setPreviewDivision("T1");
+    chartDialog.current?.showModal();
+  }
+
+  function inspectInTimeline(eventDate: string, eventTime: string) {
+    setDate(eventDate);
+    setTime(eventTime || "12:00");
+    setTab("timeline");
+  }
+
   const finderProps: TimingFinderProps = {
     chart, firstDate: profile.date, lastDate: dateAtDay(lastDay), initialDate,
     localMidnight: (day) => studyInstant(day, "00:00", study).getTime(),
@@ -263,15 +403,20 @@ function LabStudy({ profile, study, settings }: {
   return (
     <>
       <div className="student-learning-modes dasha-lab-tabs" role="tablist" aria-label={`${DASHA_GOCHARA_FINDER_TITLE} views`}>
-        {LAB_TABS.map(([id, label], index) => <button key={id} ref={id === "finder" ? finderTab : timelineTab}
+        {LAB_TABS.map(([id, label], index) => <button key={id} ref={(el) => { tabRefs.current[id] = el; }}
           id={`dasha-tab-${id}`} type="button" role="tab" aria-controls={`dasha-view-${id}`}
           aria-selected={tab === id} tabIndex={tab === id ? 0 : -1} onClick={() => setTab(id)}
           onKeyDown={(event) => {
             if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
             event.preventDefault();
-            const next = event.key === "Home" ? 0 : event.key === "End" ? 1 : 1 - index;
-            setTab(LAB_TABS[next][0]);
-            (LAB_TABS[next][0] === "finder" ? finderTab : timelineTab).current?.focus();
+            const next =
+              event.key === "Home" ? 0
+              : event.key === "End" ? LAB_TABS.length - 1
+              : event.key === "ArrowRight" ? (index + 1) % LAB_TABS.length
+              : (index - 1 + LAB_TABS.length) % LAB_TABS.length;
+            const nextId = LAB_TABS[next][0];
+            setTab(nextId);
+            tabRefs.current[nextId]?.focus();
           }}>{label}</button>)}
       </div>
       <div id="dasha-view-finder" className="dasha-lab-finder-view" role="tabpanel" aria-labelledby="dasha-tab-finder" hidden={tab !== "finder"}>
@@ -375,13 +520,37 @@ function LabStudy({ profile, study, settings }: {
         </>
       )}
       </div>
+      <div id="dasha-view-backtester" className="dasha-lab-backtester-view" role="tabpanel" aria-labelledby="dasha-tab-backtester" hidden={tab !== "backtester"}>
+        <EventBacktester
+          profileId={profile.id}
+          birthDate={profile.date}
+          firstDate={profile.date}
+          lastDate={dateAtDay(lastDay)}
+          chart={chart}
+          location={study}
+          reference={backtestReference}
+          onChangeReference={(nextRef) => setBacktestReference(nextRef)}
+          planetName={name}
+          rashiName={rashiName}
+          onInspectInTimeline={inspectInTimeline}
+          onViewChart={viewBacktestChart}
+          activeCaseStudy={caseStudy}
+          caseStudies={caseStudies}
+          savedProfiles={savedProfiles}
+          fullProfile={fullProfile}
+          onSelectCaseStudy={onSelectCaseStudy}
+          onSwapPerson={onSwapPerson}
+        />
+      </div>
       <dialog ref={chartDialog} id="dasha-lab-result-chart" className="d1-chart-popup-dialog dasha-lab-result-dialog"
         aria-labelledby="dasha-lab-preview-title" onClick={(event) => {
           if (event.target === event.currentTarget) event.currentTarget.close();
         }}>
         <div className="d1-chart-popup-header">
           <div>
-            <h2 id="dasha-lab-preview-title" className="d1-chart-person-title">Bhava {preview?.bhava} chart</h2>
+            <h2 id="dasha-lab-preview-title" className="d1-chart-person-title">
+              {preview?.title ? preview.title : `Bhava ${preview?.bhava ?? ""} chart`}
+            </h2>
             {preview && <small>{formatMoment(new Date(preview.instant))}</small>}
           </div>
           <div className="d1-header-actions">
@@ -398,8 +567,15 @@ function LabStudy({ profile, study, settings }: {
             rasiMap={previewDivision === "D1" ? chart.d1RasiMap : preview.transit!.t1RasiMap}
             ascendantRasiIndex={previewDivision === "D1" ? chart.ascendant.rasiIndex : preview.transit!.ascendant.rasiIndex}
             showDegrees={false} getPlanetShortName={shortName}
-            highlightBadge={{ rasiIndex: previewDivision === "D1" ? preview.natalRashi : preview.transitRashi,
-              symbol: String(preview.bhava), title: `Target Bhava ${preview.bhava}` }} />
+            highlightBadge={
+              preview.bhava !== undefined && preview.natalRashi !== undefined && preview.transitRashi !== undefined
+                ? {
+                    rasiIndex: previewDivision === "D1" ? preview.natalRashi : preview.transitRashi,
+                    symbol: String(preview.bhava),
+                    title: `Target Bhava ${preview.bhava}`,
+                  }
+                : undefined
+            } />
         </div> : preview?.error && <p role="alert">{preview.error}</p>}
       </dialog>
     </>

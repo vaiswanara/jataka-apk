@@ -4,6 +4,40 @@
 
 ---
 
+## 2026-12-07
+
+### 13:05 IST — [Added] NotebookLM Link in Lesson Share / Resources Modal
+- **Files:** `apps/web/src/components/EpataPage.tsx`
+- **Change:** Added `NotebookLM` (`notebookUrl`) to the Lesson Share / Links modal alongside DOCX, PDF, Web Resource, and YouTube.
+
+### 12:08 IST — [Added] Remote Page Visibility Control (`General` Tab in `epata-admin.html`) & AI Notebooks Icon Fix
+- **Files:** `apps/web/src/styles/homePage.css`, `apps/web/src/lib/pageVisibility.ts`, `apps/web/src/lib/config.ts`, `apps/web/src/App.tsx`, `apps/web/src/components/HomePage.tsx`, `apps/web/src/components/Sidebar.tsx`, `apps/web/src/components/BottomStatusBar.tsx`, `general.json`, `apps/web/public/general.json`, `apps/web/src/data/general.json`, `epata-admin.html`
+- **Change:** Fixed the AI Notebooks home icon gradient background in `homePage.css`; added remote `general.json` page visibility control (`usePageVisibility` with `cache: "no-store"` refresh on launch/focus) so disabled pages are hidden across Home, Sidebar, Bottom Bar, and direct URLs on all user devices; added the `⚙️ General` tab to `epata-admin.html`.
+
+### 10:05 IST — [Added] `epata-data` Research Case-Study Packs for Dasha + Gochara Event Backtester
+- **Files:** `apps/web/src/lib/caseStudyPacks.ts`, `apps/web/src/lib/remotePresets.ts`, `apps/web/src/components/DashaGocharaLab.tsx`, `apps/web/src/components/EventBacktester.tsx`, `apps/web/src/styles/dashaGocharaLab.css`, `epata-data/.github/workflows/build-presets-index.yml`, `epata-data/Case-Studies/Preset/General/Career_And_Marriage_Case_Study.json`, `epata-data/Case-Studies/Preset/Health/Illness_And_Recovery_Case_Study.json`
+- **Change:** Added `case-studies` remote preset module support in `epata-data` and `remotePresets.ts`, bundled two built-in anonymized Case-Study Packs (Career & Marriage, Health & Recovery), and added 1-click Case-Study Pack loading with Study Guide notes in `DashaGocharaLab` and `EventBacktester`.
+
+### 09:55 IST — [Added] Planet Placement Finder Motion, Combustion & Planetary Aspect Filters
+- **Files:** `apps/web/src/lib/planetPlacementSearch.ts`, `apps/web/src/components/PlanetPlacementTool.tsx`, `apps/web/src/components/PlacementResearchResults.tsx`, `apps/web/src/styles/research.css`
+- **Change:** Extended Planet Placement Finder with Retrograde/Direct/Combust/Non-Combust motion filters and Conjunction/7th Opposition/Vedic Aspect mutual yoga filters, complete with cumulative filter stage summaries and removable filter chips.
+
+### 09:45 IST — [Added] Divisional Charts (D1–D60) Batch Cross-Research & Quick Varga Custom Rule Templates
+- **Files:** `apps/web/src/lib/vargaBatchResearch.ts`, `apps/web/src/components/JatakaAnalyzerPage.tsx`, `apps/web/src/components/FinderCustomRuleSettings.tsx`, `apps/web/src/styles/jatakaAnalyzer.css`
+- **Change:** Upgraded Jataka Analyzer's Batch Compare modal into a Divisional Charts Cross-Research tool supporting D1–D60 selection (D7, D9, D10, D12, etc.), focus-planet Kendra/Trikona/Dusthana/Vargottama/House filtering, Varga Lagna & Vargottama columns, and CSV export; added D9/D10/D7/D12 quick templates in Custom Conditions.
+
+### 09:35 IST — [Added] Event Backtester Pattern Detection, Dasha Gochara, Confluence & Case Study Export
+- **Files:** `apps/web/src/lib/eventBacktester.ts`, `apps/web/src/components/EventBacktester.tsx`, `apps/web/src/styles/dashaGocharaLab.css`
+- **Change:** Added automatic Dasha–Bhava/Karaka link detection, Double Transit detection on category target houses, Mahadasha/Antardasha Sandhi alerts, active Dasha lords' Gochara + D9 Vargottama/dignity, slow-planet transit-over-natal overlays, an Event Confluence Meter, and CSV/JSON export, JSON import, and print-ready report styling.
+
+### 09:25 IST — [Modified] Event Backtester Pure English UI, Guru/Shani Bala & Single-Row Tabs
+- **Files:** `apps/web/src/lib/eventBacktester.ts`, `apps/web/src/components/EventBacktester.tsx`, `apps/web/src/styles/dashaGocharaLab.css`
+- **Change:** Removed Telugu labels for a pure English UI, added Guru Balam and Shani transit highlights (Sade Sati, Ashtama Shani, Ardhashtama Shani), clarified Transit vs. Natal Lagna house references, fixed `.dasha-lab-tabs` and `.backtester-view-modes` to stay on a single responsive row, and added category-color accents.
+
+### 09:05 IST — [Added] Dasha + Gochara Event Backtester 
+- **Files:** `apps/web/src/lib/eventBacktester.ts`, `apps/web/src/components/EventBacktester.tsx`, `apps/web/src/components/DashaGocharaLab.tsx`, `apps/web/src/styles/dashaGocharaLab.css`
+- **Change:** Added an Event Backtester tab in `DashaGocharaLab` where students can enter key life event dates (Marriage, Career, Illness, Recovery, etc.) and inspect active Mahadasha/Antardasha/Pratyantardasha, Guru/Shani/Rahu/Ketu Gochara positions with Vedha, Ashtakavarga (BAV & SAV) bindus, and Tarabalam/Chandrabala in a chronological timeline and side-by-side comparison table.
+
 ## 2026-12-06
 
 ### 22:30 IST — [Added] Auto-Detect IANA Time Zone From Coordinates in Map Location Modal

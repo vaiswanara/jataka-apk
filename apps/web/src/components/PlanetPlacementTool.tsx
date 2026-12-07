@@ -9,7 +9,9 @@ import { computeTransitChart, RASHI_NAMES } from "../lib/jataka";
 import { createPlacementLink, readPlacementLink, type PlacementLinkSettings } from "../lib/planetPlacementLink";
 import {
   janmaNakshatraMatchesRashi, PLACEMENT_ORDER, PLACEMENT_POINTS,
-  type JanmaNakshatraFilter, type PlacementPoint, type PlacementWindow, type PlanetPlacementSearchRequest, type PlanetPlacementResult,
+  type JanmaNakshatraFilter, type MutualAspectType, type PlacementPoint, type PlacementWindow,
+  type PlanetAspectFilter, type PlanetMotionCondition, type PlanetMotionFilter,
+  type PlanetPlacementSearchRequest, type PlanetPlacementResult, type SearchablePlanet,
 } from "../lib/planetPlacementSearch";
 import { formatPlanetName, formatRashiName, readAppSettings } from "../lib/settings";
 import { useCalculationWorker } from "../lib/useCalculationWorker";
@@ -19,6 +21,8 @@ import PlacementSampleChart, { PlacementChartComparison, type PlacementSample } 
 
 const EXAMPLE_PLACEMENTS = { Jupiter: 1, Saturn: 10, Moon: 3 };
 const RESEARCH_CHART_POINTS = [...PLACEMENT_ORDER, "Ketu"] as const;
+const SEARCHABLE_PLANETS = PLACEMENT_ORDER.filter((p): p is SearchablePlanet => p !== "Lagna");
+const MOTION_PLANETS: ReadonlyArray<SearchablePlanet> = ["Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Moon"];
 const PAGE_SIZE = 25;
 
 export default function PlanetPlacementTool() {
@@ -41,6 +45,13 @@ export default function PlanetPlacementTool() {
   });
   const [placements, setPlacements] = useState<PlanetPlacementSearchRequest["placements"]>(initial.shared?.placements ?? {});
   const [janmaNakshatra, setJanmaNakshatra] = useState<JanmaNakshatraFilter | undefined>(initial.shared?.janmaNakshatra);
+  const [motionFilters, setMotionFilters] = useState<PlanetMotionFilter[]>([]);
+  const [aspectFilters, setAspectFilters] = useState<PlanetAspectFilter[]>([]);
+  const [draftMotionPlanet, setDraftMotionPlanet] = useState<SearchablePlanet>("Jupiter");
+  const [draftMotionCond, setDraftMotionCond] = useState<PlanetMotionCondition>("retrograde");
+  const [draftAspectA, setDraftAspectA] = useState<SearchablePlanet>("Jupiter");
+  const [draftAspectRel, setDraftAspectRel] = useState<MutualAspectType>("conjunction");
+  const [draftAspectB, setDraftAspectB] = useState<SearchablePlanet>("Saturn");
   const [result, setResult] = useState<PlanetPlacementResult>();
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [progress, setProgress] = useState<number>();
@@ -73,15 +84,22 @@ export default function PlanetPlacementTool() {
     setError("");
   }
 
-  function runSearch(period: typeof dates, selected: typeof placements, place: City, nakshatra?: JanmaNakshatraFilter) {
+  function runSearch(
+    period: typeof dates,
+    selected: typeof placements,
+    place: City,
+    nakshatra?: JanmaNakshatraFilter,
+    motions: PlanetMotionFilter[] = motionFilters,
+    aspects: PlanetAspectFilter[] = aspectFilters,
+  ) {
     clearSearch();
     const lastDay = Date.parse(`${period.to}T00:00:00Z`);
     if (!period.from || !Number.isFinite(lastDay) || period.from > period.to) {
       setError("Choose a valid start and end date in chronological order.");
       return;
     }
-    if (!Object.keys(selected).length && !nakshatra) {
-      setError("Choose a Janma Nakshatra or select a Rashi for at least one planet or Lagna.");
+    if (!Object.keys(selected).length && !nakshatra && !motions.length && !aspects.length) {
+      setError("Choose a Rashi, Janma Nakshatra, Motion, or Aspect condition to search.");
       return;
     }
     const nextDate = new Date(lastDay + DAY_MS).toISOString().split("T")[0];
@@ -94,6 +112,8 @@ export default function PlanetPlacementTool() {
         ayanamsha: ayanamshaMode,
         placements: selected,
         janmaNakshatra: nakshatra,
+        motionFilters: motions,
+        aspectFilters: aspects,
         coordinates: { latitude: place.latitude, longitude: place.longitude },
       },
     }, {
@@ -168,9 +188,28 @@ export default function PlanetPlacementTool() {
     }
   }
 
+  function addMotionFilter() {
+    clearSearch();
+    setMotionFilters((prev) =>
+      prev.some((f) => f.planet === draftMotionPlanet && f.condition === draftMotionCond)
+        ? prev
+        : [...prev, { planet: draftMotionPlanet, condition: draftMotionCond }],
+    );
+  }
+
+  function addAspectFilter() {
+    if (draftAspectA === draftAspectB) return;
+    clearSearch();
+    setAspectFilters((prev) =>
+      prev.some((f) => f.planetA === draftAspectA && f.planetB === draftAspectB && f.relation === draftAspectRel)
+        ? prev
+        : [...prev, { planetA: draftAspectA, planetB: draftAspectB, relation: draftAspectRel }],
+    );
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    runSearch(dates, placements, city, janmaNakshatra);
+    runSearch(dates, placements, city, janmaNakshatra, motionFilters, aspectFilters);
     resultsRef.current?.focus();
   }
 
@@ -229,6 +268,92 @@ export default function PlanetPlacementTool() {
           <p className="tools-hint">{ayanamsha} &middot; {city.timeZone} &middot; Both dates included</p>
           {janmaNakshatra && <p className="tools-hint">Moon's Rashi: {nakshatraRashis.join(" or ")}</p>}
           {initial.shared && <p className="tools-hint">Shared search settings loaded. Select Find matching times to run the search.</p>}
+        </div>
+
+        <div className="research-advanced-filters">
+          <div className="research-adv-row">
+            <label>
+              Motion / Combustion
+              <div className="research-adv-controls">
+                <select value={draftMotionPlanet} onChange={(e) => setDraftMotionPlanet(e.target.value as SearchablePlanet)}>
+                  {MOTION_PLANETS.map((p) => (
+                    <option key={p} value={p}>{pointName(p)}</option>
+                  ))}
+                </select>
+                <select value={draftMotionCond} onChange={(e) => setDraftMotionCond(e.target.value as PlanetMotionCondition)}>
+                  <option value="retrograde">Retrograde (Vakri)</option>
+                  <option value="direct">Direct (Margi)</option>
+                  <option value="combust">Combust (Maudhya)</option>
+                  <option value="non_combust">Non-Combust</option>
+                </select>
+                <button type="button" className="student-learning-detail-link" onClick={addMotionFilter}>
+                  + Add
+                </button>
+              </div>
+            </label>
+
+            <label>
+              Planetary Aspect / Yoga
+              <div className="research-adv-controls">
+                <select value={draftAspectA} onChange={(e) => setDraftAspectA(e.target.value as SearchablePlanet)}>
+                  {SEARCHABLE_PLANETS.map((p) => (
+                    <option key={p} value={p}>{pointName(p)}</option>
+                  ))}
+                </select>
+                <select value={draftAspectRel} onChange={(e) => setDraftAspectRel(e.target.value as MutualAspectType)}>
+                  <option value="conjunction">Conjunct (Yuti)</option>
+                  <option value="opposition">7th Opposition</option>
+                  <option value="vedic_aspect">Vedic Aspect (Drishti)</option>
+                </select>
+                <select value={draftAspectB} onChange={(e) => setDraftAspectB(e.target.value as SearchablePlanet)}>
+                  {SEARCHABLE_PLANETS.map((p) => (
+                    <option key={p} value={p}>{pointName(p)}</option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  className="student-learning-detail-link"
+                  disabled={draftAspectA === draftAspectB}
+                  onClick={addAspectFilter}
+                >
+                  + Add
+                </button>
+              </div>
+            </label>
+          </div>
+
+          {(motionFilters.length > 0 || aspectFilters.length > 0) && (
+            <div className="research-adv-chips" aria-label="Active motion and aspect filters">
+              {motionFilters.map((f) => (
+                <button
+                  key={`${f.planet}-${f.condition}`}
+                  type="button"
+                  className="research-adv-chip"
+                  onClick={() => {
+                    clearSearch();
+                    setMotionFilters((prev) => prev.filter((item) => item !== f));
+                  }}
+                >
+                  {pointName(f.planet)} · {f.condition.replace("_", "-")} ×
+                </button>
+              ))}
+              {aspectFilters.map((f) => (
+                <button
+                  key={`${f.planetA}-${f.relation}-${f.planetB}`}
+                  type="button"
+                  className="research-adv-chip"
+                  onClick={() => {
+                    clearSearch();
+                    setAspectFilters((prev) => prev.filter((item) => item !== f));
+                  }}
+                >
+                  {pointName(f.planetA)}{" "}
+                  {f.relation === "conjunction" ? "conjunct" : f.relation === "opposition" ? "7th opp." : "aspects"}{" "}
+                  {pointName(f.planetB)} ×
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 

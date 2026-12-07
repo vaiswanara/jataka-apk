@@ -65,6 +65,7 @@ export default function FinderCustomRuleSettings({ rules, event, date, placeLabe
     [quickOpen, quickText, event, rules, editingFormulaRuleId],
   );
 
+  const hasVargaCharts = Boolean(chartOptions?.some((opt) => opt.key === "D9" || opt.key === "D10"));
   const quickTemplates: readonly { label: string; name: string; clause: CustomClause }[] = [
     { label: "Lord in House", name: "2nd Lord in 6th", clause: { field: "bhava:lord_placement:2:require", value: 6, negate: false } },
     { label: "Planet in House", name: "Saturn in 6th", clause: { field: "bhava:placement:Saturn:require", value: 6, negate: false } },
@@ -72,6 +73,14 @@ export default function FinderCustomRuleSettings({ rules, event, date, placeLabe
     { label: "Planet in Rashi", name: "Jupiter in Karkataka", clause: { field: "bhava:rashi:Jupiter:require", value: 4, negate: false } },
     { label: "Lord Strong", name: "Lagna Lord Strong", clause: { field: "classical:strength:lord-strong", value: 1, negate: false } },
     { label: "Planet Assoc", name: "Moon-Rahu Assoc", clause: { field: "classical:planet-assoc:Moon", value: "Rahu", negate: false } },
+    ...(hasVargaCharts
+      ? [
+          { label: "D9: 7th Lord in 7th", name: "D9 7th Lord in 7th", clause: { field: "bhava:lord_placement:7:require", value: 7, negate: false, chart: "D9" as CustomChartKey } },
+          { label: "D10: 10th Lord in 10th", name: "D10 10th Lord in 10th", clause: { field: "bhava:lord_placement:10:require", value: 10, negate: false, chart: "D10" as CustomChartKey } },
+          { label: "D7: 5th Lord in 5th", name: "D7 5th Lord in 5th", clause: { field: "bhava:lord_placement:5:require", value: 5, negate: false, chart: "D7" as CustomChartKey } },
+          { label: "D12: 9th Lord in 9th", name: "D12 9th Lord in 9th", clause: { field: "bhava:lord_placement:9:require", value: 9, negate: false, chart: "D12" as CustomChartKey } },
+        ]
+      : []),
   ];
 
   function change(next?: FinderCustomRule) {

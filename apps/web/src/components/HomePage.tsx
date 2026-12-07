@@ -5,6 +5,7 @@ import NavigationSectionSwitch, { type NavigationSectionProps } from "./Navigati
 import { subscribeToAppUpdate, applyAppUpdate, checkForAppUpdate } from "../lib/appUpdate";
 import { logger } from "../lib/logger";
 import { DASHA_GOCHARA_FINDER_TITLE, getPageSection, PLANET_PLACEMENT_FINDER_TITLE } from "../lib/navigationSections";
+import { isPageEnabled, usePageVisibility } from "../lib/pageVisibility";
 import "../styles/homePage.css";
 
 interface HomePageProps extends NavigationSectionProps {
@@ -56,6 +57,7 @@ export default function HomePage({
   const [hasUpdate, setHasUpdate] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
   const isLearningSection = navigationSection === "epata";
+  const pageVisibility = usePageVisibility();
 
   useEffect(() => {
     const unsubscribe = subscribeToAppUpdate((available) => {
@@ -176,11 +178,11 @@ export default function HomePage({
           className={`home-icons-grid ${isLearningSection ? "home-learning-grid" : ""}`}
           aria-label={isLearningSection ? "Learning modules" : "Astrology modules"}
         >
-          {HOME_ITEMS.filter(({ id }) => id !== "refresh" && id !== "whats-new" && getPageSection(id) === navigationSection).map(renderIcon)}
+          {HOME_ITEMS.filter(({ id }) => id !== "refresh" && id !== "whats-new" && getPageSection(id) === navigationSection && isPageEnabled(id, pageVisibility)).map(renderIcon)}
         </section>
 
         <section className="home-icons-grid home-shared-grid" aria-label="Shared app tools">
-          {HOME_ITEMS.filter((item) => item.id === "refresh" || item.id === "whats-new" || getPageSection(item.id) === "shared").map(renderIcon)}
+          {HOME_ITEMS.filter((item) => (item.id === "refresh" || item.id === "whats-new" || getPageSection(item.id) === "shared") && isPageEnabled(item.id, pageVisibility)).map(renderIcon)}
         </section>
 
         {/* Footer Disclaimer */}

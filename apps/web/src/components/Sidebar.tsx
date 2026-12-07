@@ -4,6 +4,7 @@ import { BUILD_INFO } from "../lib/buildInfo";
 import { APP_DISPLAY_NAME } from "../lib/appVersion";
 import { getUnreadMessagesCount, MESSAGES_CHANGED_EVENT } from "../lib/messages";
 import { DASHA_GOCHARA_FINDER_TITLE, getPageSection, PLANET_PLACEMENT_FINDER_TITLE } from "../lib/navigationSections";
+import { isPageEnabled, usePageVisibility } from "../lib/pageVisibility";
 import NavigationSectionSwitch, { type NavigationSectionProps } from "./NavigationSectionSwitch";
 
 export type AppPageId = "home" | "jataka" | "epata" | "live-classes" | "tools" | "research" | "matching" | "matrimony-book" | "match-finder" | "profiles" | "panchanga" | "sankalpa" | "astroclock" | "muhurtha" | "finder" | "muhurtha-finder" | "settings" | "about" | "support" | "privacy" | "messages" | "prashna" | "terminal" | "astrology-fundamentals" | "student-learning" | "chart-practice" | "dasha-gochara-lab" | "jataka-analyzer" | "rule-studio" | "birth-death";
@@ -400,6 +401,7 @@ export default function Sidebar({
   hasUnreadUpdates = false,
 }: SidebarProps) {
   const [unreadCount, setUnreadCount] = useState(getUnreadMessagesCount);
+  const pageVisibility = usePageVisibility();
 
   useEffect(() => {
     const handler = () => setUnreadCount(getUnreadMessagesCount());
@@ -444,7 +446,7 @@ export default function Sidebar({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen]);
 
-  const visiblePages =
+  const visiblePages = (
     navigationSection === "jataka"
       ? APP_PAGES.filter(({ id }) => {
           const sec = getPageSection(id);
@@ -454,7 +456,8 @@ export default function Sidebar({
           ...APP_PAGES.filter(({ id }) => id === "home"),
           ...APP_PAGES.filter(({ id }) => getPageSection(id) === navigationSection),
           ...APP_PAGES.filter(({ id }) => id !== "home" && getPageSection(id) === "shared"),
-        ];
+        ]
+  ).filter(({ id }) => isPageEnabled(id, pageVisibility));
 
   function renderPage(page: PageMenuItem) {
     const { id } = page;

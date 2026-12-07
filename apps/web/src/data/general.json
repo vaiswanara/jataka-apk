@@ -1,0 +1,32 @@
+{
+  "pages": {
+    "jataka": true,
+    "matching": true,
+    "profiles": true,
+    "sankalpa": true,
+    "panchanga": true,
+    "muhurtha": true,
+    "prashna": true,
+    "astroclock": true,
+    "matrimony-book": true,
+    "birth-death": true,
+    "messages": true,
+    "epata": true,
+    "live-classes": true,
+    "student-learning": true,
+    "chart-practice": true,
+    "jataka-analyzer": true,
+    "tools": true,
+    "dasha-gochara-lab": true,
+    "match-finder": true,
+    "muhurtha-finder": true,
+    "research": true,
+    "terminal": true,
+    "astrology-fundamentals": true,
+    "rule-studio": true,
+    "settings": true,
+    "about": true,
+    "support": true,
+    "privacy": true
+  }
+}

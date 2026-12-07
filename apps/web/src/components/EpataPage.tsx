@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from "react";
-import { BookOpen, FileText, Globe, Share2, Download, Copy, Check, ExternalLink } from "lucide-react";
+import { BookOpen, FileText, Globe, Share2, Download, Copy, Check, ExternalLink, Sparkles } from "lucide-react";
 import { DocxReaderModal } from "./DocxReaderModal";
 import {
   loadLessons,
@@ -758,6 +758,20 @@ export default function EpataPage({
                           </a>
                         )}
 
+                        {/* NotebookLM AI Study Link Icon (Only shown if notebookUrl exists) */}
+                        {lesson.notebookUrl && (
+                          <a
+                            href={lesson.notebookUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="epata-card-icon-btn notebook-btn"
+                            title="Open in NotebookLM (AI Study)"
+                            aria-label="Open in NotebookLM"
+                          >
+                            <Sparkles size={17} />
+                          </a>
+                        )}
+
                         {/* External Web Resource Link Icon (Only shown if url exists, icon only) */}
                         {(lesson.url || ((lesson.title?.includes("KA01") || lesson.id?.includes("QSoXOqu8Z8E")) ? "https://epata-notes.pages.dev" : "")) && (
                           <a
@@ -896,6 +910,18 @@ export default function EpataPage({
                   </a>
                 )}
 
+                {activeLesson.notebookUrl && (
+                  <a
+                    href={activeLesson.notebookUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="epata-player-btn"
+                    title="Ask AI & Study in Google NotebookLM"
+                  >
+                    ✨ Open in NotebookLM ↗
+                  </a>
+                )}
+
                 {activeLesson.url && (
                   <a
                     href={activeLesson.url}
@@ -993,6 +1019,7 @@ export default function EpataPage({
                     ? "https://epata-notes.pages.dev/kannada/astrology/2025/KA01.docx"
                     : "");
                 const pdf = downloadModalLesson.pdfLink || "";
+                const notebook = downloadModalLesson.notebookUrl || "";
                 const customUrl =
                   downloadModalLesson.url ||
                   ((downloadModalLesson.title?.includes("KA01") ||
@@ -1019,6 +1046,13 @@ export default function EpataPage({
                     icon: "📄",
                     url: pdf,
                     downloadable: true,
+                  },
+                  notebook && {
+                    key: "notebook",
+                    label: "NotebookLM",
+                    icon: "✨",
+                    url: notebook,
+                    downloadable: false,
                   },
                   customUrl && {
                     key: "custom",

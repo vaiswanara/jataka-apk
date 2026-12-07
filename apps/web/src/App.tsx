@@ -13,6 +13,7 @@ import { logger } from "./lib/logger";
 import { APP_DISPLAY_NAME } from "./lib/appVersion";
 import { hasUnreadChangelog, markChangelogSeen } from "./lib/changelog";
 import { getPageSection, type NavigationSection } from "./lib/navigationSections";
+import { isPageEnabled, usePageVisibility } from "./lib/pageVisibility";
 import "./styles/jataka.css";
 import "./styles/navigation.css";
 import "./styles/dailyPanchanga.css";
@@ -134,6 +135,13 @@ function getInitialActivePage(): AppPageId {
 
 export default function App() {
   const [activePage, setActivePage] = useState<AppPageId>(getInitialActivePage);
+  const pageVisibility = usePageVisibility();
+
+  useEffect(() => {
+    if (!isPageEnabled(activePage, pageVisibility)) {
+      setActivePage("home");
+    }
+  }, [activePage, pageVisibility]);
   const [matchingReturnPage, setMatchingReturnPage] = useState<AppPageId | null>(null);
   const [isWhatsNewOpen, setIsWhatsNewOpen] = useState(false);
   const [hasUnreadUpdates, setHasUnreadUpdates] = useState(hasUnreadChangelog);

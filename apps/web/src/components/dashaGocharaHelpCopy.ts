@@ -13,7 +13,7 @@ interface FinderGuide extends HelpDialogCopy {
 
 export const DASHA_GOCHARA_HELP_COPY: Record<HelpLanguage, FinderGuide> = {
   en: {
-    title: "Dasha & Gochara Finder Guide",
+    title: "Dasha & Gochara Lab Guide",
     close: "Close",
     languages: "Help language",
     intro: "Study how natal chart connections, Vimshottari Dasha and planetary transits overlap. Use a finder to search a date range, or Study Timeline to examine one moment closely.",
