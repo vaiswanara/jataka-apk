@@ -695,35 +695,6 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
     changeConditions({ resultHeaders: nextHeaders, resultOrder: nextOrder });
   };
 
-  const handleBulkSectionPolarity = (headerId: string, action: ResultCardPolarity | "clear") => {
-    const startIdx = orderedEntries.findIndex((e) => e.id === headerId);
-    if (startIdx < 0) return;
-    const headerEntry = orderedEntries[startIdx];
-    const headerLevel = headerEntry.kind === "header" ? headerEntry.level : 2;
-    const targetIds: string[] = [];
-    for (let i = startIdx + 1; i < orderedEntries.length; i++) {
-      const curr = orderedEntries[i];
-      if (curr.kind === "header" && curr.level <= headerLevel) break;
-      if (curr.kind === "item") targetIds.push(curr.item.id);
-    }
-    if (targetIds.length === 0) return;
-    const nextMeta = { ...(overrides?.resultCardMeta ?? {}) };
-    for (const id of targetIds) {
-      const existing = nextMeta[id] ?? {};
-      if (action === "clear") {
-        const { polarity: _removed, ...rest } = existing;
-        if (!rest.customTitle && !rest.reference && !rest.explanation) {
-          delete nextMeta[id];
-        } else {
-          nextMeta[id] = rest;
-        }
-      } else {
-        nextMeta[id] = { ...existing, polarity: action };
-      }
-    }
-    changeConditions({ resultCardMeta: nextMeta });
-  };
-
   const handleRemoveResultCard = (itemId: string, displayTitle: string) => {
     if (!window.confirm(`Remove "${displayTitle}" from active conditions?`)) return;
 
@@ -1871,24 +1842,6 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
                             {entry.reference && <span className="ja-section-header-ref">{entry.reference}</span>}
                           </div>
                           <span className="ja-section-header-actions">
-                            <select
-                              aria-label={`Set polarity for all cards in ${entry.title}`}
-                              title="Bulk-set Polarity for all cards in this section"
-                              className="ja-section-polarity-select"
-                              value=""
-                              onClick={(e) => e.stopPropagation()}
-                              onChange={(e) => {
-                                e.stopPropagation();
-                                const val = e.target.value as ResultCardPolarity | "clear" | "";
-                                if (val) handleBulkSectionPolarity(entry.id, val);
-                              }}
-                            >
-                              <option value="">Polarity ▾</option>
-                              <option value="favourable">All: Favourable</option>
-                              <option value="challenging">All: Challenging</option>
-                              <option value="neutral">All: Neutral</option>
-                              <option value="clear">Clear section polarity</option>
-                            </select>
                             <button
                               type="button"
                               className="ja-section-icon-btn"

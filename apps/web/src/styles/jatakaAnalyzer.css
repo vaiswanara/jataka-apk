@@ -1928,17 +1928,6 @@
   flex-shrink: 0;
 }
 
-.ja-section-polarity-select {
-  font-size: 0.72rem;
-  font-weight: 600;
-  padding: 0.14rem 0.35rem;
-  border-radius: 0.35rem;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  color: #334155;
-  cursor: pointer;
-}
-
 .ja-section-icon-btn {
   display: inline-flex;
   align-items: center;
