@@ -49,14 +49,19 @@ This guide documents all **Custom Commands (Quick Formula / Bulk Rules)** suppor
 
 ## 2. Supported Custom Commands
 
-### 1. Placement (House / Rashi)
-Checks whether a planet or house lord is placed in (or excluded from) a specific House (`H1–H12`) or Rashi (`R1–R12`).
-- **Syntax:** `[Chart:] <Planet|Lx> <in|notin|not in> <Hx|Rx>`
+### 1. Placement (House / Rashi) & House Malefic Checks
+Checks whether a planet or house lord is placed in (or excluded from) a specific House (`H1–H12`) or Rashi (`R1–R12`), or checks multi-malefic occupancy / aspect on a house.
+- **Syntax:**
+  - `[Chart:] <Planet|Lx> <in|notin|not in> <Hx|Rx>`
+  - `[Chart:] 2+ Malefics in <Hx>` (two or more of `Sun`, `Mars`, `Saturn`, `Rahu`, `Ketu` occupy `<Hx>`)
+  - `[Chart:] Malefic aspects <Hx>` (any natural malefic `Sun`, `Mars`, `Saturn`, `Rahu`, `Ketu` aspects `<Hx>`)
 - **Examples:**
   ```text
   L2 in H11
   Ku notin H8
   D9: Sk in R12
+  2+ Malefics in H6
+  Malefic aspects H6
   ```
 
 ### 2. Placement from Reference Anchor (`JR`, `JL`, `TR`, `TL`, `PR`, `PL`)
@@ -89,7 +94,7 @@ Checks if a planet or house lord aspects (or does not aspect) a House, Rashi (Si
   ```
 
 ### 4. Conjunction (Yuti)
-Checks if a planet or house lord is conjunct (or not conjunct) with another Planet, House Lord, or located in a House.
+Checks if a planet or house lord is conjunct (or not conjunct) with another Planet, House Lord, or located in a House. *(Note: Shared lordship—one planet owning two houses—is not treated as a planetary conjunction.)*
 - **Syntax:** `[Chart:] <Planet|Lx> <conjunct|conj|with|noconjunct|notconjunct|not conjunct> <Planet|Ly|Hx>`
 - **Examples:**
   ```text
@@ -117,11 +122,11 @@ Checks if two house lords are in mutual sign exchange (Parivartana Yoga).
   ```
 
 ### 7. Dignity, Strength, Maitri & Avastha
-Checks strength, sign dignity, Panchadha/Natural Maitri, or non-combust / non-retrograde status of a planet or house lord.
-*(Note: Strength `Strong`/`Weak` applies to House Lords `L1–L12`. Dignity/Maitri/Avastha for individual planets excludes `Ra` and `Ke`; `Combust`/`Retrograde` require `is not`.)*
+Checks strength, sign dignity, Panchadha/Natural Maitri, or combust / retrograde status of a planet or house lord.
+*(Note: Strength `Strong`/`Weak` works for both House Lords `L1–L12` and Planets. Sign Dignity/Maitri/Avastha for individual planets excludes `Ra` and `Ke`.)*
 - **Syntax:** `[Chart:] <Planet|Lx> is [not] <State>`
 - **Supported States:**
-  - **Strength (Lords only):** `Strong`, `Weak`
+  - **Strength (Lords & Planets):** `Strong`, `Weak`
   - **Dignity:** `Own` (`Own sign`, `Swakshetra`), `Exalted` (`Uccha`, `Uchcha`), `Debilitated` (`Neecha`)
   - **Avastha (must use `is not`):** `not Combust` (`Astangata`/`Ashtangatha`), `not Retrograde` (`Vakri`)
   - **Panchadha Maitri:** `GF` (`Great Friend`), `Friendly`, `F` (`Friend`, `Mitra`), `N` (`Neutral`, `Sama`), `E` (`Enemy`, `Shatru`), `GE` (`Great Enemy`)
@@ -155,13 +160,16 @@ Checks whether the active Mahadasha and Antardasha are ruled by the two specifie
   MD-AD of L5 & L10
   ```
 
-### 10. SAV House Comparison
-Compares Sarvashtakavarga (SAV) bindus of one house against another.
-- **Syntax:** `SAV <Hx> > <Hy>`
+### 10. SAV & Shadbala Comparisons
+Compares Sarvashtakavarga (SAV) bindus of two houses, or compares normalized Shadbala strength ratios of two house lords.
+- **Syntax:**
+  - `SAV <Hx> > <Hy>`
+  - `Shadbala <Lx> > <Ly>`
 - **Examples:**
   ```text
   SAV H6 > H1
   SAV H11 > H12
+  Shadbala L1 > L6
   ```
 
 ---
@@ -243,7 +251,7 @@ First activate a chart in the Terminal with `load <number>` or `chart <YYYY-MM-D
 
 ## 5. AI-Generated Profiles, Section Headers & Explanations (JSON)
 
-For generating full **Jataka Analyzer Profiles** via Google Gemini or ChatGPT (including **Special Conditions**, **Section Headers** via `resultHeaders` + `resultOrder`, **Classical Shloka References** via `resultCardMeta[].reference`, and **Horoscope Effect / Phala Explanations** via `resultCardMeta[].explanation`), see **`Jataka_Analyzer_AI_Reference.md`** and import the generated JSON via **Profile → + Manage → Import Profile (JSON)** or **Import Profile Code**.
+For generating full **Jataka Analyzer Profiles** via Google Gemini or ChatGPT (including **Special Conditions**, **Section Headers** via `resultHeaders` + `resultOrder`, **Classical Shloka References** via `resultCardMeta[].reference`, **Horoscope Effect / Phala Explanations** via `resultCardMeta[].explanation`, and **Outcome Polarity Colors** via `resultCardMeta[].polarity` = `"favourable" | "challenging" | "neutral"`), see **`Jataka_Analyzer_AI_Reference.md`** and import the generated JSON via **Profile → + Manage → Import Profile (JSON)** or **Import Profile Code**.
 
 ---
 

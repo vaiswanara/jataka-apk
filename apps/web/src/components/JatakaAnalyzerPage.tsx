@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import type { ResultCardPolarity } from "../lib/jatakaExtendedConditions";
 import { CheckCircle2, ChevronDown, ChevronUp, Code2, Copy, HelpCircle, ListChecks, Pencil, Plus, Printer, Search, Settings, Users, X, XCircle } from "lucide-react";
 import { cityByKey, getAllCities } from "../engine/cities";
 import { birthUtcOffsetHours } from "../lib/format";
@@ -74,6 +75,26 @@ const DEFAULT_SAMPLE = {
   time: "10:30",
   cityKey: "bengaluru",
 };
+
+function resolveBadgeTone(status: "pass" | "fail", polarity?: ResultCardPolarity): { toneClass: string; tooltip: string } {
+  if (!polarity) {
+    return {
+      toneClass: "tone-unset",
+      tooltip: status === "pass" ? "Condition matched (polarity not set)" : "Condition not matched (polarity not set)",
+    };
+  }
+  if (polarity === "favourable") {
+    return status === "pass"
+      ? { toneClass: "tone-favourable", tooltip: "Favourable (Shubham)" }
+      : { toneClass: "tone-challenging", tooltip: "Favourable Yoga Absent" };
+  }
+  if (polarity === "challenging") {
+    return status === "pass"
+      ? { toneClass: "tone-challenging", tooltip: "Challenging (Ashubham)" }
+      : { toneClass: "tone-favourable", tooltip: "No Affliction (Shubham)" };
+  }
+  return { toneClass: "tone-neutral", tooltip: "Neutral (Contextual)" };
+}
 
 type ResultFilter = "all" | "pass" | "fail";
 
@@ -170,7 +191,7 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
   const [metaEditor, setMetaEditor] = useState<
     | { kind: "new-header"; level: 1 | 2 | 3 | 4; title: string; reference: string }
     | { kind: "edit-header"; id: string; level: 1 | 2 | 3 | 4; title: string; reference: string }
-    | { kind: "edit-card"; id: string; originalTitle: string; customTitle: string; reference: string; explanation: string }
+    | { kind: "edit-card"; id: string; originalTitle: string; customTitle: string; reference: string; explanation: string; polarity: ResultCardPolarity | "" }
     | null
   >(null);
   const metaDialog = useRef<HTMLDialogElement>(null);
@@ -627,6 +648,7 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
       customTitle: existing?.customTitle ?? "",
       reference: existing?.reference ?? "",
       explanation: existing?.explanation ?? "",
+      polarity: existing?.polarity ?? "",
     });
     metaDialog.current?.showModal();
   };
@@ -654,11 +676,12 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
       const customTitle = metaEditor.customTitle.trim() || undefined;
       const reference = metaEditor.reference.trim() || undefined;
       const explanation = metaEditor.explanation.trim() || undefined;
+      const polarity = metaEditor.polarity || undefined;
       const nextMeta = { ...(overrides?.resultCardMeta ?? {}) };
-      if (!customTitle && !reference && !explanation) {
+      if (!customTitle && !reference && !explanation && !polarity) {
         delete nextMeta[metaEditor.id];
       } else {
-        nextMeta[metaEditor.id] = { customTitle, reference, explanation };
+        nextMeta[metaEditor.id] = { customTitle, reference, explanation, polarity };
       }
       changeConditions({ resultCardMeta: nextMeta });
     }
@@ -670,6 +693,35 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
     const nextHeaders = (overrides?.resultHeaders ?? []).filter((h) => h.id !== headerId);
     const nextOrder = (overrides?.resultOrder ?? []).filter((id) => id !== headerId);
     changeConditions({ resultHeaders: nextHeaders, resultOrder: nextOrder });
+  };
+
+  const handleBulkSectionPolarity = (headerId: string, action: ResultCardPolarity | "clear") => {
+    const startIdx = orderedEntries.findIndex((e) => e.id === headerId);
+    if (startIdx < 0) return;
+    const headerEntry = orderedEntries[startIdx];
+    const headerLevel = headerEntry.kind === "header" ? headerEntry.level : 2;
+    const targetIds: string[] = [];
+    for (let i = startIdx + 1; i < orderedEntries.length; i++) {
+      const curr = orderedEntries[i];
+      if (curr.kind === "header" && curr.level <= headerLevel) break;
+      if (curr.kind === "item") targetIds.push(curr.item.id);
+    }
+    if (targetIds.length === 0) return;
+    const nextMeta = { ...(overrides?.resultCardMeta ?? {}) };
+    for (const id of targetIds) {
+      const existing = nextMeta[id] ?? {};
+      if (action === "clear") {
+        const { polarity: _removed, ...rest } = existing;
+        if (!rest.customTitle && !rest.reference && !rest.explanation) {
+          delete nextMeta[id];
+        } else {
+          nextMeta[id] = rest;
+        }
+      } else {
+        nextMeta[id] = { ...existing, polarity: action };
+      }
+    }
+    changeConditions({ resultCardMeta: nextMeta });
   };
 
   const handleRemoveResultCard = (itemId: string, displayTitle: string) => {
@@ -807,6 +859,20 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
   const passRate = analysis && analysis.totalCount > 0
     ? Math.round((analysis.passedCount / analysis.totalCount) * 100)
     : 0;
+
+  const polarityCounts = useMemo(() => {
+    const counts = { favourable: 0, challenging: 0, neutral: 0, unset: 0 };
+    if (!analysis) return counts;
+    for (const item of analysis.items) {
+      const pol = overrides?.resultCardMeta?.[item.id]?.polarity;
+      const { toneClass } = resolveBadgeTone(item.status, pol);
+      if (toneClass === "tone-favourable") counts.favourable += 1;
+      else if (toneClass === "tone-challenging") counts.challenging += 1;
+      else if (toneClass === "tone-neutral") counts.neutral += 1;
+      else counts.unset += 1;
+    }
+    return counts;
+  }, [analysis, overrides?.resultCardMeta]);
 
   const clearAllConditions = () => {
     if (
@@ -1248,6 +1314,23 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
             rules={visibleProfileRules}
             selectedRuleIds={selectedRuleIds}
             onChangeSelectedRuleIds={(nextIds) => changeConditions({ customRuleIds: nextIds })}
+            getRulePolarity={(ruleId) => overrides?.resultCardMeta?.[`custom-${ruleId}`]?.polarity ?? ""}
+            onChangeRulePolarity={(ruleId, polarity) => {
+              const cardId = `custom-${ruleId}`;
+              const nextMeta = { ...(overrides?.resultCardMeta ?? {}) };
+              const existing = nextMeta[cardId] ?? {};
+              if (!polarity) {
+                const { polarity: _removed, ...rest } = existing;
+                if (!rest.customTitle && !rest.reference && !rest.explanation) {
+                  delete nextMeta[cardId];
+                } else {
+                  nextMeta[cardId] = rest;
+                }
+              } else {
+                nextMeta[cardId] = { ...existing, polarity };
+              }
+              changeConditions({ resultCardMeta: nextMeta });
+            }}
             event={topicId as SunriseEvent}
             date={date}
             placeLabel={chartState.placeLabel ?? city.name}
@@ -1625,9 +1708,23 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
                   >
                     {showInlineConditions ? "Hide Inline" : "Inline Conditions"}
                   </button>
-                  <button type="button" className="ja-clear-btn" onClick={openSettingsDialog}>
-                    Popup
-                  </button>
+                  <div className="ja-header-btn-group" role="group" aria-label="Add section header">
+                    <span className="ja-header-group-label">
+                      <Plus size={12} aria-hidden="true" />
+                      Header
+                    </span>
+                    {([1, 2, 3, 4] as const).map((lvl) => (
+                      <button
+                        key={lvl}
+                        type="button"
+                        className={`ja-heading-btn ja-heading-btn-h${lvl}`}
+                        onClick={() => handleAddSectionHeader(lvl)}
+                        title={`Add H${lvl} ${lvl <= 2 ? "Header" : "Sub-Header"}`}
+                      >
+                        H{lvl}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
 
@@ -1650,23 +1747,28 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
                     </button>
                   ))}
                 </div>
-                <div className="ja-header-btn-group" role="group" aria-label="Add section header">
-                  <span className="ja-header-group-label">
-                    <Plus size={12} aria-hidden="true" />
-                    Header
-                  </span>
-                  {([1, 2, 3, 4] as const).map((lvl) => (
-                    <button
-                      key={lvl}
-                      type="button"
-                      className={`ja-heading-btn ja-heading-btn-h${lvl}`}
-                      onClick={() => handleAddSectionHeader(lvl)}
-                      title={`Add H${lvl} ${lvl <= 2 ? "Header" : "Sub-Header"}`}
-                    >
-                      H{lvl}
-                    </button>
-                  ))}
-                </div>
+                {analysis && (polarityCounts.favourable + polarityCounts.challenging + polarityCounts.neutral > 0) && (
+                  <div className="ja-score-badges ja-polarity-summary" aria-label="Polarity outcome summary">
+                    <span className="ja-score-pill pass" title="Favourable / No Affliction (Green)">
+                      <span className="ja-polarity-label">Favourable: </span>
+                      {polarityCounts.favourable}
+                    </span>
+                    <span className="ja-score-pill fail" title="Challenging / Absent Yoga (Red)">
+                      <span className="ja-polarity-label">Challenging: </span>
+                      {polarityCounts.challenging}
+                    </span>
+                    <span className="ja-score-pill tone-neutral" title="Neutral / Contextual (Yellow)">
+                      <span className="ja-polarity-label">Neutral: </span>
+                      {polarityCounts.neutral}
+                    </span>
+                    {polarityCounts.unset > 0 && (
+                      <span className="ja-score-pill neutral" title="Polarity not set (Ash)">
+                        <span className="ja-polarity-label">Unset: </span>
+                        {polarityCounts.unset}
+                      </span>
+                    )}
+                  </div>
+                )}
                 {(orderedEntries.length > 1 || (analysis && analysis.totalCount > 0)) && (
                   <div className="ja-toolbar-actions">
                     {orderedEntries.length > 1 && (
@@ -1769,6 +1871,24 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
                             {entry.reference && <span className="ja-section-header-ref">{entry.reference}</span>}
                           </div>
                           <span className="ja-section-header-actions">
+                            <select
+                              aria-label={`Set polarity for all cards in ${entry.title}`}
+                              title="Bulk-set Polarity for all cards in this section"
+                              className="ja-section-polarity-select"
+                              value=""
+                              onClick={(e) => e.stopPropagation()}
+                              onChange={(e) => {
+                                e.stopPropagation();
+                                const val = e.target.value as ResultCardPolarity | "clear" | "";
+                                if (val) handleBulkSectionPolarity(entry.id, val);
+                              }}
+                            >
+                              <option value="">Polarity ▾</option>
+                              <option value="favourable">All: Favourable</option>
+                              <option value="challenging">All: Challenging</option>
+                              <option value="neutral">All: Neutral</option>
+                              <option value="clear">Clear section polarity</option>
+                            </select>
                             <button
                               type="button"
                               className="ja-section-icon-btn"
@@ -1822,7 +1942,7 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
                           setDragOverResultId(null);
                         }}
                         title="Drag to reorder"
-                        className={`ja-result-item ${item.status}${draggedResultId === item.id ? " ja-dragging" : ""}${dragOverResultId === item.id && draggedResultId !== item.id ? " ja-drag-over" : ""}`}
+                        className={`ja-result-item ${item.status} ${resolveBadgeTone(item.status, cardMeta?.polarity).toneClass}${draggedResultId === item.id ? " ja-dragging" : ""}${dragOverResultId === item.id && draggedResultId !== item.id ? " ja-drag-over" : ""}`}
                       >
                         <div className="ja-result-main">
                           <div className="ja-result-title">{cardMeta?.customTitle || item.title}</div>
@@ -1856,7 +1976,10 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
                               <X size={13} aria-hidden="true" />
                             </button>
                           </div>
-                          <span className={`ja-status-badge ${item.status}`}>
+                          <span
+                            className={`ja-status-badge ${item.status} ${resolveBadgeTone(item.status, cardMeta?.polarity).toneClass}`}
+                            title={resolveBadgeTone(item.status, cardMeta?.polarity).tooltip}
+                          >
                             {item.status === "pass" ? <CheckCircle2 size={13} /> : <XCircle size={13} />}
                             {item.status === "pass" ? "PASS" : "FAIL"}
                           </span>
@@ -2032,21 +2155,40 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
                   />
                 </label>
                 {metaEditor.kind === "edit-card" && (
-                  <label className="ja-field">
-                    <span>Effect / Explanation in Horoscope (Phala) (optional)</span>
-                    <textarea
-                      rows={3}
-                      maxLength={500}
-                      placeholder="e.g. Grants strong intellect, wisdom, respect in society, and steady rise in status."
-                      value={metaEditor.explanation}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setMetaEditor((prev) =>
-                          prev && prev.kind === "edit-card" ? { ...prev, explanation: val } : prev,
-                        );
-                      }}
-                    />
-                  </label>
+                  <>
+                    <label className="ja-field">
+                      <span>Effect / Explanation in Horoscope (Phala) (optional)</span>
+                      <textarea
+                        rows={3}
+                        maxLength={500}
+                        placeholder="e.g. Grants strong intellect, wisdom, respect in society, and steady rise in status."
+                        value={metaEditor.explanation}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setMetaEditor((prev) =>
+                            prev && prev.kind === "edit-card" ? { ...prev, explanation: val } : prev,
+                          );
+                        }}
+                      />
+                    </label>
+                    <label className="ja-field">
+                      <span>Rule Polarity / Outcome Color (optional)</span>
+                      <select
+                        value={metaEditor.polarity}
+                        onChange={(e) => {
+                          const val = e.target.value as ResultCardPolarity | "";
+                          setMetaEditor((prev) =>
+                            prev && prev.kind === "edit-card" ? { ...prev, polarity: val } : prev,
+                          );
+                        }}
+                      >
+                        <option value="">Not set (Ash background)</option>
+                        <option value="favourable">Favourable — PASS: Green, FAIL: Red</option>
+                        <option value="challenging">Challenging — PASS: Red, FAIL: Green (No Affliction)</option>
+                        <option value="neutral">Neutral (Contextual) — PASS / FAIL: Yellow</option>
+                      </select>
+                    </label>
+                  </>
                 )}
               </div>
             </div>

@@ -78,7 +78,60 @@
       "custom-sutra-mwx1mpli-w9k2-14",
       "custom-sutra-mwx1mpli-w9k2-13",
       "custom-sutra-mwx1mpli-w9k2-12"
-    ]
+    ],
+    "resultCardMeta": {
+      "custom-sutra-mwx1mpli-w9k2-1": {
+        "polarity": "favourable"
+      },
+      "custom-sutra-mwx1mpli-w9k2-2": {
+        "polarity": "favourable"
+      },
+      "custom-sutra-mwx1mpli-w9k2-3": {
+        "polarity": "favourable"
+      },
+      "custom-sutra-mwx1mpli-w9k2-5": {
+        "polarity": "favourable"
+      },
+      "custom-sutra-mwx1mpli-w9k2-6": {
+        "polarity": "favourable"
+      },
+      "custom-sutra-mwx1mpli-w9k2-7": {
+        "polarity": "favourable"
+      },
+      "custom-sutra-mwx1mpli-w9k2-8": {
+        "polarity": "favourable"
+      },
+      "custom-sutra-mwx1mpli-w9k2-9": {
+        "polarity": "favourable"
+      },
+      "custom-sutra-mwx1mpli-w9k2-10": {
+        "polarity": "favourable"
+      },
+      "custom-sutra-mwx1mpli-w9k2-11": {
+        "polarity": "favourable"
+      },
+      "custom-sutra-mwx1mpli-w9k2-12": {
+        "polarity": "favourable"
+      },
+      "custom-sutra-mwx1mpli-w9k2-13": {
+        "polarity": "favourable"
+      },
+      "custom-sutra-mwx1mpli-w9k2-14": {
+        "polarity": "favourable"
+      },
+      "custom-quick-mwx1vld7-0-xymn": {
+        "polarity": "favourable"
+      },
+      "custom-quick-mwx1vld8-1-bpj7": {
+        "polarity": "favourable"
+      },
+      "custom-quick-mwx1vld9-2-y4ek": {
+        "polarity": "favourable"
+      },
+      "custom-quick-mwx1vld9-3-lkk0": {
+        "polarity": "favourable"
+      }
+    }
   },
   "customRules": []
 }

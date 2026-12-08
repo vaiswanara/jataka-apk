@@ -10,7 +10,7 @@
 
 Copy and paste a prompt like this along with this file:
 
-> *"Using `Jataka_Analyzer_AI_Reference.md`, create a Jataka Analyzer Profile JSON (for Import Profile Code) for **[Topic Name, e.g., Rajayoga / Medical Career / Foreign Travel]** with 10–15 classical astrological rules. Use exact field keys, option values, and chart keys from the reference. Group the rules logically using topic-appropriate section headers in `conditions.resultHeaders` (with `level` 2 or 3) and order all headers and rule IDs (`"header:..."`, `"bhava-..."`, `"custom-..."`) in `conditions.resultOrder`. For each rule, include `conditions.resultCardMeta["custom-<ruleId>"]` (or `"bhava-<bhavaKey>"`) with an optional `explanation` describing what astrological effect/result (Phala) this condition produces in the horoscope, and where a verified Classical Reference / Shloka exists (e.g., BPHS, Phaladeepika, Saravali, Jataka Parijata), include the grantha, chapter/shloka, and short Sanskrit/meaning in `reference` (and optionally a brief summary in `note`, max 160 chars). Only cite a shloka/verse if you are certain it is authentic; otherwise omit the verse number. Output ONLY valid JSON inside a single ` ```json ` code block with NO citation brackets (like `[1]` or `[3-10]`) inside the JSON."*
+> *"Using `Jataka_Analyzer_AI_Reference.md`, create a Jataka Analyzer Profile JSON (for Import Profile Code) for **[Topic Name, e.g., Rajayoga / Medical Career / Foreign Travel]** with 10–15 classical astrological rules. Use exact field keys, option values, and chart keys from the reference. Group the rules logically using topic-appropriate section headers in `conditions.resultHeaders` (with `level` 2 or 3) and order all headers and rule IDs (`"header:..."`, `"bhava-..."`, `"custom-..."`) in `conditions.resultOrder`. For each rule, include `conditions.resultCardMeta["custom-<ruleId>"]` (or `"bhava-<bhavaKey>"`) with `polarity` (`"favourable"`, `"challenging"`, or `"neutral"`), an optional `explanation` describing what astrological effect/result (Phala) this condition produces in the horoscope, and where a verified Classical Reference / Shloka exists (e.g., BPHS, Phaladeepika, Saravali, Jataka Parijata), include the grantha, chapter/shloka, and short Sanskrit/meaning in `reference` (and optionally a brief summary in `note`, max 160 chars). Only cite a shloka/verse if you are certain it is authentic; otherwise omit the verse number. Output ONLY valid JSON inside a single ` ```json ` code block with NO citation brackets (like `[1]` or `[3-10]`) inside the JSON."*
 
 ---
 
@@ -167,8 +167,13 @@ Each Custom Rule has:
 | `classical:dignity:lord-own` / `-exalted` / `-debilitated` / `-combust` / `-retrograde` | Bhava Lord Dignity | Lord (`1`–`12`) |
 | `classical:dignity:lord-nat-friend` / `-nat-neutral` / `-nat-enemy` | Natural Friendship (Bhava Lord) | Lord (`1`–`12`) |
 | `classical:dignity:lord-pm-friendly` / `-pm-gf` / `-pm-friend` / `-pm-neutral` / `-pm-enemy` / `-pm-ge` | Panchadha Maitri (Bhava Lord) | Lord (`1`–`12`) |
+| `classical:strength:planet-strong` / `-planet-weak` | Planet Strength (Shadbala / Dignity) | Planet (`"Sun"`..`"Ketu"`) |
 | `classical:strength:lord-strong` / `-lord-weak` | Bhava Lord Strength | Lord (`1`–`12`) |
+| `classical:shadbala-lord-gt:<H>` | Lord `<H>` normalized Shadbala ratio > Lord | Lord (`1`–`12`) |
+| `classical:sav-gt:<H>` | House `<H>` SAV Bindus > House | House (`1`–`12`) |
 | `classical:house-benefic-influence` | Favourable (Benefic) influence on House | House (`1`–`12`) |
+| `classical:house-malefics-2plus` | Two or more Natural Malefics (`Sun`, `Mars`, `Saturn`, `Rahu`, `Ketu`) in House | House (`1`–`12`) |
+| `classical:house-malefic-aspect` | Natural Malefic aspect on House (`Sun`, `Mars`, `Saturn`, `Rahu`, `Ketu`) | House (`1`–`12`) |
 | `classical:pushkara:planet` | Point in Pushkara Navamsha | `"Lagna"` or Planet |
 | `classical:bav:4plus` / `classical:bav:5plus` | Planet BAV >= 4 / >= 5 Bindus | Planet (`"Sun"`..`"Saturn"`) |
 
@@ -190,7 +195,8 @@ Each Custom Rule has:
 | `classical:lord-aspect-rashi:<H>` | Lord `<H>` aspects Rashi | Rashi (`0`–`11`) |
 | `classical:lord-house-assoc:<H>` | Lord `<H>` associated with House | House (`1`–`12`) |
 | `classical:lord-fav-assoc:<H>` / `classical:lord-adv-assoc:<H>` | Lord `<H>` favourably/adversely associated with Lord | Lord (`1`–`12`) |
-| `classical:lord-conj:<H>` | Lord `<H>` conjoined with Lord | Lord (`1`–`12`) |
+| `classical:lord-conj:<H>` | Lord `<H>` conjoined with Lord (excludes shared lordship) | Lord (`1`–`12`) |
+| `classical:parivartana:<H>` | Lord `<H>` in Parivartana (sign exchange) with Lord | Lord (`1`–`12`) |
 | `classical:lord-conj-planet:<H>` | Lord `<H>` conjoined with Planet | Planet |
 | `classical:lord-aspect:<H>` | Lord `<H>` aspects Lord | Lord (`1`–`12`) |
 | `classical:lord-in-sign:<H>` | Lord `<H>` placed in own sign of Lord | Lord (`1`–`12`) |
@@ -200,7 +206,11 @@ Each Custom Rule has:
 | `classical:lord-is-planet:<H>` | Lord `<H>` is Planet | Planet |
 
 ### D. Bhava Rule Fields inside Custom Rules (`bhava:*`)
-Prefix any valid `bhavaRules` key above with `bhava:` (e.g., `bhava:placement:Jupiter:require`, `bhava:lord_placement:1:require`, `bhava:empty`) with `value` = House number `1`–`12` (or Rashi `0`–`11` for `rashi` / `lord_rashi`). Note: `bhava:*` clauses only support `"negate": false`, and `bhava:aspect:*` only supports `Sun`..`Saturn` (use `classical:planet-house-assoc:Rahu` / `Ketu` for Rahu/Ketu, and `classical:house-benefic-influence` for benefic influence on a house).
+Prefix any valid `bhavaRules` key above with `bhava:` (e.g., `bhava:placement:Jupiter:require`, `bhava:lord_placement:1:require`, `bhava:empty`) with `value` = House number `1`–`12` (or Rashi `0`–`11` for `rashi` / `lord_rashi`). Note: `bhava:*` clauses only support `"negate": false`, and `bhava:aspect:*` only supports `Sun`..`Saturn` (use `classical:planet-house-assoc:Rahu` / `Ketu` or `classical:house-malefic-aspect` for Rahu/Ketu, and `classical:house-benefic-influence` for benefic influence on a house).
+
+### E. Cross-Chart & Transit Fields (`xchart:*`, `classical:transit:*`)
+- `xchart:<LeftChart>:<RightChart>:<op>:<Subject>`: Compare a planet or lord (`"Mars"`, `"L6"`, etc.) in `<LeftChart>` (e.g., `"T1"` Transit) against `<RightChart>` (e.g., `"D1"` Natal). Supported ops: `in-house`, `from-lagna`, `from-ch`, `aspects-house`, `conj-house`, `aspects-planet`, `aspects-lord`, `conj-planet`, `conj-lord`. Example: `{ "field": "xchart:T1:D1:in-house:Mars", "value": 6, "negate": false }`.
+- `classical:transit:tara` (`1`–`9`), `classical:transit:vara` (`0`–`6`), `classical:transit:tithi` (`1`–`30`), `classical:transit:nakshatra` (`1`–`27`).
 
 ---
 
@@ -220,6 +230,11 @@ You can organize the generated results into clean, topic-appropriate sections us
   - Custom Rule ID: `"custom-<rule.id>"` (e.g., `"custom-rajayoga-rule-1"`)
   - Bhava Rule ID: `"bhava-<bhavaKey>"` (e.g., `"bhava-lord_placement:1:require"`)
   *(Any items not listed in `resultOrder` will appear after the ordered items.)*
+- **`resultCardMeta`**: Optional per-card metadata keyed by `"custom-<rule.id>"` / `"bhava-<bhavaKey>"`:
+  - `customTitle`: Display title override
+  - `reference`: Classical source / Shloka reference
+  - `explanation`: Astrological Phala / research note
+  - `polarity`: `"favourable" | "challenging" | "neutral"` (controls outcome badge/border color: `favourable` → PASS Green / FAIL Red; `challenging` → PASS Red / FAIL Green; `neutral` → PASS/FAIL Yellow; omitted → Ash background).
 
 ---
 
@@ -262,7 +277,8 @@ Gemini can output this exact JSON structure, which you can import directly via *
       "custom-rajayoga-rule-1": {
         "customTitle": "Dharma-Kendra Rajayoga",
         "reference": "BPHS (Laghu Parashari) — 9th & 10th/Kendra-Trikona association produces Rajayoga.",
-        "explanation": "Bestows fortune, leadership, ethical authority, and steady rise in status and prosperity."
+        "explanation": "Bestows fortune, leadership, ethical authority, and steady rise in status and prosperity.",
+        "polarity": "favourable"
       }
     },
     "customRuleIds": ["rajayoga-rule-1"]

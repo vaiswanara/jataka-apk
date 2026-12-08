@@ -4,7 +4,15 @@
 
 ---
 
+## 2026-12-08
+
+### 13:06 IST — [Added] Polarity-Based Outcome Colors (`Favourable` / `Challenging` / `Neutral` / Unset Ash) for Jataka Analyzer
+- **Files:** `apps/web/src/lib/jatakaExtendedConditions.ts`, `apps/web/src/components/JatakaAnalyzerPage.tsx`, `apps/web/src/styles/jatakaAnalyzer.css`, `enemies_profile.json`
+- **Change:** Added optional `polarity` (`"favourable" | "challenging" | "neutral"`) to `resultCardMeta` and the Card Meta editor; colored `PASS`/`FAIL` badges and card borders by astrological outcome (Green = Favourable / No Affliction, Red = Challenging, Yellow = Neutral, Ash background with existing text color = Unset) and populated `polarity` across all 99 rules in `enemies_profile.json`.
+
+
 ## 2026-12-07
+
 
 ### 16:12 IST — [Added] Paste, Auto-Clean, Validate & Download `.json` in Profile Managers
 - **Files:** `apps/web/src/lib/profileImportParser.ts`, `apps/web/src/components/FinderProfileManager.tsx`, `apps/web/src/components/MatchFinderProfileManager.tsx`
@@ -18,13 +26,6 @@
 - **Files:** `NotebookLM/01_eJataka_Complete_App_User_Guide.md`, `NotebookLM/02_Custom_Conditions_And_Special_Rules_Guide.md`, `NotebookLM/03_AstroTerminal_Commands_Guide.md`
 - **Change:** Created the `NotebookLM/` directory in the repository root with 3 structured Markdown guides covering every page and step-by-step workflow in e-Jataka/e-PATA, custom condition syntax, special conditions, Jataka-Analyzer/Match-Finder/Muhurtha-Finder profile JSON schemas, and all AstroTerminal CLI commands.
 
-### 15:35 IST — [Fixed] Panchanga `[object Object]` in `AI Copy` & Video Player Modal Scrolling for Study Prompts
-- **Files:** `apps/web/src/lib/chartAiSummary.ts`, `apps/web/src/styles/epata.css`
-- **Change:** Extracted `.displayName` / `.name` from `birthPanchanga` objects (`vara`, `tithi`, `yoga`, `karana`) in `formatChartForAiPrompt`; enabled vertical scrolling (`overflow-y: auto` with `justify-content: flex-start` and `margin: auto 0`) on `.epata-player-modal` so the NotebookLM Study Prompts bar is accessible on all screen heights.
-
-### 15:18 IST — [Fixed] Human-Readable Ayanamsha Name in `AI Copy` Chart Summary
-- **Files:** `apps/web/src/lib/chartAiSummary.ts`
-- **Change:** Mapped numeric `ayanamshaMode` (e.g., `1`) to its label from `AYANAMSHAS` (e.g., `Lahiri (Chitrapaksha)`) in `formatChartForAiPrompt`.
 
 ### 15:12 IST — [Added] "AI Copy" Chart Summary in Jataka Page & Smart NotebookLM Study Prompts in Lessons Player
 - **Files:** `apps/web/src/lib/chartAiSummary.ts`, `apps/web/src/components/JatakaPage.tsx`, `apps/web/src/components/EpataPage.tsx`, `apps/web/src/styles/epata.css`

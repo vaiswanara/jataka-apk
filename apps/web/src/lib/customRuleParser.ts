@@ -264,6 +264,28 @@ function parseSingleAtom(rawAtom: string): { clauses: CustomClause[]; multiGroup
     }
   }
 
+  // 5a-0. Shadbala Lord Comparison: Shadbala L1 > L6
+  const shadbalaGtMatch = /^shadbala\s+(l\d+|lord\s*\d+)\s*>\s*(l\d+|lord\s*\d+)$/i.exec(body);
+  if (shadbalaGtMatch) {
+    const l1 = parseLord(shadbalaGtMatch[1]);
+    const l2 = parseLord(shadbalaGtMatch[2]);
+    if (l1 && l2) {
+      return { clauses: [withChart({ field: `classical:shadbala-lord-gt:${l1}`, value: l2, negate: false }, chart)] };
+    }
+  }
+
+  // 5a-1. Multi-malefic occupancy & malefic aspect on house
+  const multiMalMatch = /^(?:2\+|two\+|malefics\s*\(2\+\))\s*(?:malefics\s+)?in\s+(h\d+|house\s*\d+)$/i.exec(body);
+  if (multiMalMatch) {
+    const h = parseHouse(multiMalMatch[1]);
+    if (h) return { clauses: [withChart({ field: "classical:house-malefics-2plus", value: h, negate: false }, chart)] };
+  }
+  const malAspectMatch = /^malefics?\s+aspects?\s+(h\d+|house\s*\d+)$/i.exec(body);
+  if (malAspectMatch) {
+    const h = parseHouse(malAspectMatch[1]);
+    if (h) return { clauses: [withChart({ field: "classical:house-malefic-aspect", value: h, negate: false }, chart)] };
+  }
+
   // 5a. Transit Panchanga & Tara Bala: Tara|Vara|Tithi|Nakshatra in|notin <value>
   const panMatch = /^(tara|vara|tithi|nakshatra)\s+(is\s+not|notin|not\s+in|is|in)\s+([a-z0-9\s-]+)$/i.exec(body);
   if (panMatch) {
@@ -550,6 +572,10 @@ function parseSingleAtom(rawAtom: string): { clauses: CustomClause[]; multiGroup
       }
       if (maitriSuffix) return { clauses: [withChart({ field: `classical:dignity:lord-${maitriSuffix}`, value: lord, negate }, effChart)] };
     }
+    if (planet) {
+      if (state === "strong") return { clauses: [withChart({ field: "classical:strength:planet-strong", value: planet, negate }, effChart)] };
+      if (state === "weak") return { clauses: [withChart({ field: "classical:strength:planet-weak", value: planet, negate }, effChart)] };
+    }
     if (planet && !["Rahu", "Ketu"].includes(planet)) {
       if (state.startsWith("own") || state === "swakshetra") return { clauses: [withChart({ field: "classical:dignity:planet-own", value: planet, negate }, effChart)] };
       if (state === "exalted" || state === "uccha" || state === "uchcha") return { clauses: [withChart({ field: "classical:dignity:planet-exalted", value: planet, negate }, effChart)] };
@@ -762,6 +788,24 @@ export function formatClauseToFormula(clause: CustomClause): string | null {
   const savGt = /^classical:sav-gt:(\d+)$/.exec(f);
   if (savGt && !neg) {
     return `SAV H${savGt[1]} > H${v}`;
+  }
+
+  const shadbalaGt = /^classical:shadbala-lord-gt:(\d+)$/.exec(f);
+  if (shadbalaGt && !neg) {
+    return `${prefix}Shadbala L${shadbalaGt[1]} > L${v}`;
+  }
+
+  if (f === "classical:strength:planet-strong" || f === "classical:strength:planet-weak") {
+    const st = f.endsWith("strong") ? "Strong" : "Weak";
+    return `${prefix}${v} ${neg ? "is not" : "is"} ${st}`;
+  }
+
+  if (f === "classical:house-malefics-2plus" && !neg) {
+    return `${prefix}2+ Malefics in H${v}`;
+  }
+
+  if (f === "classical:house-malefic-aspect" && !neg) {
+    return `${prefix}Malefic aspects H${v}`;
   }
 
   const transitPan = /^classical:transit:(tara|vara|tithi|nakshatra)$/.exec(f);

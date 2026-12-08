@@ -823,10 +823,7 @@ function createChartScopedValueLookup(
       for (let h2 = 1; h2 <= 12; h2++) {
         if (h2 === h1) continue;
         const lord2 = getHouseLord(h2, ascRasi);
-        if (lord2 === lord1) {
-          conjoinedLords.push(h2);
-          continue;
-        }
+        if (lord2 === lord1) continue;
         const p2 = planets.find((row) => row.name === lord2);
         if (p2 && p2.rasiIndex === p1.rasiIndex) conjoinedLords.push(h2);
       }
@@ -1048,6 +1045,21 @@ function createChartScopedValueLookup(
       return false;
     };
     const shadbalaRatio = (name: string) => chart.shadbala.find((r) => r.name === name)?.ratio;
+    if (fieldKey.startsWith("classical:shadbala-lord-gt:")) {
+      const h1 = Number(fieldKey.split(":")[2]);
+      const lord1 = getHouseLord(h1, ascRasi);
+      const r1 = shadbalaRatio(lord1);
+      if (r1 === undefined) return undefined;
+      const weaker: number[] = [];
+      for (let h2 = 1; h2 <= 12; h2++) {
+        if (h2 === h1) continue;
+        const lord2 = getHouseLord(h2, ascRasi);
+        if (lord2 === lord1) continue;
+        const r2 = shadbalaRatio(lord2);
+        if (r2 !== undefined && r1 > r2) weaker.push(h2);
+      }
+      return weaker;
+    }
     const isStrongPlanet = (p: DetailedPlanetPosition) => {
       if (isDebil(p) || p.isCombust) return false;
       const r = shadbalaRatio(p.name);
@@ -1109,6 +1121,12 @@ function createChartScopedValueLookup(
         return matched;
       }
     }
+    if (fieldKey === "classical:strength:planet-strong") {
+      return planets.filter(isStrongPlanet).map((p) => p.name);
+    }
+    if (fieldKey === "classical:strength:planet-weak") {
+      return planets.filter(isWeakPlanet).map((p) => p.name);
+    }
     if (
       fieldKey === "classical:dignity:lord-own" ||
       fieldKey === "classical:dignity:lord-exalted" ||
@@ -1146,6 +1164,33 @@ function createChartScopedValueLookup(
             (bhavaFromLagna(p.rasiIndex, ascRasi) === h || aspectsHouseNum(p, h)),
         );
         if (hasBenefic) houses.push(h);
+      }
+      return houses;
+    }
+
+    if (fieldKey === "classical:house-malefics-2plus") {
+      const NATURAL_MALEFICS_SET = new Set(["Sun", "Mars", "Saturn", "Rahu", "Ketu"]);
+      const counts = new Map<number, number>();
+      for (const p of planets) {
+        if (!NATURAL_MALEFICS_SET.has(p.name)) continue;
+        const h = bhavaFromLagna(p.rasiIndex, ascRasi);
+        counts.set(h, (counts.get(h) ?? 0) + 1);
+      }
+      const houses: number[] = [];
+      for (let h = 1; h <= 12; h++) {
+        if ((counts.get(h) ?? 0) >= 2) houses.push(h);
+      }
+      return houses;
+    }
+
+    if (fieldKey === "classical:house-malefic-aspect") {
+      const NATURAL_MALEFICS_SET = new Set(["Sun", "Mars", "Saturn", "Rahu", "Ketu"]);
+      const houses: number[] = [];
+      for (let h = 1; h <= 12; h++) {
+        const hasMaleficAspect = planets.some(
+          (p) => NATURAL_MALEFICS_SET.has(p.name) && aspectsHouseNum(p, h),
+        );
+        if (hasMaleficAspect) houses.push(h);
       }
       return houses;
     }

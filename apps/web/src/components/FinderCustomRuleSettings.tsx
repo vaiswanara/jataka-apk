@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { formatRuleToFormula, parseBulkCustomRules } from "../lib/customRuleParser";
 import { CUSTOM_FIELD_GROUPS, customClauseLabel, customField, customRuleNeedsTime,
   type CustomChartKey, type CustomClause, type CustomGroup, type FinderCustomRule } from "../lib/sunriseCustomRules";
+import type { ResultCardPolarity } from "../lib/jatakaExtendedConditions";
 import type { SunriseEvent } from "../lib/sunriseEventRules";
 import type { previewFinderCustomRule } from "../lib/sunriseMuhurtha";
 
@@ -23,6 +24,8 @@ type Props = {
   selectedRuleIds?: string[];
   onChangeSelectedRuleIds?: (ids: string[]) => void;
   titlePrefix?: string;
+  getRulePolarity?: (ruleId: string) => ResultCardPolarity | "";
+  onChangeRulePolarity?: (ruleId: string, polarity: ResultCardPolarity | "") => void;
 };
 
 function newClause(): CustomClause {
@@ -36,8 +39,10 @@ function newGroup(): CustomGroup {
 export default function FinderCustomRuleSettings({ rules, event, date, placeLabel, onSave, onPreview,
   fieldGroups = CUSTOM_FIELD_GROUPS, chartOptions, previewNote = "Uses this location and the birth details entered in the Finder.",
   extraAction, defaultOpen, savedListBelow, ruleStatuses, selectedRuleIds, onChangeSelectedRuleIds, titlePrefix = "",
+  getRulePolarity, onChangeRulePolarity,
 }: Props) {
   const [draft, setDraft] = useState<FinderCustomRule>();
+  const [draftPolarity, setDraftPolarity] = useState<ResultCardPolarity | "">("");
   const [clauseCategories, setClauseCategories] = useState<Record<string, string>>({});
   const [fieldQuery, setFieldQuery] = useState("");
   const [listQuery, setListQuery] = useState("");
@@ -117,6 +122,7 @@ export default function FinderCustomRuleSettings({ rules, event, date, placeLabe
     }
     const saved = { ...draft, name };
     persist(rules.some(({ id }) => id === saved.id) ? rules.map((rule) => rule.id === saved.id ? saved : rule) : [...rules, saved]);
+    onChangeRulePolarity?.(saved.id, draftPolarity);
   }
 
   async function testRule() {
@@ -247,6 +253,7 @@ export default function FinderCustomRuleSettings({ rules, event, date, placeLabe
                   <button type="button" className="finder-save-button rs-btn-edit" disabled={Boolean(draft)} onClick={() => {
                     setTestDate(date);
                     setFieldQuery("");
+                    setDraftPolarity(getRulePolarity?.(rule.id) ?? "");
                     change(rule);
                   }}>Edit</button>
                   {formulaText && (
@@ -306,6 +313,7 @@ export default function FinderCustomRuleSettings({ rules, event, date, placeLabe
             setTestDate(date);
             setFieldQuery("");
             setFormulaCopyMsg("");
+            setDraftPolarity("");
             change({ id: crypto.randomUUID?.() ?? `rule-${Date.now()}-${Math.random()}`, name: "", groups: [newGroup()], events: [event] });
           }}>+ New Condition</button>
           <button type="button" className={`finder-save-button rs-btn-formula${quickOpen ? " rs-btn-active" : ""}`} onClick={() => {
@@ -451,6 +459,20 @@ export default function FinderCustomRuleSettings({ rules, event, date, placeLabe
                 onChange={(e) => change({ ...draft, note: e.target.value.trim() ? e.target.value : undefined })}
               />
             </label>
+            {onChangeRulePolarity && (
+              <label>
+                Polarity (Outcome Color)
+                <select
+                  value={draftPolarity}
+                  onChange={(e) => setDraftPolarity(e.target.value as ResultCardPolarity | "")}
+                >
+                  <option value="">Not set (Ash background)</option>
+                  <option value="favourable">Favourable — PASS: Green, FAIL: Red</option>
+                  <option value="challenging">Challenging — PASS: Red, FAIL: Green</option>
+                  <option value="neutral">Neutral — PASS / FAIL: Yellow</option>
+                </select>
+              </label>
+            )}
           </div>
         <div className="rs-templates-bar">
           <span className="rs-templates-label">Starter Templates:</span>

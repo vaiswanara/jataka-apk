@@ -210,9 +210,13 @@ export const JATAKA_CLASSICAL_FIELD_GROUPS: { title: string; fields: Field[] }[]
       { key: "classical:dignity:lord-pm-neutral", label: "Bhava Lord in Neutral Sign (N - Panchadha)", options: DASHA_LORD_OPTIONS, chartScoped: true },
       { key: "classical:dignity:lord-pm-enemy", label: "Bhava Lord in Enemy Sign (E - Panchadha)", options: DASHA_LORD_OPTIONS, chartScoped: true },
       { key: "classical:dignity:lord-pm-ge", label: "Bhava Lord in Great Enemy Sign (GE - Panchadha)", options: DASHA_LORD_OPTIONS, chartScoped: true },
+      { key: "classical:strength:planet-strong", label: "Planet is Strong", options: DIGNITY_PLANET_OPTIONS, chartScoped: true },
+      { key: "classical:strength:planet-weak", label: "Planet is Weak", options: DIGNITY_PLANET_OPTIONS, chartScoped: true },
       { key: "classical:strength:lord-strong", label: "Bhava Lord is Strong", options: DASHA_LORD_OPTIONS, chartScoped: true },
       { key: "classical:strength:lord-weak", label: "Bhava Lord is Weak", options: DASHA_LORD_OPTIONS, chartScoped: true },
       { key: "classical:house-benefic-influence", label: "Favourable (Benefic) influence on House", options: DASHA_HOUSE_OPTIONS, chartScoped: true },
+      { key: "classical:house-malefics-2plus", label: "Two or more Natural Malefics in House", options: DASHA_HOUSE_OPTIONS, chartScoped: true },
+      { key: "classical:house-malefic-aspect", label: "Malefic Aspect on House", options: DASHA_HOUSE_OPTIONS, chartScoped: true },
       { key: "classical:pushkara:planet", label: "In Pushkara Navamsha", options: PUSHKARA_POINT_OPTIONS },
       { key: "classical:bav:4plus", label: "Planet BAV >= 4 Bindus", options: DIGNITY_PLANET_OPTIONS },
       { key: "classical:bav:5plus", label: "Planet BAV >= 5 Bindus", options: DIGNITY_PLANET_OPTIONS },
@@ -449,6 +453,14 @@ export const JATAKA_CLASSICAL_FIELD_GROUPS: { title: string; fields: Field[] }[]
     })),
   },
   {
+    title: "Shadbala Lord Comparison",
+    fields: BHAVA_NUMBERS.map((house) => ({
+      key: `classical:shadbala-lord-gt:${house}`,
+      label: `Lord ${house} Shadbala >`,
+      options: DASHA_LORD_OPTIONS,
+    })),
+  },
+  {
     title: "Transit Panchanga & Tara Bala",
     fields: [
       {
@@ -614,6 +626,12 @@ export function customClauseLabel(clause: CustomClause) {
   if (clause.field === "classical:house-benefic-influence") {
     return `${prefix}${value} ${clause.negate ? "does not have" : "has"} Favourable (Benefic) influence`;
   }
+  if (clause.field === "classical:house-malefics-2plus") {
+    return `${prefix}${value} ${clause.negate ? "does not have 2+ Malefics" : "has 2+ Natural Malefics"}`;
+  }
+  if (clause.field === "classical:house-malefic-aspect") {
+    return `${prefix}${value} ${clause.negate ? "does not have" : "has"} Malefic Aspect`;
+  }
   if (clause.field === "classical:pushkara:planet") {
     return `${prefix}${value} ${clause.negate ? "is not in" : "is in"} Pushkara Navamsha`;
   }
@@ -669,7 +687,7 @@ export function customClauseLabel(clause: CustomClause) {
   if (clause.field.startsWith("classical:chandra:") || clause.field.startsWith("classical:from-")) {
     return `${prefix}${field.label} ${clause.negate ? "is not in" : "is in"} ${value}`;
   }
-  if (clause.field.startsWith("classical:sav-gt:")) {
+  if (clause.field.startsWith("classical:sav-gt:") || clause.field.startsWith("classical:shadbala-lord-gt:")) {
     const left = field.label.replace(/\s*>$/, "");
     return `${prefix}${left} ${clause.negate ? "is not >" : ">"} ${value}`;
   }

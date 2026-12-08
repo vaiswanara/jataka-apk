@@ -1112,7 +1112,7 @@ export default function MatrimonyBookPage({
                   title="Share Match URL & Summary with Astrologer or Friends (Privacy Safe)"
                 >
                   <span aria-hidden="true">🔗Share</span>
-                  <span className="mbook-btn-label">Share</span>
+                  <span className="mbook-btn-label">Match</span>
                 </button>
               </>
             )}
@@ -1123,7 +1123,7 @@ export default function MatrimonyBookPage({
               title="Edit match"
             >
               <span aria-hidden="true">✏️Edit</span>
-              <span className="mbook-btn-label">Edit</span>
+              <span className="mbook-btn-label">Match</span>
             </button>
             <button
               type="button"

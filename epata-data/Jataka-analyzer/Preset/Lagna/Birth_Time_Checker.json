@@ -76,7 +76,54 @@
     "nakshatraPadaDosha": true,
     "neechaBhanga": true,
     "bavDebilitated4": true,
-    "sav1Gt6": true
+    "sav1Gt6": true,
+    "resultCardMeta": {
+      "special-balarishta": {
+        "polarity": "favourable"
+      },
+      "special-nakshatra-pada-dosha": {
+        "polarity": "favourable"
+      },
+      "special-neecha-bhanga": {
+        "polarity": "favourable"
+      },
+      "strength-bav-debilitated": {
+        "polarity": "favourable"
+      },
+      "strength-sav-1-gt-6": {
+        "polarity": "favourable"
+      },
+      "bhava-placement:Malefics:exclude": {
+        "polarity": "favourable"
+      },
+      "bhava-lord_placement:1:exclude": {
+        "polarity": "favourable"
+      },
+      "bhava-lord_placement:6:exclude": {
+        "polarity": "favourable"
+      },
+      "bhava-lord_placement:8:exclude": {
+        "polarity": "favourable"
+      },
+      "bhava-lord_placement:12:exclude": {
+        "polarity": "favourable"
+      },
+      "bhava-aspect:Malefics:exclude": {
+        "polarity": "favourable"
+      },
+      "bhava-lord_aspect:Functional Malefics:exclude": {
+        "polarity": "favourable"
+      },
+      "bhava-lord_conjunction:1:exclude": {
+        "polarity": "favourable"
+      },
+      "bhava-avastha:lord:neecha": {
+        "polarity": "favourable"
+      },
+      "bhava-avastha:lord:combust": {
+        "polarity": "favourable"
+      }
+    }
   },
   "customRules": []
 }

@@ -93,6 +93,8 @@ export type ExtendedConditionKey =
   | "sav1Gt6"
   | "sav11Gt12";
 
+export type ResultCardPolarity = "favourable" | "challenging" | "neutral";
+
 export type ExtendedConditionFlags = Partial<Record<ExtendedConditionKey, boolean>> & {
   savHouses?: number[];
   savMinBindus?: number;
@@ -101,7 +103,7 @@ export type ExtendedConditionFlags = Partial<Record<ExtendedConditionKey, boolea
   customRuleIds?: string[];
   resultOrder?: string[];
   resultHeaders?: { id: string; title: string; level?: 1 | 2 | 3 | 4; reference?: string }[];
-  resultCardMeta?: Record<string, { customTitle?: string; reference?: string; explanation?: string }>;
+  resultCardMeta?: Record<string, { customTitle?: string; reference?: string; explanation?: string; polarity?: ResultCardPolarity }>;
 };
 
 export const ASHTAKAVARGA_BAV_PLANETS = [
