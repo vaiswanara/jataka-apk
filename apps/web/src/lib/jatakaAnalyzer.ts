@@ -1,4 +1,5 @@
 import { bhavaFromLagna, getFullGrahaAspects } from "./bhavaExplorer";
+import { calculateVedha, type PlanetId, type TransitRashiMap } from "./gochara";
 import { BIRTH_DOSHA_FILTERS, type BirthDoshaChecks } from "./birthSearchConditions";
 import { cityByKey } from "../engine/cities";
 import { computePanchang } from "../engine/panchangam";
@@ -685,7 +686,26 @@ function createChartScopedValueLookup(
   };
   return (fieldKey: string, chartKey: CustomChartKey): string | number | (string | number)[] | undefined => {
     if (fieldKey.startsWith("classical:transit:")) {
-      const kind = fieldKey.split(":")[2];
+      const parts = fieldKey.split(":");
+      const kind = parts[2];
+      if (kind === "vedha") {
+        const planetId = parts[3] as PlanetId;
+        const defaultCity = cityByKey(readAppSettings().defaultCityKey);
+        const tChart = transitChart ?? computeTransitChart({
+          date: targetDate,
+          latitude: defaultCity.latitude,
+          longitude: defaultCity.longitude,
+          ayanamsha: chart.ayanamshaMode,
+        });
+        const transitMap: TransitRashiMap = Object.fromEntries(
+          tChart.planets.map((p) => [p.name as PlanetId, p.rasiIndex]),
+        );
+        const tPlanet = tChart.planets.find((p) => p.name === planetId);
+        if (!tPlanet) return undefined;
+        const houseFromMoon = bhavaFromLagna(tPlanet.rasiIndex, chart.moonPosition.rasiIndex);
+        const vedha = calculateVedha(planetId, houseFromMoon, transitMap, chart.moonPosition.rasiIndex);
+        return vedha.hasVedha ? (vedha.isVama ? "vama-vedha" : "vedha") : "none";
+      }
       if (kind === "tara") {
         const defaultCity = cityByKey(readAppSettings().defaultCityKey);
         const tChart = transitChart ?? computeTransitChart({
@@ -1546,6 +1566,47 @@ export function evaluateJatakaConditions(
       (extendedFlags?.customRuleIds === undefined || extendedFlags.customRuleIds.includes(r.id)),
   );
 
+  const getVedhaNoteForRule = (rule: FinderCustomRule): string | null => {
+    const tChart = transitChart ?? computeTransitChart({
+      date: effectiveDate,
+      latitude: cityByKey(readAppSettings().defaultCityKey).latitude,
+      longitude: cityByKey(readAppSettings().defaultCityKey).longitude,
+      ayanamsha: chart.ayanamshaMode,
+    });
+    const transitMap: TransitRashiMap = Object.fromEntries(
+      tChart.planets.map((p) => [p.name as PlanetId, p.rasiIndex]),
+    );
+    for (const group of rule.groups) {
+      for (const clause of group.clauses) {
+        if (clause.field.startsWith("xchart:T1:D1:from-ch:") && !clause.negate) {
+          const planetId = clause.field.slice("xchart:T1:D1:from-ch:".length) as PlanetId;
+          const tPlanet = tChart.planets.find((p) => p.name === planetId);
+          if (!tPlanet) continue;
+          const houseFromMoon = bhavaFromLagna(tPlanet.rasiIndex, chart.moonPosition.rasiIndex);
+          const vedha = calculateVedha(planetId, houseFromMoon, transitMap, chart.moonPosition.rasiIndex);
+          if (vedha.hasVedha && !vedha.isVama) {
+            return `Vedha by ${vedha.obstructingPlanets.join(", ")} (Auspicious result obstructed)`;
+          }
+          if (vedha.hasVedha && vedha.isVama) {
+            return `Vama Vedha (Vipareeta Vedha) by ${vedha.obstructingPlanets.join(", ")} (Inauspicious result neutralized)`;
+          }
+          return "No Vedha";
+        }
+        if (clause.field.startsWith("classical:transit:vedha:") && !clause.negate) {
+          const planetId = clause.field.slice("classical:transit:vedha:".length) as PlanetId;
+          const tPlanet = tChart.planets.find((p) => p.name === planetId);
+          if (!tPlanet) continue;
+          const houseFromMoon = bhavaFromLagna(tPlanet.rasiIndex, chart.moonPosition.rasiIndex);
+          const vedha = calculateVedha(planetId, houseFromMoon, transitMap, chart.moonPosition.rasiIndex);
+          if (vedha.hasVedha) {
+            return `${vedha.text} (Transit H${houseFromMoon} from Chandra)`;
+          }
+        }
+      }
+    }
+    return null;
+  };
+
   for (const rule of topicCustomRules) {
     const result = evaluateCustomRule(rule, panchangaValues, bhavaEvaluator, getChartEvaluator, getScopedValue);
     const passed = result.status === true;
@@ -1560,6 +1621,7 @@ export function evaluateJatakaConditions(
         .map((clause) => customClauseLabel(clause)),
     );
 
+    const vedhaNote = passed ? getVedhaNoteForRule(rule) : null;
     const baseDetail = passed
       ? matchedClauses.length > 0
         ? `Matched: ${matchedClauses.slice(0, 2).join(", ")}${matchedClauses.length > 2 ? ` (+${matchedClauses.length - 2} more)` : ""}`
@@ -1568,12 +1630,14 @@ export function evaluateJatakaConditions(
         ? `Not met: ${failedClauses.slice(0, 2).join(", ")}${failedClauses.length > 2 ? ` (+${failedClauses.length - 2} more)` : ""}`
         : "Custom condition not satisfied.";
 
+    const detailWithVedha = vedhaNote ? `${baseDetail} · ${vedhaNote}` : baseDetail;
+
     items.push({
       id: `custom-${rule.id}`,
       category: "custom",
       categoryLabel: "Custom Condition",
       title: rule.name,
-      detail: rule.note ? `${baseDetail} [Ref: ${rule.note}]` : baseDetail,
+      detail: rule.note ? `${detailWithVedha} [Ref: ${rule.note}]` : detailWithVedha,
       status: passed ? "pass" : "fail",
     });
   }

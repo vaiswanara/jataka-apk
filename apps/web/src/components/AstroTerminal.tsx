@@ -186,9 +186,12 @@ Other astrology commands
     Show planetary positions for the loaded profile, today, or a given date/time.
   dasha
     Show the Vimshottari Mahadasha schedule.
-  MD <Graha>
-    Show the Antardashas of a Mahadasha. Use Su, Ch, Ku, Bu, Gu, Sk, Sa, Ra or Ke.
-    Examples: MD Guru · MD Gu
+  MD <Graha> [AD <Graha>]
+    Show Antardashas of a Mahadasha, or Pratyantardashas when an Antardasha is given.
+    Examples: MD Guru · MD Sk · MD Sk Sa · MD Sk AD Sa
+  PD [<MD> <AD>]
+    Show Pratyantardashas for the current MD-AD, or for a specified Mahadasha & Antardasha.
+    Examples: PD · PD Sk Sa · PD Gu
 
 Custom Jataka Analysis formulas
   check <formula> [--date YYYY-MM-DD]
@@ -1706,11 +1709,14 @@ export default function AstroTerminal({
       return;
     }
 
-    // 14. DASHA / VIMSHOTTARI / MD
+    // 14. DASHA / VIMSHOTTARI / MD / PD
     if (
       action === "dasha" ||
       action === "vimshottari" ||
-      action.startsWith("md")
+      action.startsWith("md") ||
+      action === "pd" ||
+      action === "pratyantara" ||
+      action === "pratyantardasha"
     ) {
       const now = new Date();
       let targetDate = activeProfile
@@ -1749,15 +1755,99 @@ export default function AstroTerminal({
         return;
       }
 
+      const findGrahaMatch = <T extends { lord: string }>(list: T[], query: string) => {
+        const canonical = resolveTerminalGraha(query);
+        return list.find(({ lord }) => canonical
+          ? lord === canonical
+          : lord.toLowerCase().startsWith(query.toLowerCase()));
+      };
+
+      const renderPratyantardashas = (
+        mdLord: string,
+        adFound: typeof mahadashas[number]["antardashas"][number],
+      ) => {
+        const mahaName = formatPlanetName(mdLord, "sanskrit");
+        const antarName = formatPlanetName(adFound.lord, "sanskrit");
+        let text = `⏱️ Pratyantardasha Schedule for '${trimmed}':\n`;
+        text += `──────────────────────────────────────────────────────────────────\n`;
+        text += `Mahadasha  : ${mahaName}\n`;
+        text += `Antardasha : ${antarName} (${adFound.startDate.toLocaleDateString()} ➔ ${adFound.endDate.toLocaleDateString()})\n`;
+        text += `Pratyantardashas (${adFound.pratyantardashas.length}):\n`;
+        const todayMs = Date.now();
+        adFound.pratyantardashas.forEach((pd) => {
+          const isActive = todayMs >= pd.startDate.getTime() && todayMs <= pd.endDate.getTime();
+          const pdLabel = `${mahaName}-${antarName}-${formatPlanetName(pd.lord, "sanskrit")}`.padEnd(24, " ");
+          text += `  ${isActive ? "●" : "•"} ${pdLabel} : ${pd.startDate.toLocaleDateString()} ➔ ${pd.endDate.toLocaleDateString()}${isActive ? "  ← ACTIVE" : ""}\n`;
+        });
+        return text;
+      };
+
+      if (action === "pd" || action === "pratyantara" || action === "pratyantardasha") {
+        const cleanedArgs = args.filter((a) => a.toLowerCase() !== "ad" && a.toLowerCase() !== "md");
+        let mdQuery = "";
+        let adQuery = "";
+        if (cleanedArgs.length === 0) {
+          mdQuery = j.currentDasha.mahadasha;
+          adQuery = j.currentDasha.antardasha;
+        } else if (cleanedArgs.length === 1) {
+          mdQuery = j.currentDasha.mahadasha;
+          adQuery = cleanedArgs[0];
+        } else {
+          mdQuery = cleanedArgs[0];
+          adQuery = cleanedArgs[1];
+        }
+        const mdFound = findGrahaMatch(mahadashas, mdQuery);
+        const adFound = mdFound ? findGrahaMatch(mdFound.antardashas, adQuery) : undefined;
+        let text = "";
+        if (mdFound && adFound) {
+          text = renderPratyantardashas(mdFound.lord, adFound);
+        } else {
+          text = `⏱️ Vimshottari Dasha Query Result for '${trimmed}':\n`;
+          text += `──────────────────────────────────────────────────────────────────\n`;
+          text += !mdFound
+            ? `No Mahadasha found matching '${mdQuery}'. Available lords:\n`
+            : `No Antardasha found matching '${adQuery}' in ${formatPlanetName(mdFound.lord, "sanskrit")} MD.\nAvailable lords:\n`;
+          text += VIMSHOTTARI_LORDS.map(({ name }) => formatPlanetName(name, "sanskrit")).join(", ");
+        }
+        setOutputs((prev) => [
+          ...prev,
+          {
+            id: String(Date.now()),
+            command: trimmed,
+            timestamp: nowTime(),
+            type: "text",
+            content: text,
+          },
+        ]);
+        return;
+      }
+
       if (action.startsWith("md")) {
+        const cleanedArgs = args.filter((a) => a.toLowerCase() !== "ad");
+        const queryPlanet = cleanedArgs[0] ?? "";
+        const adQuery = cleanedArgs[1] ?? "";
+        const mdFound = findGrahaMatch(mahadashas, queryPlanet);
+
+        if (mdFound && adQuery) {
+          const adFound = findGrahaMatch(mdFound.antardashas, adQuery);
+          const text = adFound
+            ? renderPratyantardashas(mdFound.lord, adFound)
+            : `No Antardasha found matching '${adQuery}' in ${formatPlanetName(mdFound.lord, "sanskrit")} MD.`;
+          setOutputs((prev) => [
+            ...prev,
+            {
+              id: String(Date.now()),
+              command: trimmed,
+              timestamp: nowTime(),
+              type: "text",
+              content: text,
+            },
+          ]);
+          return;
+        }
+
         let text = `⏱️ Vimshottari Dasha Query Result for '${trimmed}':\n`;
         text += `──────────────────────────────────────────────────────────────────\n`;
-        const queryPlanet = args[0] ?? "";
-        const canonical = resolveTerminalGraha(queryPlanet);
-        const mdFound = mahadashas.find(({ lord }) => canonical
-          ? lord === canonical
-          : lord.toLowerCase().startsWith(queryPlanet.toLowerCase()));
-
         if (mdFound) {
           const mahaName = formatPlanetName(mdFound.lord, "sanskrit");
           text += `Mahadasha: ${mahaName} (${mdFound.startDate.toLocaleDateString()} to ${mdFound.endDate.toLocaleDateString()})\n`;
@@ -1765,6 +1855,7 @@ export default function AstroTerminal({
           mdFound.antardashas.forEach((ad) => {
             text += `  • ${mahaName} - ${formatPlanetName(ad.lord, "sanskrit").padEnd(10, " ")} : ${ad.startDate.toLocaleDateString()} ➔ ${ad.endDate.toLocaleDateString()}\n`;
           });
+          text += `\nTip: Run 'MD ${queryPlanet} <AD>' or 'PD ${queryPlanet} <AD>' (e.g. PD ${queryPlanet} Sa) to view Pratyantardashas.`;
         } else {
           text += `No Mahadasha found matching '${queryPlanet}'. Available lords:\n`;
           text += VIMSHOTTARI_LORDS.map(({ name }) => formatPlanetName(name, "sanskrit")).join(", ");

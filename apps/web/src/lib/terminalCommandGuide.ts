@@ -122,14 +122,17 @@ export const COMMAND_GUIDES: Record<string, CommandSyntaxGuide> = {
   dasha: {
     id: "dasha",
     title: "Vimshottari Dasha",
-    syntax: "dasha",
-    purpose: "Lists Mahadasha and Antardasha periods with exact start/end dates for the currently loaded birth chart.",
+    syntax: "dasha | MD <Graha> [<AD>] | PD [<MD> <AD>]",
+    purpose: "Lists Mahadasha, Antardasha, and Pratyantardasha periods with exact start/end dates for the currently loaded birth chart.",
     howToUse: [
       "Load or calculate a natal chart first ('load 1' or 'chart ...').",
-      "Run 'dasha' to inspect current and upcoming planetary periods.",
+      "Run 'dasha' for Mahadashas, 'MD Sk' for Antardashas, and 'MD Sk Sa' or 'PD Sk Sa' (or 'PD' for current) for Pratyantardashas.",
     ],
     examples: [
-      { cmd: "dasha", note: "Show Vimshottari Dasha timeline" },
+      { cmd: "dasha", note: "Show Vimshottari Mahadasha timeline" },
+      { cmd: "MD Sk", note: "Show Antardashas in Shukra Mahadasha" },
+      { cmd: "MD Sk AD Sa", note: "Show Pratyantardashas in Shukra MD - Shani AD" },
+      { cmd: "PD", note: "Show Pratyantardashas of the currently running MD-AD" },
     ],
     aliases: ["vimshottari"],
   },

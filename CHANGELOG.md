@@ -4,6 +4,36 @@
 
 ---
 
+## 2026-12-09
+
+### 11:54 IST — [Added] Pratyantardasha Commands (`PD`, `MD <Graha> [AD] <Graha>`) in AstroTerminal
+- **Files:** `apps/web/src/components/AstroTerminal.tsx`, `apps/web/src/lib/terminalCommandGuide.ts`
+- **Change:** Added `PD` / `pratyantara` (supporting `PD`, `PD <AD>`, `PD <MD> <AD>`) and `MD <MD> [AD] <AD>` commands in AstroTerminal to display all 9 Pratyantardashas with start/end dates and an active indicator, plus updated help & command guide entries.
+
+### 11:34 IST — [Fixed] Register `classical:transit:vedha:<Planet>` Fields for Profile Import Validation
+- **File:** `apps/web/src/lib/sunriseCustomRules.ts`
+- **Change:** Added the 9 `classical:transit:vedha:<Planet>` fields under `"Transit Gochara Vedha"` in `JATAKA_CLASSICAL_FIELD_GROUPS` so `customField()` and `isCustomRuleList()` validate and import `gochara.json` / `gochara_kn.json` cleanly.
+
+### 11:27 IST — [Added] Vedha & Vama Vedha (Vipareeta Vedha) Support in Jataka Analyzer & Gochara Profiles
+- **Files:** `apps/web/src/lib/jatakaAnalyzer.ts`, `apps/web/src/lib/sunriseCustomRules.ts`, `gochara.json`, `gochara_kn.json`
+- **Change:** Added `classical:transit:vedha:<Planet>` evaluation and live Vedha/Vama Vedha annotations on `xchart:T1:D1:from-ch:<Planet>` results in `jatakaAnalyzer.ts` (using `calculateVedha` with Sun-Saturn & Moon-Mercury exceptions), formatted labels in `sunriseCustomRules.ts`, and added 18 Vedha & Vama Vedha rules to `gochara.json` and `gochara_kn.json` (126 rules total).
+
+### 11:23 IST — [Added] Kannada & English Gochara Phala Profile (`gochara_kn.json`)
+- **File:** `gochara_kn.json`
+- **Change:** Generated `gochara_kn.json` (`Gochara Phala (Chandra Lagna) (KN)`) from `apps/web/src/data/gocharaPhala.json` with 108 cross-chart Gochara rules, Sanskrit sloka references, Kannada & English explanations, 9 Graha headers, and polarity tags.
+
+### 11:18 IST — [Added] Gochara Phala Profile (`gochara.json`) for Jataka Analyzer
+- **File:** `gochara.json`
+- **Change:** Generated a 108-rule Jataka Analyzer profile (`Gochara Phala (Chandra Lagna)`) from `apps/web/src/data/gocharaPhala.json` using cross-chart transit clauses (`xchart:T1:D1:from-ch:<Planet>`), Sanskrit sloka references, Telugu & English explanations, 9 Graha section headers, and favourable/challenging polarity tags.
+
+### 10:53 IST — [Modified] Interactive Polarity Filter Buttons & Header-Row Placement for Organize/Copy Summary
+- **Files:** `apps/web/src/components/JatakaAnalyzerPage.tsx`, `apps/web/src/styles/jatakaAnalyzer.css`
+- **Change:** Converted the `Favourable`, `Challenging`, `Neutral` (and `Unset`) outcome pills into interactive filter buttons alongside `All`/`Passed`/`Failed`, and moved the `Organize` and `Copy Summary` buttons into the same row right after the `Header` (`H1`–`H4`) buttons.
+
+### 10:45 IST — [Modified] Responsive Chart Card & Wider Analysis Results Column in Jataka Analyzer
+- **File:** `apps/web/src/styles/jatakaAnalyzer.css`
+- **Change:** Replaced the equal-ratio left column with a responsive `clamp(...)` track for the chart card (`.ja-grid` and `.ja-grid-split`) and tightened `.ja-chart-card` padding so the Kundali chart fills its card without excess side whitespace and the Analysis Results column expands responsively.
+
 ## 2026-12-08
 
 ### 13:06 IST — [Added] Polarity-Based Outcome Colors (`Favourable` / `Challenging` / `Neutral` / Unset Ash) for Jataka Analyzer

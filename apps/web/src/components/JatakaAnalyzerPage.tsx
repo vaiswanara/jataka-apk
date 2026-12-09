@@ -96,7 +96,7 @@ function resolveBadgeTone(status: "pass" | "fail", polarity?: ResultCardPolarity
   return { toneClass: "tone-neutral", tooltip: "Neutral (Contextual)" };
 }
 
-type ResultFilter = "all" | "pass" | "fail";
+type ResultFilter = "all" | "pass" | "fail" | "favourable" | "challenging" | "neutral" | "unset";
 
 const CHART_DROPDOWN_OPTIONS: ChartDropdownOption[] = [
   { key: 1, name: "Natal", code: "D1" },
@@ -620,8 +620,16 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
 
   const filteredEntries = useMemo(() => {
     if (resultFilter === "all") return orderedEntries;
-    return orderedEntries.filter((entry) => entry.kind === "item" && entry.item.status === resultFilter);
-  }, [orderedEntries, resultFilter]);
+    if (resultFilter === "pass" || resultFilter === "fail") {
+      return orderedEntries.filter((entry) => entry.kind === "item" && entry.item.status === resultFilter);
+    }
+    const targetTone = `tone-${resultFilter}`;
+    return orderedEntries.filter((entry) => {
+      if (entry.kind !== "item") return false;
+      const pol = overrides?.resultCardMeta?.[entry.item.id]?.polarity;
+      return resolveBadgeTone(entry.item.status, pol).toneClass === targetTone;
+    });
+  }, [orderedEntries, resultFilter, overrides?.resultCardMeta]);
 
   const handleAddSectionHeader = (level: 1 | 2 | 3 | 4) => {
     setMetaEditor({ kind: "new-header", level, title: "", reference: "" });
@@ -1696,6 +1704,55 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
                       </button>
                     ))}
                   </div>
+                  {orderedEntries.length > 1 && (
+                    <button
+                      type="button"
+                      className="ja-mode-btn"
+                      onClick={() => {
+                        setOrganizeDraftOrder(orderedEntries.map((e) => e.id));
+                        organizeDialog.current?.showModal();
+                      }}
+                      title="Open compact list to sort or jump items by row number"
+                    >
+                      <ListChecks size={13} aria-hidden="true" />
+                      <span>Organize</span>
+                    </button>
+                  )}
+                  {analysis && analysis.totalCount > 0 && (
+                    <button
+                      type="button"
+                      className={`ja-mode-btn${summaryCopied ? " active" : ""}`}
+                      onClick={async () => {
+                        const lines = [
+                          `${selectedBirthProfile?.name || "Custom Entry"} (${displayBirthDate(date)} ${time}, ${chartState.placeLabel})`,
+                          `${topicLabel} · ${profileLabel} — ${analysis.passedCount} Passed, ${analysis.failedCount} Failed (${passRate}%)`,
+                          "",
+                          ...filteredEntries.map((entry) => {
+                            if (entry.kind === "header") {
+                              return `\n[${entry.title}]${entry.reference ? ` (${entry.reference})` : ""}`;
+                            }
+                            const cardMeta = overrides?.resultCardMeta?.[entry.item.id];
+                            const displayTitle = cardMeta?.customTitle || entry.item.title;
+                            const refNote = cardMeta?.reference ? ` [Ref: ${cardMeta.reference}]` : "";
+                            const expNote = cardMeta?.explanation ? ` [Effect: ${cardMeta.explanation}]` : "";
+                            return `${entry.item.status === "pass" ? "PASS" : "FAIL"}: ${displayTitle}${entry.item.detail ? ` — ${entry.item.detail}` : ""}${refNote}${expNote}`;
+                          }),
+                        ];
+                        const text = lines.join("\n").trim();
+                        try {
+                          await navigator.clipboard.writeText(text);
+                          setSummaryCopied(true);
+                          window.setTimeout(() => setSummaryCopied(false), 2000);
+                        } catch {
+                          window.prompt("Copy Analysis Summary:", text);
+                        }
+                      }}
+                      title="Copy filtered Pass/Fail results as plain text"
+                    >
+                      <Copy size={13} aria-hidden="true" />
+                      <span>{summaryCopied ? "Copied!" : "Copy Summary"}</span>
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -1719,76 +1776,47 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
                   ))}
                 </div>
                 {analysis && (polarityCounts.favourable + polarityCounts.challenging + polarityCounts.neutral > 0) && (
-                  <div className="ja-score-badges ja-polarity-summary" aria-label="Polarity outcome summary">
-                    <span className="ja-score-pill pass" title="Favourable / No Affliction (Green)">
+                  <div className="ja-score-badges ja-polarity-summary" role="group" aria-label="Filter by outcome polarity">
+                    <button
+                      type="button"
+                      aria-pressed={resultFilter === "favourable"}
+                      className={`ja-score-pill ja-score-pill-btn pass${resultFilter === "favourable" ? " active" : ""}`}
+                      onClick={() => setResultFilter((prev) => (prev === "favourable" ? "all" : "favourable"))}
+                      title="Filter Favourable / No Affliction (Green)"
+                    >
                       <span className="ja-polarity-label">Favourable: </span>
                       {polarityCounts.favourable}
-                    </span>
-                    <span className="ja-score-pill fail" title="Challenging / Absent Yoga (Red)">
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={resultFilter === "challenging"}
+                      className={`ja-score-pill ja-score-pill-btn fail${resultFilter === "challenging" ? " active" : ""}`}
+                      onClick={() => setResultFilter((prev) => (prev === "challenging" ? "all" : "challenging"))}
+                      title="Filter Challenging / Absent Yoga (Red)"
+                    >
                       <span className="ja-polarity-label">Challenging: </span>
                       {polarityCounts.challenging}
-                    </span>
-                    <span className="ja-score-pill tone-neutral" title="Neutral / Contextual (Yellow)">
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={resultFilter === "neutral"}
+                      className={`ja-score-pill ja-score-pill-btn tone-neutral${resultFilter === "neutral" ? " active" : ""}`}
+                      onClick={() => setResultFilter((prev) => (prev === "neutral" ? "all" : "neutral"))}
+                      title="Filter Neutral / Contextual (Yellow)"
+                    >
                       <span className="ja-polarity-label">Neutral: </span>
                       {polarityCounts.neutral}
-                    </span>
+                    </button>
                     {polarityCounts.unset > 0 && (
-                      <span className="ja-score-pill neutral" title="Polarity not set (Ash)">
+                      <button
+                        type="button"
+                        aria-pressed={resultFilter === "unset"}
+                        className={`ja-score-pill ja-score-pill-btn neutral${resultFilter === "unset" ? " active" : ""}`}
+                        onClick={() => setResultFilter((prev) => (prev === "unset" ? "all" : "unset"))}
+                        title="Filter Unset polarity (Ash)"
+                      >
                         <span className="ja-polarity-label">Unset: </span>
                         {polarityCounts.unset}
-                      </span>
-                    )}
-                  </div>
-                )}
-                {(orderedEntries.length > 1 || (analysis && analysis.totalCount > 0)) && (
-                  <div className="ja-toolbar-actions">
-                    {orderedEntries.length > 1 && (
-                      <button
-                        type="button"
-                        className="ja-mode-btn"
-                        onClick={() => {
-                          setOrganizeDraftOrder(orderedEntries.map((e) => e.id));
-                          organizeDialog.current?.showModal();
-                        }}
-                        title="Open compact list to sort or jump items by row number"
-                      >
-                        <ListChecks size={13} aria-hidden="true" />
-                        <span>Organize</span>
-                      </button>
-                    )}
-                    {analysis && analysis.totalCount > 0 && (
-                      <button
-                        type="button"
-                        className={`ja-mode-btn${summaryCopied ? " active" : ""}`}
-                        onClick={async () => {
-                          const lines = [
-                            `${selectedBirthProfile?.name || "Custom Entry"} (${displayBirthDate(date)} ${time}, ${chartState.placeLabel})`,
-                            `${topicLabel} · ${profileLabel} — ${analysis.passedCount} Passed, ${analysis.failedCount} Failed (${passRate}%)`,
-                            "",
-                            ...filteredEntries.map((entry) => {
-                              if (entry.kind === "header") {
-                                return `\n[${entry.title}]${entry.reference ? ` (${entry.reference})` : ""}`;
-                              }
-                              const cardMeta = overrides?.resultCardMeta?.[entry.item.id];
-                              const displayTitle = cardMeta?.customTitle || entry.item.title;
-                              const refNote = cardMeta?.reference ? ` [Ref: ${cardMeta.reference}]` : "";
-                              const expNote = cardMeta?.explanation ? ` [Effect: ${cardMeta.explanation}]` : "";
-                              return `${entry.item.status === "pass" ? "PASS" : "FAIL"}: ${displayTitle}${entry.item.detail ? ` — ${entry.item.detail}` : ""}${refNote}${expNote}`;
-                            }),
-                          ];
-                          const text = lines.join("\n").trim();
-                          try {
-                            await navigator.clipboard.writeText(text);
-                            setSummaryCopied(true);
-                            window.setTimeout(() => setSummaryCopied(false), 2000);
-                          } catch {
-                            window.prompt("Copy Analysis Summary:", text);
-                          }
-                        }}
-                        title="Copy filtered Pass/Fail results as plain text"
-                      >
-                        <Copy size={13} aria-hidden="true" />
-                        <span>{summaryCopied ? "Copied!" : "Copy Summary"}</span>
                       </button>
                     )}
                   </div>
@@ -1801,7 +1829,7 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
                 </div>
               ) : filteredEntries.length === 0 ? (
                 <div className="ja-empty-state">
-                  No {resultFilter === "pass" ? "passed" : "failed"} conditions found.
+                  No {resultFilter === "pass" ? "passed" : resultFilter === "fail" ? "failed" : resultFilter} conditions found.
                 </div>
               ) : (
                 <div

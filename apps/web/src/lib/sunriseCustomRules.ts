@@ -489,6 +489,19 @@ export const JATAKA_CLASSICAL_FIELD_GROUPS: { title: string; fields: Field[] }[]
       },
     ],
   },
+  {
+    title: "Transit Gochara Vedha",
+    fields: ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu"].map((planet) => ({
+      key: `classical:transit:vedha:${planet}`,
+      label: `Transit ${formatPlanetName(planet, "sanskrit")} Vedha`,
+      options: [
+        { key: "vedha", label: "Vedha (Obstruction)" },
+        { key: "vama-vedha", label: "Vama Vedha (Vipareeta Vedha)" },
+        { key: "none", label: "No Vedha" },
+      ],
+      chartScoped: true,
+    })),
+  },
 ];
 
 const fields = new Map(
@@ -610,6 +623,14 @@ export function writeCustomRules(rules: FinderCustomRule[]) {
 }
 
 export function customClauseLabel(clause: CustomClause) {
+  if (clause.field.startsWith("classical:transit:vedha:")) {
+    const planet = clause.field.slice("classical:transit:vedha:".length);
+    const valText =
+      clause.value === "vama-vedha" ? "Vama Vedha (Vipareeta Vedha)" :
+      clause.value === "vedha" ? "Vedha" :
+      "No Vedha";
+    return `T1.${planet} ${clause.negate ? "does not have" : "has"} ${valText}`;
+  }
   const field = customField(clause.field);
   if (!field) return `${clause.field} ${clause.value}`;
   const value = field.options.find(({ key }) => key === clause.value)?.label ?? String(clause.value);
