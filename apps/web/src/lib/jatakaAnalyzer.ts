@@ -2,7 +2,7 @@ import { bhavaFromLagna, getFullGrahaAspects } from "./bhavaExplorer";
 import { calculateVedha, type PlanetId, type TransitRashiMap } from "./gochara";
 import { BIRTH_DOSHA_FILTERS, type BirthDoshaChecks } from "./birthSearchConditions";
 import { cityByKey } from "../engine/cities";
-import { computePanchang } from "../engine/panchangam";
+import { computePanchang, computeVargaPosition } from "../engine/panchangam";
 import {
   computeDivisionalChart,
   computeTransitChart,
@@ -749,6 +749,19 @@ function createChartScopedValueLookup(
         const rightMoon = rightPos.planets.find((p) => p.name === "Moon")?.rasiIndex;
         return rightMoon === undefined ? undefined : bhavaFromLagna(leftPlanet.rasiIndex, rightMoon);
       }
+      if (op.startsWith("from-")) {
+        const anchor = op.slice("from-".length);
+        if (/^H(\d+)$/.test(anchor)) {
+          const houseNum = Number(anchor.slice(1));
+          if (houseNum >= 1 && houseNum <= 12) {
+            const anchorRasi = (rightPos.ascRasi + houseNum - 1) % 12;
+            return bhavaFromLagna(leftPlanet.rasiIndex, anchorRasi);
+          }
+          return undefined;
+        }
+        const anchorPlanet = resolveSubj(rightPos, anchor);
+        return anchorPlanet ? bhavaFromLagna(leftPlanet.rasiIndex, anchorPlanet.rasiIndex) : undefined;
+      }
       if (op === "aspects-house") {
         return (getFullGrahaAspects(leftPlanet.name) ?? []).map((off) =>
           bhavaFromLagna((leftPlanet.rasiIndex + off - 1) % 12, rightPos.ascRasi),
@@ -1171,6 +1184,362 @@ function createChartScopedValueLookup(
         if (ok) matched.push(h);
       }
       return matched;
+    }
+
+    if (fieldKey.startsWith("classical:nabhasa:") || fieldKey === "classical:malika:from-house") {
+      const SEVEN = new Set(["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"]);
+      const sevenPlanets = planets.filter((p) => SEVEN.has(p.name));
+      const sevenRasis = new Set(sevenPlanets.map((p) => p.rasiIndex));
+      const sevenHouses = sevenPlanets.map((p) => bhavaFromLagna(p.rasiIndex, ascRasi));
+      const sevenHouseSet = new Set(sevenHouses);
+
+      if (fieldKey === "classical:nabhasa:occupied-signs") {
+        return sevenRasis.size;
+      }
+      if (fieldKey === "classical:nabhasa:modality") {
+        const rasis = [...sevenRasis];
+        if (rasis.length > 0 && rasis.every((r) => r % 3 === 0)) return "movable";
+        if (rasis.length > 0 && rasis.every((r) => r % 3 === 1)) return "fixed";
+        if (rasis.length > 0 && rasis.every((r) => r % 3 === 2)) return "common";
+        return undefined;
+      }
+      if (fieldKey === "classical:malika:from-house") {
+        const matched: number[] = [];
+        for (let start = 1; start <= 12; start++) {
+          const span = new Set(Array.from({ length: 7 }, (_, i) => ((start - 1 + i) % 12) + 1));
+          if (sevenHouseSet.size === 7 && [...sevenHouseSet].every((h) => span.has(h))) {
+            matched.push(start);
+          }
+        }
+        return matched;
+      }
+      if (fieldKey === "classical:nabhasa:pattern") {
+        const patterns: string[] = [];
+        const allIn = (allowed: number[]) => {
+          const set = new Set(allowed);
+          return sevenHouses.every((h) => set.has(h));
+        };
+        const exactSet = (allowed: number[]) =>
+          sevenHouseSet.size === allowed.length && allowed.every((h) => sevenHouseSet.has(h));
+        const span7 = (start: number) => Array.from({ length: 7 }, (_, i) => ((start - 1 + i) % 12) + 1);
+
+        if (allIn([1, 2, 3, 4])) patterns.push("yupa");
+        if (allIn([4, 5, 6, 7])) patterns.push("ishu");
+        if (allIn([7, 8, 9, 10])) patterns.push("sakti");
+        if (allIn([10, 11, 12, 1])) patterns.push("danda");
+        if (allIn(span7(1))) patterns.push("nav");
+        if (allIn(span7(4))) patterns.push("kuta");
+        if (allIn(span7(7))) patterns.push("chhatra");
+        if (allIn(span7(10))) patterns.push("chapa");
+        if ([2, 3, 5, 6, 8, 9, 11, 12].some((s) => allIn(span7(s)))) patterns.push("ardha-chandra");
+        if (allIn([1, 3, 5, 7, 9, 11])) patterns.push("chakra");
+        if (allIn([2, 4, 6, 8, 10, 12])) patterns.push("samudra");
+        if (exactSet([1, 4]) || exactSet([4, 7]) || exactSet([7, 10]) || exactSet([10, 1])) patterns.push("gada");
+        if (exactSet([1, 7])) patterns.push("sakata-nabhasa");
+        if (exactSet([4, 10])) patterns.push("vihaga");
+        const benefics = sevenPlanets.filter((p) => ["Jupiter", "Venus", "Mercury"].includes(p.name));
+        const malefics = sevenPlanets.filter((p) => ["Sun", "Mars", "Saturn"].includes(p.name));
+        if (
+          benefics.every((p) => [1, 7].includes(bhavaFromLagna(p.rasiIndex, ascRasi))) &&
+          malefics.every((p) => [4, 10].includes(bhavaFromLagna(p.rasiIndex, ascRasi)))
+        ) {
+          patterns.push("vajra");
+        }
+        if (
+          malefics.every((p) => [1, 7].includes(bhavaFromLagna(p.rasiIndex, ascRasi))) &&
+          benefics.every((p) => [4, 10].includes(bhavaFromLagna(p.rasiIndex, ascRasi)))
+        ) {
+          patterns.push("yava");
+        }
+        if (allIn([1, 5, 9])) patterns.push("sringhataka");
+        if (allIn([2, 6, 10]) || allIn([3, 7, 11]) || allIn([4, 8, 12])) patterns.push("hala");
+        if (exactSet([1, 4, 7, 10])) patterns.push("kamala");
+        if (allIn([2, 5, 8, 11]) || allIn([3, 6, 9, 12])) patterns.push("vapee");
+        return patterns;
+      }
+    }
+
+    if (fieldKey === "classical:birth:day-night") {
+      const sun = chart.planets.find((p) => p.name === "Sun");
+      if (!sun) return undefined;
+      const sunHouse = bhavaFromLagna(sun.rasiIndex, chart.ascendant.rasiIndex);
+      return sunHouse >= 7 ? "day" : "night";
+    }
+
+    if (fieldKey === "classical:moon:paksha") {
+      const sun = chart.planets.find((p) => p.name === "Sun");
+      const moon = chart.planets.find((p) => p.name === "Moon");
+      if (!sun || !moon) return undefined;
+      const diff = ((moon.fullLongitude - sun.fullLongitude) % 360 + 360) % 360;
+      const phases: string[] = [diff < 180 ? "waxing" : "waning"];
+      if (diff >= 168 && diff <= 192) phases.push("full");
+      return phases;
+    }
+
+    if (fieldKey === "classical:lagna:rashi") {
+      return ascRasi + 1;
+    }
+
+    if (fieldKey === "classical:lagna:modality") {
+      return ascRasi % 3 === 0 ? "movable" : ascRasi % 3 === 1 ? "fixed" : "common";
+    }
+
+    if (fieldKey === "classical:arudha:al-a12-conj") {
+      const arudhaSign = (houseNum: number) => {
+        const houseSign = (ascRasi + houseNum - 1) % 12;
+        const lordName = getHouseLord(houseNum, ascRasi);
+        const lordPos = planets.find((p) => p.name === lordName);
+        if (!lordPos) return undefined;
+        const dist = (lordPos.rasiIndex - houseSign + 12) % 12;
+        let pada = (lordPos.rasiIndex + dist) % 12;
+        if (pada === houseSign || pada === (houseSign + 6) % 12) {
+          pada = (pada + 9) % 12;
+        }
+        return pada;
+      };
+      const alSign = arudhaSign(1);
+      const a12Sign = arudhaSign(12);
+      if (alSign === undefined || a12Sign === undefined) return undefined;
+      const alLord = planets.find((p) => p.name === getHouseLord(1, alSign));
+      const a12Lord = planets.find((p) => p.name === getHouseLord(1, a12Sign));
+      return alLord && a12Lord && alLord.rasiIndex === a12Lord.rasiIndex ? "yes" : undefined;
+    }
+
+    if (fieldKey.startsWith("classical:planet-degree:")) {
+      const pName = fieldKey.split(":")[2];
+      const p = planets.find((row) => row.name === pName);
+      if (!p) return undefined;
+      return Math.floor(((p.fullLongitude % 30) + 30) % 30);
+    }
+
+    if (fieldKey.startsWith("classical:gulika:")) {
+      const sun = chart.planets.find((row) => row.name === "Sun");
+      if (!sun) return undefined;
+      const vara = chart.birthPanchanga.vara.index % 7;
+      const sunHouse = bhavaFromLagna(sun.rasiIndex, chart.ascendant.rasiIndex);
+      const isDay = sunHouse >= 7;
+      const yama = isDay ? [6, 5, 4, 3, 2, 1, 0][vara] : [2, 1, 0, 6, 5, 4, 3][vara];
+      const gulikaLong = ((sun.fullLongitude + (isDay ? 0 : 180) + yama * 22.5) % 360 + 360) % 360;
+      const gulikaRasi = Math.floor(gulikaLong / 30);
+      const sub = fieldKey.split(":")[2];
+      if (sub === "house") return bhavaFromLagna(gulikaRasi, ascRasi);
+      if (sub === "conj-planet") return planets.filter((row) => row.rasiIndex === gulikaRasi).map((row) => row.name);
+      if (sub === "conj-lord") {
+        const lords: number[] = [];
+        for (let h = 1; h <= 12; h++) {
+          const lordPos = planets.find((row) => row.name === getHouseLord(h, ascRasi));
+          if (lordPos && lordPos.rasiIndex === gulikaRasi) lords.push(h);
+        }
+        return lords;
+      }
+      return undefined;
+    }
+
+    if (fieldKey.startsWith("classical:varga-amsa:")) {
+      const [, , kind, target] = fieldKey.split(":");
+      const targetName = kind === "lord" ? getHouseLord(Number(target), ascRasi) : target;
+      const p = planets.find((row) => row.name === targetName);
+      if (!p) return undefined;
+      const SHODASHAVARGAS = [1, 2, 3, 4, 7, 9, 10, 12, 16, 20, 24, 27, 30, 40, 45, 60];
+      let count = 0;
+      for (const v of SHODASHAVARGAS) {
+        const vPos = computeVargaPosition(p.fullLongitude, v);
+        if (RASHI_LORDS[vPos.rasiIndex] === p.name || EXALTED_SIGN_0[p.name] === vPos.rasiIndex) {
+          count += 1;
+        }
+      }
+      const tiers: string[] = [];
+      if (count >= 2) tiers.push("parijatamsa");
+      if (count >= 3) tiers.push("uttamamsa");
+      if (count >= 4) tiers.push("gopuramsa");
+      if (count >= 5) tiers.push("simhasanamsa");
+      if (count >= 6) tiers.push("parvatamsa");
+      if (count >= 13) tiers.push("vaiseshikamsa");
+      return tiers;
+    }
+
+    if (fieldKey.startsWith("classical:d60-amsa:")) {
+      const [, , kind, target] = fieldKey.split(":");
+      const targetName = kind === "lord" ? getHouseLord(Number(target), ascRasi) : target;
+      const p = planets.find((row) => row.name === targetName);
+      if (!p) return undefined;
+      const degInSign = ((p.fullLongitude % 30) + 30) % 30;
+      const rawIdx = Math.floor(degInSign * 2); // 0..59
+      const isOddSign = p.rasiIndex % 2 === 0; // 0=Aries (1st, odd)
+      const amsaIdx = isOddSign ? rawIdx : 59 - rawIdx;
+      // Classical BPHS D60 cruel Shashtiamsa indices (0-based in odd signs)
+      const CRUEL_D60 = new Set([0, 1, 7, 8, 9, 10, 11, 14, 15, 29, 30, 31, 32, 33, 34, 38, 39, 41, 42, 43, 47, 48, 50, 51, 54, 58]);
+      const tags: string[] = [CRUEL_D60.has(amsaIdx) ? "cruel" : "benefic"];
+      if (amsaIdx === 18) tags.push("mrudwamsa");
+      if (amsaIdx === 47) tags.push("preta-puriha");
+      return tags;
+    }
+
+    if (fieldKey.startsWith("classical:d9-lord:")) {
+      const [, , prop, subj] = fieldKey.split(":");
+      const subjName = subj.startsWith("L") ? getHouseLord(Number(subj.slice(1)), ascRasi) : subj;
+      const p = planets.find((row) => row.name === subjName);
+      if (!p) return undefined;
+      const d9Rasi = computeVargaPosition(p.fullLongitude, 9).rasiIndex;
+      const d9LordName = getHouseLord(1, d9Rasi);
+      const d9Lord = planets.find((row) => row.name === d9LordName);
+      if (!d9Lord) return undefined;
+      if (prop === "house") return bhavaFromLagna(d9Lord.rasiIndex, ascRasi);
+      if (prop === "dignity") {
+        const res: string[] = [];
+        if (isOwn(d9Lord)) res.push("own");
+        if (isExalt(d9Lord)) res.push("exalted");
+        if (isDebil(d9Lord)) res.push("debilitated");
+        if (getNaturalRelation(d9Lord) === 1) res.push("friendly");
+        return res;
+      }
+      if (prop === "conj-lord") {
+        const lords: number[] = [];
+        for (let h = 1; h <= 12; h++) {
+          const lPos = planets.find((row) => row.name === getHouseLord(h, ascRasi));
+          if (lPos && lPos.rasiIndex === d9Lord.rasiIndex) lords.push(h);
+        }
+        return lords;
+      }
+      return undefined;
+    }
+
+    if (fieldKey.startsWith("classical:papakartari:")) {
+      const [, , kind, target] = fieldKey.split(":");
+      const targetName = kind === "lord" ? getHouseLord(Number(target), ascRasi) : target;
+      const p = planets.find((row) => row.name === targetName);
+      if (!p) return undefined;
+      const MALEFICS_SET = new Set(["Sun", "Mars", "Saturn", "Rahu", "Ketu"]);
+      const prevRasi = (p.rasiIndex + 11) % 12;
+      const nextRasi = (p.rasiIndex + 1) % 12;
+      const hasPrev = planets.some((row) => MALEFICS_SET.has(row.name) && row.rasiIndex === prevRasi);
+      const hasNext = planets.some((row) => MALEFICS_SET.has(row.name) && row.rasiIndex === nextRasi);
+      return hasPrev && hasNext ? "yes" : undefined;
+    }
+
+    if (fieldKey.startsWith("classical:d9-sign:quality:")) {
+      const subj = fieldKey.split(":")[3];
+      const subjName = subj.startsWith("L") ? getHouseLord(Number(subj.slice(1)), ascRasi) : subj;
+      const p = planets.find((row) => row.name === subjName);
+      if (!p) return undefined;
+      const d9Rasi = computeVargaPosition(p.fullLongitude, 9).rasiIndex;
+      const d9SignLord = RASHI_LORDS[d9Rasi];
+      const tags: string[] = [];
+      tags.push(["Jupiter", "Venus", "Mercury", "Moon"].includes(d9SignLord) ? "benefic" : "cruel");
+      tags.push(d9Rasi % 3 === 0 ? "movable" : d9Rasi % 3 === 1 ? "fixed" : "common");
+      if (d9SignLord === p.name || EXALTED_SIGN_0[p.name] === d9Rasi || getNaturalRelation({ ...p, rasiIndex: d9Rasi } as DetailedPlanetPosition) === 1) {
+        tags.push("own-exalted-friendly");
+      }
+      return tags;
+    }
+
+    if (fieldKey.startsWith("classical:count:")) {
+      const metric = fieldKey.split(":")[2];
+      const SEVEN = planets.filter((p) => ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"].includes(p.name));
+      let count = 0;
+      if (metric === "exalted-or-own-kendra") {
+        count = SEVEN.filter((p) => (isOwn(p) || isExalt(p)) && [1, 4, 7, 10].includes(bhavaFromLagna(p.rasiIndex, ascRasi))).length;
+      } else if (metric === "exalted") {
+        count = SEVEN.filter((p) => isExalt(p)).length;
+      } else if (metric === "digbala") {
+        const DIGBALA_HOUSE: Record<string, number> = { Jupiter: 1, Mercury: 1, Moon: 4, Venus: 4, Saturn: 7, Sun: 10, Mars: 10 };
+        count = SEVEN.filter((p) => DIGBALA_HOUSE[p.name] === bhavaFromLagna(p.rasiIndex, ascRasi)).length;
+      }
+      return Array.from({ length: count }, (_, i) => i + 1);
+    }
+
+    if (fieldKey === "classical:dynamic:debil-exalted-d9") {
+      const ok = planets.some((p) => isDebil(p) && EXALTED_SIGN_0[p.name] === computeVargaPosition(p.fullLongitude, 9).rasiIndex);
+      return ok ? "yes" : undefined;
+    }
+
+    if (fieldKey === "classical:dynamic:debil-retro-or-dispositor-kendra") {
+      const moonRasi = planets.find((p) => p.name === "Moon")?.rasiIndex;
+      const ok = planets.some((p) => {
+        if (!isDebil(p)) return false;
+        if (p.isRetrograde) return true;
+        const disp = planets.find((row) => row.name === RASHI_LORDS[p.rasiIndex]);
+        if (disp && ([1, 4, 7, 10].includes(bhavaFromLagna(disp.rasiIndex, ascRasi)) || (moonRasi !== undefined && [1, 4, 7, 10].includes(bhavaFromLagna(disp.rasiIndex, moonRasi))))) {
+          return true;
+        }
+        return false;
+      });
+      return ok ? "yes" : undefined;
+    }
+
+    if (fieldKey === "classical:dynamic:exalted-d9-lord-kendra-trikona") {
+      const l1 = planets.find((row) => row.name === getHouseLord(1, ascRasi));
+      if (!l1 || !isStrongPlanet(l1)) return undefined;
+      const ok = planets.some((p) => {
+        if (!isExalt(p)) return false;
+        const d9Lord = planets.find((row) => row.name === RASHI_LORDS[computeVargaPosition(p.fullLongitude, 9).rasiIndex]);
+        if (!d9Lord) return false;
+        const inKT = [1, 4, 5, 7, 9, 10].includes(bhavaFromLagna(d9Lord.rasiIndex, ascRasi));
+        const wellPlaced = isOwn(d9Lord) || isExalt(d9Lord) || getNaturalRelation(d9Lord) === 1;
+        return inKT && wellPlaced;
+      });
+      return ok ? "yes" : undefined;
+    }
+
+    if (fieldKey.startsWith("classical:chain:")) {
+      const chain = fieldKey.split(":")[2];
+      const l1 = planets.find((row) => row.name === getHouseLord(1, ascRasi));
+      const l2 = planets.find((row) => row.name === getHouseLord(2, ascRasi));
+      const l3 = planets.find((row) => row.name === getHouseLord(3, ascRasi));
+      const l4 = planets.find((row) => row.name === getHouseLord(4, ascRasi));
+      const l10 = planets.find((row) => row.name === getHouseLord(10, ascRasi));
+      const moon = planets.find((row) => row.name === "Moon");
+
+      if (chain === "pushkala" && l1 && moon) {
+        const moonLord = planets.find((row) => row.name === RASHI_LORDS[moon.rasiIndex]);
+        const lagnaOccupied = planets.some((row) => bhavaFromLagna(row.rasiIndex, ascRasi) === 1 && isStrongPlanet(row));
+        if (moonLord && moonLord.rasiIndex === l1.rasiIndex && [1, 4, 7, 10].includes(bhavaFromLagna(moonLord.rasiIndex, ascRasi)) && aspectsHouseNum(moonLord, 1) && lagnaOccupied) {
+          return "yes";
+        }
+        return undefined;
+      }
+      if (chain === "parijatha" && l1) {
+        const disp1 = planets.find((row) => row.name === RASHI_LORDS[l1.rasiIndex]);
+        const disp2 = disp1 ? planets.find((row) => row.name === RASHI_LORDS[disp1.rasiIndex]) : undefined;
+        const d9Disp = disp1 ? planets.find((row) => row.name === RASHI_LORDS[computeVargaPosition(disp1.fullLongitude, 9).rasiIndex]) : undefined;
+        const check = (p?: DetailedPlanetPosition) => p && ([1, 4, 5, 7, 9, 10].includes(bhavaFromLagna(p.rasiIndex, ascRasi)) || isOwn(p) || isExalt(p));
+        return check(disp2) || check(d9Disp) ? "yes" : undefined;
+      }
+      if (chain === "swaveerya-2" && l1 && l2) {
+        const d9LordL1 = planets.find((row) => row.name === RASHI_LORDS[computeVargaPosition(l1.fullLongitude, 9).rasiIndex]);
+        const signLord = d9LordL1 ? planets.find((row) => row.name === RASHI_LORDS[d9LordL1.rasiIndex]) : undefined;
+        if (signLord && isStrongPlanet(signLord) && ([1, 4, 5, 7, 9, 10].includes(bhavaFromLagna(signLord.rasiIndex, l2.rasiIndex)) || isOwn(signLord) || isExalt(signLord))) {
+          return "yes";
+        }
+        return undefined;
+      }
+      if (chain === "anthya-dhana" && l1 && l2) {
+        const hasBenefic = planets.some((row) => NATURAL_BENEFICS_SET.has(row.name) && row.rasiIndex === l1.rasiIndex && row.rasiIndex === l2.rasiIndex);
+        const owner = planets.find((row) => row.name === RASHI_LORDS[l1.rasiIndex]);
+        return hasBenefic && owner && isStrongPlanet(owner) && bhavaFromLagna(owner.rasiIndex, ascRasi) === 1 ? "yes" : undefined;
+      }
+      if (chain === "balya-dhana" && l1 && l2 && l10) {
+        const d9LordL1 = planets.find((row) => row.name === RASHI_LORDS[computeVargaPosition(l1.fullLongitude, 9).rasiIndex]);
+        if (l2.rasiIndex === l10.rasiIndex && [1, 4, 7, 10].includes(bhavaFromLagna(l2.rasiIndex, ascRasi)) && d9LordL1 && aspectsHouseNum(d9LordL1, bhavaFromLagna(l2.rasiIndex, ascRasi))) {
+          return "yes";
+        }
+        return undefined;
+      }
+      if (chain === "yuddha-praveena" && l3) {
+        const d9Lord1 = planets.find((row) => row.name === RASHI_LORDS[computeVargaPosition(l3.fullLongitude, 9).rasiIndex]);
+        const d9Lord2 = d9Lord1 ? planets.find((row) => row.name === RASHI_LORDS[computeVargaPosition(d9Lord1.fullLongitude, 9).rasiIndex]) : undefined;
+        return d9Lord2 && (isOwn(d9Lord2) || RASHI_LORDS[computeVargaPosition(d9Lord2.fullLongitude, 9).rasiIndex] === d9Lord2.name) ? "yes" : undefined;
+      }
+      if (chain === "matrunasa-2" && l4) {
+        const d9Lord1 = planets.find((row) => row.name === RASHI_LORDS[computeVargaPosition(l4.fullLongitude, 9).rasiIndex]);
+        const d9Lord2 = d9Lord1 ? planets.find((row) => row.name === RASHI_LORDS[computeVargaPosition(d9Lord1.fullLongitude, 9).rasiIndex]) : undefined;
+        return d9Lord2 && [6, 8, 12].includes(bhavaFromLagna(d9Lord2.rasiIndex, ascRasi)) ? "yes" : undefined;
+      }
+      if (chain === "vahana-2" && l4 && isExalt(l4)) {
+        const exaltLord = planets.find((row) => row.name === RASHI_LORDS[l4.rasiIndex]);
+        return exaltLord && [1, 4, 5, 7, 9, 10].includes(bhavaFromLagna(exaltLord.rasiIndex, ascRasi)) ? "yes" : undefined;
+      }
+      return undefined;
     }
 
     if (fieldKey === "classical:house-benefic-influence") {

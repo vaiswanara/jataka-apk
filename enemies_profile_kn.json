@@ -183,601 +183,501 @@
     ],
     "resultCardMeta": {
       "custom-ed-ea01": {
-        "customTitle": "EA01 — Ascendant Lord in Sixth",
         "reference": "Classical source-based (BPHS 24:6; Phaladeepika 16:16)",
         "explanation": "ಲಗ್ನಾಧಿಪತಿ (ಜಾತಕನು) ಸ್ವತಃ 6ನೇ ಭಾವದಲ್ಲಿ (ರೋಗ, ಋಣ, ಶತ್ರು ಸ್ಥಾನ) ಇರುವುದರಿಂದ ಜೀವನದಲ್ಲಿ ಸ್ಪರ್ಧೆ, ವಿವಾದಗಳು ಅಥವಾ ಸೇವಾ ಜವಾಬ್ದಾರಿಗಳು ಹೆಚ್ಚಾಗಿರುತ್ತವೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-ea02": {
-        "customTitle": "EA02 — Afflicted Ascendant Lord",
         "reference": "Classical source-based (BPHS 24:6; Saravali 34:43)",
         "explanation": "L1 ಕೇವಲ H6 ನಲ್ಲಿ ಇರುವುದಷ್ಟೇ ಅಲ್ಲದೆ ಪಾಪಗ್ರಹ ಯುತಿಯಲ್ಲಿದ್ದು ಶುಭದೃಷ್ಟಿ ಇಲ್ಲದಿದ್ದರೆ, ಜಾತಕನು ಒತ್ತಡವನ್ನು ತಡೆದುಕೊಳ್ಳುವುದು ಕಷ್ಟವಾಗುತ್ತದೆಯೇ ಎಂದು ದೃಢಪಡಿಸಲು.",
         "polarity": "challenging"
       },
       "custom-ed-ea03": {
-        "customTitle": "EA03 — Sixth Lord in Ascendant",
         "reference": "Classical source-based (BPHS 24:6)",
         "explanation": "ಶತ್ರುಸ್ಥಾನಾಧಿಪತಿ (L6) ನೇರವಾಗಿ ವ್ಯಕ್ತಿತ್ವದ ಸ್ಥಾನವಾದ ಲಗ್ನಕ್ಕೆ ಬರುವುದರಿಂದ ಹೊರಗಿನ ವಿವಾದಗಳು ವೈಯಕ್ತಿಕ ಜೀವನದ ಮೇಲೆ ನೇರ ಪ್ರಭಾವ ಬೀರುತ್ತವೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-ea04": {
-        "customTitle": "EA04 — Strong Sixth Lord Conjunction",
         "reference": "Classical source-based (Phaladeepika 16:16)",
         "explanation": "ಬಲವಾದ L6 ಲಗ್ನಾಧಿಪತಿಯೊಂದಿಗೆ ಸೇರಿದಾಗ ಪ್ರತಿಸ್ಪರ್ಧಿ ಬಲವಾಗಿದ್ದು ಜಾತಕನ ಮೇಲೆ ಒತ್ತಡ ತರುತ್ತಿದ್ದಾನೆಯೇ ಎಂದು ಪರಿಶೀಲಿಸಲು (ಒಂದೇ ಗ್ರಹವು ಎರಡು ಭಾವಗಳಿಗೆ ಅಧಿಪತಿಯಾಗಿದ್ದರೆ ಯುತಿಯೆಂದು ಪರಿಗಣಿಸಬಾರದು).",
         "polarity": "challenging"
       },
       "custom-ed-ea05": {
-        "customTitle": "EA05 — Strong Sixth Lord Aspect",
         "reference": "Classical source-based (Phaladeepika 16:16)",
         "explanation": "ಯುತಿ ಇಲ್ಲದಿದ್ದರೂ ಬಲವಾದ L6 ದೃಷ್ಟಿಯು L1 ಮೇಲೆ ಬಿದ್ದರೆ ಪರೋಕ್ಷವಾಗಿ ಸ್ಪರ್ಧೆ, ಟೀಕೆಗಳು ಅಥವಾ ಶತ್ರುತ್ವದ ಪ್ರಭಾವ ಇರುತ್ತದೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-ea06": {
-        "customTitle": "EA06 — Malefics in Sixth",
         "reference": "Classical source-based (Phaladeepika / Saravali)",
         "explanation": "H6 ಉಪಚಯ ಭಾವವಾಗಿರುವುದರಿಂದ ಸಹಜ ಪಾಪಗ್ರಹ ('ಷಷ್ಠೇ ಪಾಪಾ ರಿಪುಹಂತಾರಃ') ಅಲ್ಲಿ ಇದ್ದರೆ ಒಂದೆಡೆ ಸಂಘರ್ಷವನ್ನು ನೀಡುತ್ತಲೇ ಮತ್ತೊಂದೆಡೆ ಶತ್ರುಗಳನ್ನು ಜಯಿಸುವ ಧೈರ್ಯವನ್ನೂ ನೀಡುತ್ತದೆಯೇ ಎಂದು ಬೋಧಿಸಲು.",
         "polarity": "neutral"
       },
       "custom-ed-ea07": {
-        "customTitle": "EA07 — Multiple Malefics",
         "reference": "Classical source-based (multiple malefics in 6th)",
         "explanation": "ಒಂದೇ ಸಮಯದಲ್ಲಿ ಇಬ್ಬರು ಅಥವಾ ಅದಕ್ಕಿಂತ ಹೆಚ್ಚು ಪಾಪಗ್ರಹಗಳು H6 ನಲ್ಲಿದ್ದರೆ ತೀವ್ರ ಸ್ಪರ್ಧೆ, ಘರ್ಷಣೆಯ ವಾತಾವರಣದ ಜೊತೆಗೆ ಅವುಗಳನ್ನು ಎದುರಿಸುವ ಕಠಿಣ ಸ್ವಭಾವ ಇದೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "neutral"
       },
       "custom-ed-ea08": {
-        "customTitle": "EA08 — Afflicted Sixth House",
         "reference": "Classical source-based (BPHS / Phaladeepika)",
         "explanation": "H6 ನಲ್ಲಿ ಪಾಪಗ್ರಹವಿದ್ದು, ಅದರ ಮೇಲೆ ಮತ್ತೊಂದು ಪಾಪಗ್ರಹದ ದೃಷ್ಟಿಯೂ ಇದ್ದರೆ 6ನೇ ಭಾವವು ತೀವ್ರವಾಗಿ ಪೀಡಿತವಾಗಿ ದೀರ್ಘಕಾಲದ ವಿವಾದಗಳು ಬರುತ್ತವೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-ea09": {
-        "customTitle": "EA09 — Sixth Lord in Kendra",
         "reference": "Classical source-based (BPHS / Phaladeepika)",
         "explanation": "ಕೇಂದ್ರ ಭಾವಗಳು ಜೀವನದ ಪ್ರಮುಖ ಸ್ತಂಭಗಳು; ಅವುಗಳಲ್ಲಿ ಪಾಪಪೀಡಿತ L6 ಇದ್ದರೆ ಮನೆ, ವೃತ್ತಿ, ಪಾಲುದಾರಿಕೆಯಂತಹ ಮುಖ್ಯ ಕ್ಷೇತ್ರಗಳಲ್ಲಿ ವಿವಾದಗಳು ಕಾಣಿಸುತ್ತವೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-ea10": {
-        "customTitle": "EA10 — Afflicted Lagna",
         "reference": "Experimental research rule",
         "explanation": "ಲಗ್ನದ ಮೇಲೆ ಒಂದೆಡೆ L6 ಸಂಬಂಧ, ಮತ್ತೊಂದೆಡೆ ಪಾಪಗ್ರಹ ಪ್ರಭಾವವಿದ್ದರೆ ಜಾತಕನ ಆತ್ಮವಿಶ್ವಾಸ, ಶಾರೀರಿಕ/ಮಾನಸಿಕ ಸ್ಥೈರ್ಯ ಕುಂದುತ್ತದೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-ea11": {
-        "customTitle": "EA11 — Emotional Conflict",
         "reference": "Experimental research rule",
         "explanation": "ಚಂದ್ರನು ಮನಸ್ಸಿನ ಕಾರಕ; L6 ನೊಂದಿಗೆ ಸಂಬಂಧ ಹೊಂದಿದ್ದರೆ ಹೊರಗಿನ ಶತ್ರುಗಳಿಗಿಂತ ಮಾನಸಿಕ ಆತಂಕ, ಅತಿಯಾದ ಆಲೋಚನೆ, ಕಾಲ್ಪನಿಕ ಭಯಗಳು ಹೆಚ್ಚಾಗಿವೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-ea12": {
-        "customTitle": "EA12 — Aggressive Conflict",
         "reference": "Experimental research rule",
         "explanation": "ಕುಜನು ಕೋಪ, ಆವೇಶದ ಕಾರಕ; L6 ನೊಂದಿಗೆ ಸೇರಿದರೆ ಜಾತಕನ ಆಕ್ರಮಣಕಾರಿ ಸ್ವಭಾವ ಅಥವಾ ವಾಗ್ವಾದಗಳಿಂದಲೇ ಶತ್ರುತ್ವ ಹೆಚ್ಚುತ್ತಿದೆಯೇ ಎಂದು ವಿಶ್ಲೇಷಿಸಲು.",
         "polarity": "challenging"
       },
       "custom-ed-ea13": {
-        "customTitle": "EA13 — Prolonged Conflict",
         "reference": "Experimental research rule",
         "explanation": "ಶನಿಯು ವಿಳಂಬ, ದೀರ್ಘಕಾಲೀನತೆಯ ಕಾರಕ; L6 ನೊಂದಿಗೆ ಸಂಬಂಧವಿದ್ದರೆ ವಿವಾದಗಳು ಬೇಗ ಮುಗಿಯದೆ ವರ್ಷಗಟ್ಟಲೆ ಮುಂದುವರಿಯುತ್ತವೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-ea14": {
-        "customTitle": "EA14 — Mars–Saturn Conflict",
         "reference": "Classical indicator (Saravali 34:43)",
         "explanation": "ಸಾರಾವಳಿ 34:43ರ ಪ್ರಕಾರ H6 ನಲ್ಲಿರುವ ಕುಜನನ್ನು ಶನಿ ನೋಡಿದರೆ ತೀವ್ರ ಘರ್ಷಣೆ, ಕಠಿಣ ಶ್ರಮ ಅಥವಾ ನರಗಳ/ಶಾರೀರಿಕ ಒತ್ತಡ ಇರುತ್ತದೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-ea15": {
-        "customTitle": "EA15 — Comparative Vulnerability",
         "reference": "Experimental research rule",
         "explanation": "ಪ್ರತಿಸ್ಪರ್ಧಿ (L6) ಬಲವಾಗಿದ್ದು ಜಾತಕನು (L1) ದುರ್ಬಲನಾಗಿದ್ದರೆ, ಸಮಸ್ಯೆಯನ್ನು ಎದುರಿಸುವಾಗ ಜಾತಕನು ರಕ್ಷಣಾತ್ಮಕ ಸ್ಥಿತಿಯಲ್ಲಿ ಇರುತ್ತಾನೆಯೇ ಎಂದು ಅರ್ಥಮಾಡಿಕೊಳ್ಳಲು.",
         "polarity": "challenging"
       },
       "custom-ed-ev01": {
-        "customTitle": "EV01 — Comparative Ascendant Strength",
         "reference": "Classical comparative strength indicator (Phaladeepika 16:18)",
         "explanation": "ಫಲದೀಪಿಕಾದ ಪ್ರಕಾರ ಜಾತಕನ (L1) ಷಡ್ಬಲ ಅನುಪಾತವು ಪ್ರತಿಸ್ಪರ್ಧಿ (L6) ಗಿಂತ ಹೆಚ್ಚಾಗಿದ್ದರೆ, ಸ್ಪರ್ಧೆಯಲ್ಲಿ ಮೇಲುಗೈ ಸಾಧಿಸುವ ಶಕ್ತಿ ಜಾತಕನಿಗಿದೆ ಎಂದು ತಿಳಿಯಲು.",
         "polarity": "favourable"
       },
       "custom-ed-ev02": {
-        "customTitle": "EV02 — Strong Ascendant",
         "reference": "Partial classical indicator (supportive strength factor)",
         "explanation": "ಲಗ್ನಾಧಿಪತಿ ಉಚ್ಚನಾಗಿದ್ದರೆ ವ್ಯಕ್ತಿತ್ವ, ಆತ್ಮವಿಶ್ವಾಸ ಉನ್ನತವಾಗಿದ್ದು ಕ್ಲಿಷ್ಟ ಪರಿಸ್ಥಿತಿಗಳನ್ನು ಸುಲಭವಾಗಿ ಎದುರಿಸುತ್ತಾನೆಯೇ ಎಂದು ನೋಡಲು (ಇದು ಸಹಾಯಕ ಬಲ ಸೂಚನೆ).",
         "polarity": "favourable"
       },
       "custom-ed-ev03": {
-        "customTitle": "EV03 — Ascendant Lord in Own Sign",
         "reference": "Partial classical indicator (supportive strength factor)",
         "explanation": "L1 ಸ್ವಕ್ಷೇತ್ರದಲ್ಲಿದ್ದರೆ ಜಾತಕನು ಸ್ವತಂತ್ರವಾಗಿ, ಸ್ಥಿರವಾಗಿ ನಿಂತು ತನ್ನನ್ನು ತಾನು ರಕ್ಷಿಸಿಕೊಳ್ಳಬಲ್ಲನೇ ಎಂದು ನೋಡಲು.",
         "polarity": "favourable"
       },
       "custom-ed-ev04": {
-        "customTitle": "EV04 — Debilitated Sixth Lord",
         "reference": "Partial classical indicator (supportive indicator)",
         "explanation": "ಶತ್ರುಸ್ಥಾನಾಧಿಪತಿ (L6) ನೀಚನಾಗಿದ್ದರೆ ಪ್ರತಿಸ್ಪರ್ಧಿಗಳ ಬಲ ಸಹಜವಾಗಿಯೇ ಕಡಿಮೆ ಇರುತ್ತದೆಯೇ ಎಂದು ನೋಡಲು (ನೀಚಭಂಗ ಇದೆಯೇ ಇಲ್ಲವೇ ಎಂಬುದನ್ನೂ ಪರಿಶೀಲಿಸಬೇಕು).",
         "polarity": "favourable"
       },
       "custom-ed-ev05": {
-        "customTitle": "EV05 — Combust Sixth Lord",
         "reference": "Partial classical indicator (supportive indicator)",
         "explanation": "L6 ಅಸ್ತಂಗತನಾಗಿದ್ದರೆ ಶತ್ರುಗಳ ಪ್ರಭಾವ ಅಥವಾ ಅವರ ಪ್ರಯತ್ನಗಳು ದುರ್ಬಲಗೊಳ್ಳುತ್ತವೆಯೇ ಎಂದು ಪರಿಶೀಲಿಸಲು.",
         "polarity": "favourable"
       },
       "custom-ed-ev06": {
-        "customTitle": "EV06 — Sixth Lord in Enemy Sign",
         "reference": "Partial classical indicator (supportive indicator)",
         "explanation": "L6 ಶತ್ರುರಾಶಿಯಲ್ಲಿದ್ದರೆ ಪ್ರತಿಸ್ಪರ್ಧಿಗಳು ಅಸ್ಥಿರವಾಗಿರುತ್ತಾರೆ ಎಂದು ಸೂಚಿಸುವ ಸಹಾಯಕ ಸಂಶೋಧನಾ ನಿಯಮವಾಗಿ ನೋಡಲು.",
         "polarity": "favourable"
       },
       "custom-ed-ev07": {
-        "customTitle": "EV07 — Harsha Yoga – Sixth",
         "reference": "Classical source-based (Phaladeepika 16:18; Harsha Yoga)",
         "explanation": "ಫಲದೀಪಿಕಾ 16:18ರ ಪ್ರಕಾರ L6 ಸ್ವಸ್ಥಾನವಾದ H6 ನಲ್ಲಿದ್ದರೆ 'ಹರ್ಷ ವಿಪರೀತ ರಾಜಯೋಗ' ಉಂಟಾಗಿ ಶತ್ರುಜಯ, ಧೈರ್ಯ, ಅದೃಷ್ಟ ಲಭಿಸುತ್ತವೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "favourable"
       },
       "custom-ed-ev08": {
-        "customTitle": "EV08 — Harsha Yoga – Eighth",
         "reference": "Classical source-based (Phaladeepika; Vipareeta / Dusthana placement)",
         "explanation": "ದುಃಸ್ಥಾನಾಧಿಪತಿ L6 ಮತ್ತೊಂದು ದುಃಸ್ಥಾನವಾದ H8 ನಲ್ಲಿರುವುದರಿಂದ ಶತ್ರುಗಳು ತಾವಾಗಿಯೇ ದುರ್ಬಲಗೊಳ್ಳುತ್ತಾರೆಯೇ (ವಿಪರೀತ ರಾಜಯೋಗ ಪ್ರವೃತ್ತಿ) ಎಂದು ನೋಡಲು.",
         "polarity": "favourable"
       },
       "custom-ed-ev09": {
-        "customTitle": "EV09 — Harsha Yoga – Twelfth",
         "reference": "Classical source-based (Phaladeepika; Vipareeta / Dusthana placement)",
         "explanation": "L6 ವ್ಯಯ ಸ್ಥಾನವಾದ H12 ನಲ್ಲಿದ್ದರೆ ಶತ್ರುಗಳ ಶಕ್ತಿ ವ್ಯಯವಾಗಿ, ಜಾತಕನಿಗೆ ಸಮಸ್ಯೆಗಳು ಕಡಿಮೆಯಾಗುತ್ತವೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "favourable"
       },
       "custom-ed-ev10": {
-        "customTitle": "EV10 — Benefic Protection of Lagna",
         "reference": "Classical source-based (Phaladeepika)",
         "explanation": "ಗುರು, ಶುಕ್ರನಂತಹ ಶುಭಗ್ರಹಗಳು ಲಗ್ನವನ್ನು ನೋಡಿದರೆ ಜಾತಕನಿಗೆ ವಿವೇಕ, ದೈವಾನುಗ್ರಹ, ಹಿರಿಯರ ರಕ್ಷಣೆ ಲಭಿಸುತ್ತವೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "favourable"
       },
       "custom-ed-ev11": {
-        "customTitle": "EV11 — Benefic Protection of Lagna Lord",
         "reference": "Classical source-based (Phaladeepika)",
         "explanation": "ಶುಭಗ್ರಹಗಳ ದೃಷ್ಟಿ ಲಗ್ನಾಧಿಪತಿಯ ಮೇಲಿದ್ದರೆ ವಿವಾದಗಳನ್ನು ಶಾಂತಿಯುತವಾಗಿ, ಬುದ್ಧಿಬಲದಿಂದ ಬಗೆಹರಿಸಿಕೊಳ್ಳುವ ಸಾಮರ್ಥ್ಯ ಇದೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "favourable"
       },
       "custom-ed-ev12": {
-        "customTitle": "EV12 — Courage and Resistance",
         "reference": "Classical indicator (3rd house = courage/parakrama)",
         "explanation": "3ನೇ ಭಾವ ಧೈರ್ಯ, ಪರಾಕ್ರಮಕ್ಕೆ ಸ್ಥಾನ; L3 ಬಲವಾಗಿದ್ದರೆ ಜಾತಕನು ಭಯಪಡದೆ ಧೈರ್ಯದಿಂದ ಹೋರಾಡಬಲ್ಲನೇ ಎಂದು ನೋಡಲು.",
         "polarity": "favourable"
       },
       "custom-ed-ev13": {
-        "customTitle": "EV13 — Strong Mars in Sixth",
         "reference": "Classical indicator (Saravali / Phaladeepika)",
         "explanation": "ಕುಜನು ಹೋರಾಟದ ಕಾರಕ; ಬಲವಾದ ಕುಜನು H6 ನಲ್ಲಿದ್ದರೆ ಸ್ಪರ್ಧಾತ್ಮಕ ಪರೀಕ್ಷೆಗಳು, ವಿವಾದಗಳಲ್ಲಿ ಧೈರ್ಯದಿಂದ ವಿಜಯ ಸಾಧಿಸುತ್ತಾನೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "favourable"
       },
       "custom-ed-ev14": {
-        "customTitle": "EV14 — Protected Mars in Sixth",
         "reference": "Classical source-based (Saravali — benefic association with Mars)",
         "explanation": "ಸಾರಾವಳಿಯ ಪ್ರಕಾರ H6 ನಲ್ಲಿರುವ ಕುಜನಿಗೆ ಶುಭಗ್ರಹ ಸಂಬಂಧವಿದ್ದರೆ ಕೋಪ ನಿಯಂತ್ರಣದಲ್ಲಿದ್ದು, ಧರ್ಮಬದ್ಧವಾದ ವಿಜಯ ಲಭಿಸುತ್ತದೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "favourable"
       },
       "custom-ed-ev15": {
-        "customTitle": "EV15 — Classical Enemy Victory Combination",
         "reference": "Classical Enemy Victory Combination (Phaladeepika / BPHS composite)",
         "explanation": "ಜಾತಕನ ಬಲ (L1 > L6), ಪ್ರತಿಸ್ಪರ್ಧಿ ದೌರ್ಬಲ್ಯ (ದುರ್ಬಲ L6 ದುಃಸ್ಥಾನದಲ್ಲಿ), ಮತ್ತು ರವಿ 6/8/12 ರಲ್ಲಿ ಇಲ್ಲದೆ ಉಚ್ಚ/ಸ್ವ/ಮಿತ್ರ ರಾಶಿಯಲ್ಲಿ ಇರುವುದು — ಈ ಮೂರೂ ಸೇರಿದ ಸಂಪೂರ್ಣ ಶತ್ರುಜಯ ಯೋಗವನ್ನು ಪರಿಶೀಲಿಸಲು.",
         "polarity": "favourable"
       },
       "custom-ed-fp01": {
-        "customTitle": "FP01 — Family Lord in Sixth",
         "reference": "Research indicator (H2 family/wealth + H6 disputes)",
         "explanation": "ಕುಟುಂಬ, ಧನ, ವಾಕ್ ಸ್ಥಾನಾಧಿಪತಿ (L2) H6 ನಲ್ಲಿದ್ದರೆ ಕುಟುಂಬದ ಆರ್ಥಿಕ ವಿಷಯಗಳಲ್ಲಿ ಅಥವಾ ಮಾತುಗಳಿಂದ ಭಿನ್ನಾಭಿಪ್ರಾಯಗಳು ಬರುತ್ತವೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-fp02": {
-        "customTitle": "FP02 — Sixth Lord in Family House",
         "reference": "Research indicator (H6 + H2)",
         "explanation": "L6 ಕುಟುಂಬ ಸ್ಥಾನವಾದ H2 ಕ್ಕೆ ಬಂದರೆ ಮನೆಯಲ್ಲಿ ವಿವಾದಗಳು, ಕಠಿಣ ಮಾತುಗಳು ಅಥವಾ ಕುಟುಂಬದ ಜವಾಬ್ದಾರಿಗಳ ಒತ್ತಡ ಇರುತ್ತದೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-fp03": {
-        "customTitle": "FP03 — Family Financial Conflict",
         "reference": "Research indicator (L2–L6 association)",
         "explanation": "L2 ಮತ್ತು L6 ನಡುವೆ ಯುತಿ/ದೃಷ್ಟಿ/ಪರಿವರ್ತನೆ ಇದ್ದರೆ ಕುಟುಂಬದ ಆಸ್ತಿ, ಹಣ ಅಥವಾ ಪಿತ್ರಾರ್ಜಿತ ವಿಷಯಗಳಲ್ಲಿ ಭಿನ್ನಾಭಿಪ್ರಾಯಗಳು ಉಂಟಾಗುತ್ತವೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-fp04": {
-        "customTitle": "FP04 — Sibling Conflict",
         "reference": "Research indicator (H3 siblings + H6)",
         "explanation": "ಸಹೋದರ ಸ್ಥಾನಾಧಿಪತಿ (L3) H6 ನಲ್ಲಿದ್ದರೆ ಅಣ್ಣತಮ್ಮಂದಿರು, ಅಕ್ಕತಂಗಿಯರು ಅಥವಾ ನೆರೆಹೊರೆಯವರೊಂದಿಗೆ ಸ್ಪರ್ಧೆ/ಭಿನ್ನಾಭಿಪ್ರಾಯಗಳು ಇರುತ್ತವೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-fp05": {
-        "customTitle": "FP05 — Sixth Lord in Third",
         "reference": "Research indicator (H6 + H3)",
         "explanation": "L6 ತೃತೀಯ ಭಾವದಲ್ಲಿದ್ದರೆ ಸಂವಹನ, ಒಪ್ಪಂದಗಳು ಅಥವಾ ಸಹೋದರರ ವಿಷಯಗಳಲ್ಲಿ ಘರ್ಷಣೆ ಉಂಟಾಗುತ್ತದೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-fp06": {
-        "customTitle": "FP06 — Sibling Dispute Association",
         "reference": "Research indicator (L3–L6 association)",
         "explanation": "L3–L6 ಸಂಬಂಧದಿಂದ ಸಹೋದರರೊಂದಿಗೆ ಭಿನ್ನಾಭಿಪ್ರಾಯ ಅಥವಾ ಬರವಣಿಗೆ/ಸಂವಹನದ ಮೂಲಕ ವಿವಾದಗಳು ಬರುತ್ತವೆಯೇ ಎಂದು ಪರಿಶೀಲಿಸಲು.",
         "polarity": "challenging"
       },
       "custom-ed-fp07": {
-        "customTitle": "FP07 — Property Lord in Sixth",
         "reference": "Research indicator (H4 property/home + H6)",
         "explanation": "ಭೂಮಿ, ಮನೆ, ವಾಹನ ಸ್ಥಾನಾಧಿಪತಿ (L4) H6 ನಲ್ಲಿದ್ದರೆ ಆಸ್ತಿ ಖರೀದಿ/ನಿರ್ವಹಣೆಯಲ್ಲಿ ವಿವಾದಗಳು ಅಥವಾ ಮಾನಸಿಕ ಅಶಾಂತಿ ಇರುತ್ತದೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-fp08": {
-        "customTitle": "FP08 — Sixth Lord in Property House",
         "reference": "Research indicator (H6 + H4)",
         "explanation": "L6 ಚತುರ್ಥ ಭಾವದಲ್ಲಿದ್ದರೆ ಗೃಹಶಾಂತಿಗೆ ಅಡ್ಡಿ ಅಥವಾ ಆಸ್ತಿಗೆ ಸಂಬಂಧಿಸಿದ ಋಣ/ವಿವಾದದ ಸಮಸ್ಯೆಗಳು ಇರುತ್ತವೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-fp09": {
-        "customTitle": "FP09 — Property Conflict",
         "reference": "Research indicator (L4–L6 association)",
         "explanation": "L4–L6 ಸಂಬಂಧವು ಸ್ಥಿರಾಸ್ತಿಗಳ ವಿಷಯದಲ್ಲಿ ನ್ಯಾಯಾಲಯ ಅಥವಾ ಕುಟುಂಬದ ಚರ್ಚೆಗಳಿಗೆ ದಾರಿಮಾಡಿಕೊಡುತ್ತದೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-fp10": {
-        "customTitle": "FP10 — Inheritance Property Dispute",
         "reference": "Experimental research rule (H4 property + H6 dispute + H8 inheritance)",
         "explanation": "ಆಸ್ತಿ (H4), ವಿವಾದ (H6), ಪಿತ್ರಾರ್ಜಿತ/ರಹಸ್ಯ ಬದಲಾವಣೆಗಳು (H8) ಈ ಮೂರೂ ಪರಸ್ಪರ ಸೇರಿದಾಗ ಪಿತ್ರಾರ್ಜಿತ ಆಸ್ತಿ ವಿವಾದಗಳ ಕುರಿತು ಸಂಶೋಧನೆ ಮಾಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-md01": {
-        "customTitle": "MD01 — Seventh Lord in Sixth",
         "reference": "Classical/Research indicator (H7 + H6); educational only",
         "explanation": "ಸಪ್ತಮಾಧಿಪತಿ H6 ನಲ್ಲಿದ್ದರೆ ಜೀವನ ಸಂಗಾತಿಯೊಂದಿಗೆ ಭಿನ್ನಾಭಿಪ್ರಾಯ, ಆರೋಗ್ಯ/ಸೇವಾ ಜವಾಬ್ದಾರಿ ಅಥವಾ ಹೊಂದಾಣಿಕೆಯ ಅಗತ್ಯವಿರುತ್ತದೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-md02": {
-        "customTitle": "MD02 — Sixth Lord in Seventh",
         "reference": "Classical/Research indicator (H6 + H7); educational only",
         "explanation": "L6 ಸಪ್ತಮ ಭಾವದಲ್ಲಿದ್ದರೆ ದಾಂಪತ್ಯದಲ್ಲಿ ಹೊರಗಿನವರ ಹಸ್ತಕ್ಷೇಪ ಅಥವಾ ಪರಸ್ಪರ ಸ್ಪರ್ಧೆ/ಟೀಕೆಗಳು ಬರುತ್ತವೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-md03": {
-        "customTitle": "MD03 — Marital Lord Conjunction",
         "reference": "Research indicator (L6–L7 conjunction)",
         "explanation": "L6 ಮತ್ತು L7 ಒಂದೇ ರಾಶಿಯಲ್ಲಿ ಸೇರಿದರೆ ದಾಂಪತ್ಯ ಬಂಧದಲ್ಲೇ ಘರ್ಷಣೆ ಅಥವಾ ಕಾನೂನು/ವೈದ್ಯಕೀಯ ನೆರವು ಅಗತ್ಯವಾಗುತ್ತದೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-md04": {
-        "customTitle": "MD04 — Marital Lord Aspect",
         "reference": "Research indicator (L6–L7 aspect)",
         "explanation": "L6–L7 ನಡುವೆ ದೃಷ್ಟಿ ಸಂಬಂಧವಿದ್ದರೆ ಮಾತುಗಳ ಮೂಲಕ ಅಥವಾ ದೂರದಿಂದಲೇ ಭಿನ್ನಾಭಿಪ್ರಾಯಗಳು ಮುಂದುವರಿಯುತ್ತವೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-md05": {
-        "customTitle": "MD05 — Sixth–Seventh Exchange",
         "reference": "Research indicator (L6–L7 Parivartana)",
         "explanation": "L6 ಮತ್ತು L7 ರಾಶಿಗಳು ಬದಲಾದಾಗ (ಪರಿವರ್ತನೆ) ದಾಂಪತ್ಯ ಮತ್ತು ವಿವಾದಗಳು ಪರಸ್ಪರ ಬಲವಾಗಿ ಬೆಸೆದುಕೊಂಡಿರುತ್ತವೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-md06": {
-        "customTitle": "MD06 — Relationship Significator in Sixth",
         "reference": "Classical/Research indicator (Venus in H6)",
         "explanation": "ಪ್ರೀತಿ, ದಾಂಪತ್ಯ ಕಾರಕನಾದ ಶುಕ್ರನು H6 ನಲ್ಲಿದ್ದರೆ ಸಂಬಂಧಗಳಲ್ಲಿ ಅಸಂತೃಪ್ತಿ ಅಥವಾ ಸುಖಲೋಪ ಕಾಣಿಸುತ್ತದೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-md07": {
-        "customTitle": "MD07 — Sixth Lord–Venus Association",
         "reference": "Research indicator (L6–Venus association)",
         "explanation": "ಶುಕ್ರನಿಗೆ L6 ನೊಂದಿಗೆ ಸಂಬಂಧವಿದ್ದರೆ ಸಂಬಂಧಗಳಲ್ಲಿ ತಪ್ಪು ತಿಳುವಳಿಕೆ ಅಥವಾ ಭಾವನಾತ್ಮಕ ಒತ್ತಡ ಬರುತ್ತದೆಯೇ ಎಂದು ಪರಿಶೀಲಿಸಲು.",
         "polarity": "challenging"
       },
       "custom-ed-md08": {
-        "customTitle": "MD08 — Family and Marital Conflict",
         "reference": "Experimental research rule (H2 family + H6 + H7)",
         "explanation": "ಕುಟುಂಬ (H2), ವಿವಾದ (H6), ದಾಂಪತ್ಯ (H7) ಸೇರಿದಾಗ ಕುಟುಂಬ ಸದಸ್ಯರು ಅಥವಾ ಆರ್ಥಿಕ ವಿಷಯಗಳಿಂದ ದಾಂಪತ್ಯ ವಿಭೇದಗಳು ಬರುತ್ತವೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-md09": {
-        "customTitle": "MD09 — Domestic Peace Conflict",
         "reference": "Experimental research rule (H4 domestic peace + H6 + H7)",
         "explanation": "ಗೃಹಶಾಂತಿ (H4), ವಿವಾದ (H6), ದಾಂಪತ್ಯ (H7) ಸೇರಿದಾಗ ಮನೆಯಲ್ಲಿ ಶಾಂತಿ ಕೊರತೆಯಾಗಲು ಇರುವ ಕಾರಣಗಳನ್ನು ಪರಿಶೀಲಿಸಲು.",
         "polarity": "challenging"
       },
       "custom-ed-md10": {
-        "customTitle": "MD10 — Navamsa Conflict Association",
         "reference": "Supplementary D9 research rule; educational only",
         "explanation": "ರಾಶಿಚಕ್ರ (D1) ದ ಜೊತೆಗೆ ನವಾಂಶ (D9) ದಲ್ಲೂ L6–L7 ಸಂಬಂಧವಿದ್ದರೆ ದಾಂಪತ್ಯ ವಿಭೇದಗಳು ಆಳವಾಗಿವೆಯೇ ಎಂದು ಹೆಚ್ಚುವರಿ ಸಂಶೋಧನೆ ಮಾಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-bp01": {
-        "customTitle": "BP01 — Partnership Lord in Sixth",
         "reference": "Research indicator (H7 business partnership + H6; overlaps MD01)",
         "explanation": "ಪಾಲುದಾರಿಕೆ ಸ್ಥಾನಾಧಿಪತಿ H6 ನಲ್ಲಿದ್ದರೆ ವ್ಯಾಪಾರ ಪಾಲುದಾರರೊಂದಿಗೆ ಕೆಲಸದ ಹಂಚಿಕೆ ಅಥವಾ ಲಾಭನಷ್ಟದ ವಿಷಯದಲ್ಲಿ ಭಿನ್ನಾಭಿಪ್ರಾಯ ಬರುತ್ತದೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-bp02": {
-        "customTitle": "BP02 — Sixth Lord in Partnership House",
         "reference": "Research indicator (H6 + H7 business partnership; overlaps MD02)",
         "explanation": "L6 ಸಪ್ತಮದಲ್ಲಿದ್ದರೆ ಪಾಲುದಾರರಿಂದಲೇ ಸ್ಪರ್ಧೆ, ಟೀಕೆ ಅಥವಾ ಒಪ್ಪಂದ ಉಲ್ಲಂಘನೆಯಾಗುವ ಸಾಧ್ಯತೆ ಇದೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-bp03": {
-        "customTitle": "BP03 — Partnership Conflict Association",
         "reference": "Research indicator (L6–L7 association; overlaps MD03–MD05/LC01)",
         "explanation": "L6–L7 ಸಂಬಂಧದಿಂದ ವ್ಯಾಪಾರ ಪಾಲುದಾರಿಕೆಯಲ್ಲಿ ದೀರ್ಘಕಾಲದ ಚರ್ಚೆಗಳು, ಭಿನ್ನಾಭಿಪ್ರಾಯಗಳು ಉಂಟಾಗುತ್ತವೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-bp04": {
-        "customTitle": "BP04 — Commercial Agreement Conflict",
         "reference": "Modern interpretive rule (Mercury = commerce/contracts in H6)",
         "explanation": "ಬುಧನು ವ್ಯಾಪಾರ, ಲೆಕ್ಕಪತ್ರ, ಒಪ್ಪಂದಗಳ ಕಾರಕ; H6 ನಲ್ಲಿದ್ದರೆ ಅಕೌಂಟ್ಸ್, ದಾಖಲೆಗಳು ಅಥವಾ ಒಪ್ಪಂದಗಳಲ್ಲಿ ಲೋಪ/ವಿವಾದ ಬರುತ್ತವೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-bp05": {
-        "customTitle": "BP05 — Agreement Significator Association",
         "reference": "Modern interpretive rule (Mercury–L6 association)",
         "explanation": "ಬುಧನಿಗೆ L6 ಸಂಬಂಧವಿದ್ದರೆ ಕಾಂಟ್ರಾಕ್ಟ್‌ಗಳು, ಕೊಟ್ಟ ಮಾತಿನ ವಿಷಯದಲ್ಲಿ ತಪ್ಪು ತಿಳುವಳಿಕೆ ಬರುತ್ತದೆಯೇ ಎಂದು ಪರಿಶೀಲಿಸಲು.",
         "polarity": "challenging"
       },
       "custom-ed-bp06": {
-        "customTitle": "BP06 — Financial Partnership Dispute",
         "reference": "Experimental research rule (H2 finance + H6 + H7; overlaps MD08)",
         "explanation": "ಧನ (H2), ವಿವಾದ (H6), ಪಾಲುದಾರಿಕೆ (H7) ಅಧಿಪತಿಗಳು ಸೇರಿದರೆ ವ್ಯಾಪಾರದಲ್ಲಿ ಬಂಡವಾಳ, ಹಣಕಾಸು ಹರಿವಿನ ಬಗ್ಗೆ ವಿವಾದ ಬರುತ್ತದೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-bp07": {
-        "customTitle": "BP07 — Business Income Dispute",
         "reference": "Experimental research rule (H6 + H7 + H11 gains; overlaps LC09)",
         "explanation": "ಲಾಭ ಸ್ಥಾನವಾದ H11 ರೊಂದಿಗೆ L6, L7 ಸೇರಿದರೆ ವ್ಯಾಪಾರದ ಲಾಭ ಹಂಚಿಕೆಯಲ್ಲಿ ಪಾಲುದಾರರ ನಡುವೆ ವಿಭೇದ ಬರುತ್ತದೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-bp08": {
-        "customTitle": "BP08 — Business Operational Conflict",
         "reference": "Experimental research rule (H6 + H7 + H10 operations)",
         "explanation": "ಕರ್ಮ/ನಿರ್ವಹಣಾ ಸ್ಥಾನ H10 ರೊಂದಿಗೆ L6, L7 ಸೇರಿದರೆ ವ್ಯಾಪಾರ ನಿರ್ವಹಣೆ, ಅಧಿಕಾರ ಹಂಚಿಕೆಯಲ್ಲಿ ಜಗಳಗಳು ಬರುತ್ತವೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-bp09": {
-        "customTitle": "BP09 — Partnership Loss Association",
         "reference": "Experimental research rule (H6 + H7 + H12 loss; overlaps LC10)",
         "explanation": "ವ್ಯಯ ಸ್ಥಾನ H12 ರೊಂದಿಗೆ L6, L7 ಸೇರಿದರೆ ಪಾಲುದಾರಿಕೆ ವಿವಾದಗಳಿಂದ ಆರ್ಥಿಕ ನಷ್ಟ ಅಥವಾ ಖರ್ಚು ಹೆಚ್ಚಾಗುತ್ತದೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-bp10": {
-        "customTitle": "BP10 — Joint Financial Dispute",
         "reference": "Experimental research rule (H6 + H7 + H8 joint funds; overlaps LC07)",
         "explanation": "ಜಂಟಿ ಧನ/ತೆರಿಗೆ/ಸಾಲದ ಸ್ಥಾನ H8 ರೊಂದಿಗೆ L6, L7 ಸೇರಿದರೆ ರಹಸ್ಯ ಲೆಕ್ಕಗಳು ಅಥವಾ ಸಾಲದ ವಿಷಯದಲ್ಲಿ ವಿವಾದ ಬರುತ್ತದೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-wp01": {
-        "customTitle": "WP01 — Profession Lord in Sixth",
         "reference": "Research indicator (H10 profession + H6 service/disputes)",
         "explanation": "ದಶಮಾಧಿಪತಿ H6 ನಲ್ಲಿದ್ದರೆ ಸೇವಾ ಕ್ಷೇತ್ರದಲ್ಲಿ (ವೈದ್ಯಕೀಯ, ಕಾನೂನು, ಸ್ಪರ್ಧೆ) ಮಿಂಚಿದರೂ, ಉದ್ಯೋಗದಲ್ಲಿ ಸ್ಪರ್ಧೆ ಮತ್ತು ಕೆಲಸದ ಒತ್ತಡ ಹೆಚ್ಚಾಗಿರುತ್ತದೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-wp02": {
-        "customTitle": "WP02 — Sixth Lord in Profession House",
         "reference": "Research indicator (H6 + H10)",
         "explanation": "L6 ದಶಮದಲ್ಲಿದ್ದರೆ ವೃತ್ತಿ ಕ್ಷೇತ್ರದಲ್ಲಿ ಪ್ರತಿಸ್ಪರ್ಧಿಗಳು, ಕಚೇರಿ ರಾಜಕೀಯ ಅಥವಾ ಸ್ಥಾನಮಾನದ ಮೇಲೆ ಟೀಕೆಗಳು ಇರುತ್ತವೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-wp03": {
-        "customTitle": "WP03 — Profession Conflict Conjunction",
         "reference": "Research indicator (L6–L10 conjunction)",
         "explanation": "L6–L10 ಯುತಿಯಿಂದ ವೃತ್ತಿಪರ ಜವಾಬ್ದಾರಿಗಳ ಜೊತೆಗೆ ವಿವಾದಗಳನ್ನು ಬಗೆಹರಿಸುವ ಪರಿಸ್ಥಿತಿಗಳು ಎದುರಾಗುತ್ತವೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-wp04": {
-        "customTitle": "WP04 — Profession Conflict Aspect",
         "reference": "Research indicator (L6–L10 aspect)",
         "explanation": "L6–L10 ಪರಸ್ಪರ ಅಥವಾ ಏಕಮುಖ ದೃಷ್ಟಿಯಿದ್ದರೆ ಮೇಲಧಿಕಾರಿಗಳು ಅಥವಾ ಸಹೋದ್ಯೋಗಿಗಳೊಂದಿಗೆ ಉದ್ವಿಗ್ನತೆ ಇರುತ್ತದೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-wp05": {
-        "customTitle": "WP05 — Sixth–Tenth Exchange",
         "reference": "Research indicator (L6–L10 Parivartana)",
         "explanation": "L6–L10 ಪರಿವರ್ತನೆಯಿದ್ದರೆ ವೃತ್ತಿಜೀವನದ ಬೆಳವಣಿಗೆ ಸ್ಪರ್ಧೆಯನ್ನು ದಾಟಿ ಬರಬೇಕಾಗುತ್ತದೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-wp06": {
-        "customTitle": "WP06 — Authority Conflict",
         "reference": "Modern interpretive rule (Sun = authority + L6)",
         "explanation": "ರವಿ ಅಧಿಕಾರ, ಬಾಸ್, ಸರ್ಕಾರದ ಕಾರಕ; L6 ನೊಂದಿಗೆ ಸೇರಿದರೆ ಮೇಲಧಿಕಾರಿಗಳೊಂದಿಗೆ ಅಥವಾ ಸರ್ಕಾರಿ ನಿಯಮಗಳೊಂದಿಗೆ ಭಿನ್ನಾಭಿಪ್ರಾಯ ಬರುತ್ತದೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-wp07": {
-        "customTitle": "WP07 — Employment Conflict",
         "reference": "Modern interpretive rule (Saturn = labor/employment + L6; overlaps EA13)",
         "explanation": "ಶನಿ ಶ್ರಮ, ಉದ್ಯೋಗ, ಕೆಳಹಂತದ ಸಿಬ್ಬಂದಿಯ ಕಾರಕ; L6 ನೊಂದಿಗೆ ಸೇರಿದರೆ ಕೆಲಸದ ಹೊರೆ ಅಥವಾ ಸಹೋದ್ಯೋಗಿಗಳೊಂದಿಗೆ ಸಮಸ್ಯೆ ಬರುತ್ತದೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-wp08": {
-        "customTitle": "WP08 — Communication Conflict",
         "reference": "Modern interpretive rule (Mercury + L6 + L10)",
         "explanation": "ಬುಧನು L6, L10 ಎರಡರೊಂದಿಗೂ ಸಂಬಂಧ ಹೊಂದಿದ್ದರೆ ಇಮೇಲ್‌ಗಳು, ವರದಿಗಳು ಅಥವಾ ಮಾತಿನ ತಪ್ಪು ತಿಳುವಳಿಕೆಯಿಂದ ಕಚೇರಿಯಲ್ಲಿ ವಿವಾದ ಬರುತ್ತದೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-wp09": {
-        "customTitle": "WP09 — Professional Network Dispute",
         "reference": "Experimental research rule (H6 + H10 + H11)",
         "explanation": "ವೃತ್ತಿ (H10), ವಿವಾದ (H6), ನೆಟ್‌ವರ್ಕ್ (H11) ಸೇರಿದರೆ ತಂಡ ಅಥವಾ ವೃತ್ತಿಪರ ಸಂಘಗಳಲ್ಲಿ ಭಿನ್ನಾಭಿಪ್ರಾಯ ಉಂಟಾಗುತ್ತದೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-wp10": {
-        "customTitle": "WP10 — Dasamsa Conflict Association",
         "reference": "Supplementary D10 research rule",
         "explanation": "ವೃತ್ತಿ ಚಕ್ರವಾದ D10 ದಲ್ಲೂ L6–L10 ಸಂಬಂಧವಿದ್ದರೆ ಉದ್ಯೋಗ ವಿವಾದಗಳು ವೃತ್ತಿಜೀವನದ ಮೇಲೆ ಬಲವಾದ ಪ್ರಭಾವ ಬೀರುತ್ತವೆಯೇ ಎಂದು ದೃಢಪಡಿಸಲು.",
         "polarity": "challenging"
       },
       "custom-ed-sf01": {
-        "customTitle": "SF01 — Friends Lord in Sixth",
         "reference": "Research indicator (H11 friends + H6)",
         "explanation": "ಲಾಭ/ಮಿತ್ರ ಸ್ಥಾನಾಧಿಪತಿ (L11) H6 ನಲ್ಲಿದ್ದರೆ ಮಿತ್ರರೊಂದಿಗೆ ಸ್ಪರ್ಧೆ, ಆರ್ಥಿಕ ವ್ಯವಹಾರಗಳಿಂದ ಭಿನ್ನಾಭಿಪ್ರಾಯ ಬರುತ್ತದೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-sf02": {
-        "customTitle": "SF02 — Sixth Lord in Friends House",
         "reference": "Research indicator (H6 + H11)",
         "explanation": "L6 ಏಕಾದಶದಲ್ಲಿದ್ದರೆ ಮಿತ್ರರ ರೂಪದಲ್ಲಿ ಪ್ರತಿಸ್ಪರ್ಧಿಗಳು ಅಥವಾ ಗುಂಪುಗಳಲ್ಲಿ ಜಗಳಗಳು ಎದುರಾಗುತ್ತವೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-sf03": {
-        "customTitle": "SF03 — Friendship Conflict Association",
         "reference": "Research indicator (L6–L11 association)",
         "explanation": "L6–L11 ಸಂಬಂಧದಿಂದ ಸ್ನೇಹ ಸಂಬಂಧಗಳಲ್ಲಿ ತಪ್ಪು ತಿಳುವಳಿಕೆ ಅಥವಾ ನಂಬಿಕೆಯ ಕೊರತೆ ಉಂಟಾಗುತ್ತದೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-sf04": {
-        "customTitle": "SF04 — Social Communication Conflict",
         "reference": "Modern interpretive rule (Mercury + L6 + L11)",
         "explanation": "ಬುಧನು L6, L11 ರೊಂದಿಗೆ ಸೇರಿದರೆ ಮಿತ್ರರ ನಡುವಿನ ಮಾತುಕತೆ, ವದಂತಿ ಅಥವಾ ಮೆಸೇಜ್‌ಗಳಿಂದ ವಿವಾದ ಬರುತ್ತದೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-sf05": {
-        "customTitle": "SF05 — Social Network Conflict",
         "reference": "Experimental modern interpretive rule (Rahu = social networks; non-classical)",
         "explanation": "ಆಧುನಿಕ ಸಂಶೋಧನೆಯಾಗಿ ರಾಹುವನ್ನು ಸೋಶಿಯಲ್ ಮೀಡಿಯಾಕ್ಕೆ ಅನ್ವಯಿಸಿ, ಆನ್‌ಲೈನ್ ವಿವಾದಗಳು/ತಪ್ಪು ತಿಳುವಳಿಕೆ ಬರುತ್ತವೆಯೇ ಎಂದು ಅಧ್ಯಯನ ಮಾಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-lc01": {
-        "customTitle": "LC01 — Opponent Association",
         "reference": "Experimental research proposal (non-classical litigation indicator)",
         "explanation": "ವಿವಾದ (L6) ಮತ್ತು ಪ್ರತಿಸ್ಪರ್ಧಿ (L7) ಅಧಿಪತಿಗಳ ಸಂಬಂಧದಿಂದ ಬಹಿರಂಗ ಪ್ರತಿಸ್ಪರ್ಧಿಯೊಂದಿಗೆ ಘರ್ಷಣೆ ಇದೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-lc02": {
-        "customTitle": "LC02 — Complex Dispute",
         "reference": "Experimental research proposal (H6 + H8)",
         "explanation": "L6–L8 ಸಂಬಂಧದಿಂದ ವಿವಾದವು ರಹಸ್ಯವಾಗಿ, ಸಂಕೀರ್ಣವಾಗಿ ಬದಲಾಗಿ ಅನಿರೀಕ್ಷಿತ ತಿರುವುಗಳನ್ನು ಪಡೆಯುತ್ತದೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-lc03": {
-        "customTitle": "LC03 — Justice Association",
         "reference": "Experimental research proposal (H6 + H9 dharma/law)",
         "explanation": "9ನೇ ಭಾವ ಧರ್ಮ, ನ್ಯಾಯಾಲಯ; L6–L9 ಸಂಬಂಧದಿಂದ ವಿವಾದವು ಕಾನೂನು ಅಥವಾ ಸಾಂಸ್ಥಿಕ ವಿಚಾರಣೆಯವರೆಗೆ ಹೋಗುತ್ತದೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-lc04": {
-        "customTitle": "LC04 — Authority Association",
         "reference": "Experimental research proposal (H6 + H10; overlaps WP03–05)",
         "explanation": "L6–L10 ಸಂಬಂಧದಿಂದ ಸರ್ಕಾರಿ, ಅಧಿಕೃತ ಅಥವಾ ನಿಯಂತ್ರಣ ಸಂಸ್ಥೆಗಳೊಂದಿಗೆ ವಿವಾದಗಳು ಇರುತ್ತವೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-lc05": {
-        "customTitle": "LC05 — Litigation Expenditure",
         "reference": "Experimental research proposal (H6 + H12 expenditure)",
         "explanation": "12ನೇ ಭಾವ ವ್ಯಯ; L6–L12 ಸಂಬಂಧದಿಂದ ವಿವಾದಗಳ ಕಾರಣದಿಂದ ಹಣ, ಸಮಯ ವ್ಯರ್ಥವಾಗುತ್ತದೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-lc06": {
-        "customTitle": "LC06 — Financial Dispute Impact",
         "reference": "Experimental research proposal (H2 + H6 + H12)",
         "explanation": "ಧನ (H2), ವಿವಾದ (H6), ವ್ಯಯ (H12) ಅಧಿಪತಿಗಳು ಸೇರಿದರೆ ವಿವಾದಗಳಿಂದ ಕುಟುಂಬದ ಸಂಗ್ರಹಿತ ಹಣ ಖರ್ಚಾಗುವ ಸಾಧ್ಯತೆ ಇದೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-lc07": {
-        "customTitle": "LC07 — Complex Opponent Dispute",
         "reference": "Experimental research proposal (H6 + H7 + H8; overlaps BP10)",
         "explanation": "L6, L7, L8 ಸೇರಿದಾಗ ಪ್ರತಿಸ್ಪರ್ಧಿಯೊಂದಿಗಿನ ವಿವಾದವು ದೀರ್ಘಕಾಲದ ಮತ್ತು ಸಂಕೀರ್ಣ ಸ್ವರೂಪವನ್ನು ಪಡೆಯುತ್ತದೆಯೇ ಎಂದು ಪರಿಶೀಲಿಸಲು.",
         "polarity": "challenging"
       },
       "custom-ed-lc08": {
-        "customTitle": "LC08 — Judicial Dispute Association",
         "reference": "Experimental research proposal (H6 + H7 + H9)",
         "explanation": "ವಿವಾದ (L6), ಪ್ರತಿಸ್ಪರ್ಧಿ (L7), ನ್ಯಾಯ (H9) ಸೇರಿದರೆ ಮಧ್ಯಸ್ಥಿಕೆ ಅಥವಾ ನ್ಯಾಯಾಲಯದ ಪ್ರಕ್ರಿಯೆ ನಡೆಯುವ ಸೂಚನೆ ಇದೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-lc09": {
-        "customTitle": "LC09 — Dispute Outcome and Gains",
         "reference": "Experimental research proposal (H6 + H7 + H11; overlaps BP07)",
         "explanation": "11ನೇ ಭಾವ (ಲಾಭ) ಸೇರುವುದರಿಂದ ವಿವಾದದಲ್ಲಿ ರಾಜಿ ಮಾಡಿಕೊಳ್ಳುವುದು ಅಥವಾ ಪರಿಹಾರ/ಲಾಭ ಪಡೆಯುವ ದ್ವಂದ್ವ ಅವಕಾಶ ಇದೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "neutral"
       },
       "custom-ed-lc10": {
-        "customTitle": "LC10 — Litigation and Financial Loss",
         "reference": "Experimental research proposal (H6 + H7 + H12; overlaps BP09)",
         "explanation": "L6, L7, L12 ಸೇರಿದರೆ ಪ್ರತಿಸ್ಪರ್ಧಿಯೊಂದಿಗಿನ ಹೋರಾಟದಲ್ಲಿ ಆರ್ಥಿಕ ವ್ಯಯ ಅಥವಾ ನಷ್ಟ ಹೆಚ್ಚಾಗಿರುತ್ತದೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "challenging"
       },
       "custom-ed-dt01": {
-        "customTitle": "DT01 — Sixth Lord Mahadasha",
         "reference": "Classical Dasha principle (Vimshottari MD = L6)",
         "explanation": "ಜನ್ಮಜಾತಕದ L6 ಮಹಾದಶೆ ನಡೆಯುತ್ತಿರುವಾಗ ಆ ಅವಧಿಯಲ್ಲಿ ಶತ್ರು, ರೋಗ, ಋಣ ಅಥವಾ ಸೇವಾ ವಿಷಯಗಳು ಪ್ರಮುಖವಾಗಿ ಸಕ್ರಿಯವಾಗುತ್ತವೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "neutral"
       },
       "custom-ed-dt02": {
-        "customTitle": "DT02 — Sixth Lord Antardasha",
         "reference": "Classical Dasha principle (Vimshottari AD = L6)",
         "explanation": "L6 ಅಂತರ್ದಶೆಯಲ್ಲಿ 6ನೇ ಭಾವಕ್ಕೆ ಸಂಬಂಧಿಸಿದ ಸ್ಪರ್ಧೆ, ವಿವಾದಗಳು ಅಥವಾ ಪರೀಕ್ಷೆಗಳು ಆ ಉಪಕಾಲದಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "neutral"
       },
       "custom-ed-dt03": {
-        "customTitle": "DT03 — Sixth Lord Pratyantardasha",
         "reference": "Classical Dasha principle (Vimshottari PD = L6)",
         "explanation": "ಸೂಕ್ಷ್ಮ ಕಾಲ ನಿರ್ಣಯಕ್ಕಾಗಿ (ತಿಂಗಳು/ದಿನಗಳು) L6 ಪ್ರತ್ಯಂತರ್ದಶೆ ಯಾವಾಗ ಬರುತ್ತದೆ ಎಂದು ಗುರುತಿಸಲು.",
         "polarity": "neutral"
       },
       "custom-ed-dt04": {
-        "customTitle": "DT04 — Sixth Occupant Mahadasha",
         "reference": "Classical Dasha principle (MD planet in natal H6)",
         "explanation": "ಜನ್ಮಜಾತಕದಲ್ಲಿ H6 ನಲ್ಲಿರುವ ಗ್ರಹದ ಮಹಾದಶೆ ನಡೆಯುತ್ತಿದ್ದರೆ, ಆ ಗ್ರಹದ ಕಾರಕತ್ವದ ಮೂಲಕ 6ನೇ ಭಾವದ ಫಲಿತಾಂಶಗಳು ಬರುತ್ತವೆಯೇ ಎಂದು ನೋಡಲು.",
         "polarity": "neutral"
       },
       "custom-ed-dt05": {
-        "customTitle": "DT05 — Sixth Occupant Antardasha",
         "reference": "Classical Dasha principle (AD planet in natal H6)",
         "explanation": "H6 ನಲ್ಲಿರುವ ಗ್ರಹದ ಅಂತರ್ದಶೆಯಲ್ಲಿ ಆ ಭಾವದ ವಿಷಯಗಳು ಯಾವಾಗ ಮುನ್ನೆಲೆಗೆ ಬರುತ್ತವೆ ಎಂದು ನೋಡಲು.",
         "polarity": "neutral"
       },
       "custom-ed-dt06": {
-        "customTitle": "DT06 — Sixth Occupant Pratyantardasha",
         "reference": "Classical Dasha principle (PD planet in natal H6)",
         "explanation": "H6 ನಲ್ಲಿರುವ ಗ್ರಹದ ಪ್ರತ್ಯಂತರ್ದಶೆಯ ಮೂಲಕ ಸೂಕ್ಷ್ಮ ಕಾಲ ಪರಿಶೀಲನೆ ಮಾಡಲು.",
         "polarity": "neutral"
       },
       "custom-ed-dt07": {
-        "customTitle": "DT07 — Ascendant–Sixth Dasha",
         "reference": "Research Dasha timing rule (L1–L6 MD/AD)",
         "explanation": "L1 ಮತ್ತು L6 ದಶಾ-ಅಂತರ್ದಶೆಗಳಲ್ಲಿ ಜಾತಕನ ಮೇಲೆ ನೇರ ಒತ್ತಡ ಅಥವಾ ಶತ್ರುಜಯದ ಪ್ರಯತ್ನಗಳು ಯಾವಾಗ ನಡೆಯುತ್ತವೆ ಎಂದು ನೋಡಲು.",
         "polarity": "neutral"
       },
       "custom-ed-dt08": {
-        "customTitle": "DT08 — Family–Sixth Dasha",
         "reference": "Research Dasha timing rule (L2–L6 MD/AD)",
         "explanation": "L2–L6 ದಶಾ-ಅಂತರ್ದಶೆಗಳಲ್ಲಿ ಕುಟುಂಬ, ಆರ್ಥಿಕ ಭಿನ್ನಾಭಿಪ್ರಾಯಗಳು ಸಕ್ರಿಯವಾಗುವ ಕಾಲವನ್ನು ಗುರುತಿಸಲು.",
         "polarity": "neutral"
       },
       "custom-ed-dt09": {
-        "customTitle": "DT09 — Property–Sixth Dasha",
         "reference": "Research Dasha timing rule (L4–L6 MD/AD)",
         "explanation": "L4–L6 ದಶಾ-ಅಂತರ್ದಶೆಗಳಲ್ಲಿ ಆಸ್ತಿ, ಮನೆ ಅಥವಾ ತಾಯಿಯ ಆರೋಗ್ಯ ವಿಷಯಗಳಲ್ಲಿ ಎಚ್ಚರಿಕೆ ಅಗತ್ಯವಿರುವ ಕಾಲವನ್ನು ನೋಡಲು.",
         "polarity": "neutral"
       },
       "custom-ed-dt10": {
-        "customTitle": "DT10 — Partnership–Sixth Dasha",
         "reference": "Research Dasha timing rule (L6–L7 MD/AD)",
         "explanation": "L6–L7 ದಶಾ-ಅಂತರ್ದಶೆಗಳಲ್ಲಿ ದಾಂಪತ್ಯ ಅಥವಾ ವ್ಯಾಪಾರ ಪಾಲುದಾರಿಕೆಯಲ್ಲಿ ಹೊಂದಾಣಿಕೆ ಅಗತ್ಯವಿರುವ ಕಾಲವನ್ನು ಗುರುತಿಸಲು.",
         "polarity": "neutral"
       },
       "custom-ed-dt11": {
-        "customTitle": "DT11 — Profession–Sixth Dasha",
         "reference": "Research Dasha timing rule (L6–L10 MD/AD)",
         "explanation": "L6–L10 ದಶಾ-ಅಂತರ್ದಶೆಗಳಲ್ಲಿ ಉದ್ಯೋಗ ಬದಲಾವಣೆ, ಸ್ಪರ್ಧೆ ಅಥವಾ ವೃತ್ತಿಪರ ಸವಾಲುಗಳ ಕಾಲವನ್ನು ನೋಡಲು.",
         "polarity": "neutral"
       },
       "custom-ed-dt12": {
-        "customTitle": "DT12 — Expenditure–Sixth Dasha",
         "reference": "Research Dasha timing rule (L6–L12 MD/AD)",
         "explanation": "L6–L12 ದಶಾ-ಅಂತರ್ದಶೆಗಳಲ್ಲಿ ವಿವಾದಗಳಿಂದ ಖರ್ಚು ಅಥವಾ ಪ್ರಯಾಣಗಳು ಹೆಚ್ಚಾಗುವ ಕಾಲವನ್ನು ಪರಿಶೀಲಿಸಲು.",
         "polarity": "neutral"
       },
       "custom-ed-dt13": {
-        "customTitle": "DT13 — Mars Transit Activation",
         "reference": "Research Gochara rule (Transit Mars in natal H6)",
         "explanation": "ಗೋಚಾರ ಕುಜನು ಜನ್ಮ H6 ಕ್ಕೆ ಬಂದಾಗ ತಕ್ಷಣದ ಘರ್ಷಣೆ ಅಥವಾ ಶಕ್ತಿ ಪ್ರಯೋಗ ನಡೆಯುವ ಕಾಲವನ್ನು (ಜನ್ಮಜಾತಕದೊಂದಿಗೆ) ನೋಡಲು.",
         "polarity": "neutral"
       },
       "custom-ed-dt14": {
-        "customTitle": "DT14 — Saturn Transit Activation",
         "reference": "Research Gochara rule (Transit Saturn in natal H6)",
         "explanation": "ಗೋಚಾರ ಶನಿಯು ಜನ್ಮ H6 ನಲ್ಲಿ ಸುಮಾರು 2.5 ವರ್ಷ ಇರುವಾಗ ದೀರ್ಘಕಾಲದ ಶ್ರಮ, ಸ್ಪರ್ಧೆ, ವಿವಾದಗಳ ನಿಯಂತ್ರಣ ಕಾಲವನ್ನು ನೋಡಲು.",
         "polarity": "neutral"
       },
       "custom-ed-dt15": {
-        "customTitle": "DT15 — Rahu Transit Activation",
         "reference": "Research Gochara rule (Transit Rahu in natal H6)",
         "explanation": "ಗೋಚಾರ ರಾಹುವು ಜನ್ಮ H6 ನಲ್ಲಿ ಸುಮಾರು 1.5 ವರ್ಷ ಇರುವಾಗ ಅನಿರೀಕ್ಷಿತ ಸ್ಪರ್ಧೆ, ತಪ್ಪು ತಿಳುವಳಿಕೆ ಅಥವಾ ತಂತ್ರಗಾರಿಕೆಯ ವಿಜಯವನ್ನು ನೋಡಲು.",
         "polarity": "neutral"
@@ -889,7 +789,7 @@
   "customRules": [
     {
       "id": "ed-ea01",
-      "name": "EA01: Ascendant Lord in Sixth",
+      "name": "EA01 — Ascendant Lord in Sixth",
       "note": "L1 placed in H6 (D1). Classical indicator of conflict/service challenges.",
       "events": [
         "general"
@@ -909,7 +809,7 @@
     },
     {
       "id": "ed-ea02",
-      "name": "EA02: Afflicted Ascendant Lord",
+      "name": "EA02 — Afflicted Ascendant Lord",
       "note": "L1 in H6 with malefic conjunction and without natural benefic aspect.",
       "events": [
         "general"
@@ -984,7 +884,7 @@
     },
     {
       "id": "ed-ea03",
-      "name": "EA03: Sixth Lord in Ascendant",
+      "name": "EA03 — Sixth Lord in Ascendant",
       "note": "L6 placed in H1 (D1).",
       "events": [
         "general"
@@ -1004,7 +904,7 @@
     },
     {
       "id": "ed-ea04",
-      "name": "EA04: Strong Sixth Lord Conjunction",
+      "name": "EA04 — Strong Sixth Lord Conjunction",
       "note": "Strong L6 conjoined with L1 (excludes shared lordship).",
       "events": [
         "general"
@@ -1029,7 +929,7 @@
     },
     {
       "id": "ed-ea05",
-      "name": "EA05: Strong Sixth Lord Aspect",
+      "name": "EA05 — Strong Sixth Lord Aspect",
       "note": "Strong L6 aspects L1.",
       "events": [
         "general"
@@ -1054,7 +954,7 @@
     },
     {
       "id": "ed-ea06",
-      "name": "EA06: Malefics in Sixth",
+      "name": "EA06 — Malefics in Sixth",
       "note": "Natural malefic (Sun, Mars, Saturn, Rahu, or Ketu) occupies H6.",
       "events": [
         "general"
@@ -1094,7 +994,7 @@
     },
     {
       "id": "ed-ea07",
-      "name": "EA07: Multiple Malefics",
+      "name": "EA07 — Multiple Malefics",
       "note": "Two or more natural malefics (Sun, Mars, Saturn, Rahu, Ketu) in H6.",
       "events": [
         "general"
@@ -1114,7 +1014,7 @@
     },
     {
       "id": "ed-ea08",
-      "name": "EA08: Afflicted Sixth House",
+      "name": "EA08 — Afflicted Sixth House",
       "note": "Malefic occupancy and malefic aspect on H6 (Sun/Mars/Saturn/Rahu/Ketu).",
       "events": [
         "general"
@@ -1164,7 +1064,7 @@
     },
     {
       "id": "ed-ea09",
-      "name": "EA09: Sixth Lord in Kendra",
+      "name": "EA09 — Sixth Lord in Kendra",
       "note": "L6 in H1/H4/H7/H10 with malefic conjunction or aspect.",
       "events": [
         "general"
@@ -1254,7 +1154,7 @@
     },
     {
       "id": "ed-ea10",
-      "name": "EA10: Afflicted Lagna",
+      "name": "EA10 — Afflicted Lagna",
       "note": "L6 associated with H1 while H1 receives malefic occupancy or aspect.",
       "events": [
         "general"
@@ -1309,7 +1209,7 @@
     },
     {
       "id": "ed-ea11",
-      "name": "EA11: Emotional Conflict",
+      "name": "EA11 — Emotional Conflict",
       "note": "Moon associated with L6 (conjunction or aspect).",
       "events": [
         "general"
@@ -1339,7 +1239,7 @@
     },
     {
       "id": "ed-ea12",
-      "name": "EA12: Aggressive Conflict",
+      "name": "EA12 — Aggressive Conflict",
       "note": "Mars associated with L6 (conjunction or aspect).",
       "events": [
         "general"
@@ -1369,7 +1269,7 @@
     },
     {
       "id": "ed-ea13",
-      "name": "EA13: Prolonged Conflict",
+      "name": "EA13 — Prolonged Conflict",
       "note": "Saturn associated with L6 (conjunction or aspect).",
       "events": [
         "general"
@@ -1399,7 +1299,7 @@
     },
     {
       "id": "ed-ea14",
-      "name": "EA14: Mars–Saturn Conflict",
+      "name": "EA14 — Mars–Saturn Conflict",
       "note": "Mars in H6 aspected by Saturn.",
       "events": [
         "general"
@@ -1424,7 +1324,7 @@
     },
     {
       "id": "ed-ea15",
-      "name": "EA15: Comparative Vulnerability",
+      "name": "EA15 — Comparative Vulnerability",
       "note": "L6 strong and L1 weak (per engine Shadbala/dignity criteria).",
       "events": [
         "general"
@@ -1449,7 +1349,7 @@
     },
     {
       "id": "ed-ev01",
-      "name": "EV01: Comparative Ascendant Strength",
+      "name": "EV01 — Comparative Ascendant Strength",
       "note": "L1 normalized Shadbala ratio > L6 normalized Shadbala ratio.",
       "events": [
         "general"
@@ -1469,7 +1369,7 @@
     },
     {
       "id": "ed-ev02",
-      "name": "EV02: Strong Ascendant",
+      "name": "EV02 — Strong Ascendant",
       "note": "L1 exalted in D1 (supportive indicator, not standalone victory yoga).",
       "events": [
         "general"
@@ -1489,7 +1389,7 @@
     },
     {
       "id": "ed-ev03",
-      "name": "EV03: Ascendant Lord in Own Sign",
+      "name": "EV03 — Ascendant Lord in Own Sign",
       "note": "L1 in own sign in D1 (supportive indicator).",
       "events": [
         "general"
@@ -1509,7 +1409,7 @@
     },
     {
       "id": "ed-ev04",
-      "name": "EV04: Debilitated Sixth Lord",
+      "name": "EV04 — Debilitated Sixth Lord",
       "note": "L6 debilitated in D1 (supportive indicator).",
       "events": [
         "general"
@@ -1529,7 +1429,7 @@
     },
     {
       "id": "ed-ev05",
-      "name": "EV05: Combust Sixth Lord",
+      "name": "EV05 — Combust Sixth Lord",
       "note": "L6 combust in D1 (supportive indicator).",
       "events": [
         "general"
@@ -1549,7 +1449,7 @@
     },
     {
       "id": "ed-ev06",
-      "name": "EV06: Sixth Lord in Enemy Sign",
+      "name": "EV06 — Sixth Lord in Enemy Sign",
       "note": "L6 in natural enemy sign in D1 (supportive indicator).",
       "events": [
         "general"
@@ -1569,7 +1469,7 @@
     },
     {
       "id": "ed-ev07",
-      "name": "EV07: Harsha Yoga – Sixth",
+      "name": "EV07 — Harsha Yoga – Sixth",
       "note": "L6 placed in H6 (Harsha Vipareeta Rajayoga).",
       "events": [
         "general"
@@ -1589,7 +1489,7 @@
     },
     {
       "id": "ed-ev08",
-      "name": "EV08: Harsha Yoga – Eighth",
+      "name": "EV08 — Harsha Yoga – Eighth",
       "note": "L6 placed in H8 (Dusthana placement of L6).",
       "events": [
         "general"
@@ -1609,7 +1509,7 @@
     },
     {
       "id": "ed-ev09",
-      "name": "EV09: Harsha Yoga – Twelfth",
+      "name": "EV09 — Harsha Yoga – Twelfth",
       "note": "L6 placed in H12 (Dusthana placement of L6).",
       "events": [
         "general"
@@ -1629,7 +1529,7 @@
     },
     {
       "id": "ed-ev10",
-      "name": "EV10: Benefic Protection of Lagna",
+      "name": "EV10 — Benefic Protection of Lagna",
       "note": "Natural benefic (Jupiter, Venus, Mercury, or Moon) aspects H1.",
       "events": [
         "general"
@@ -1664,7 +1564,7 @@
     },
     {
       "id": "ed-ev11",
-      "name": "EV11: Benefic Protection of Lagna Lord",
+      "name": "EV11 — Benefic Protection of Lagna Lord",
       "note": "Natural benefic (Jupiter, Venus, Mercury, or Moon) aspects L1.",
       "events": [
         "general"
@@ -1699,7 +1599,7 @@
     },
     {
       "id": "ed-ev12",
-      "name": "EV12: Courage and Resistance",
+      "name": "EV12 — Courage and Resistance",
       "note": "L3 strong in D1.",
       "events": [
         "general"
@@ -1719,7 +1619,7 @@
     },
     {
       "id": "ed-ev13",
-      "name": "EV13: Strong Mars in Sixth",
+      "name": "EV13 — Strong Mars in Sixth",
       "note": "Strong Mars occupies H6.",
       "events": [
         "general"
@@ -1744,7 +1644,7 @@
     },
     {
       "id": "ed-ev14",
-      "name": "EV14: Protected Mars in Sixth",
+      "name": "EV14 — Protected Mars in Sixth",
       "note": "Mars in H6 with natural benefic conjunction or aspect.",
       "events": [
         "general"
@@ -1809,7 +1709,7 @@
     },
     {
       "id": "ed-ev15",
-      "name": "EV15: Classical Enemy Victory Combination",
+      "name": "EV15 — Classical Enemy Victory Combination",
       "note": "L1 > L6 Shadbala, weak L6 in 6/8/12, Sun not in 6/8/12 in Exalted/Own/Friend sign.",
       "events": [
         "general"
@@ -1889,7 +1789,7 @@
     },
     {
       "id": "ed-fp01",
-      "name": "FP01: Family Lord in Sixth",
+      "name": "FP01 — Family Lord in Sixth",
       "note": "L2 placed in H6.",
       "events": [
         "general"
@@ -1909,7 +1809,7 @@
     },
     {
       "id": "ed-fp02",
-      "name": "FP02: Sixth Lord in Family House",
+      "name": "FP02 — Sixth Lord in Family House",
       "note": "L6 placed in H2.",
       "events": [
         "general"
@@ -1929,7 +1829,7 @@
     },
     {
       "id": "ed-fp03",
-      "name": "FP03: Family Financial Conflict",
+      "name": "FP03 — Family Financial Conflict",
       "note": "L2 associated with L6 (conjunction, aspect, or exchange).",
       "events": [
         "general"
@@ -1964,7 +1864,7 @@
     },
     {
       "id": "ed-fp04",
-      "name": "FP04: Sibling Conflict",
+      "name": "FP04 — Sibling Conflict",
       "note": "L3 placed in H6.",
       "events": [
         "general"
@@ -1984,7 +1884,7 @@
     },
     {
       "id": "ed-fp05",
-      "name": "FP05: Sixth Lord in Third",
+      "name": "FP05 — Sixth Lord in Third",
       "note": "L6 placed in H3.",
       "events": [
         "general"
@@ -2004,7 +1904,7 @@
     },
     {
       "id": "ed-fp06",
-      "name": "FP06: Sibling Dispute Association",
+      "name": "FP06 — Sibling Dispute Association",
       "note": "L3 associated with L6 (conjunction, aspect, or exchange).",
       "events": [
         "general"
@@ -2039,7 +1939,7 @@
     },
     {
       "id": "ed-fp07",
-      "name": "FP07: Property Lord in Sixth",
+      "name": "FP07 — Property Lord in Sixth",
       "note": "L4 placed in H6.",
       "events": [
         "general"
@@ -2059,7 +1959,7 @@
     },
     {
       "id": "ed-fp08",
-      "name": "FP08: Sixth Lord in Property House",
+      "name": "FP08 — Sixth Lord in Property House",
       "note": "L6 placed in H4.",
       "events": [
         "general"
@@ -2079,7 +1979,7 @@
     },
     {
       "id": "ed-fp09",
-      "name": "FP09: Property Conflict",
+      "name": "FP09 — Property Conflict",
       "note": "L4 associated with L6 (conjunction, aspect, or exchange).",
       "events": [
         "general"
@@ -2114,7 +2014,7 @@
     },
     {
       "id": "ed-fp10",
-      "name": "FP10: Inheritance Property Dispute",
+      "name": "FP10 — Inheritance Property Dispute",
       "note": "L4, L6, and L8 interconnected (at least 2 of 3 pairs connected).",
       "events": [
         "general"
@@ -2259,7 +2159,7 @@
     },
     {
       "id": "ed-md01",
-      "name": "MD01: Seventh Lord in Sixth",
+      "name": "MD01 — Seventh Lord in Sixth",
       "note": "L7 placed in H6 (not a divorce prediction).",
       "events": [
         "general"
@@ -2279,7 +2179,7 @@
     },
     {
       "id": "ed-md02",
-      "name": "MD02: Sixth Lord in Seventh",
+      "name": "MD02 — Sixth Lord in Seventh",
       "note": "L6 placed in H7 (not a divorce prediction).",
       "events": [
         "general"
@@ -2299,7 +2199,7 @@
     },
     {
       "id": "ed-md03",
-      "name": "MD03: Marital Lord Conjunction",
+      "name": "MD03 — Marital Lord Conjunction",
       "note": "L6 conjoined with L7.",
       "events": [
         "general"
@@ -2319,7 +2219,7 @@
     },
     {
       "id": "ed-md04",
-      "name": "MD04: Marital Lord Aspect",
+      "name": "MD04 — Marital Lord Aspect",
       "note": "Aspect relationship between L6 and L7 (either direction).",
       "events": [
         "general"
@@ -2344,7 +2244,7 @@
     },
     {
       "id": "ed-md05",
-      "name": "MD05: Sixth–Seventh Exchange",
+      "name": "MD05 — Sixth–Seventh Exchange",
       "note": "Parivartana (sign exchange) between L6 and L7.",
       "events": [
         "general"
@@ -2364,7 +2264,7 @@
     },
     {
       "id": "ed-md06",
-      "name": "MD06: Relationship Significator in Sixth",
+      "name": "MD06 — Relationship Significator in Sixth",
       "note": "Venus placed in H6.",
       "events": [
         "general"
@@ -2384,7 +2284,7 @@
     },
     {
       "id": "ed-md07",
-      "name": "MD07: Sixth Lord–Venus Association",
+      "name": "MD07 — Sixth Lord–Venus Association",
       "note": "L6 associated with Venus (conjunction or aspect).",
       "events": [
         "general"
@@ -2414,7 +2314,7 @@
     },
     {
       "id": "ed-md08",
-      "name": "MD08: Family and Marital Conflict",
+      "name": "MD08 — Family and Marital Conflict",
       "note": "L2, L6, and L7 interconnected (at least 2 of 3 pairs connected).",
       "events": [
         "general"
@@ -2559,7 +2459,7 @@
     },
     {
       "id": "ed-md09",
-      "name": "MD09: Domestic Peace Conflict",
+      "name": "MD09 — Domestic Peace Conflict",
       "note": "L4, L6, and L7 interconnected (at least 2 of 3 pairs connected).",
       "events": [
         "general"
@@ -2704,7 +2604,7 @@
     },
     {
       "id": "ed-md10",
-      "name": "MD10: Navamsa Conflict Association",
+      "name": "MD10 — Navamsa Conflict Association",
       "note": "D9 L6 associated with D9 L7 (conjunction, aspect, or exchange).",
       "events": [
         "general"
@@ -2743,7 +2643,7 @@
     },
     {
       "id": "ed-bp01",
-      "name": "BP01: Partnership Lord in Sixth",
+      "name": "BP01 — Partnership Lord in Sixth",
       "note": "L7 placed in H6 (overlaps MD01; context-dependent).",
       "events": [
         "general"
@@ -2763,7 +2663,7 @@
     },
     {
       "id": "ed-bp02",
-      "name": "BP02: Sixth Lord in Partnership House",
+      "name": "BP02 — Sixth Lord in Partnership House",
       "note": "L6 placed in H7 (overlaps MD02; context-dependent).",
       "events": [
         "general"
@@ -2783,7 +2683,7 @@
     },
     {
       "id": "ed-bp03",
-      "name": "BP03: Partnership Conflict Association",
+      "name": "BP03 — Partnership Conflict Association",
       "note": "L6 associated with L7 (conjunction, aspect, or exchange).",
       "events": [
         "general"
@@ -2818,7 +2718,7 @@
     },
     {
       "id": "ed-bp04",
-      "name": "BP04: Commercial Agreement Conflict",
+      "name": "BP04 — Commercial Agreement Conflict",
       "note": "Mercury placed in H6.",
       "events": [
         "general"
@@ -2838,7 +2738,7 @@
     },
     {
       "id": "ed-bp05",
-      "name": "BP05: Agreement Significator Association",
+      "name": "BP05 — Agreement Significator Association",
       "note": "Mercury associated with L6 (conjunction or aspect).",
       "events": [
         "general"
@@ -2868,7 +2768,7 @@
     },
     {
       "id": "ed-bp06",
-      "name": "BP06: Financial Partnership Dispute",
+      "name": "BP06 — Financial Partnership Dispute",
       "note": "L2, L6, and L7 interconnected (overlaps MD08).",
       "events": [
         "general"
@@ -3013,7 +2913,7 @@
     },
     {
       "id": "ed-bp07",
-      "name": "BP07: Business Income Dispute",
+      "name": "BP07 — Business Income Dispute",
       "note": "L6, L7, and L11 interconnected (overlaps LC09).",
       "events": [
         "general"
@@ -3158,7 +3058,7 @@
     },
     {
       "id": "ed-bp08",
-      "name": "BP08: Business Operational Conflict",
+      "name": "BP08 — Business Operational Conflict",
       "note": "L6, L7, and L10 interconnected.",
       "events": [
         "general"
@@ -3303,7 +3203,7 @@
     },
     {
       "id": "ed-bp09",
-      "name": "BP09: Partnership Loss Association",
+      "name": "BP09 — Partnership Loss Association",
       "note": "L6, L7, and L12 interconnected (overlaps LC10).",
       "events": [
         "general"
@@ -3448,7 +3348,7 @@
     },
     {
       "id": "ed-bp10",
-      "name": "BP10: Joint Financial Dispute",
+      "name": "BP10 — Joint Financial Dispute",
       "note": "L6, L7, and L8 interconnected (overlaps LC07).",
       "events": [
         "general"
@@ -3593,7 +3493,7 @@
     },
     {
       "id": "ed-wp01",
-      "name": "WP01: Profession Lord in Sixth",
+      "name": "WP01 — Profession Lord in Sixth",
       "note": "L10 placed in H6.",
       "events": [
         "general"
@@ -3613,7 +3513,7 @@
     },
     {
       "id": "ed-wp02",
-      "name": "WP02: Sixth Lord in Profession House",
+      "name": "WP02 — Sixth Lord in Profession House",
       "note": "L6 placed in H10.",
       "events": [
         "general"
@@ -3633,7 +3533,7 @@
     },
     {
       "id": "ed-wp03",
-      "name": "WP03: Profession Conflict Conjunction",
+      "name": "WP03 — Profession Conflict Conjunction",
       "note": "L6 conjoined with L10.",
       "events": [
         "general"
@@ -3653,7 +3553,7 @@
     },
     {
       "id": "ed-wp04",
-      "name": "WP04: Profession Conflict Aspect",
+      "name": "WP04 — Profession Conflict Aspect",
       "note": "Aspect relationship between L6 and L10 (either direction).",
       "events": [
         "general"
@@ -3678,7 +3578,7 @@
     },
     {
       "id": "ed-wp05",
-      "name": "WP05: Sixth–Tenth Exchange",
+      "name": "WP05 — Sixth–Tenth Exchange",
       "note": "Parivartana (sign exchange) between L6 and L10.",
       "events": [
         "general"
@@ -3698,7 +3598,7 @@
     },
     {
       "id": "ed-wp06",
-      "name": "WP06: Authority Conflict",
+      "name": "WP06 — Authority Conflict",
       "note": "Sun associated with L6 (conjunction or aspect).",
       "events": [
         "general"
@@ -3728,7 +3628,7 @@
     },
     {
       "id": "ed-wp07",
-      "name": "WP07: Employment Conflict",
+      "name": "WP07 — Employment Conflict",
       "note": "Saturn associated with L6 (conjunction or aspect; overlaps EA13).",
       "events": [
         "general"
@@ -3758,7 +3658,7 @@
     },
     {
       "id": "ed-wp08",
-      "name": "WP08: Communication Conflict",
+      "name": "WP08 — Communication Conflict",
       "note": "Mercury associated with both L6 and L10.",
       "events": [
         "general"
@@ -3808,7 +3708,7 @@
     },
     {
       "id": "ed-wp09",
-      "name": "WP09: Professional Network Dispute",
+      "name": "WP09 — Professional Network Dispute",
       "note": "L6, L10, and L11 interconnected (at least 2 of 3 pairs connected).",
       "events": [
         "general"
@@ -3953,7 +3853,7 @@
     },
     {
       "id": "ed-wp10",
-      "name": "WP10: Dasamsa Conflict Association",
+      "name": "WP10 — Dasamsa Conflict Association",
       "note": "D10 L6 associated with D10 L10 (conjunction, aspect, or exchange).",
       "events": [
         "general"
@@ -3992,7 +3892,7 @@
     },
     {
       "id": "ed-sf01",
-      "name": "SF01: Friends Lord in Sixth",
+      "name": "SF01 — Friends Lord in Sixth",
       "note": "L11 placed in H6.",
       "events": [
         "general"
@@ -4012,7 +3912,7 @@
     },
     {
       "id": "ed-sf02",
-      "name": "SF02: Sixth Lord in Friends House",
+      "name": "SF02 — Sixth Lord in Friends House",
       "note": "L6 placed in H11.",
       "events": [
         "general"
@@ -4032,7 +3932,7 @@
     },
     {
       "id": "ed-sf03",
-      "name": "SF03: Friendship Conflict Association",
+      "name": "SF03 — Friendship Conflict Association",
       "note": "L6 associated with L11 (conjunction, aspect, or exchange).",
       "events": [
         "general"
@@ -4067,7 +3967,7 @@
     },
     {
       "id": "ed-sf04",
-      "name": "SF04: Social Communication Conflict",
+      "name": "SF04 — Social Communication Conflict",
       "note": "Mercury associated with both L6 and L11.",
       "events": [
         "general"
@@ -4117,7 +4017,7 @@
     },
     {
       "id": "ed-sf05",
-      "name": "SF05: Social Network Conflict",
+      "name": "SF05 — Social Network Conflict",
       "note": "Rahu associated with both L6 and L11 (modern social-media hypothesis).",
       "events": [
         "general"
@@ -4167,7 +4067,7 @@
     },
     {
       "id": "ed-lc01",
-      "name": "LC01: Opponent Association",
+      "name": "LC01 — Opponent Association",
       "note": "L6 associated with L7 (overlaps MD03–05/BP03; research only).",
       "events": [
         "general"
@@ -4202,7 +4102,7 @@
     },
     {
       "id": "ed-lc02",
-      "name": "LC02: Complex Dispute",
+      "name": "LC02 — Complex Dispute",
       "note": "L6 associated with L8 (conjunction, aspect, or exchange).",
       "events": [
         "general"
@@ -4237,7 +4137,7 @@
     },
     {
       "id": "ed-lc03",
-      "name": "LC03: Justice Association",
+      "name": "LC03 — Justice Association",
       "note": "L6 associated with L9 (conjunction, aspect, or exchange).",
       "events": [
         "general"
@@ -4272,7 +4172,7 @@
     },
     {
       "id": "ed-lc04",
-      "name": "LC04: Authority Association",
+      "name": "LC04 — Authority Association",
       "note": "L6 associated with L10 (overlaps WP03–05).",
       "events": [
         "general"
@@ -4307,7 +4207,7 @@
     },
     {
       "id": "ed-lc05",
-      "name": "LC05: Litigation Expenditure",
+      "name": "LC05 — Litigation Expenditure",
       "note": "L6 associated with L12 (conjunction, aspect, or exchange).",
       "events": [
         "general"
@@ -4342,7 +4242,7 @@
     },
     {
       "id": "ed-lc06",
-      "name": "LC06: Financial Dispute Impact",
+      "name": "LC06 — Financial Dispute Impact",
       "note": "L2, L6, and L12 interconnected (at least 2 of 3 pairs connected).",
       "events": [
         "general"
@@ -4487,7 +4387,7 @@
     },
     {
       "id": "ed-lc07",
-      "name": "LC07: Complex Opponent Dispute",
+      "name": "LC07 — Complex Opponent Dispute",
       "note": "L6, L7, and L8 interconnected (overlaps BP10).",
       "events": [
         "general"
@@ -4632,7 +4532,7 @@
     },
     {
       "id": "ed-lc08",
-      "name": "LC08: Judicial Dispute Association",
+      "name": "LC08 — Judicial Dispute Association",
       "note": "L6, L7, and L9 interconnected (at least 2 of 3 pairs connected).",
       "events": [
         "general"
@@ -4777,7 +4677,7 @@
     },
     {
       "id": "ed-lc09",
-      "name": "LC09: Dispute Outcome and Gains",
+      "name": "LC09 — Dispute Outcome and Gains",
       "note": "L6, L7, and L11 interconnected (overlaps BP07).",
       "events": [
         "general"
@@ -4922,7 +4822,7 @@
     },
     {
       "id": "ed-lc10",
-      "name": "LC10: Litigation and Financial Loss",
+      "name": "LC10 — Litigation and Financial Loss",
       "note": "L6, L7, and L12 interconnected (overlaps BP09).",
       "events": [
         "general"
@@ -5067,7 +4967,7 @@
     },
     {
       "id": "ed-dt01",
-      "name": "DT01: Sixth Lord Mahadasha",
+      "name": "DT01 — Sixth Lord Mahadasha",
       "note": "Current Mahadasha lord owns natal H6.",
       "events": [
         "general"
@@ -5087,7 +4987,7 @@
     },
     {
       "id": "ed-dt02",
-      "name": "DT02: Sixth Lord Antardasha",
+      "name": "DT02 — Sixth Lord Antardasha",
       "note": "Current Antardasha lord owns natal H6.",
       "events": [
         "general"
@@ -5107,7 +5007,7 @@
     },
     {
       "id": "ed-dt03",
-      "name": "DT03: Sixth Lord Pratyantardasha",
+      "name": "DT03 — Sixth Lord Pratyantardasha",
       "note": "Current Pratyantardasha lord owns natal H6.",
       "events": [
         "general"
@@ -5127,7 +5027,7 @@
     },
     {
       "id": "ed-dt04",
-      "name": "DT04: Sixth Occupant Mahadasha",
+      "name": "DT04 — Sixth Occupant Mahadasha",
       "note": "Current Mahadasha lord occupies natal H6.",
       "events": [
         "general"
@@ -5147,7 +5047,7 @@
     },
     {
       "id": "ed-dt05",
-      "name": "DT05: Sixth Occupant Antardasha",
+      "name": "DT05 — Sixth Occupant Antardasha",
       "note": "Current Antardasha lord occupies natal H6.",
       "events": [
         "general"
@@ -5167,7 +5067,7 @@
     },
     {
       "id": "ed-dt06",
-      "name": "DT06: Sixth Occupant Pratyantardasha",
+      "name": "DT06 — Sixth Occupant Pratyantardasha",
       "note": "Current Pratyantardasha lord occupies natal H6.",
       "events": [
         "general"
@@ -5187,7 +5087,7 @@
     },
     {
       "id": "ed-dt07",
-      "name": "DT07: Ascendant–Sixth Dasha",
+      "name": "DT07 — Ascendant–Sixth Dasha",
       "note": "MD/AD combination of natal L1 and L6 (either order).",
       "events": [
         "general"
@@ -5257,7 +5157,7 @@
     },
     {
       "id": "ed-dt08",
-      "name": "DT08: Family–Sixth Dasha",
+      "name": "DT08 — Family–Sixth Dasha",
       "note": "MD/AD combination of natal L2 and L6 (either order).",
       "events": [
         "general"
@@ -5327,7 +5227,7 @@
     },
     {
       "id": "ed-dt09",
-      "name": "DT09: Property–Sixth Dasha",
+      "name": "DT09 — Property–Sixth Dasha",
       "note": "MD/AD combination of natal L4 and L6 (either order).",
       "events": [
         "general"
@@ -5397,7 +5297,7 @@
     },
     {
       "id": "ed-dt10",
-      "name": "DT10: Partnership–Sixth Dasha",
+      "name": "DT10 — Partnership–Sixth Dasha",
       "note": "MD/AD combination of natal L6 and L7 (either order).",
       "events": [
         "general"
@@ -5467,7 +5367,7 @@
     },
     {
       "id": "ed-dt11",
-      "name": "DT11: Profession–Sixth Dasha",
+      "name": "DT11 — Profession–Sixth Dasha",
       "note": "MD/AD combination of natal L6 and L10 (either order).",
       "events": [
         "general"
@@ -5537,7 +5437,7 @@
     },
     {
       "id": "ed-dt12",
-      "name": "DT12: Expenditure–Sixth Dasha",
+      "name": "DT12 — Expenditure–Sixth Dasha",
       "note": "MD/AD combination of natal L6 and L12 (either order).",
       "events": [
         "general"
@@ -5607,7 +5507,7 @@
     },
     {
       "id": "ed-dt13",
-      "name": "DT13: Mars Transit Activation",
+      "name": "DT13 — Mars Transit Activation",
       "note": "Transit Mars occupies natal H6 (evaluate with natal chart & Dasha).",
       "events": [
         "general"
@@ -5627,7 +5527,7 @@
     },
     {
       "id": "ed-dt14",
-      "name": "DT14: Saturn Transit Activation",
+      "name": "DT14 — Saturn Transit Activation",
       "note": "Transit Saturn occupies natal H6 (evaluate with natal chart & Dasha).",
       "events": [
         "general"
@@ -5647,7 +5547,7 @@
     },
     {
       "id": "ed-dt15",
-      "name": "DT15: Rahu Transit Activation",
+      "name": "DT15 — Rahu Transit Activation",
       "note": "Transit Rahu occupies natal H6 (evaluate with natal chart & Dasha).",
       "events": [
         "general"

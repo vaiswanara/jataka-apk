@@ -5317,6 +5317,31 @@ function todayIso(timeZone) {
   const t = todayIn(timeZone);
   return `${t.year}-${String(t.month).padStart(2, "0")}-${String(t.day).padStart(2, "0")}`;
 }
+function normalizeIsoDate(value) {
+  const trimmed = value.trim();
+  let year;
+  let month;
+  let day;
+  const ymd = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(trimmed);
+  if (ymd) {
+    year = Number(ymd[1]);
+    month = Number(ymd[2]);
+    day = Number(ymd[3]);
+  } else {
+    const dmy = /^(\d{1,2})-(\d{1,2})-(\d{4})$/.exec(trimmed);
+    if (!dmy) return void 0;
+    day = Number(dmy[1]);
+    month = Number(dmy[2]);
+    year = Number(dmy[3]);
+  }
+  if (month < 1 || month > 12 || day < 1 || day > 31) return void 0;
+  const iso = `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  const check = /* @__PURE__ */ new Date(`${iso}T00:00:00Z`);
+  if (!Number.isFinite(check.getTime()) || check.toISOString().slice(0, 10) !== iso) {
+    return void 0;
+  }
+  return iso;
+}
 function birthUtcOffsetHours(date, time, timeZone, manualOffset) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}(?::\d{2})?$/.test(time)) {
     throw new Error("Enter a valid birth date and time.");
@@ -5369,7 +5394,8 @@ const MUHURTHA_CONDITIONS = [
   { key: "lagnaSandhi", label: "Lagna Sandhi (0°–3° & 27°–30°)" },
   { key: "lagnaPapaKartari", label: "Lagna Papa Kartari" },
   { key: "chandraPapaKartari", label: "Chandra Papa Kartari" },
-  { key: "vargottamaLagna", label: "Vargottama Lagna Required" }
+  { key: "vargottamaLagna", label: "Vargottama Lagna Required" },
+  { key: "ashtamaLagnaDoshamu", label: "Ashtama Lagna Dosham" }
 ];
 const LANDING_PAGE_OPTIONS = [
   { value: "home", label: "Home" },
@@ -5468,7 +5494,8 @@ const DEFAULT_MUHURTHA_PREFERENCES = {
   lagnaSandhi: false,
   lagnaPapaKartari: false,
   chandraPapaKartari: false,
-  vargottamaLagna: false
+  vargottamaLagna: false,
+  ashtamaLagnaDoshamu: true
 };
 const PANCHANGA_OPTIONS = {
   masa: ["Chaitra", "Vaishakha", "Jyeshtha", "Ashadha", "Shravana", "Bhadrapada", "Ashwayuja", "Kartika", "Margashira", "Pausha", "Magha", "Phalguna", "Adhika"].map((name) => ({ key: name, label: name })),
@@ -5595,7 +5622,7 @@ function readAppSettings() {
       return DEFAULT_SETTINGS;
     }
     const parsed = JSON.parse(raw);
-    const cityKey = CITIES.some((city) => city.key === parsed.defaultCityKey) ? parsed.defaultCityKey : DEFAULT_SETTINGS.defaultCityKey;
+    const cityKey = getAllCities().some((city) => city.key === parsed.defaultCityKey) ? parsed.defaultCityKey : DEFAULT_SETTINGS.defaultCityKey;
     const ayanamsha = typeof parsed.ayanamsha === "number" && AYANAMSHAS.some((a) => a.value === parsed.ayanamsha) ? parsed.ayanamsha : DEFAULT_SETTINGS.ayanamsha;
     const planetNaming = parsed.planetNaming === "english" ? "english" : "sanskrit";
     const rashiNaming = parsed.rashiNaming === "english" ? "english" : "sanskrit";
@@ -5654,8 +5681,18 @@ const NATURAL_NATURE = {
   Rahu: "malefic",
   Ketu: "malefic"
 };
-function natureOf(name) {
-  return NATURAL_NATURE[name] ?? "unsupported";
+function moonNature(chart) {
+  return "moon";
+}
+function mercuryNature(chart) {
+  return "mercury";
+}
+function natureOf(name, chart) {
+  const base = NATURAL_NATURE[name];
+  if (!base) return "unsupported";
+  if (base === "moon") return moonNature();
+  if (base === "mercury") return mercuryNature();
+  return base;
 }
 const BHAVA_NUMBERS = Array.from({ length: 12 }, (_, index) => index + 1);
 const PLANETS = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu"];
@@ -5980,7 +6017,7 @@ function isBuiltInEvent(id) {
   return Object.hasOwn(SUNRISE_EVENTS, id);
 }
 function isSunriseEvent(id) {
-  return typeof id === "string" && (isBuiltInEvent(id) || /^custom-[a-z0-9-]{1,80}$/.test(id));
+  return typeof id === "string" && (isBuiltInEvent(id) || id === "preset" || /^custom-[a-z0-9-]{1,80}$/.test(id));
 }
 const CUSTOM_CHART_OPTIONS = [
   { key: "D1", label: "D1 (Natal Rashi)" },
@@ -6048,7 +6085,18 @@ const CUSTOM_FIELD_GROUPS = [
         key: `${name.toLowerCase()}Bala:${person}`,
         label: `Person ${person} ${name} Bala`,
         options: BHAVA_NUMBERS.map((key) => ({ key, label: `Position ${key} from Janma Rashi` }))
-      }))
+      })),
+      {
+        key: `janmaLagna:${person}`,
+        label: `Person ${person} Janma Lagna`,
+        options: RASHI_NAMES.map(({ index: key, name }) => ({ key, label: name }))
+      },
+      {
+        key: `muhurthaLagnaFromJanma:${person}`,
+        label: `Person ${person} Muhurtha Lagna from Janma Lagna`,
+        needsTime: true,
+        options: BHAVA_NUMBERS.map((key) => ({ key, label: `Position ${key} from Janma Lagna` }))
+      }
     ]
   })),
   ...BHAVA_RULE_GROUPS.map(({ title, rules }) => ({
@@ -6140,9 +6188,13 @@ const JATAKA_CLASSICAL_FIELD_GROUPS = [
       { key: "classical:dignity:lord-pm-neutral", label: "Bhava Lord in Neutral Sign (N - Panchadha)", options: DASHA_LORD_OPTIONS, chartScoped: true },
       { key: "classical:dignity:lord-pm-enemy", label: "Bhava Lord in Enemy Sign (E - Panchadha)", options: DASHA_LORD_OPTIONS, chartScoped: true },
       { key: "classical:dignity:lord-pm-ge", label: "Bhava Lord in Great Enemy Sign (GE - Panchadha)", options: DASHA_LORD_OPTIONS, chartScoped: true },
+      { key: "classical:strength:planet-strong", label: "Planet is Strong", options: DIGNITY_PLANET_OPTIONS, chartScoped: true },
+      { key: "classical:strength:planet-weak", label: "Planet is Weak", options: DIGNITY_PLANET_OPTIONS, chartScoped: true },
       { key: "classical:strength:lord-strong", label: "Bhava Lord is Strong", options: DASHA_LORD_OPTIONS, chartScoped: true },
       { key: "classical:strength:lord-weak", label: "Bhava Lord is Weak", options: DASHA_LORD_OPTIONS, chartScoped: true },
       { key: "classical:house-benefic-influence", label: "Favourable (Benefic) influence on House", options: DASHA_HOUSE_OPTIONS, chartScoped: true },
+      { key: "classical:house-malefics-2plus", label: "Two or more Natural Malefics in House", options: DASHA_HOUSE_OPTIONS, chartScoped: true },
+      { key: "classical:house-malefic-aspect", label: "Malefic Aspect on House", options: DASHA_HOUSE_OPTIONS, chartScoped: true },
       { key: "classical:pushkara:planet", label: "In Pushkara Navamsha", options: PUSHKARA_POINT_OPTIONS },
       { key: "classical:bav:4plus", label: "Planet BAV >= 4 Bindus", options: DIGNITY_PLANET_OPTIONS },
       { key: "classical:bav:5plus", label: "Planet BAV >= 5 Bindus", options: DIGNITY_PLANET_OPTIONS }
@@ -6377,6 +6429,14 @@ const JATAKA_CLASSICAL_FIELD_GROUPS = [
     }))
   },
   {
+    title: "Shadbala Lord Comparison",
+    fields: BHAVA_NUMBERS.map((house) => ({
+      key: `classical:shadbala-lord-gt:${house}`,
+      label: `Lord ${house} Shadbala >`,
+      options: DASHA_LORD_OPTIONS
+    }))
+  },
+  {
     title: "Transit Panchanga & Tara Bala",
     fields: [
       {
@@ -6404,6 +6464,328 @@ const JATAKA_CLASSICAL_FIELD_GROUPS = [
         chartScoped: true
       }
     ]
+  },
+  {
+    title: "Transit Gochara Vedha",
+    fields: ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu"].map((planet) => ({
+      key: `classical:transit:vedha:${planet}`,
+      label: `Transit ${formatPlanetName(planet)} Vedha`,
+      options: [
+        { key: "vedha", label: "Vedha (Obstruction)" },
+        { key: "vama-vedha", label: "Vama Vedha (Vipareeta Vedha)" },
+        { key: "none", label: "No Vedha" }
+      ],
+      chartScoped: true
+    }))
+  },
+  {
+    title: "Nabhasa & Malika Yogas",
+    fields: [
+      {
+        key: "classical:nabhasa:occupied-signs",
+        label: "Nabhasa Occupied Signs (7 Planets)",
+        options: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ key: n, label: `${n} Sign${n > 1 ? "s" : ""}` })),
+        chartScoped: true
+      },
+      {
+        key: "classical:nabhasa:modality",
+        label: "Nabhasa Asraya Modality",
+        options: [
+          { key: "movable", label: "Movable (Chara)" },
+          { key: "fixed", label: "Fixed (Sthira)" },
+          { key: "common", label: "Common (Dwiswabhava)" }
+        ],
+        chartScoped: true
+      },
+      {
+        key: "classical:nabhasa:pattern",
+        label: "Nabhasa Akriti Pattern",
+        options: [
+          { key: "yupa", label: "Yupa (H1–H4)" },
+          { key: "ishu", label: "Ishu (H4–H7)" },
+          { key: "sakti", label: "Sakti (H7–H10)" },
+          { key: "danda", label: "Danda (H10–H1)" },
+          { key: "nav", label: "Nav (H1–H7)" },
+          { key: "kuta", label: "Kuta (H4–H10)" },
+          { key: "chhatra", label: "Chhatra (H7–H1)" },
+          { key: "chapa", label: "Chapa (H10–H4)" },
+          { key: "ardha-chandra", label: "Ardha Chandra (7 houses from Panapara/Apoklima)" },
+          { key: "chakra", label: "Chakra (Odd Houses 1,3,5,7,9,11)" },
+          { key: "samudra", label: "Samudra (Even Houses 2,4,6,8,10,12)" },
+          { key: "gada", label: "Gada (2 Adjacent Kendras)" },
+          { key: "sakata-nabhasa", label: "Sakata (H1 & H7)" },
+          { key: "vihaga", label: "Vihaga (H4 & H10)" },
+          { key: "vajra", label: "Vajra (Benefics H1/H7, Malefics H4/H10)" },
+          { key: "yava", label: "Yava (Malefics H1/H7, Benefics H4/H10)" },
+          { key: "sringhataka", label: "Sringhataka (H1, H5, H9)" },
+          { key: "hala", label: "Hala (Other Trikonas)" },
+          { key: "kamala", label: "Kamala (All 4 Kendras)" },
+          { key: "vapee", label: "Vapee (All Panaparas or Apoklimas)" }
+        ],
+        chartScoped: true
+      },
+      {
+        key: "classical:malika:from-house",
+        label: "Malika Yoga (7 Contiguous Houses from)",
+        options: DASHA_HOUSE_OPTIONS,
+        chartScoped: true
+      }
+    ]
+  },
+  {
+    title: "Birth Time, Moon Paksha, Lagna & Arudha",
+    fields: [
+      {
+        key: "classical:birth:day-night",
+        label: "Birth Time",
+        options: [
+          { key: "day", label: "Day Birth (Divabala)" },
+          { key: "night", label: "Night Birth (Ratribala)" }
+        ]
+      },
+      {
+        key: "classical:moon:paksha",
+        label: "Moon Paksha Phase",
+        options: [
+          { key: "waxing", label: "Waxing (Shukla Paksha)" },
+          { key: "waning", label: "Waning (Krishna Paksha)" },
+          { key: "full", label: "Full Moon (Pournami)" }
+        ]
+      },
+      {
+        key: "classical:lagna:rashi",
+        label: "Lagna Rashi",
+        options: DASHA_RASHI_OPTIONS,
+        chartScoped: true
+      },
+      {
+        key: "classical:lagna:modality",
+        label: "Lagna Modality",
+        options: [
+          { key: "movable", label: "Movable (Chara)" },
+          { key: "fixed", label: "Fixed (Sthira)" },
+          { key: "common", label: "Common (Dwiswabhava)" }
+        ],
+        chartScoped: true
+      },
+      {
+        key: "classical:arudha:al-a12-conj",
+        label: "Arudha AL & A12 Lords Conjoined",
+        options: [{ key: "yes", label: "Yes" }],
+        chartScoped: true
+      }
+    ]
+  },
+  {
+    title: "Planet Degree in Sign (0°–29°)",
+    fields: PLANETS.map((planet) => ({
+      key: `classical:planet-degree:${planet}`,
+      label: `${formatPlanetName(planet)} Degree in Sign`,
+      options: Array.from({ length: 30 }, (_, d) => ({ key: d, label: `${d}°` })),
+      chartScoped: true
+    }))
+  },
+  {
+    title: "Gulika / Mandi",
+    fields: [
+      {
+        key: "classical:gulika:house",
+        label: "Gulika in House",
+        options: DASHA_HOUSE_OPTIONS,
+        chartScoped: true
+      },
+      {
+        key: "classical:gulika:conj-planet",
+        label: "Gulika Conjoined with Planet",
+        options: ALL_PLANET_OPTIONS,
+        chartScoped: true
+      },
+      {
+        key: "classical:gulika:conj-lord",
+        label: "Gulika Conjoined with Bhava Lord",
+        options: DASHA_LORD_OPTIONS,
+        chartScoped: true
+      }
+    ]
+  },
+  {
+    title: "Shodashavarga Amsa & D60 Shashtiamsa",
+    fields: [
+      ...PLANETS.map((planet) => ({
+        key: `classical:varga-amsa:planet:${planet}`,
+        label: `${formatPlanetName(planet)} Shodashavarga Amsa`,
+        options: [
+          { key: "parijatamsa", label: "Parijatamsa (2+)" },
+          { key: "uttamamsa", label: "Uttamamsa (3+)" },
+          { key: "gopuramsa", label: "Gopuramsa (4+)" },
+          { key: "simhasanamsa", label: "Simhasanamsa (5+)" },
+          { key: "parvatamsa", label: "Parvatamsa (6+)" },
+          { key: "vaiseshikamsa", label: "Vaiseshikamsa (13+)" }
+        ]
+      })),
+      ...LORD_NUMBERS.map((house) => ({
+        key: `classical:varga-amsa:lord:${house}`,
+        label: `${formatLordName(house)} Shodashavarga Amsa`,
+        options: [
+          { key: "parijatamsa", label: "Parijatamsa (2+)" },
+          { key: "uttamamsa", label: "Uttamamsa (3+)" },
+          { key: "gopuramsa", label: "Gopuramsa (4+)" },
+          { key: "simhasanamsa", label: "Simhasanamsa (5+)" },
+          { key: "parvatamsa", label: "Parvatamsa (6+)" },
+          { key: "vaiseshikamsa", label: "Vaiseshikamsa (13+)" }
+        ]
+      })),
+      ...PLANETS.map((planet) => ({
+        key: `classical:d60-amsa:planet:${planet}`,
+        label: `${formatPlanetName(planet)} D60 Shashtiamsa`,
+        options: [
+          { key: "benefic", label: "Benefic Shashtiamsa" },
+          { key: "cruel", label: "Cruel Shashtiamsa" },
+          { key: "mrudwamsa", label: "Mrudwamsa" },
+          { key: "preta-puriha", label: "Preta Puriha" }
+        ]
+      })),
+      ...LORD_NUMBERS.map((house) => ({
+        key: `classical:d60-amsa:lord:${house}`,
+        label: `${formatLordName(house)} D60 Shashtiamsa`,
+        options: [
+          { key: "benefic", label: "Benefic Shashtiamsa" },
+          { key: "cruel", label: "Cruel Shashtiamsa" },
+          { key: "mrudwamsa", label: "Mrudwamsa" },
+          { key: "preta-puriha", label: "Preta Puriha" }
+        ]
+      }))
+    ]
+  },
+  {
+    title: "Navamsa Dispositor (Lord of D9 Sign)",
+    fields: [
+      ...["Moon", "Sun", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "L1", "L2", "L3", "L4", "L5", "L6", "L7", "L9", "L10", "L11"].flatMap((subj) => {
+        const sLabel = subj.startsWith("L") ? formatLordName(Number(subj.slice(1))) : formatPlanetName(subj);
+        return [
+          {
+            key: `classical:d9-lord:house:${subj}`,
+            label: `D9 Lord of ${sLabel} in House`,
+            options: DASHA_HOUSE_OPTIONS
+          },
+          {
+            key: `classical:d9-lord:dignity:${subj}`,
+            label: `D9 Lord of ${sLabel} Dignity`,
+            options: [
+              { key: "own", label: "Own Sign" },
+              { key: "exalted", label: "Exalted" },
+              { key: "debilitated", label: "Debilitated" },
+              { key: "friendly", label: "Friendly" }
+            ]
+          },
+          {
+            key: `classical:d9-lord:conj-lord:${subj}`,
+            label: `D9 Lord of ${sLabel} Conjoined with Lord`,
+            options: DASHA_LORD_OPTIONS
+          }
+        ];
+      })
+    ]
+  },
+  {
+    title: "Papakartari, Dynamic Counts & Chained Yogas",
+    fields: [
+      ...PLANETS.map((planet) => ({
+        key: `classical:papakartari:planet:${planet}`,
+        label: `${formatPlanetName(planet)} in Papakartari`,
+        options: [{ key: "yes", label: "Yes (Hemmed by Malefics)" }]
+      })),
+      ...LORD_NUMBERS.map((house) => ({
+        key: `classical:papakartari:lord:${house}`,
+        label: `${formatLordName(house)} in Papakartari`,
+        options: [{ key: "yes", label: "Yes (Hemmed by Malefics)" }]
+      })),
+      ...[...PLANETS, ...LORD_NUMBERS.map((h) => `L${h}`)].map((subj) => {
+        const sLabel = subj.startsWith("L") ? formatLordName(Number(subj.slice(1))) : formatPlanetName(subj);
+        return {
+          key: `classical:d9-sign:quality:${subj}`,
+          label: `${sLabel} Navamsa Sign Quality`,
+          options: [
+            { key: "benefic", label: "Benefic Sign" },
+            { key: "cruel", label: "Cruel / Malefic Sign" },
+            { key: "movable", label: "Movable Sign" },
+            { key: "fixed", label: "Fixed Sign" },
+            { key: "common", label: "Common Sign" },
+            { key: "own-exalted-friendly", label: "Own / Exalted / Friendly" }
+          ]
+        };
+      }),
+      {
+        key: "classical:count:exalted-or-own-kendra",
+        label: "Planets in Own/Exalted in Kendras (Min)",
+        options: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ key: n, label: `${n}+` }))
+      },
+      {
+        key: "classical:count:exalted",
+        label: "Exalted Planets Count (Min)",
+        options: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ key: n, label: `${n}+` }))
+      },
+      {
+        key: "classical:count:digbala",
+        label: "Planets with Digbala Count (Min)",
+        options: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ key: n, label: `${n}+` }))
+      },
+      {
+        key: "classical:dynamic:debil-exalted-d9",
+        label: "Debilitated Planet Exalted in D9",
+        options: [{ key: "yes", label: "Yes" }]
+      },
+      {
+        key: "classical:dynamic:debil-retro-or-dispositor-kendra",
+        label: "Neecha Bhanga / Bright Debilitated Planet",
+        options: [{ key: "yes", label: "Yes" }]
+      },
+      {
+        key: "classical:dynamic:exalted-d9-lord-kendra-trikona",
+        label: "Exalted Planet D9-Lord Strong in Kendra/Trikona",
+        options: [{ key: "yes", label: "Yes" }]
+      },
+      {
+        key: "classical:chain:pushkala",
+        label: "Pushkala Yoga Chain",
+        options: [{ key: "yes", label: "Yes" }]
+      },
+      {
+        key: "classical:chain:parijatha",
+        label: "Parijatha Yoga Chain",
+        options: [{ key: "yes", label: "Yes" }]
+      },
+      {
+        key: "classical:chain:swaveerya-2",
+        label: "Swaveeryaddhana (2) Chain",
+        options: [{ key: "yes", label: "Yes" }]
+      },
+      {
+        key: "classical:chain:anthya-dhana",
+        label: "Anthya Vayasi Dhana Chain",
+        options: [{ key: "yes", label: "Yes" }]
+      },
+      {
+        key: "classical:chain:balya-dhana",
+        label: "Balya Dhana Chain",
+        options: [{ key: "yes", label: "Yes" }]
+      },
+      {
+        key: "classical:chain:yuddha-praveena",
+        label: "Yuddha Praveena Chain",
+        options: [{ key: "yes", label: "Yes" }]
+      },
+      {
+        key: "classical:chain:matrunasa-2",
+        label: "Matrunasa (2) Chain",
+        options: [{ key: "yes", label: "Yes" }]
+      },
+      {
+        key: "classical:chain:vahana-2",
+        label: "Vahana (2) Chain",
+        options: [{ key: "yes", label: "Yes" }]
+      }
+    ]
   }
 ];
 const fields = new Map(
@@ -6418,8 +6800,24 @@ function customField(key) {
     const [, leftChart, rightChart, op, subj] = key.split(":");
     if (leftChart && rightChart && op && subj) {
       const subjLabel = /^L(\d+)$/.test(subj) ? formatLordName(Number(subj.slice(1))) : formatPlanetName(subj);
-      if (op === "in-house" || op === "aspects-house" || op === "conj-house" || op === "from-lagna" || op === "from-ch") {
-        const verb = op === "in-house" ? `in ${rightChart}` : op === "aspects-house" ? `aspects ${rightChart}` : op === "conj-house" ? `conjunct ${rightChart}` : op === "from-lagna" ? `from ${rightChart} Lagna` : `from ${rightChart} Chandra`;
+      if (op === "in-house" || op === "aspects-house" || op === "conj-house" || op.startsWith("from-")) {
+        let verb = "";
+        if (op === "in-house") verb = `in ${rightChart}`;
+        else if (op === "aspects-house") verb = `aspects ${rightChart}`;
+        else if (op === "conj-house") verb = `conjunct ${rightChart}`;
+        else if (op === "from-lagna") verb = `from ${rightChart} Lagna`;
+        else if (op === "from-ch") verb = `from ${rightChart} Chandra`;
+        else {
+          const anchor = op.slice("from-".length);
+          const isValidHouse = /^H(\d+)$/.test(anchor) && Number(anchor.slice(1)) >= 1 && Number(anchor.slice(1)) <= 12;
+          const isValidLord = /^L(\d+)$/.test(anchor) && Number(anchor.slice(1)) >= 1 && Number(anchor.slice(1)) <= 12;
+          const isValidPlanet = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu"].includes(anchor);
+          if (!isValidHouse && !isValidLord && !isValidPlanet) {
+            return void 0;
+          }
+          const anchorLabel = isValidHouse ? `House ${anchor.slice(1)}` : isValidLord ? formatLordName(Number(anchor.slice(1))) : formatPlanetName(anchor);
+          verb = `from ${rightChart} ${anchorLabel}`;
+        }
         return {
           key,
           label: `${leftChart}.${subjLabel} ${verb}`,
@@ -6466,6 +6864,11 @@ function isCustomRuleList(input) {
   return true;
 }
 function customClauseLabel(clause) {
+  if (clause.field.startsWith("classical:transit:vedha:")) {
+    const planet = clause.field.slice("classical:transit:vedha:".length);
+    const valText = clause.value === "vama-vedha" ? "Vama Vedha (Vipareeta Vedha)" : clause.value === "vedha" ? "Vedha" : "No Vedha";
+    return `T1.${planet} ${clause.negate ? "does not have" : "has"} ${valText}`;
+  }
   const field = customField(clause.field);
   if (!field) return `${clause.field} ${clause.value}`;
   const value = field.options.find(({ key }) => key === clause.value)?.label ?? String(clause.value);
@@ -6481,6 +6884,12 @@ function customClauseLabel(clause) {
   }
   if (clause.field === "classical:house-benefic-influence") {
     return `${prefix}${value} ${clause.negate ? "does not have" : "has"} Favourable (Benefic) influence`;
+  }
+  if (clause.field === "classical:house-malefics-2plus") {
+    return `${prefix}${value} ${clause.negate ? "does not have 2+ Malefics" : "has 2+ Natural Malefics"}`;
+  }
+  if (clause.field === "classical:house-malefic-aspect") {
+    return `${prefix}${value} ${clause.negate ? "does not have" : "has"} Malefic Aspect`;
   }
   if (clause.field === "classical:pushkara:planet") {
     return `${prefix}${value} ${clause.negate ? "is not in" : "is in"} Pushkara Navamsha`;
@@ -6522,7 +6931,7 @@ function customClauseLabel(clause) {
   }
   if (clause.field.startsWith("xchart:")) {
     const [, , , op] = clause.field.split(":");
-    if (op === "in-house" || op === "from-lagna" || op === "from-ch") {
+    if (op === "in-house" || op.startsWith("from-")) {
       return `${field.label} ${clause.negate ? "notin" : "in"} ${value}`;
     }
     if (op === "aspects-house" || op === "aspects-planet" || op === "aspects-lord") {
@@ -6533,7 +6942,7 @@ function customClauseLabel(clause) {
   if (clause.field.startsWith("classical:chandra:") || clause.field.startsWith("classical:from-")) {
     return `${prefix}${field.label} ${clause.negate ? "is not in" : "is in"} ${value}`;
   }
-  if (clause.field.startsWith("classical:sav-gt:")) {
+  if (clause.field.startsWith("classical:sav-gt:") || clause.field.startsWith("classical:shadbala-lord-gt:")) {
     const left = field.label.replace(/\s*>$/, "");
     return `${prefix}${left} ${clause.negate ? "is not >" : ">"} ${value}`;
   }
@@ -6792,6 +7201,24 @@ function parseSingleAtom(rawAtom) {
       return { clauses: [{ field: `classical:sav-gt:${h1}`, value: h2, negate: false }] };
     }
   }
+  const shadbalaGtMatch = /^shadbala\s+(l\d+|lord\s*\d+)\s*>\s*(l\d+|lord\s*\d+)$/i.exec(body);
+  if (shadbalaGtMatch) {
+    const l1 = parseLord(shadbalaGtMatch[1]);
+    const l2 = parseLord(shadbalaGtMatch[2]);
+    if (l1 && l2) {
+      return { clauses: [withChart({ field: `classical:shadbala-lord-gt:${l1}`, value: l2, negate: false }, chart)] };
+    }
+  }
+  const multiMalMatch = /^(?:2\+|two\+|malefics\s*\(2\+\))\s*(?:malefics\s+)?in\s+(h\d+|house\s*\d+)$/i.exec(body);
+  if (multiMalMatch) {
+    const h = parseHouse(multiMalMatch[1]);
+    if (h) return { clauses: [withChart({ field: "classical:house-malefics-2plus", value: h, negate: false }, chart)] };
+  }
+  const malAspectMatch = /^malefics?\s+aspects?\s+(h\d+|house\s*\d+)$/i.exec(body);
+  if (malAspectMatch) {
+    const h = parseHouse(malAspectMatch[1]);
+    if (h) return { clauses: [withChart({ field: "classical:house-malefic-aspect", value: h, negate: false }, chart)] };
+  }
   const panMatch = /^(tara|vara|tithi|nakshatra)\s+(is\s+not|notin|not\s+in|is|in)\s+([a-z0-9\s-]+)$/i.exec(body);
   if (panMatch) {
     const kind = panMatch[1].toLowerCase();
@@ -6920,21 +7347,32 @@ function parseSingleAtom(rawAtom) {
   if (chandraMatch) {
     const subjScoped = parseScopedToken(chandraMatch[1]);
     const planet = parsePlanet(subjScoped.token);
+    const subjLord = parseLord(subjScoped.token);
+    const subjCode = planet ?? (subjLord ? `L${subjLord}` : null);
     const anchorRaw = chandraMatch[2];
     const anchorScoped = parseScopedToken(anchorRaw);
     const anchorToken = anchorScoped.token.toLowerCase();
     const op = chandraMatch[3].toLowerCase();
     const negate = op !== "in";
     const house = parseHouse(chandraMatch[4]);
-    if (planet && house) {
+    if (subjCode && house) {
       if (anchorScoped.chart && (anchorToken === "l" || anchorToken === "lagna" || anchorToken === "ch" || anchorToken === "moon" || anchorToken === "chandra")) {
         const leftChart = subjScoped.chart ?? chart ?? "D1";
         const kind = anchorToken === "l" || anchorToken === "lagna" ? "from-lagna" : "from-ch";
-        return { clauses: [{ field: `xchart:${leftChart}:${anchorScoped.chart}:${kind}:${planet}`, value: house, negate }] };
+        return { clauses: [{ field: `xchart:${leftChart}:${anchorScoped.chart}:${kind}:${subjCode}`, value: house, negate }] };
       }
-      if (/^(jr|jl|tr|tl|pr|pl|ch|moon|chandra)$/i.test(anchorRaw)) {
+      if (planet && /^(jr|jl|tr|tl|pr|pl|ch|moon|chandra)$/i.test(anchorRaw)) {
         const field = anchorToken === "jr" || anchorToken === "ch" || anchorToken === "moon" || anchorToken === "chandra" ? `classical:chandra:${planet}` : `classical:from-${anchorToken}:${planet}`;
         return { clauses: [withChart({ field, value: house, negate }, subjScoped.chart ?? chart)] };
+      }
+      const anchorPlanet = parsePlanet(anchorScoped.token);
+      const anchorLord = parseLord(anchorScoped.token);
+      const anchorHouse = parseHouse(anchorScoped.token);
+      const anchorCode = anchorToken === "l" || anchorToken === "lagna" ? "lagna" : anchorPlanet ? anchorPlanet : anchorLord ? `L${anchorLord}` : anchorHouse ? `H${anchorHouse}` : null;
+      if (anchorCode) {
+        const leftChart = subjScoped.chart ?? chart ?? "D1";
+        const rightChart = anchorScoped.chart ?? chart ?? "D1";
+        return { clauses: [{ field: `xchart:${leftChart}:${rightChart}:from-${anchorCode}:${subjCode}`, value: house, negate }] };
       }
     }
   }
@@ -7099,6 +7537,10 @@ function parseSingleAtom(rawAtom) {
       }
       if (maitriSuffix) return { clauses: [withChart({ field: `classical:dignity:lord-${maitriSuffix}`, value: lord, negate }, effChart)] };
     }
+    if (planet) {
+      if (state === "strong") return { clauses: [withChart({ field: "classical:strength:planet-strong", value: planet, negate }, effChart)] };
+      if (state === "weak") return { clauses: [withChart({ field: "classical:strength:planet-weak", value: planet, negate }, effChart)] };
+    }
     if (planet && !["Rahu", "Ketu"].includes(planet)) {
       if (state.startsWith("own") || state === "swakshetra") return { clauses: [withChart({ field: "classical:dignity:planet-own", value: planet, negate }, effChart)] };
       if (state === "exalted" || state === "uccha" || state === "uchcha") return { clauses: [withChart({ field: "classical:dignity:planet-exalted", value: planet, negate }, effChart)] };
@@ -7165,8 +7607,99 @@ function parseCustomRuleFormula(formula) {
   }
   return { groups };
 }
+const DB_NAME = "ejataka-offline-db";
+const DB_VERSION = 1;
+const STORE_NAME = "kv";
+let dbPromise = null;
+function openDb() {
+  if (typeof indexedDB === "undefined") {
+    return Promise.reject(new Error("IndexedDB unavailable"));
+  }
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise((resolve2, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) {
+        db.createObjectStore(STORE_NAME);
+      }
+    };
+    req.onsuccess = () => resolve2(req.result);
+    req.onerror = () => {
+      dbPromise = null;
+      reject(req.error || new Error("Failed to open IndexedDB"));
+    };
+  });
+  return dbPromise;
+}
+async function idbSet(key, value) {
+  try {
+    const db = await openDb();
+    await new Promise((resolve2, reject) => {
+      const tx = db.transaction(STORE_NAME, "readwrite");
+      tx.objectStore(STORE_NAME).put(value, key);
+      tx.oncomplete = () => resolve2();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch {
+  }
+}
+function writeMirroredStorage(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+  }
+  void idbSet(key, value);
+}
 const BIRTH_PROFILES_STORAGE_KEY = "ejataka-birth-profiles";
+const BIRTH_PROFILE_TOMBSTONES_KEY = "ejataka-birth-profiles-tombstones";
 const PROFILES_CHANGE_EVENT = "ejataka-profiles-changed";
+const TOMBSTONE_RETENTION_MS = 180 * 24 * 60 * 60 * 1e3;
+function readProfileTombstones() {
+  try {
+    const raw = localStorage.getItem(BIRTH_PROFILE_TOMBSTONES_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    const cutoff = Date.now() - TOMBSTONE_RETENTION_MS;
+    const clean = {};
+    for (const [id, ts] of Object.entries(parsed)) {
+      if (typeof id === "string" && id && typeof ts === "number" && Number.isFinite(ts) && ts >= cutoff) {
+        clean[id] = ts;
+      }
+    }
+    return clean;
+  } catch {
+    return {};
+  }
+}
+function writeProfileTombstones(tombstones) {
+  try {
+    const cutoff = Date.now() - TOMBSTONE_RETENTION_MS;
+    const clean = {};
+    for (const [id, ts] of Object.entries(tombstones)) {
+      if (id && typeof ts === "number" && Number.isFinite(ts) && ts >= cutoff) {
+        clean[id] = ts;
+      }
+    }
+    writeMirroredStorage(BIRTH_PROFILE_TOMBSTONES_KEY, JSON.stringify(clean));
+  } catch {
+  }
+}
+const DEFAULT_PROFILE_CATEGORIES = [
+  { value: "family", label: "Family", icon: "👨‍👩‍👧‍👦", color: "#059669" },
+  { value: "marriage", label: "Matchmaking", icon: "💍", color: "#e11d48" },
+  { value: "clients", label: "Clients", icon: "💼", color: "#2563eb" },
+  { value: "friends", label: "Friends", icon: "🤝", color: "#d97706" },
+  { value: "other", label: "Other", icon: "🏷️", color: "#6b7280" }
+];
+DEFAULT_PROFILE_CATEGORIES.reduce(
+  (acc, item) => {
+    acc[item.value] = { label: item.label, icon: item.icon, color: item.color };
+    return acc;
+  },
+  {}
+);
 function readBirthProfiles() {
   try {
     const raw = localStorage.getItem(BIRTH_PROFILES_STORAGE_KEY);
@@ -7205,7 +7738,12 @@ function saveBirthProfile(profile) {
   } else {
     nextProfiles = [prepared, ...current];
   }
-  localStorage.setItem(BIRTH_PROFILES_STORAGE_KEY, JSON.stringify(nextProfiles));
+  writeMirroredStorage(BIRTH_PROFILES_STORAGE_KEY, JSON.stringify(nextProfiles));
+  const tombstones = readProfileTombstones();
+  if (Object.hasOwn(tombstones, prepared.id)) {
+    delete tombstones[prepared.id];
+    writeProfileTombstones(tombstones);
+  }
   notifyProfilesChanged();
 }
 function notifyProfilesChanged() {
@@ -7248,6 +7786,94 @@ function resolveTerminalGraha(input) {
   return PRACTICE_PLANETS.find(
     (planet) => [planet, SANSKRIT_PLANET_NAMES[planet], SANSKRIT_PLANET_SHORT[planet], ENGLISH_PLANET_SHORT[planet]].some((label) => label.toLowerCase() === query)
   );
+}
+const gocharaDataRaw = /* @__PURE__ */ JSON.parse('[{"\uFEFFGraha":"Surya","Gochara":"1","sanskrit":"देहार्ति सर्वसंतापं कालातिक्रम भोजनं।बंधुमित्रसुहृद्वैरं ।जन्मराशिगते फलं","english":"When the Surya transits the natal sign (Janma Rāśi), it brings bodily suffering, various afflictions, delays or irregularity in food and routines, and conflicts with relatives, friends, and well-wishers.","telugu":"శరీర పీడ, వివిధ ఆటబాటలు, ఆహారం మరియు దినచర్యలలో ఆలస్యం లేదా అనియమితత్వం, మరియు బంధువులు, స్నేహితులు మరియు శుభాకాంక్షులతో వివాదాలు కలిగిస్తుంది.","kannada":"ಶರೀರ ಪೀಡೆ, ವಿವಿಧ ತೊಂದರೆಗಳು, ಆಹಾರ ಮತ್ತು ದಿನಚರ್ಯೆಯಲ್ಲಿ ವಿಳಂಬ ಅಥವಾ ಅನಿಯಮಿತತೆ, ಮತ್ತು ಬಂಧುಗಳು, ಸ್ನೇಹಿತರು ಮತ್ತು ಶುಭಾಕಾಂಕ್ಷಿಗಳೊಂದಿಗೆ ವಿವಾದಗಳನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Surya","Gochara":"2","sanskrit":"हीनत्वं दुष्टसंसर्गं।मनस्तापं शिरोव्यथा।निष्ठूरं वाणिजे चैव स्वयं पीडा द्वितीयके","english":"In the second house from the natal Chandra, the Surya causes feelings of inferiority, association with wicked people, mental distress, headache, harsh speech, and self-afflicted troubles.","telugu":"అప్రతిష్ట భావన, దుష్టుల సహవాసం, మానసిక ఒత్తిడి, తలనొప్పి, కఠోరమైన ప్రసంగం మరియు స్వీయ-ఏర్పడిన ఇబ్బందులను కలిగిస్తుంది.","kannada":"ಚಂದ್ರನಿಂದ ಎರಡನೇ ಭಾವದಲ್ಲಿ, ಸೂರ್ಯನು ಅಪ್ರತಿಷ್ಠೆಯ ಭಾವನೆ, ದುಷ್ಟರ ಸಹವಾಸ, ಮಾನಸಿಕ ಸಂಕಟ, ತಲೆನೋವು, ಕಠೋರವಾದ ಮಾತು ಮತ್ತು ಸ್ವಯಂ-ಸೃಷ್ಟಿಯ ತೊಂದರೆಗಳನ್ನು ಉಂಟುಮಾಡುತ್ತಾನೆ."},{"\uFEFFGraha":"Surya","Gochara":"3","sanskrit":"आरोग्यं नित्यसंतोषं।बंधुपुत्रसमागमं।अर्थलाभादि सन्मानं।इष्टसिद्दिः तृतीयके","english":"When transiting the third house, the Surya grants good health, constant satisfaction, reunion with relatives and children, financial gains, respect, and fulfillment of desires.","telugu":"మంచి ఆరోగ్యం, నిరంతర సంతృప్తి, బంధువులు మరియు పిల్లలతో కలయిక, ఆర్థిక లాభాలు, గౌరవం మరియు కోరికల నెరవేర్పును ఇస్తుంది.","kannada":"ಮೂರನೇ ಭಾವದಲ್ಲಿ, ಸೂರ್ಯನು ಉತ್ತಮ ಆರೋಗ್ಯ, ನಿರಂತರ ತೃಪ್ತಿ, ಬಂಧುಗಳು ಮತ್ತು ಮಕ್ಕಳೊಂದಿಗೆ ಮರುಭೇಟಿ, ಆರ್ಥಿಕ ಲಾಭ, ಗೌರವ ಮತ್ತು ಇಚ್ಛೆಗಳ ಪೂರೈಸುವಿಕೆಯನ್ನು ನೀಡುತ್ತಾನೆ."},{"\uFEFFGraha":"Surya","Gochara":"4","sanskrit":"बंधुद्वेषं गृहछिद्रं।सौख्यं पायसभोजनं।प्रयाणविघ्नमाप्नोति।चतुर्थे रविसंयुते","english":"In the fourth house, the Surya brings quarrels with relatives, domestic disturbances, enjoyment of rich food (like milk and sweets), but also obstacles to travel.","telugu":"బంధువులతో వాగ్వివాదాలు, కుటుంబ సమస్యలు, గొప్ప ఆహారం (పాలు, మిఠాయిలు వంటివి) ఆస్వాదన, కానీ ప్రయాణాలకు అడ్డంకులు కలిగిస్తుంది.","kannada":"ನಾಲ್ಕನೇ ಭಾವದಲ್ಲಿ, ಸೂರ್ಯನು ಬಂಧುಗಳೊಂದಿಗೆ ಜಗಳ, ಕುಟುಂಬದ ಅಶಾಂತಿ, ಶ್ರೀಮಂತ ಆಹಾರದ (ಹಾಲು, ಸಿಹಿತಿಂಡಿಗಳಂತಹ) ಆನಂದ, ಆದರೆ ಪ್ರಯಾಣಕ್ಕೆ ಅಡಚಣೆಗಳನ್ನು ತರುತ್ತಾನೆ."},{"\uFEFFGraha":"Surya","Gochara":"5","sanskrit":"आलस्यं च मनस्तापं।सर्वक्लेशं धनव्ययं।बुद्धिचांचल्यकार्याणि।पंचमे गमनागमः","english":"In the fifth house, the Surya gives laziness, mental distress, various difficulties, financial loss, unsteady intellect, and frequent movement or instability.","telugu":"సోమారితనం, మానసిక ఒత్తిడి, వివిధ ఇబ్బందులు, ఆర్థిక నష్టం, అస్థిరమైన బుద్ధి మరియు తరచుగా కదలిక లేదా అస్థిరత్వాన్ని ఇస్తుంది.","kannada":"ಐದನೇ ಭಾವದಲ್ಲಿ, ಸೂರ್ಯನು ಸೋಮಾರಿತನ, ಮಾನಸಿಕ ಸಂಕಟ, ವಿವಿಧ ತೊಂದರೆಗಳು, ಆರ್ಥಿಕ ನಷ್ಟ, ಅಸ್ಥಿರ ಬುದ್ಧಿ ಮತ್ತು ಆಗಾಗ್ಗೆ ಚಲನೆ ಅಥವಾ ಅಸ್ಥಿರತೆಯನ್ನು ನೀಡುತ್ತಾನೆ."},{"\uFEFFGraha":"Surya","Gochara":"6","sanskrit":"षष्ठेरवौ सुसौख्यार्थं।यत्नकार्यार्थसाधनं।देहारोग्यादि संतोषं।वस्त्रधान्यादिलाभकृत्","english":"When the Surya transits the sixth house, it produces comfort, success through effort, bodily health, satisfaction, and gain of clothes and grains.","telugu":"సౌకర్యం, ప్రయత్నం ద్వారా విజయం, శరీర ఆరోగ్యం, సంతృప్తి మరియు బట్టలు మరియు ధాన్యాల లాభాన్ని కలిగిస్తుంది.","kannada":"ಆರನೇ ಭಾವದಲ್ಲಿ, ಸೂರ್ಯನು ಸೌಕರ್ಯ, ಪ್ರಯತ್ನದ ಮೂಲಕ ಯಶಸ್ಸು, ದೈಹಿಕ ಆರೋಗ್ಯ, ತೃಪ್ತಿ ಮತ್ತು ಬಟ್ಟೆ ಮತ್ತು ಧಾನ್ಯಗಳ ಲಾಭವನ್ನು ಉಂಟುಮಾಡುತ್ತಾನೆ."},{"\uFEFFGraha":"Surya","Gochara":"7","sanskrit":"सामंतजेन च द्वेषं।दारापीडा सदामयं।उत्साहभंगकार्याणि।गोचारे सप्तमे रवौ","english":"In the seventh house, the Surya causes enmity with powerful people, distress through spouse, constant illness, loss of enthusiasm, and hindrance in works.","telugu":"శక్తివంతులైన వ్యక్తులతో శత్రుత్వం, జీవిత సాథీ ద్వారా బాధ, నిరంతర అనారోగ్యం, ఉత్సాహం కోల్పోవడం మరియు పనులలో అడ్డంకిని కలిగిస్తుంది.","kannada":"ಏಳನೇ ಭಾವದಲ್ಲಿ, ಸೂರ್ಯನು ಶಕ್ತಿಶಾಲಿ ಜನರೊಂದಿಗೆ ಶತ್ರುತ್ವ, ಜೀವನಸಂಗಾತಿಯಿಂದ ಸಂಕಟ, ನಿರಂತರ ಅನಾರೋಗ್ಯ, ಉತ್ಸಾಹದ ನಷ್ಟ ಮತ್ತು ಕಾರ್ಯಗಳಲ್ಲಿ ಅಡಚಣೆಯನ್ನು ಉಂಟುಮಾಡುತ್ತಾನೆ."},{"\uFEFFGraha":"Surya","Gochara":"8","sanskrit":"दुर्दोषं शतृसंवादं।गमनागमने व्यथा।दुःखवार्ता?सुखंचैव।अष्टमस्ते यदा रविः ","english":"In the eighth house, the Surya gives faults, quarrels with enemies, difficulties in travel, and both sorrowful news and some mixed happiness.","telugu":"దోషాలు, శత్రువులతో వాగ్వివాదాలు, ప్రయాణంలో ఇబ్బందులు, మరియు దుఃఖకరమైన వార్తలు మరియు కొన్ని మిశ్రమ సంతోషాన్ని ఇస్తుంది.","kannada":"ಎಂಟನೇ ಭಾವದಲ್ಲಿ, ಸೂರ್ಯನು ದೋಷಗಳು, ಶತ್ರುಗಳೊಂದಿಗೆ ವಾಗ್ವಾದಗಳು, ಪ್ರಯಾಣದಲ್ಲಿ ತೊಂದರೆಗಳು ಮತ್ತು ದುಃಖದ ಸುದ್ದಿ ಮತ್ತು ಕೆಲವು ಮಿಶ್ರ ಸಂತೋಷವನ್ನು ನೀಡುತ್ತಾನೆ."},{"\uFEFFGraha":"Surya","Gochara":"9","sanskrit":"निरपराध कलहं।दुर्दोषं तनुपीडनं।पुण्यलाभमर्थलाभं च।नवमे ग्रहनायके","english":"When the Surya transits the ninth house, it brings undeserved quarrels, bodily afflictions, but also gains of merit (puṇya) and wealth.","telugu":"అర్హత లేని వాగ్వివాదాలు, శరీర పీడ, కానీ పుణ్యం మరియు సంపద లాభాలను కలిగిస్తుంది.","kannada":"ಒಂಬತ್ತನೇ ಭಾವದಲ್ಲಿ, ಸೂರ್ಯನು ಅರ್ಹತೆಯಿಲ್ಲದ ವಾಗ್ವಿವಾದಗಳು, ದೈಹಿಕ ಪೀಡೆ, ಆದರೆ ಪುಣ್ಯ ಮತ್ತು ಸಂಪತ್ತಿನ ಲಾಭಗಳನ್ನು ತರುತ್ತಾನೆ."},{"\uFEFFGraha":"Surya","Gochara":"10","sanskrit":"सर्वसिद्धिः सदारोग्यं।बंधुमित्रसमागमं।राजदर्शनसल्लापं। शुभं स्याद्दशमे रविः","english":"In the tenth house, the Surya grants success in all undertakings, constant health, reunion with friends and relatives, and favorable contact with authorities or rulers.","telugu":"అన్ని ప్రయత్నాలలో విజయం, నిరంతర ఆరోగ్యం, స్నేహితులు మరియు బంధువులతో కలయిక, మరియు అధికారులు లేదా పాలకులతో అనుకూలమైన సంప్రదింపులను ఇస్తుంది.","kannada":"ಹತ್ತನೇ ಭಾವದಲ್ಲಿ, ಸೂರ್ಯನು ಎಲ್ಲಾ ಉದ್ಯಮಗಳಲ್ಲಿ ಯಶಸ್ಸು, ನಿರಂತರ ಆರೋಗ್ಯ, ಸ್ನೇಹಿತರು ಮತ್ತು ಬಂಧುಗಳೊಂದಿಗೆ ಮರುಭೇಟಿ ಮತ್ತು ಅಧಿಕಾರಿಗಳು ಅಥವಾ ಆಡಳಿತಗಾರರೊಂದಿಗೆ ಅನುಕೂಲಕರ ಸಂಪರ್ಕವನ್ನು ನೀಡುತ್ತಾನೆ."},{"\uFEFFGraha":"Surya","Gochara":"11","sanskrit":"सौख्यार्थ नित्यसंतोषं।कीर्तिस्तेजोधृतिर्बलं।यत्नकार्यानुकूलं च।भूलाभं लाभगे रवौ","english":"In the eleventh house, the Surya gives happiness, constant satisfaction, fame, brilliance, courage, favorable outcomes in undertakings, and gain of wealth or property.","telugu":"సంతోషం, నిరంతర సంతృప్తి, కీర్తి, తేజస్సు, ధైర్యం, ప్రయత్నాలలో అనుకూల ఫలితాలు మరియు సంపద లేదా ఆస్తి లాభాన్ని ఇస్తుంది.","kannada":"ಹನ್ನೊಂದನೇ ಭಾವದಲ್ಲಿ, ಸೂರ್ಯನು ಸಂತೋಷ, ನಿರಂತರ ತೃಪ್ತಿ, ಖ್ಯಾತಿ, ತೇಜಸ್ಸು, ಧೈರ್ಯ, ಉದ್ಯಮಗಳಲ್ಲಿ ಅನುಕೂಲಕರ ಫಲಿತಾಂಶಗಳು ಮತ್ತು ಸಂಪತ್ತು ಅಥವಾ ಆಸ್ತಿಯ ಲಾಭವನ್ನು ನೀಡುತ್ತಾನೆ."},{"\uFEFFGraha":"Surya","Gochara":"12","sanskrit":"स्थाननाशं महारोगं।बंधुद्वेषं धनव्ययं।प्राणापायमवाप्नोति।अवमानं व्ययेरवौ","english":"In the twelfth house, the Surya causes loss of position, serious illness, quarrels with relatives, loss of money, danger to life, and humiliation.","telugu":"స్థానం కోల్పోవడం, తీవ్రమైన అనారోగ్యం, బంధువులతో వాగ్వివాదాలు, డబ్బు నష్టం, జీవితానికి ప్రమాదం మరియు అవమానాన్ని కలిగిస్తుంది.","kannada":"ಹನ್ನೆರಡನೇ ಭಾವದಲ್ಲಿ, ಸೂರ್ಯನು ಸ್ಥಾನನಷ್ಟ, ಗಂಭೀರ ಅನಾರೋಗ್ಯ, ಬಂಧುಗಳೊಂದಿಗೆ ವಿವಾದಗಳು, ಹಣದ ನಷ್ಟ, ಜೀವನಕ್ಕೆ ಅಪಾಯ ಮತ್ತು ಅಪಮಾನವನ್ನು ಉಂಟುಮಾಡುತ್ತಾನೆ."},{"\uFEFFGraha":"Chandra","Gochara":"1","sanskrit":"शरीरसौख्यमारोग्यं।संतोषं धनलाभकृत्।मृष्टान्नं सज्जनसंगः।सुखं जन्मगते विदौ","english":"When the Chandra transits the natal sign, it bestows bodily comfort, health, satisfaction, gain of wealth, delicious food, company of virtuous people, and general happiness.","telugu":"శరీర సౌకర్యం, ఆరోగ్యం, సంతృప్తి, సంపద లాభం, రుచికరమైన ఆహారం, సజ్జనుల సహవాసం మరియు సాధారణ సంతోషాన్ని ఇస్తుంది.","kannada":"ದೈಹಿಕ ಸೌಕರ್ಯ, ಆರೋಗ್ಯ, ತೃಪ್ತಿ, ಸಂಪತ್ತಿನ ಲಾಭ, ರುಚಿಕರವಾದ ಆಹಾರ, ಸಜ್ಜನರ ಸಹವಾಸ ಮತ್ತು ಸಾಮಾನ್ಯ ಸಂತೋಷವನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Chandra","Gochara":"2","sanskrit":"अंतःक्लेशं धनछेदं व्ययं च सर्वरोगकृत्।कुभोजनं देहजाड्यं। शशांके धनसंस्थिते","english":"In the second house, the Chandra causes inner distress, loss of wealth, expenditure, and diseases. Food becomes unpleasant, and the body feels dull and heavy.","telugu":"అంతర్గత బాధ, సంపద నష్టం, ఖర్చు మరియు వ్యాధులను కలిగిస్తుంది. ఆహారం అసహ్యకరంగా మారుతుంది, మరియు శరీరం మందమైన మరియు భారీగా అనిపిస్తుంది.","kannada":"ಆಂತರಿಕ ಸಂಕಟ, ಸಂಪತ್ತಿನ ನಷ್ಟ, ಖರ್ಚು ಮತ್ತು ರೋಗಗಳನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ. ಆಹಾರ ಅಸಹ್ಯಕರವಾಗುತ್ತದೆ ಮತ್ತು ದೇಹವು ಮಂಕು ಮತ್ತು ಭಾರವಾಗಿ ಅನುಭವಿಸುತ್ತದೆ."},{"\uFEFFGraha":"Chandra","Gochara":"3","sanskrit":"अर्थलाभं चित्तसौख्यं मणिवस्त्रादिलाभकृत्।कांतया सह सल्लापं तृतीय स्थानके विदौ","english":"When the Chandra transits the third house, it brings gain of wealth, mental peace, acquisition of gems and clothes, and pleasant conversation with the beloved.","telugu":"సంపద లాభం, మానసిక శాంతి, రత్నాలు మరియు బట్టల సంపాదన, మరియు ప్రియమైన వ్యక్తితో ఆనందదాయక సంభాషణను కలిగిస్తుంది.","kannada":"ಸಂಪತ್ತಿನ ಲಾಭ, ಮಾನಸಿಕ ಶಾಂತಿ, ರತ್ನಗಳು ಮತ್ತು ಬಟ್ಟೆಗಳ ಸಂಪಾದನೆ ಮತ್ತು ಪ್ರಿಯವ್ಯಕ್ತಿಯೊಂದಿಗೆ ಆನಂದದಾಯಕ ಸಂಭಾಷಣೆಯನ್ನು ತರುತ್ತದೆ."},{"\uFEFFGraha":"Chandra","Gochara":"4","sanskrit":"चित्तभ्रंशं बंधुवैरं।बुद्दिसंतापमेव च। कर्मवैकल्य कार्यं च शशांके च चतुर्थके","english":"In the fourth house, the Chandra brings mental disturbance, quarrel with relatives, distress to intellect, and obstacles in one’s work.","telugu":"మానసిక అస్తవ్యస్తత, బంధువులతో వాగ్వివాదం, బుద్ధికి ఇబ్బంది, మరియు ఒకరి పనిలో అడ్డంకులను కలిగిస్తుంది.","kannada":"ಮಾನಸಿಕ ಅಸ್ತವ್ಯಸ್ತತೆ, ಬಂಧುಗಳೊಂದಿಗೆ ವಿವಾದ, ಬುದ್ಧಿಗೆ ತೊಂದರೆ ಮತ್ತು ಒಬ್ಬರ ಕೆಲಸದಲ್ಲಿ ಅಡಚಣೆಗಳನ್ನು ತರುತ್ತದೆ."},{"\uFEFFGraha":"Chandra","Gochara":"5","sanskrit":"वाताधिक्यं सदालस्यं।मनःपीडा भयं सदा।इष्चार्थनाशं कुरुते पंचमस्तेयदा शशी","english":"In the fifth house, the Chandra gives excess wind (vāta), laziness, mental pain, constant fear, and loss of desired objects.","telugu":"అధిక వాత దోషం, సోమారితనం, మానసిక నొప్పి, నిరంతర భయం మరియు కోరుకున్న వస్తువుల నష్టాన్ని ఇస్తుంది.","kannada":"ಅತಿಯಾದ ವಾತ ದೋಷ, ಸೋಮಾರಿತನ, ಮಾನಸಿಕ ನೋವು, ನಿರಂತರ ಭಯ ಮತ್ತು ಬಯಸಿದ ವಸ್ತುಗಳ ನಷ್ಟವನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Chandra","Gochara":"6","sanskrit":"षट्‌प्रज्ञप्राप्तिमारोग्यं अर्थलाभं यशस्सुखं।स्त्रीसौख्यं धर्मसिद्धिश्च षष्टस्थे मृगलांछने","english":"When transiting the sixth house, the Chandra gives wisdom, health, gain of wealth, happiness, conjugal bliss, and success in righteous deeds.","telugu":"జ్ఞానం, ఆరోగ్యం, సంపద లాభం, సంతోషం, దాంపత్య సుఖం మరియు ధర్మకార్యాలలో విజయాన్ని ఇస్తుంది.","kannada":"ಬುದ್ಧಿವಂತಿಕೆ, ಆರೋಗ್ಯ, ಸಂಪತ್ತಿನ ಲಾಭ, ಸಂತೋಷ, ದಾಂಪತ್ಯ ಸುಖ ಮತ್ತು ಧಾರ್ಮಿಕ ಕಾರ್ಯಗಳಲ್ಲಿ ಯಶಸ್ಸನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Chandra","Gochara":"7","sanskrit":"मनःसौख्यं यशोवृद्धिः शतृहानिः धनागमः। स्त्रीसौख्यं देहसौख्यं च सप्तमस्थे यदा विदुः","english":"In the seventh house, the Chandra produces mental joy, increase of fame, defeat of enemies, gain of wealth, bodily comfort, and marital happiness.","telugu":"మానసిక ఆనందం, కీర్తి పెరుగుదల, శత్రువులపై విజయం, సంపద లాభం, శరీర సౌకర్యం మరియు వైవాహిక సంతోషాన్ని కలిగిస్తుంది.","kannada":"ಮಾನಸಿಕ ಆನಂದ, ಖ್ಯಾತಿಯ ಹೆಚ್ಚಳ, ಶತ್ರುಗಳ ಸೋಲು, ಸಂಪತ್ತಿನ ಲಾಭ, ದೈಹಿಕ ಸೌಕರ್ಯ ಮತ್ತು ವೈವಾಹಿಕ ಸಂತೋಷವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Chandra","Gochara":"8","sanskrit":"अजीर्णामयसंतापं जानुभ्यां सत्वहानिकृत्। चौर्यपंचांगप्रश्नादि पीडास्यादष्टमे विदुः ","english":"In the eighth house, the Chandra causes indigestion, illness, loss of vitality, knee pain, and troubles related to theft or bad omens.","telugu":"అజీర్ణం, అనారోగ్యం, చైతన్యం కోల్పోవడం, మోకాలి నొప్పి మరియు దొంగతనం లేదా చెడు శకునాలకు సంబంధించిన ఇబ్బందులను కలిగిస్తుంది.","kannada":"ಅಜೀರ್ಣ, ಅನಾರೋಗ್ಯ, ಚೈತನ್ಯದ ನಷ್ಟ, ಮೊಣಕಾಲು ನೋವು ಮತ್ತು ಕಳ್ಳತನ ಅಥವಾ ಕೆಟ್ಟ ಶಕುನಗಳಿಗೆ ಸಂಬಂಧಿಸಿದ ತೊಂದರೆಗಳನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Chandra","Gochara":"9","sanskrit":"वस्त्रनाशं मित्रवैरं प्रवासं व्याधिपीडनं।उद्योगभंगं कलहं नवमस्ते निशाकरे","english":"When in the ninth house, the Chandra brings loss of clothes, quarrel with friends, travel, disease, interruption of work, and disputes.","telugu":"బట్టల నష్టం, స్నేహితులతో వాగ్వివాదం, ప్రయాణం, వ్యాధి, పని అంతరాయం మరియు వివాదాలను కలిగిస్తుంది.","kannada":"ಬಟ್ಟೆಗಳ ನಷ್ಟ, ಸ್ನೇಹಿತರೊಂದಿಗೆ ವಿವಾದ, ಪ್ರಯಾಣ, ರೋಗ, ಕೆಲಸದ ಅಡಚಣೆ ಮತ್ತು ವಿವಾದಗಳನ್ನು ತರುತ್ತದೆ."},{"\uFEFFGraha":"Chandra","Gochara":"10","sanskrit":"इष्टसिद्धिसदारोग्यं संतोषं प्रियभोजनं।दशमस्थे यदा चंद्रे बंधमित्रसमागमः","english":"In the tenth house, the Chandra grants fulfillment of desires, health, satisfaction, pleasant food, and meeting with relatives and friends.","telugu":"కోరికల నెరవేర్పు, ఆరోగ్యం, సంతృప్తి, సుఖకరమైన ఆహారం మరియు బంధువులు మరియు స్నేహితుల సమావేశాన్ని ఇస్తుంది.","kannada":"ಇಚ್ಛೆಗಳ ಪೂರೈಸುವಿಕೆ, ಆರೋಗ್ಯ, ತೃಪ್ತಿ, ಸುಖಕರವಾದ ಆಹಾರ ಮತ್ತು ಬಂಧುಗಳು ಮತ್ತು ಸ್ನೇಹಿತರ ಸಭೆಯನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Chandra","Gochara":"11","sanskrit":"मनसौख्यं सदानंदं इष्टग्राससुभोजनं।धनधान्यादि लाभं च चंद्रस्यैकादशः फलं","english":"In the eleventh house, the Chandra gives mental happiness, constant joy, tasty food, and gain of wealth and grains.","telugu":"మానసిక సంతోషం, నిరంతర ఆనందం, రుచికరమైన ఆహారం మరియు సంపద మరియు ధాన్యాల లాభాన్ని ఇస్తుంది.","kannada":"ಮಾನಸಿಕ ಸಂತೋಷ, ನಿರಂತರ ಆನಂದ, ರುಚಿಕರವಾದ ಆಹಾರ ಮತ್ತು ಸಂಪತ್ತು ಮತ್ತು ಧಾನ್ಯಗಳ ಲಾಭವನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Chandra","Gochara":"12","sanskrit":" सौख्यहानिं मनःक्लेशं।कष्टं भोजनमल्पशः।नित्यसंवाददारिद्र्यं द्वादशस्थे यदा विधुः","english":"When in the twelfth house, the Moon causes loss of comfort, mental distress, poor and scanty food, constant disputes, and poverty.","telugu":"సౌకర్యం కోల్పోవడం, మానసిక ఒత్తిడి, పేద మరియు తక్కువ ఆహారం, నిరంతర వివాదాలు మరియు దారిద్య్రాన్ని కలిగిస్తుంది.","kannada":"ಸೌಕರ್ಯದ ನಷ್ಟ, ಮಾನಸಿಕ ಸಂಕಟ, ಕಳಪೆ ಮತ್ತು ಕೊರತೆಯ ಆಹಾರ, ನಿರಂತರ ವಿವಾದಗಳು ಮತ್ತು ಬಡತನವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Kuja","Gochara":"1","sanskrit":"ज्वरं खड्गव्रणंचैव भार्याबंधुविरोदकृत्।यक्षराक्षसपीडा च जन्मे भौमफलं भवेत्","english":"When Kuja transits the natal sign, he causes fever, wounds from sharp weapons, quarrels with wife and relatives, and afflictions from evil spirits.","telugu":"జ్వరం, పదునైన ఆయుధాల గాయాలు, భార్య మరియు బంధువులతో వాగ్వివాదాలు, మరియు దుష్టశక్తుల నుండి బాధలను కలిగిస్తుంది.","kannada":"ಜ್ವರ, ತೀಕ್ಷ್ಣವಾದ ಆಯುಧಗಳ ಗಾಯಗಳು, ಹೆಂಡತಿ ಮತ್ತು ಬಂಧುಗಳೊಂದಿಗೆ ವಾಗ್ವಿವಾದಗಳು ಮತ್ತು ದುಷ್ಟಶಕ್ತಿಗಳಿಂದ ಬಾಧೆಗಳನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Kuja","Gochara":"2","sanskrit":"अधैर्यं सततं क्लेशं।संवादं सततं कृशं।सदा दुर्जन संसर्गः भीतिस्याद्धनगे कुजे","english":"In the second house, Kuja causes impatience, continuous troubles, weak or quarrelsome speech, association with wicked people, and fear.","telugu":"అసహనం, నిరంతర ఇబ్బందులు, బలహీనమైన లేదా వివాదపూరితమైన ప్రసంగం, దుష్టుల సహవాసం మరియు భయాన్ని కలిగిస్తుంది.","kannada":"ಅಸಹನೆ, ನಿರಂತರ ತೊಂದರೆಗಳು, ದುರ್ಬಲ ಅಥವಾ ವಿವಾದಾತ್ಮಕ ಭಾಷಣ, ದುಷ್ಟರ ಸಹವಾಸ ಮತ್ತು ಭಯವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Kuja","Gochara":"3","sanskrit":"विजयं धनमारोग्यं इष्टसिद्धि स्तथा जयं।वस्त्रलाभादि सन्मानं तृतीयस्थानगे कुजे","english":"In the third house, Kuja gives victory, wealth, health, fulfillment of desires, honor, and gain of clothes.","telugu":"విజయం, సంపద, ఆరోగ్యం, కోరికల నెరవేర్పు, గౌరవం మరియు బట్టల లాభాన్ని ఇస్తుంది.","kannada":"ವಿಜಯ, ಸಂಪತ್ತು, ಆರೋಗ್ಯ, ಇಚ್ಛೆಗಳ ಪೂರೈಸುವಿಕೆ, ಗೌರವ ಮತ್ತು ಬಟ್ಟೆಗಳ ಲಾಭವನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Kuja","Gochara":"4","sanskrit":"दैहालस्यं मनस्तापं स्वयं क्लेशं धनव्ययं।रोगपीडा च संचारं चतुर्थ स्थानके कुजे","english":"In the fourth house, Kuja brings laziness, mental anguish, self-created suffering, financial loss, diseases, and unnecessary travel.","telugu":"సోమారితనం, మానసిక వేదన, స్వీయ-సృష్టించబడిన బాధ, ఆర్థిక నష్టం, వ్యాధులు మరియు అనవసరమైన ప్రయాణాలను తెస్తుంది.","kannada":"ಸೋಮಾರಿತನ, ಮಾನಸಿಕ ವೇದನೆ, ಸ್ವಯಂ-ಸೃಷ್ಟಿಯ ತೊಂದರೆ, ಆರ್ಥಿಕ ನಷ್ಟ, ರೋಗಗಳು ಮತ್ತು ಅನ必要ಯ ಪ್ರಯಾಣಗಳನ್ನು ತರುತ್ತದೆ."},{"\uFEFFGraha":"Kuja","Gochara":"5","sanskrit":"द्रव्याहानिं च दारिद्र्यं कालातिक्रमभोजनं।दुरितं कर्मलोपं च भौमे पंचम संस्थिते","english":"In the fifth house, Kuja causes loss of wealth, poverty, delay in meals, evil tendencies, and obstruction in one’s duties.","telugu":"సంపద నష్టం, దారిద్య్రం, భోజనంలో ఆలస్యం, దుష్ట ప్రవృత్తులు మరియు ఒకరి విధులలో అడ్డంకిని కలిగిస్తుంది.","kannada":"ಸಂಪತ್ತಿನ ನಷ್ಟ, ದಾರಿದ್ರ್ಯ, ಊಟದಲ್ಲಿ ವಿಳಂಬ, ದುಷ್ಟ ಪ್ರವೃತ್ತಿಗಳು ಮತ್ತು ಒಬ್ಬರ ಕರ್ತವ್ಯಗಳಲ್ಲಿ ಅಡಚಣೆಯನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Kuja","Gochara":"6","sanskrit":"वस्त्रलाभं धान्यलाभं यशोवृद्धिः मनोजयं।वीद्याविनोदादि सौख्यं षष्ठस्थे च धरात्मजे","english":"When in the sixth house, Kuja gives gain of garments and grains, increase of fame, mental strength, and joy through learning and recreation.","telugu":"వస్త్రాలు మరియు ధాన్యాల లాభం, కీర్తి పెరుగుదల, మానసిక బలం మరియ� నేర్చుకోవడం మరియు వినోదం ద్వారా ఆనందాన్ని ఇస్తుంది.","kannada":"ಬಟ್ಟೆ ಮತ್ತು ಧಾನ್ಯಗಳ ಲಾಭ, ಖ್ಯಾತಿಯ ಹೆಚ್ಚಳ, ಮಾನಸಿಕ ಶಕ್ತಿ ಮತ್ತು ಕಲಿಕೆ ಮತ್ತು ಮನರಂಜನೆಯ ಮೂಲಕ ಆನಂದವನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Kuja","Gochara":"7","sanskrit":"अन्नवस्त्रादि राहित्यं सदावैरं स्वबंधुभिः। कळत्रपुत्रभ्रातृणां क्रोधं सप्तमगे कुजे","english":"In the seventh house, Kuja causes lack of food and clothing, constant quarrels with relatives, and anger among spouse, children, and brothers.","telugu":"ఆహారం మరియు బట్టల కొరత, బంధువులతో నిరంతర వాగ్వివాదాలు, మరియు భార్య, పిల్లలు మరియు సహోదరుల మధ్య కోపాన్ని కలిగిస్తుంది.","kannada":"ಆಹಾರ ಮತ್ತು ಬಟ್ಟೆಯ ಕೊರತೆ, ಬಂಧುಗಳೊಂದಿಗೆ ನಿರಂತರ ವಿವಾದಗಳು ಮತ್ತು ಹೆಂಡತಿ, ಮಕ್ಕಳು ಮತ್ತು ಸಹೋದರರಲ್ಲಿ ಕೋಪವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Kuja","Gochara":"8","sanskrit":"गमनेकार्यहानिस्यात् प्रवासे रोगपीडनं।धान्यनाशं मनश्चेदं अष्टमस्थे धरासुते","english":"In the eighth house, Kuja brings hindrance in work, disease during travel, loss of grains, and mental distress.","telugu":"పనిలో అడ్డంకి, ప్రయాణ సమయంలో వ్యాధి, ధాన్యాల నష్టం మరియు మానసిక ఒత్తిడిని తెస్తుంది.","kannada":"ಕೆಲಸದಲ್ಲಿ ಅಡಚಣೆ, ಪ್ರಯಾಣದ ಸಮಯದಲ್ಲಿ ರೋಗ, ಧಾನ್ಯಗಳ ನಷ್ಟ ಮತ್ತು ಮಾನಸಿಕ ಸಂಕಟವನ್ನು ತರುತ್ತದೆ."},{"\uFEFFGraha":"Kuja","Gochara":"9","sanskrit":"अशनावादनं क्लेशं मूर्छितं चाक्षिपीडनं। पितापुत्रविरोधं च नवमस्थे धरासुते","english":"When in the ninth house, Kuja causes pain in eating or speech, fainting, eye disorders, and conflicts between father and son.","telugu":"తినడంలో లేదా మాట్లాడడంలో నొప్పి, మూర్చ, కంటి రుగ్మతలు మరియు తండ్రి-కుమారుల మధ్య విభేదాలను కలిగిస్తుంది.","kannada":"ತಿನ್ನುವುದರಲ್ಲಿ ಅಥವಾ ಮಾತನಾಡುವುದರಲ್ಲಿ ನೋವು, ಮೂರ್ಛೆ, ಕಣ್ಣಿನ ಅಸ್ವಸ್ಥತೆಗಳು ಮತ್ತು ತಂದೆ ಮತ್ತು ಮಗನ ನಡುವಿನ ಸಂಘರ್ಷಗಳನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Kuja","Gochara":"10","sanskrit":"नित्यक्लेशं सदाव्याधिः।सदा भोजनदुर्लभं।सदासंचारं उद्योगं दशमस्ते धरासुते","english":"In the tenth house, Kuja gives constant trouble, continuous disease, difficulty in getting food, and excessive movement or travel for work.","telugu":"నిరంతర ఇబ్బంది, నిరంతర అనారోగ్యం, ఆహారం పొందడంలో కష్టం మరియు పని కోసం అధిక కదలిక లేదా ప్రయాణాన్ని కలిగిస్తుంది.","kannada":"ನಿರಂತರ ತೊಂದರೆ, ನಿರಂತರ ರೋಗ, ಆಹಾರ ಪಡೆಯುವುದರಲ್ಲಿ ಕಷ್ಟ ಮತ್ತು ಕೆಲಸಕ್ಕಾಗಿ ಅಧಿಕ ಚಲನೆ ಅಥವಾ ಪ್ರಯಾಣವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Kuja","Gochara":"11","sanskrit":"आरोग्यविजयं लाभं संतोषं वस्त्रलाभकृत्।यत्नकार्यादि सिद्धिश्चावैरस्यादायके कुजे","english":"In the eleventh house, Kuja brings health, success, satisfaction, gain of clothes, fulfillment of efforts, and peace.","telugu":"ఆరోగ్యం, విజయం, సంతృప్తి, బట్టల లాభం, ప్రయత్నాల నెరవేర్పు మరియు శాంతిని ఇస్తుంది.","kannada":"ಆರೋಗ್ಯ, ಯಶಸ್ಸು, ತೃಪ್ತಿ, ಬಟ್ಟೆಗಳ ಲಾಭ, ಪ್ರಯತ್ನಗಳ ಪೂರೈಸುವಿಕೆ ಮತ್ತು ಶಾಂತಿಯನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Kuja","Gochara":"12","sanskrit":"प्रवासं दुरितं कुर्यात् बंधुवैरं धनव्ययं। रोगपीडा च संचारं द्वादशस्थानगे कुजे","english":"In the twelfth house, Kuja causes travel, misfortune, quarrels with relatives, loss of money, disease, and unnecessary wandering.","telugu":"ప్రయాణం, దురదృష్టం, బంధువులతో వాగ్వివాదాలు, డబ్బు నష్టం, వ్యాధి మరియు అనవసరమైన అల్లాడడాన్ని కలిగిస్తుంది.","kannada":"ಪ್ರಯಾಣ, ದುರದೃಷ್ಟ, ಬಂಧುಗಳೊಂದಿಗೆ ವಿವಾದಗಳು, ಹಣದ ನಷ್ಟ, ರೋಗ ಮತ್ತು ಅನ必要ಯ ಅಲೆದಾಟವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Budha","Gochara":"1","sanskrit":"चित्तक्लेशं वातरोगं कालाति क्रमभोजनं।विवादं दुष्टसंसर्गं जन्मस्थानगते बुधॆ","english":"When Budha transits the natal sign, it brings mental disturbance, wind-related ailments, delay in meals, disputes, and association with bad people.","telugu":"మానసిక అస్తవ్యస్తత, వాత-సంబంధిత వ్యాధులు, భోజనంలో ఆలస్యం, వివాదాలు మరియు చెడు వ్యక్తుల సహవాసాన్ని తెస్తుంది.","kannada":"ಮಾನಸಿಕ ಅಸ್ತವ್ಯಸ್ತತೆ, ವಾತ-ಸಂಬಂಧಿತ ರೋಗಗಳು, ಊಟದಲ್ಲಿ ವಿಳಂಬ, ವಿವಾದಗಳು ಮತ್ತು ಕೆಟ್ಟ ಜನರ ಸಹವಾಸವನ್ನು ತರುತ್ತದೆ."},{"\uFEFFGraha":"Budha","Gochara":"2","sanskrit":"वणिक्‌मूलार्थलाभं कार्याचरणं सुखं। माधुर्यवस्तु भुक्तिस्याद्द्वितीयस्थे यदा बुधे","english":"In the second house, Budha gives profit through trade, success in activities, happiness, and enjoyment of sweet and pleasant food.","telugu":"వాణిజ్యం ద్వారా లాభం, కార్యకలాపాలలో విజయం, సంతోషం మరియు తీయటి మరియు సుఖకరమైన ఆహారం యొక్క ఆనందాన్ని ఇస్తుంది.","kannada":"ವ್ಯಾಪಾರದ ಮೂಲಕ ಲಾಭ, ಚಟುವಟಿಕೆಗಳಲ್ಲಿ ಯಶಸ್ಸು, ಸಂತೋಷ ಮತ್ತು ಸಿಹಿ ಮತ್ತು ಸುಖಕರವಾದ ಆಹಾರದ ಆನಂದವನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Budha","Gochara":"3","sanskrit":"अर्थहानिं राजकोपं ज्ञातिवैरं पदच्युतिं।बुद्धिजाढ्यं मनस्तापं तृतीये चंद्रनंदने","english":"In the third house, Budha causes loss of wealth, anger from authorities, enmity with relatives, loss of position, dull intellect, and mental pain.","telugu":"సంపద నష్టం, అధికారుల నుండి కోపం, బంధువులతో శత్రుత్వం, పదవి నష్టం, మందమైన బుద్ధి మరియు మానసిక నొప్పిని కలిగిస్తుంది.","kannada":"ಸಂಪತ್ತಿನ ನಷ್ಟ, ಅಧಿಕಾರಿಗಳಿಂದ ಕೋಪ, ಬಂಧುಗಳೊಂದಿಗೆ ಶತ್ರುತ್ವ, ಸ್ಥಾನನಷ್ಟ, ಮಂದಬುದ್ಧಿ ಮತ್ತು ಮಾನಸಿಕ ನೋವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Budha","Gochara":"4","sanskrit":"नित्यसौख्यं कलागोष्ठिः धनधान्यविवर्धनं।यथाप्रारंभकार्यस्य सिद्धिर्बंधु गते बुधे","english":"In the fourth house, Budha gives daily comfort, joy in arts, increase of wealth and grains, and success in undertakings.","telugu":"రోజువారీ సౌకర్యం, కళలలో ఆనందం, సంపద మరియు ధాన్యాల పెరుగుదల మరియు ప్రయత్నాలలో విజయాన్ని ఇస్తుంది.","kannada":"ದೈನಂದಿನ ಸೌಕರ್ಯ, ಕಲೆಗಳಲ್ಲಿ ಆನಂದ, ಸಂಪತ್ತು ಮತ್ತು ಧಾನ್ಯಗಳ ಹೆಚ್ಚಳ ಮತ್ತು ಉದ್ಯಮಗಳಲ್ಲಿ ಯಶಸ್ಸನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Budha","Gochara":"5","sanskrit":" सर्वांगमुष्णसंतापं व्ययं च सर्वदोषकृत्।आलस्यं कलहं चैव पंचमस्थे यधा बुधे","english":"In the fifth house, Budha brings heat in the body, expenditure, faults, laziness, and quarrels.","telugu":"శరీరంలో వేడి, ఖర్చు, దోషాలు, సోమారితనం మరియు వాగ్వివాదాలను తెస్తుంది.","kannada":"ದೇಹದಲ್ಲಿ ಉಷ್ಣತೆ, ಖರ್ಚು, ದೋಷಗಳು, ಸೋಮಾರಿತನ ಮತ್ತು ವಿವಾದಗಳನ್ನು ತರುತ್ತದೆ."},{"\uFEFFGraha":"Budha","Gochara":"6","sanskrit":"धान्यलाभं पुत्रलाभं धनलाभं यशोधृतिः।विद्याविनोदं धर्मं च षष्ठस्थानगते बुधः","english":"In the sixth house, Budha gives gain of grains, children, wealth, fame, learning, and righteousness.","telugu":"ధాన్యాలు, సంతానం, సంపద, కీర్తి, విద్య మరియు ధర్మం యొక్క లాభాన్ని ఇస్తుంది.","kannada":"ಧಾನ್ಯಗಳ, ಮಕ್ಕಳ, ಸಂಪತ್ತಿನ, ಖ್ಯಾತಿಯ, ಕಲಿಕೆಯ ಮತ್ತು ಧರ್ಮದ ಲಾಭವನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Budha","Gochara":"7","sanskrit":"दौर्भाग्यं अल्पयोगं च राजकोपं तथा करोत्।सर्वांगजाड्यः दुःखाप्तिः सप्तमे शशिनंदने","english":"In the seventh house, Budha produces misfortune, weak opportunities, anger from rulers, bodily dullness, and sorrow.","telugu":"దురదృష్టం, బలహీనమైన అవకాశాలు, పాలకుల నుండి కోపం, శరీర మందత్వం మరియు దుఃఖాన్ని కలిగిస్తుంది.","kannada":"ದುರದೃಷ್ಟ, ದುರ್ಬಲ ಅವಕಾಶಗಳು, ಆಡಳಿತಗಾರರಿಂದ ಕೋಪ, ದೈಹಿಕ ಮಂದತ್ವ ಮತ್ತು ದುಃಖವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Budha","Gochara":"8","sanskrit":"देहसौख्यं सुविद्याप्तिः सुकर्मपरिशुद्धि च।अरुचिं भोजने चैव रोगत्वंचाष्टमे बुधे","english":"In the eighth house, Budha gives bodily comfort, increase of knowledge, purity in work, but disinterest in food and some sickness.","telugu":"శరీర సౌకర్యం, జ్ఞానంలో పెరుగుదల, పనిలో పవిత్రత, కానీ ఆహారంపై అసంతృప్తి మరియు కొన్ని అనారోగ్యాన్ని ఇస్తుంది.","kannada":"ದೈಹಿಕ ಸೌಕರ್ಯ, ಜ್ಞಾನದ ಹೆಚ್ಚಳ, ಕೆಲಸದಲ್ಲಿ ಶುದ್ಧತೆ, ಆದರೆ ಆಹಾರದಲ್ಲಿ ಅನಾಸಕ್ತಿ ಮತ್ತು ಕೆಲವು ಅನಾರೋಗ್ಯವನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Budha","Gochara":"9","sanskrit":"देहजाड्यं च दोषाप्तिः निस्सत्वं चाल्पभोजनं। अनृतं भयं मल्पार्थं नवमस्थे यदा बुधे","english":"In the ninth house, Budha brings bodily dullness, faults, loss of strength, little food, falsehood, fear, and small gains.","telugu":"శరీర మందత్వం, దోషాలు, బలం నష్టం, తక్కువ ఆహారం, అసత్యం, భయం మరియు చిన్న లాభాలను తెస్తుంది.","kannada":"ದೈಹಿಕ ಮಂದತ್ವ, ದೋಷಗಳು, ಶಕ್ತಿಯ ನಷ್ಟ, ಕಡಿಮೆ ಆಹಾರ, ಸುಳ್ಳು, ಭಯ ಮತ್ತು ಸಣ್ಣ ಲಾಭಗಳನ್ನು ತರುತ್ತದೆ."},{"\uFEFFGraha":"Budha","Gochara":"10","sanskrit":"आपादपोषणंनित्यं अन्नसौख्यं निरामयं।स्वबंधुजेन निष्ठूरं दशमस्थे यदा बुधे","english":"In the tenth house, Budha grants continuous nourishment, good food, health, but harshness from relatives.","telugu":"నిరంతర పోషణ, మంచి ఆహారం, ఆరోగ్యం, కానీ బంధువుల నుండి కఠోరత్వాన్ని ఇస్తుంది.","kannada":"ನಿರಂತರ ಪೋಷಣೆ, ಉತ್ತಮ ಆಹಾರ, ಆರೋಗ್ಯ, ಆದರೆ ಬಂಧುಗಳಿಂದ ಕಠೋರತೆಯನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Budha","Gochara":"11","sanskrit":"आरोग्यं मर्थलाभं च मनःप्रीति सुभोजनं॥बंधुप्रीतिः यशोवृद्धिः बुधश्चैकादशे पलं","english":"In the eleventh house, Budha gives health, gain of wealth, joy of mind, pleasant food, affection of relatives, and increase in fame.","telugu":"ఆరోగ్యం, సంపద లాభం, మనస్సు యొక్క ఆనందం, సుఖకరమైన ఆహారం, బంధువుల ప్రేమ మరియు కీర్తి పెరుగుదలను ఇస్తుంది.","kannada":"ಆರೋಗ್ಯ, ಸಂಪತ್ತಿನ ಲಾಭ, ಮನಸ್ಸಿನ ಆನಂದ, ಸುಖಕರವಾದ ಆಹಾರ, ಬಂಧುಗಳ ಪ್ರೀತಿ ಮತ್ತು ಖ್ಯಾತಿಯ ಹೆಚ್ಚಳವನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Budha","Gochara":"12","sanskrit":" सौख्यहानिः मनःक्लेशः कष्टं भोजनमल्पशः।नित्यसंवाद दारिद्यं द्वादशस्थे यधा बुधे","english":"In the twelfth house, Budha causes loss of comfort, mental distress, poor and scanty food, constant arguments, and poverty.","telugu":"సౌకర్యం కోల్పోవడం, మానసిక ఒత్తిడి, పేద మరియు తక్కువ ఆహారం, నిరంతర వాదనలు మరియు దారిద్య్రాన్ని కలిగిస్తుంది.","kannada":"ಸೌಕರ್ಯದ ನಷ್ಟ, ಮಾನಸಿಕ ಸಂಕಟ, ಕಳಪೆ ಮತ್ತು ಕೊರತೆಯ ಆಹಾರ, ನಿರಂತರ ವಾದನೆಗಳು ಮತ್ತು ಬಡತನವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Guru","Gochara":"1","sanskrit":" राजकोपं यशोहानिः बंधुमित्रविरोधकृत्।चित्तभ्रांतिर्भाग्यहानिः भयं जन्मगते गुरौ","english":"When Guru transits the natal sign, it causes anger from rulers, loss of fame, quarrel with relatives and friends, mental confusion, loss of fortune, and fear.","telugu":"పాలకుల నుండి కోపం, కీర్తి నష్టం, బంధువులు మరియు స్నేహితులతో వాగ్వివాదం, మానసిక గందరగోళం, అదృష్టం నష్టం మరియు భయాన్ని కలిగిస్తుంది.","kannada":"ಆಡಳಿತಗಾರರಿಂದ ಕೋಪ, ಖ್ಯಾತಿ ನಷ್ಟ, ಬಂಧುಗಳು ಮತ್ತು ಸ್ನೇಹಿತರೊಂದಿಗೆ ವಿವಾದ, ಮಾನಸಿಕ ಗೊಂದಲ, ಅದೃಷ್ಟ ನಷ್ಟ ಮತ್ತು ಭಯವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Guru","Gochara":"2","sanskrit":"मनःसौख्यं यशोवृद्धिः सौभाग्यश्च धनागमः। धर्मसिद्धिः मनःसौख्यः द्वितीयस्थे यदा गुरुः","english":"In the second house, Guru brings mental peace, fame, good fortune, gain of wealth, and success in righteousness.","telugu":"మానసిక శాంతి, కీర్తి, మంచి అదృష్టం, సంపద లాభం మరియు ధర్మంలో విజయాన్ని తెస్తుంది.","kannada":"ಮಾನಸಿಕ ಶಾಂತಿ, ಖ್ಯಾತಿ, ಒಳ್ಳೆಯ ಅದೃಷ್ಟ, ಸಂಪತ್ತಿನ ಲಾಭ ಮತ್ತು ಧರ್ಮದಲ್ಲಿ ಯಶಸ್ಸನ್ನು ತರುತ್ತದೆ."},{"\uFEFFGraha":"Guru","Gochara":"3","sanskrit":"अतिक्लेशं बंध्वारिष्टं दारिद्यं देहपीडनं।मानहानिं च संचारं तृतीयस्थे यदा गुरु","english":"In the third house, Guru gives great trouble, misfortune to relatives, poverty, bodily suffering, loss of honor, and excessive travel.","telugu":"గొప్ప ఇబ్బంది, బంధువులకు దురదృష్టం, దారిద్య్రం, శరీర పీడ, గౌరవం నష్టం మరియు అధిక ప్రయాణాన్ని ఇస్తుంది.","kannada":"ಮಹಾನ್ ತೊಂದರೆ, ಬಂಧುಗಳಿಗೆ ದುರದೃಷ್ಟ, ದಾರಿದ್ರ್ಯ, ದೈಹಿಕ ಪೀಡೆ, ಗೌರವ ನಷ್ಟ ಮತ್ತು ಅತಿಯಾದ ಪ್ರಯಾಣವನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Guru","Gochara":"4","sanskrit":"योचनं बुद्धिचांच ल्यं तेजो हानिः सुखामयं।देशत्यागं च कलहं चतुर्थस्थानगे गुरुः","english":"In the fourth house, Guru brings restlessness of mind, loss of brilliance, domestic unhappiness, exile from homeland, and quarrels.","telugu":"మనస్సు యొక్క అశాంతి, తేజస్సు నష్టం, దేశీయ అసంతృప్తి, స్వదేశం నుండి నిర్వాసన మరియు వాగ్వివాదాలను కలిగిస్తుంది.","kannada":"ಮನಸ್ಸಿನ ಅಶಾಂತಿ, ತೇಜಸ್ಸಿನ ನಷ್ಟ, ಕುಟುಂಬದ ಅತೃಪ್ತಿ, ಸ್ವದೇಶದಿಂದ ನಿರ್ವಾಸನ ಮತ್ತು ವಿವಾದಗಳನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Guru","Gochara":"5","sanskrit":"राजसन्मानमैश्वर्यं स्वकर्मरतिमीप्सितं। सदा सज्जनसंगं च पंचमस्थे यदा गुरुः। ","english":"In the fifth house, Guru grants royal honors, wealth, attachment to one’s duty, and constant company of virtuous people.","telugu":"రాజకీయ గౌరవాలు, సంపద, ఒకరి విధి పట్ల అనుబంధం మరియు సజ్జనుల నిరంతర సహవాసాన్ని ఇస్తుంది.","kannada":"ರಾಜಕೀಯ ಗೌರವಗಳು, ಸಂಪತ್ತು, ಒಬ್ಬರ ಕರ್ತವ್ಯದಲ್ಲಿ ಅನುಬಂಧ ಮತ್ತು ಸಜ್ಜನರ ನಿರಂತರ ಸಹವಾಸವನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Guru","Gochara":"6","sanskrit":"दारापुत्रविरोधं च स्वजनैः कलहं सदा।व्रणचोराग्निभीतिस्स्यात् गुरो षष्ठगते फलं","english":"In the sixth house, Guru causes quarrels with wife, children, and relatives, fear from wounds, thieves, or fire.","telugu":"భార్య, పిల్లలు మరియు బంధువులతో వాగ్వివాదాలు, గాయాలు, దొంగలు లేదా అగ్ని నుండి భయాన్ని కలిగిస్తుంది.","kannada":"ಹೆಂಡತಿ, ಮಕ್ಕಳು ಮತ್ತು ಬಂಧುಗಳೊಂದಿಗೆ ವಿವಾದಗಳು, ಗಾಯಗಳು, ಕಳ್ಳರು ಅಥವಾ ಬೆಂಕಿಯಿಂದ ಭಯವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Guru","Gochara":"7","sanskrit":"राजदर्शनमारोग्यं गांभिर्यं देहपोषणं। अभीष्ठकार्यसिद्धिस्यात् सप्तमस्ते गुरोःफलं","english":"In the seventh house, Guru brings audience with kings or authorities, health, dignity, physical nourishment, and fulfillment of desires.","telugu":"రాజులు లేదా అధికారుల దర్శనం, ఆరోగ్యం, గౌరవం, భౌతిక పోషణ మరియు కోరికల నెరవేర్పును తెస్తుంది.","kannada":"ರಾಜರು ಅಥವಾ ಅಧಿಕಾರಿಗಳ ದರ್ಶನ, ಆರೋಗ್ಯ, ಗೌರವ, ಭೌತಿಕ ಪೋಷಣೆ ಮತ್ತು ಇಚ್ಛೆಗಳ ಪೂರೈಸುವಿಕೆಯನ್ನು ತರುತ್ತದೆ."},{"\uFEFFGraha":"Guru","Gochara":"8","sanskrit":"चोराग्निनृपभीतिः स्यात् सर्वदा क्लेशजीवनं।निष्ठूरं साहसं क्रोधं।अष्टमस्थे बृहस्पतिः","english":"In the eighth house, Guru causes fear from thieves, fire, or rulers, constant distress, rashness, and anger.","telugu":"దొంగల, అగ్ని లేదా పాలకుల నుండి భయం, నిరంతర ఒత్తిడి, అవివేకం మరియు కోపాన్ని కలిగిస్తుంది.","kannada":"ಕಳ್ಳರು, ಬೆಂಕಿ ಅಥವಾ ಆಡಳಿತಗಾರರಿಂದ ಭಯ, ನಿರಂತರ ಸಂಕಟ, ಅವಿವೇಕ ಮತ್ತು ಕೋಪವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Guru","Gochara":"9","sanskrit":"अर्थं च स्वकुलाचारं  गृहेनित्योत्सवं शुभं।नित्यं मधुरभुक्तिश्च  नवमस्थे यदा गुरुः","english":"In the ninth house, Guru brings wealth, family harmony, domestic celebrations, and sweet enjoyable food.","telugu":"సంపద, కుటుంబ సామరస్యం, దేశీయ వేడుకలు మరియు తీయటి ఆస్వాద్యమైన ఆహారాన్ని తెస్తుంది.","kannada":"ಸಂಪತ್ತು, ಕುಟುಂಬ ಸಾಮರಸ್ಯ, ಕುಟುಂಬೋತ್ಸವಗಳು ಮತ್ತು ಸಿಹಿ ಆಸ್ವಾದ್ಯವಾದ ಆಹಾರವನ್ನು ತರುತ್ತದೆ."},{"\uFEFFGraha":"Guru","Gochara":"10","sanskrit":"धान्यहानिः मतिभ्रंशः वृथा संचारकृद्भयः।स्वजनैर्दूषणं चैव दशमस्थे यदा गुरुः","english":"In the tenth house, Guru causes loss of grains, confusion of mind, useless travel, fear, and criticism from relatives.","telugu":"ధాన్యాల నష్టం, మనస్సు యొక్క గందరగోళం, ఉపయోగం లేని ప్రయాణం, భయం మరియు బంధువుల నుండి విమర్శలను కలిగిస్తుంది.","kannada":"ಧಾನ್ಯಗಳ ನಷ್ಟ, ಮನಸ್ಸಿನ ಗೊಂದಲ, ನಿರುಪಯುಕ್ತ ಪ್ರಯಾಣ, ಭಯ ಮತ್ತು ಬಂಧುಗಳಿಂದ ಟೀಕೆಗಳನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Guru","Gochara":"11","sanskrit":"यशोवृद्धिः बलं चैव सर्वत्रविजयं सुखं।शतृं च मित्रताप्नोति गुरौव्येकादशे गते।","english":"In the eleventh house, Guru gives fame, strength, victory everywhere, happiness, and makes enemies turn into friends.","telugu":"కీర్తి, బలం, ప్రతిచోటా విజయం, సంతోషం మరియు శత్రువులను స్నేహితులుగా మారుస్తుంది.","kannada":"ಖ್ಯಾತಿ, ಶಕ್ತಿ, ಎಲ್ಲೆಡೆ ವಿಜಯ, ಸಂತೋಷ ಮತ್ತು ಶತ್ರುಗಳನ್ನು ಸ್ನೇಹಿತರನ್ನಾಗಿ ಮಾರ್ಪಡಿಸುತ್ತದೆ."},{"\uFEFFGraha":"Guru","Gochara":"12","sanskrit":"स्थानभ्रंशं धनश्चेदः प्राणसं देहमापदं।वृथा संचारं च दैन्यं द्वादशस्थे यदा गुरुः","english":"In the twelfth house, Guru causes loss of position, financial damage, danger to life, useless travel, and misery.","telugu":"పదవి నష్టం, ఆర్థిక నష్టం, జీవితానికి ప్రమాదం, ఉపయోగం లేని ప్రయాణం మరియు దుఃఖాన్ని కలిగిస్తుంది.","kannada":"ಸ್ಥಾನನಷ್ಟ, ಆರ್ಥಿಕ ಹಾನಿ, ಜೀವನಕ್ಕೆ ಅಪಾಯ, ನಿರುಪಯುಕ್ತ ಪ್ರಯಾಣ ಮತ್ತು ದುಃಖವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Sukra","Gochara":"1","sanskrit":"अर्थलाभं महत्सौख्यं सुस्त्रीसंगममुत्तमं।नित्यं स्त्रीमूलकलाभं जन्मे शुक्रफलं लभेत्","english":"When Sukra transits the natal sign, there is gain of wealth, great happiness, excellent association with women, and constant artistic or sensual pleasures.","telugu":"సంపద లాభం, గొప్ప సంతోషం, మహిళలతో అద్భుతమైన సహవాసం మరియు నిరంతర కళాత్మక లేదా ఇంద్రియ సుఖాలను కలిగిస్తుంది.","kannada":"ಸಂಪತ್ತಿನ ಲಾಭ, ಮಹಾನ್ ಸಂತೋಷ, ಮಹಿಳೆಯರೊಂದಿಗೆ ಉತ್ತಮ ಸಹವಾಸ ಮತ್ತು ನಿರಂತರ ಕಲಾತ್ಮಕ ಅಥವಾ ಇಂದ್ರಿಯ ಸುಖಗಳನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Sukra","Gochara":"2","sanskrit":"नित्यलाभं शुभं सौख्यं प्रतिज्ञापरिपालनं।देहसौख्यं वस्त्रलाभं द्वितीये भृगुसंस्थिते","english":"In the second house, Sukra gives regular gains, good fortune, bodily comfort, and acquisition of clothes, with fulfillment of promises.","telugu":"నియమిత లాభాలు, మంచి అదృష్టం, శరీర సౌకర్యం మరియు బట్టల సంపాదన, వాగ్దానాల నెరవేర్పుతో ఇస్తుంది.","kannada":"ನಿಯಮಿತ ಲಾಭಗಳು, ಒಳ್ಳೆಯ ಅದೃಷ್ಟ, ದೈಹಿಕ ಸೌಕರ್ಯ ಮತ್ತು ಬಟ್ಟೆಗಳ ಸಂಪಾದನೆ, ವಾಗ್ದಾನಗಳ ಪೂರೈಸುವಿಕೆಯೊಂದಿಗೆ ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Sukra","Gochara":"3","sanskrit":"स्त्रीसौख्यं मणिलाभं च धैर्यं तेजो यशो बलं।संगीतश्रवणं वित्तं भार्गवे च तृतीयके","english":"In the third house, Sukra grants conjugal happiness, gain of jewels, courage, brilliance, fame, strength, musical pleasure, and wealth.","telugu":"దాంపత్య సుఖం, నగల లాభం, ధైర్యం, తేజస్సు, కీర్తి, బలం, సంగీత ఆనందం మరియు సంపదను ఇస్తుంది.","kannada":"ದಾಂಪತ್ಯ ಸುಖ, ನಗಗಳ ಲಾಭ, ಧೈರ್ಯ, ತೇಜಸ್ಸು, ಖ್ಯಾತಿ, ಶಕ್ತಿ, ಸಂಗೀತದ ಆನಂದ ಮತ್ತು ಸಂಪತ್ತನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Sukra","Gochara":"4","sanskrit":"सुबुद्धिं बंधुसन्मानं स्त्रीसंभाषण संभ्रमं।देवदर्शनयात्रादि विद्यागोष्ठी शुचौभृगौ","english":"In the fourth house, Sukra gives good intellect, respect from relatives, joyful talks with women, pilgrimage, and gatherings of learning.","telugu":"మంచి బుద్ధి, బంధువుల నుండి గౌరవం, మహిళలతో ఆనందదాయక సంభాషణలు, తీర్థయాత్ర మరియు విద్యా సమావేశాలను ఇస్తుంది.","kannada":"ಉತ್ತಮ ಬುದ್ಧಿ, ಬಂಧುಗಳಿಂದ ಗೌರವ, ಮಹಿಳೆಯರೊಂದಿಗೆ ಆನಂದದಾಯಕ ಸಂಭಾಷಣೆ, ತೀರ್ಥಯಾತ್ರೆ ಮತ್ತು ಕಲಿಕೆಯ ಸಭೆಗಳನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Sukra","Gochara":"5","sanskrit":"दासीभृत्यादिभिर्लाभं नित्यमृष्टान्न भोजनं।धनधान्यं सुहृत्प्राप्तिः पंचमे भृगुनंदने","english":"In the fifth house, Sukra causes gains through servants or subordinates, enjoyment of delicious food, prosperity, and meeting with friends.","telugu":"సేవకులు లేదా అధీనుల ద్వారా లాభాలు, రుచికరమైన ఆహారం యొక్క ఆనందం, శ్రీమత్తు మరియు స్నేహితుల సమావేశాన్ని ఇస్తుంది.","kannada":"ಸೇವಕರು ಅಥವಾ ಅಧೀನರ ಮೂಲಕ ಲಾಭಗಳು, ರುಚಿಕರವಾದ ಆಹಾರದ ಆನಂದ, ಶ್ರೀಮಂತಿಕೆ ಮತ್ತು ಸ್ನೇಹಿತರ ಸಭೆಯನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Sukra","Gochara":"6","sanskrit":"विरोधं शतृपीडा च ज्ञातिमूलाद्धनक्षयं।दारापुत्रामयं कुर्यात् षष्ठे च भृगुनंदने","english":"In the sixth house, Sukra causes opposition, trouble from enemies, loss of wealth through relatives, and ailments to wife and children.","telugu":"ప్రతిఘటన, శత్రువుల నుండి ఇబ్బంది, బంధువుల ద్వారా సంపద నష్టం మరియు భార్య మరియు పిల్లలకు వ్యాధులను కలిగిస్తుంది.","kannada":"ವಿರೋಧ, ಶತ್ರುಗಳಿಂದ ತೊಂದರೆ, ಬಂಧುಗಳ ಮೂಲಕ ಸಂಪತ್ತಿನ ನಷ್ಟ ಮತ್ತು ಹೆಂಡತಿ ಮತ್ತು ಮಕ್ಕಳಿಗೆ ರೋಗಗಳನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Sukra","Gochara":"7","sanskrit":"तापकोपं महाभीतिः सर्वदाक्लेश जीवनं।स्त्रीजाढ्यं मेहरोगादि भृगौ सप्तमगे यदि","english":"In the seventh house, Sukra brings anger, fear, constant distress, dullness in conjugal relations, and urinary or reproductive disorders.","telugu":"కోపం, భయం, నిరంతర ఒత్తిడి, దాంపత్య సంబంధాలలో మందత్వం మరియు మూత్రపిండ లేదా ప్రత్యుత్పత్తి వ్యాధులను కలిగిస్తుంది.","kannada":"ಕೋಪ, ಭಯ, ನಿರಂತರ ಸಂಕಟ, ದಾಂಪತ್ಯ ಸಂಬಂಧಗಳಲ್ಲಿ ಮಂದತ್ವ ಮತ್ತು ಮೂತ್ರಪಿಂಡ ಅಥವಾ ಸಂತಾನೋತ್ಪತ್ತಿ ರೋಗಗಳನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Sukra","Gochara":"8","sanskrit":"दुःखनाशं महासौख्यं बंधुमित्रसमागमं।राजसन्मानमर्थाप्तिः अष्टमे भृगुनंदने","english":"In the eighth house, Sukra gives end of sorrows, great happiness, meeting with relatives and friends, royal favor, and gain of wealth.","telugu":"దుఃఖాల ముగింపు, గొప్ప సంతోషం, బంధువులు మరియు స్నేహితుల సమావేశం, రాజకీయ అనుకూలత మరియు సంపద లాభాన్ని ఇస్తుంది.","kannada":"ದುಃಖಗಳ ಅಂತ್ಯ, ಮಹಾನ್ ಸಂತೋಷ, ಬಂಧುಗಳು ಮತ್ತು ಸ್ನೇಹಿತರ ಸಭೆ, ರಾಜಕೀಯ ಅನುಕೂಲ ಮತ್ತು ಸಂಪತ್ತಿನ ಲಾಭವನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Sukra","Gochara":"9","sanskrit":"वस्त्रलाभमरोगत्वं गुरुभक्तिस्स्वधर्मकृत्।चित्तशुद्धिमभीष्टार्थं नवमस्थे यदा भृगुः","english":"In the ninth house, Sukra grants new garments, health, devotion to teachers, adherence to dharma, purity of mind, and fulfillment of desires.","telugu":"కొత్త వస్త్రాలు, ఆరోగ్యం, గురువుల పట్ల భక్తి, ధర్మానికి అనుసరణ, మనస్సు యొక్క పవిత్రత మరియు కోరికల నెరవేర్పును ఇస్తుంది.","kannada":"ಹೊಸ ಬಟ್ಟೆಗಳು, ಆರೋಗ್ಯ, ಗುರುಗಳಿಗೆ ಭಕ್ತಿ, ಧರ್ಮಕ್ಕೆ ಪಾಲನೆ, ಮನಸ್ಸಿನ ಶುದ್ಧತೆ ಮತ್ತು ಇಚ್ಛೆಗಳ ಪೂರೈಸುವಿಕೆಯನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Sukra","Gochara":"10","sanskrit":"व्याकुलश्चेद सुसत्वं  अर्थसिद्धिरिपुर्जयं।स्त्रीसौख्यं गानविद्या च दशमे भृगुनंदने ","english":"In the tenth house, Sukra gives alertness, courage, success in wealth, victory over enemies, marital joy, and musical talent.","telugu":"హెచ్చరిక, ధైర్యం, సంపదలో విజయం, శత్రువులపై విజయం, వైవాహిక ఆనందం మరియు సంగీత ప్రతిభను ఇస్తుంది.","kannada":"ಎಚ್ಚರಿಕೆ, ಧೈರ್ಯ, ಸಂಪತ್ತಿನಲ್ಲಿ ಯಶಸ್ಸು, ಶತ್ರುಗಳ ಮೇಲೆ ವಿಜಯ, ವೈವಾಹಿಕ ಆನಂದ ಮತ್ತು ಸಂಗೀತ ಪ್ರತಿಭೆಯನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Sukra","Gochara":"11","sanskrit":"पुष्टिकांतिं शतकीर्तिं इष्टकार्यार्थ सिद्धिदं।क्षीरान्नभोजनं कुर्यात् शुक्रस्येकादशेफलं","english":"In the eleventh house, Sukra gives strength, charm, fame, fulfillment of desired works, and enjoyment of milk-based or rich foods.","telugu":"బలం, ఆకర్షణ, కీర్తి, కోరుకున్న పనుల నెరవేర్పు మరియు పాలు-ఆధారిత లేదా గొప్ప ఆహారాల ఆస్వాదనను ఇస్తుంది.","kannada":"ಶಕ್ತಿ, ಆಕರ್ಷಣೆ, ಖ್ಯಾತಿ, ಬಯಸಿದ ಕಾರ್ಯಗಳ ಪೂರೈಸುವಿಕೆ ಮತ್ತು ಹಾಲು-ಆಧಾರಿತ ಅಥವಾ ಶ್ರೀಮಂತ ಆಹಾರಗಳ ಆಸ್ವಾದನೆಯನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Sukra","Gochara":"12","sanskrit":"शस्त्रपीडा चोरा बाधा अतिशोकमहद्भयं कृषिकार्यादि विघ्नं स्याद्द्वादशस्थे यदा भृगुः","english":"In the twelfth house, Sukra causes injuries from weapons, trouble from thieves, great sorrow and fear, and obstacles in agricultural or productive works.","telugu":"ఆయుధాల గాయాలు, దొంగల నుండి ఇబ్బంది, గొప్ప దుఃఖం మరియు భయం, మరియు వ్యవసాయ లేదా ఉత్పాదక పనులలో అడ్డంకులను కలిగిస్తుంది.","kannada":"ಆಯುಧಗಳ ಗಾಯಗಳು, ಕಳ್ಳರಿಂದ ತೊಂದರೆ, ಮಹಾನ್ ದುಃಖ ಮತ್ತು ಭಯ, ಮತ್ತು ಕೃಷಿ ಅಥವಾ ಉತ್ಪಾದಕ ಕೆಲಸಗಳಲ್ಲಿ ಅಡಚಣೆಗಳನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Shani","Gochara":"1","sanskrit":"तेजोहानिः मतिभ्रंशः मनःपीडा भयं सदा।रोगार्ति बंधुवैरं च व्यसनं जन्मसूर्यजे","english":"When Shani transits the natal sign, he causes loss of brilliance, confusion of mind, mental pain, constant fear, disease, quarrels with relatives, and suffering.","telugu":"తేజస్సు నష్టం, మనస్సు యొక్క గందరగోళం, మానసిక నొప్పి, నిరంతర భయం, వ్యాధి, బంధువులతో వాగ్వివాదాలు మరియు బాధను కలిగిస్తుంది.","kannada":"ತೇಜಸ್ಸಿನ ನಷ್ಟ, ಮನಸ್ಸಿನ ಗೊಂದಲ, ಮಾನಸಿಕ ನೋವು, ನಿರಂತರ ಭಯ, ರೋಗ, ಬಂಧುಗಳೊಂದಿಗೆ ವಿವಾದಗಳು ಮತ್ತು ಬಾಧೆಯನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Shani","Gochara":"2","sanskrit":"मतिभ्रंशमतिक्लेशं सर्वकार्यविनाशकृत्।देहालस्यं मनस्तापं सूर्यपुत्रेद्वितीयके","english":"In the second house, Shani causes confusion, excessive distress, destruction of undertakings, laziness, and mental sorrow.","telugu":"గందరగోళం, అధిక ఒత్తిడి, ప్రయత్నాల విధ్వంసం, సోమారితనం మరియు మానసిక దుఃఖాన్ని కలిగిస్తుంది.","kannada":"ಗೊಂದಲ, ಅತಿಯಾದ ಸಂಕಟ, ಉದ್ಯಮಗಳ ವಿನಾಶ, ಸೋಮಾರಿತನ ಮತ್ತು ಮಾನಸಿಕ ದುಃಖವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Shani","Gochara":"3","sanskrit":"स्त्रीभोगं च मनःसौख्यं इष्टकार्यार्थसिद्धिकृत्।सन्मानप्राप्तिमारोग्यं सूर्यपुत्रेतृतीयके","english":"In the third house, Shani gives conjugal pleasure, mental comfort, success in desired undertakings, honor, and health.","telugu":"దాంపత్య సుఖం, మానసిక సౌకర్యం, కోరుకున్న ప్రయత్నాలలో విజయం, గౌరవం మరియు ఆరోగ్యాన్ని ఇస్తుంది.","kannada":"ದಾಂಪತ್ಯ ಸುಖ, ಮಾನಸಿಕ ಸೌಕರ್ಯ, ಬಯಸಿದ ಉದ್ಯಮಗಳಲ್ಲಿ ಯಶಸ್ಸು, ಗೌರವ ಮತ್ತು ಆರೋಗ್ಯವನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Shani","Gochara":"4","sanskrit":"शूलवातं धनश्चेदं भयं स्वस्थानहानिकृत्।मसूरिदेहपीडादि सूर्यपुत्रे चतुर्थके","english":"In the fourth house, Shani brings bodily pain, loss of wealth, fear, loss of residence, and physical ailments.","telugu":"శరీర పీడ, సంపద నష్టం, భయం, నివాసం నష్టం మరియు శారీరక వ్యాధులను తెస్తుంది.","kannada":"ದೈಹಿಕ ನೋವು, ಸಂಪತ್ತಿನ ನಷ್ಟ, ಭಯ, ನಿವಾಸ ನಷ್ಟ ಮತ್ತು ಶಾರೀರಿಕ ಅಸ್ವಸ್ಥತೆಗಳನ್ನು ತರುತ್ತದೆ."},{"\uFEFFGraha":"Shani","Gochara":"5","sanskrit":"कार्यहानिं मनस्तापं ज्ञातिराजकलहकृत्।हीनस्त्रीभोगसंतापं पंचमस्थे यदा शनौ","english":"In the fifth house, Shani causes obstruction in work, mental distress, quarrel with relatives or rulers, and sorrow through inferior women.","telugu":"పనిలో అడ్డంకి, మానసిక ఒత్తిడి, బంధువులు లేదా పాలకులతో వాగ్వివాదం మరియు నీచ స్త్రీల ద్వారా దుఃఖాన్ని కలిగిస్తుంది.","kannada":"ಕೆಲಸದಲ್ಲಿ ಅಡಚಣೆ, ಮಾನಸಿಕ ಸಂಕಟ, ಬಂಧುಗಳು ಅಥವಾ ಆಡಳಿತಗಾರರೊಂದಿಗೆ ವಿವಾದ ಮತ್ತು ನೀಚ ಸ್ತ್ರೀಯರ ಮೂಲಕ ದುಃಖವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Shani","Gochara":"6","sanskrit":"धनधान्यादि वृद्धिं च संतोषमार्जवं तदा।स्त्रीसौख्यं गृहनिर्माणं कुर्याद्रिपुगते शनौ","english":"In the sixth house, Shani gives increase of wealth and grains, satisfaction, simplicity, conjugal happiness, and house construction.","telugu":"సంపద మరియు ధాన్యాల పెరుగుదల, సంతృప్తి, సరళత, దాంపత్య సుఖం మరియు గృహ నిర్మాణాన్ని ఇస్తుంది.","kannada":"ಸಂಪತ್ತು ಮತ್ತು ಧಾನ್ಯಗಳ ಹೆಚ್ಚಳ, ತೃಪ್ತಿ, ಸರಳತೆ, ದಾಂಪತ್ಯ ಸುಖ ಮತ್ತು ಮನೆ ನಿರ್ಮಾಣವನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Shani","Gochara":"7","sanskrit":"नानाकार्यविनाशं च देहव्यादि धनक्षयं। अर्थमूलद्वेष्ठिचिंता पीडार्ती सप्तमे शनौ","english":"In the seventh house, Shani causes destruction of works, disease, loss of wealth, quarrels over money, and mental distress.","telugu":"పనుల విధ్వంసం, వ్యాధి, సంపద నష్టం, డబ్బు పై వాగ్వివాదాలు మరియు మానసిక ఒత్తిడిని కలిగిస్తుంది.","kannada":"ಕಾರ್ಯಗಳ ವಿನಾಶ, ರೋಗ, ಸಂಪತ್ತಿನ ನಷ್ಟ, ಹಣದ ಮೇಲೆ ವಿವಾದಗಳು ಮತ್ತು ಮಾನಸಿಕ ಸಂಕಟವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Shani","Gochara":"8","sanskrit":"व्याधि पीडाप्रवासं च मनक्लेशासुखा व्ययं।अपमृत्युभयप्राप्तिः अष्टमस्थे यदा शनिः","english":"In the eighth house, Shani brings illness, travel, mental anguish, loss of comfort, and fear of untimely death.","telugu":"అనారోగ్యం, ప్రయాణం, మానసిక వేదన, సౌకర్యం నష్టం మరియు అకాల మరణ భయాన్ని తెస్తుంది.","kannada":"ಅನಾರೋಗ್ಯ, ಪ್ರಯಾಣ, ಮಾನಸಿಕ ವೇದನೆ, ಸೌಕರ್ಯದ ನಷ್ಟ ಮತ್ತು ಅಕಾಲಿಕ ಮರಣದ ಭಯವನ್ನು ತರುತ್ತದೆ."},{"\uFEFFGraha":"Shani","Gochara":"9","sanskrit":"शोकरोगमहादुःखं क्वचिदर्थःक्वचित्सुखं।सदाव्याज्यं सुतक्लेशं नवमस्थे शनैश्चरे","english":"In the ninth house, Shani causes grief, disease, great sorrow, alternating gain and loss, false accusations, and trouble through sons.","telugu":"దుఃఖం, వ్యాధి, గొప్ప శోకం, ప్రత్యామ్నాయ లాభం మరియు నష్టం, తప్పుడు ఆరోపణలు మరియు కుమారుల ద్వారా ఇబ్బందిని కలిగిస్తుంది.","kannada":"ದುಃಖ, ರೋಗ, ಮಹಾನ್ ಶೋಕ, ಪರ್ಯಾ�ಯ ಲಾಭ ಮತ್ತು ನಷ್ಟ, ತಪ್ಪು ಆರೋಪಣೆಗಳು ಮತ್ತು ಮಕ್ಕಳ ಮೂಲಕ ತೊಂದರೆಯನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Shani","Gochara":"10","sanskrit":"व्याकुला शोक संतापं पापमुद्योगविघ्नकृत्।कृषिकार्यादि विघ्नं स्यात् दशमस्थे यदा शनौ","english":"In the tenth house, Shani causes anxiety, grief, obstacles in work, sinful actions, and hindrance in agriculture or profession.","telugu":"ఆతంకం, దుఃఖం, పనిలో అడ్డంకులు, పాపకర్మలు మరియు వ్యవసాయం లేదా వృత్తిలో అడ్డంకిని కలిగిస్తుంది.","kannada":"ಆತಂಕ, ದುಃಖ, ಕೆಲಸದಲ್ಲಿ ಅಡಚಣೆಗಳು, ಪಾಪಕರ್ಮಗಳು ಮತ್ತು ಕೃಷಿ ಅಥವಾ ವೃತ್ತಿಯಲ್ಲಿ ಅಡಚಣೆಯನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Shani","Gochara":"11","sanskrit":"आरोग्यमर्थलाभं च स्त्रीपुत्रसुखवर्धनं।एकादशे चित्तशुद्धिमभीष्टार्थं शनैश्चरे","english":"In the eleventh house, Shani gives health, gain of wealth, happiness through wife and children, and fulfillment of desires with mental purity.","telugu":"ఆరోగ్యం, సంపద లాభం, భార్య మరియు పిల్లల ద్వారా సంతోషం మరియు మానసిక పవిత్రతతో కోరికల నెరవేర్పును ఇస్తుంది.","kannada":"ಆರೋಗ್ಯ, ಸಂಪತ್ತಿನ ಲಾಭ, ಹೆಂಡತಿ ಮತ್ತು ಮಕ್ಕಳ ಮೂಲಕ ಸಂತೋಷ ಮತ್ತು ಮಾನಸಿಕ ಶುದ್ಧತೆಯೊಂದಿಗೆ ಇಚ್ಛೆಗಳ ಪೂರೈಸುವಿಕೆಯನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Shani","Gochara":"12","sanskrit":"मानहानिं च संचारं कृषिभोजन मल्पशः।नित्यसंवाद दारिद्र्यं द्वादशस्थेयदा शनौ","english":"In the twelfth house, Shani brings loss of honor, excessive travel, poor food, constant disputes, and poverty.","telugu":"గౌరవం నష్టం, అధిక ప్రయాణం, పేద ఆహారం, నిరంతర వివాదాలు మరియు దారిద్య్రాన్ని తెస్తుంది.","kannada":"ಗೌರವ ನಷ್ಟ, ಅತಿಯಾದ ಪ್ರಯಾಣ, ಕಳಪೆ ಆಹಾರ, ನಿರಂತರ ವಿವಾದಗಳು ಮತ್ತು ಬಡತನವನ್ನು ತರುತ್ತದೆ."},{"\uFEFFGraha":"Rahu","Gochara":"1","sanskrit":"शतृवृद्धिर्महाभीतिः विवादं कुत्सितं स्त्रिया।स्त्रीमूलकं भवेद्दानिः।राहोर्जन्मगते फलं","english":"When Rāhu transits the natal sign, he causes increase of enemies, great fear, disgraceful disputes involving women, and loss through them.","telugu":"శత్రువుల పెరుగుదల, గొప్ప భయం, స్త్రీలతో కూడిన అప్రతిష్ట వివాదాలు మరియు వారి ద్వారా నష్టాన్ని కలిగిస్తుంది.","kannada":"ಶತ್ರುಗಳ ಹೆಚ್ಚಳ, ಮಹಾನ್ ಭಯ, ಮಹಿಳೆಯರನ್ನು ಒಳಗೊಂಡ ಅಪ್ರತಿಷ್ಠ ವಿವಾದಗಳು ಮತ್ತು ಅವರ ಮೂಲಕ ನಷ್ಟವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Rahu","Gochara":"2","sanskrit":"सदाक्लेशं वृथावैरं संतापं शौर्यनाशकृत्।संचारं स्वजनैर्द्वेषं पापचिंता धनेतपः","english":"In the second house, Rāhu causes constant distress, useless enmities, sorrow, loss of courage, frequent travel, enmity with relatives, and sinful thoughts.","telugu":"నిరంతర ఒత్తిడి, ఉపయోగం లేని శత్రుత్వాలు, దుఃఖం, ధైర్యం కోల్పోవడం, తరచుగా ప్రయాణం, బంధువులతో శత్రుత్వం మరియు పాపకరమైన ఆలోచనలను కలిగిస్తుంది.","kannada":"ನಿರಂತರ ಸಂಕಟ, ನಿರುಪಯುಕ್ತ ಶತ್ರುತ್ವಗಳು, ದುಃಖ, ಧೈರ್ಯದ ನಷ್ಟ, ಆಗಾಗ್ಗೆ ಪ್ರಯಾಣ, ಬಂಧುಗಳೊಂದಿಗೆ ಶತ್ರುತ್ವ ಮತ್ತು ಪಾಪಕರವಾದ ಆಲೋಚನೆಗಳನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Rahu","Gochara":"3","sanskrit":"अर्थलाभं मनसौख्यमिष्टसिद्धिः रिपुर्जयं।वस्त्रलाभादिसन्मानं तृतीयस्थानगे फणिः","english":"In the third house, Rāhu gives gain of wealth, mental peace, success in desires, victory over enemies, and gain of clothes and honor.","telugu":"సంపద లాభం, మానసిక శాంతి, కోరికలలో విజయం, శత్రువులపై విజయం మరియు బట్టలు మరియు గౌరవం లాభాన్ని ఇస్తుంది.","kannada":"ಸಂಪತ್ತಿನ ಲಾಭ, ಮಾನಸಿಕ ಶಾಂತಿ, ಇಚ್ಛೆಗಳಲ್ಲಿ ಯಶಸ್ಸು, ಶತ್ರುಗಳ ಮೇಲೆ ವಿಜಯ ಮತ್ತು ಬಟ್ಟೆಗಳು ಮತ್ತು ಗೌರವದ ಲಾಭವನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Rahu","Gochara":"4","sanskrit":" देहजाड्यं मनस्तापमुदरार्तिःप्रवासकृत्।बंधुमित्रसुहृद्वैरं चतुर्थे राहुसंस्थिते","english":"In the fourth house, Rāhu causes bodily dullness, mental anguish, stomach pain, travel, and quarrels with relatives and friends.","telugu":"శరీర మందత్వం, మానసిక వేదన, కడుపు నొప్పి, ప్రయాణం మరియు బంధువులు మరియు స్నేహితులతో వాగ్వివాదాలను కలిగిస్తుంది.","kannada":"ದೈಹಿಕ ಮಂದತ್ವ, ಮಾನಸಿಕ ವೇದನೆ, ಹೊಟ್ಟೆನೋವು, ಪ್ರಯಾಣ ಮತ್ತು ಬಂಧುಗಳು ಮತ್ತು ಸ್ನೇಹಿತರೊಂದಿಗೆ ವಿವಾದಗಳನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Rahu","Gochara":"5","sanskrit":"मनोजाढ्यंमहासौख्यमर्थहानिः नृपाद्भयं।दुर्व्याज्यं च शिरोरोगं पंचमस्थानगे फणिः","english":"In the fifth house, Rāhu causes dullness of mind, temporary pleasures, loss of wealth, fear from rulers, false accusations, and headache.","telugu":"మనస్సు యొక్క మందత్వం, తాత్కాలిక సుఖాలు, సంపద నష్టం, పాలకుల నుండి భయం, తప్పుడు ఆరోపణలు మరియు తలనొప్పిని కలిగిస్తుంది.","kannada":"ಮನಸ್ಸಿನ ಮಂದತ್ವ, ತಾತ್ಕಾಲಿಕ ಸುಖಗಳು, ಸಂಪತ್ತಿನ ನಷ್ಟ, ಆಡಳಿತಗಾರರಿಂದ ಭಯ, ತಪ್ಪು ಆರೋಪಣೆಗಳು ಮತ್ತು ತಲೆನೋವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Rahu","Gochara":"6","sanskrit":"वस्त्रधान्यादि लाभं च यत्नकार्यार्थसिद्धिदं।नित्यमारोग्यसंतोषं षष्टे च फणिसंस्थिते","english":"In the sixth house, Rāhu grants gain of clothes and grains, success through effort, constant health, and satisfaction.","telugu":"బట్టలు మరియు ధాన్యాల లాభం, ప్రయత్నం ద్వారా విజయం, నిరంతర ఆరోగ్యం మరియు సంతృప్తిని ఇస్తుంది.","kannada":"ಬಟ್ಟೆಗಳು ಮತ್ತು ಧಾನ್ಯಗಳ ಲಾಭ, ಪ್ರಯತ್ನದ ಮೂಲಕ ಯಶಸ್ಸು, ನಿರಂತರ ಆರೋಗ್ಯ ಮತ್ತು ತೃಪ್ತಿಯನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Rahu","Gochara":"7","sanskrit":"दारापीडा चोरबाधा दूरसंचारमार्तिदं।वारस्त्री योगसंतापं। सप्तमस्थे यदा फणिः","english":"In the seventh house, Rāhu brings distress through spouse, danger from thieves, travel, and troubles due to association with other women.","telugu":"జీవిత సాథీ ద్వారా ఒత్తిడి, దొంగల నుండి ప్రమాదం, ప్రయాణం మరియు ఇతర మహిళల సహవాసం వలన ఇబ్బందులను కలిగిస్తుంది.","kannada":"ಜೀವನಸಂಗಾತಿಯ ಮೂಲಕ ಸಂಕಟ, ಕಳ್ಳರಿಂದ ಅಪಾಯ, ಪ್ರಯಾಣ ಮತ್ತು ಇತರ ಮಹಿಳೆಯರ ಸಹವಾಸದಿಂದ ತೊಂದರೆಗಳನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Rahu","Gochara":"8","sanskrit":"कार्यनाशं मनस्तापं देहजाड्यमपाध्वनिः। जायापुत्रार्थहानिस्यात् अष्टमेच यदा फणिः","english":"In the eighth house, Rāhu causes failure in undertakings, mental pain, bodily dullness, and loss related to wife or children.","telugu":"ప్రయత్నాలలో వైఫల్యం, మానసిక నొప్పి, శరీర మందత్వం మరియు భార్య లేదా పిల్లలకు సంబంధించిన నష్టాన్ని కలిగిస్తుంది.","kannada":"ಉದ್ಯಮಗಳಲ್ಲಿ ವೈಫಲ್ಯ, ಮಾನಸಿಕ ನೋವು, ದೈಹಿಕ ಮಂದತ್ವ ಮತ್ತು ಹೆಂಡತಿ ಅಥವಾ ಮಕ್ಕಳಿಗೆ ಸಂಬಂಧಿಸಿದ ನಷ್ಟವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Rahu","Gochara":"9","sanskrit":"आपदं भेद दोषं च आर्तिदं दारापीडनं।अमात्याज्ञातिवैरं च नवमस्थेयदा फणिः","english":"In the ninth house, Rāhu brings calamities, deceit, distress, suffering through wife, and quarrels with officials and relatives.","telugu":"విపత్తులు, మోసం, ఒత్తిడి, భార్య ద్వారా బాధ మరియు అధికారులు మరియు బంధువులతో వాగ్వివాదాలను తెస్తుంది.","kannada":"ವಿಪತ್ತುಗಳು, ವಂಚನೆ, ಸಂಕಟ, ಹೆಂಡತಿಯ ಮೂಲಕ ಬಾಧೆ ಮತ್ತು ಅಧಿಕಾರಿಗಳು ಮತ್ತು ಬಂಧುಗಳೊಂದಿಗೆ ವಿವಾದಗಳನ್ನು ತರುತ್ತದೆ."},{"\uFEFFGraha":"Rahu","Gochara":"10","sanskrit":"व्यसनं भेददोषार्तिं दुरितं कार्यनाशनं।बुद्धिभ्रंशं विवादं च  दशमस्थेयदा फणिः","english":"In the tenth house, Rāhu gives addictions, deceit, sorrow, loss in work, confusion of mind, and disputes.","telugu":"వ్యసనాలు, మోసం, దుఃఖం, పనిలో నష్టం, మనస్సు యొక్క గందరగోళం మరియు వివాదాలను కలిగిస్తుంది.","kannada":"ವ್ಯಸನಗಳು, ವಂಚನೆ, ದುಃಖ, ಕೆಲಸದಲ್ಲಿ ನಷ್ಟ, ಮನಸ್ಸಿನ ಗೊಂದಲ ಮತ್ತು ವಿವಾದಗಳನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Rahu","Gochara":"11","sanskrit":"अर्थलाभमरोगत्वं जायापुत्रविवर्धनं।गतकार्यपलावाप्तिः राहोर्लाभगते फलं","english":"In the eleventh house, Rāhu gives gain of wealth, health, happiness through wife and children, and success in past efforts.","telugu":"సంపద లాభం, ఆరోగ్యం, భార్య మరియు పిల్లల ద్వారా సంతోషం మరియు గత ప్రయత్నాలలో విజయాన్ని ఇస్తుంది.","kannada":"ಸಂಪತ್ತಿನ ಲಾಭ, ಆರೋಗ್ಯ, ಹೆಂಡತಿ ಮತ್ತು ಮಕ್ಕಳ ಮೂಲಕ ಸಂತೋಷ ಮತ್ತು ಹಿಂದಿನ ಪ್ರಯತ್ನಗಳ ಅರಿವನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Rahu","Gochara":"12","sanskrit":"बंधुमित्रनृपद्वेषं शुभहानि मनोरुजं।प्रवासं वृत्तिहानिस्यात् द्वादशस्थेयदा पणिः","english":"In the twelfth house, Rāhu causes enmity with relatives and rulers, loss of prosperity, mental distress, foreign residence, and loss of livelihood.","telugu":"బంధువులు మరియు పాలకులతో శత్రుత్వం, శ్రేయస్సు నష్టం, మానసిక ఒత్తిడి, విదేశీ నివాసం మరియు జీవనోపాధి నష్టాన్ని కలిగిస్తుంది.","kannada":"ಬಂಧುಗಳು ಮತ್ತು ಆಡಳಿತಗಾರರೊಂದಿಗೆ ಶತ್ರುತ್ವ, ಶ್ರೇಯಸ್ಸಿನ ನಷ್ಟ, ಮಾನಸಿಕ ಸಂಕಟ, ವಿದೇಶಿ ನಿವಾಸ ಮತ್ತು ಜೀವನೋಪಾಧಿ ನಷ್ಟವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Ketu","Gochara":"1","sanskrit":"शतृवृद्धिर्महाभीतिः विवादं कुत्सितं स्त्रिया।स्त्रीमूलकं भवेद्दानिः।केतोर्जन्मगते फलं","english":"When Ketu transits the natal sign, he brings increase of enemies, great fear, disgraceful disputes involving women, and losses through them.","telugu":"శత్రువుల పెరుగుదల, గొప్ప భయం, స్త్రీలతో కూడిన అప్రతిష్ట వివాదాలు మరియు వారి ద్వారా నష్టాలను కలిగిస్తుంది.","kannada":"ಶತ್ರುಗಳ ಹೆಚ್ಚಳ, ಮಹಾನ್ ಭಯ, ಮಹಿಳೆಯರನ್ನು ಒಳಗೊಂಡ ಅಪ್ರತಿಷ್ಠ ವಿವಾದಗಳು ಮತ್ತು ಅವರ ಮೂಲಕ ನಷ್ಟಗಳನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Ketu","Gochara":"2","sanskrit":"सदाक्लेशं वृथावैरं संतापं शौर्यनाशकृत्।संचारं स्वजनैर्द्वेषं पापचिंता धनेतपः","english":"In the second house, Ketu causes constant trouble, futile enmities, loss of courage, travel, enmity with relatives, and sinful thoughts.","telugu":"నిరంతర ఇబ్బంది, వ్యర్థమైన శత్రుత్వాలు, ధైర్యం కోల్పోవడం, ప్రయాణం, బంధువులతో శత్రుత్వం మరియు పాపకరమైన ఆలోచనలను కలిగిస్తుంది.","kannada":"ನಿರಂತರ ತೊಂದರೆ, ವ್ಯರ್ಥ ಶತ್ರುತ್ವಗಳು, ಧೈರ್ಯದ ನಷ್ಟ, ಪ್ರಯಾಣ, ಬಂಧುಗಳೊಂದಿಗೆ ಶತ್ರುತ್ವ ಮತ್ತು ಪಾಪಕರವಾದ ಆಲೋಚನೆಗಳನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Ketu","Gochara":"3","sanskrit":"अर्थलाभं मनसौख्यमिष्टसिद्धिः रिपुर्जयं।वस्त्रलाभादिसन्मानं तृतीयस्थानगे केतुः","english":"In the third house, Ketu brings gain of wealth, mental happiness, success in desires, victory over enemies, and gain of clothes and honor.","telugu":"సంపద లాభం, మానసిక సంతోషం, కోరికలలో విజయం, శత్రువులపై విజయం మరియు బట్టలు మరియు గౌరవం లాభాన్ని తెస్తుంది.","kannada":"ಸಂಪತ್ತಿನ ಲಾಭ, ಮಾನಸಿಕ ಸಂತೋಷ, ಇಚ್ಛೆಗಳಲ್ಲಿ ಯಶಸ್ಸು, ಶತ್ರುಗಳ ಮೇಲೆ ವಿಜಯ ಮತ್ತು ಬಟ್ಟೆಗಳು ಮತ್ತು ಗೌರವದ ಲಾಭವನ್ನು ತರುತ್ತದೆ."},{"\uFEFFGraha":"Ketu","Gochara":"4","sanskrit":" देहजाड्यं मनस्तापमुदरार्तिःप्रवासकृत्।बंधुमित्रसुहृद्वैरं चतुर्थे केतुसंस्थिते","english":"In the fourth house, Ketu causes bodily dullness, mental distress, stomach pain, travel, and quarrels with relatives and friends.","telugu":"శరీర మందత్వం, మానసిక ఒత్తిడి, కడుపు నొప్పి, ప్రయాణం మరియు బంధువులు మరియు స్నేహితులతో వాగ్వివాదాలను కలిగిస్తుంది.","kannada":"ದೈಹಿಕ ಮಂದತ್ವ, ಮಾನಸಿಕ ಸಂಕಟ, ಹೊಟ್ಟೆನೋವು, ಪ್ರಯಾಣ ಮತ್ತು ಬಂಧುಗಳು ಮತ್ತು ಸ್ನೇಹಿತರೊಂದಿಗೆ ವಿವಾದಗಳನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Ketu","Gochara":"5","sanskrit":"मनोजाढ्यंमहासौख्यमर्थहानिः नृपाद्भयं।दुर्व्याज्यं च शिरोरोगं पंचमस्थानगे केतुः","english":"In the fifth house, Ketu causes dullness of mind, temporary pleasures, loss of wealth, fear from rulers, false accusations, and headache.","telugu":"మనస్సు యొక్క మందత్వం, తాత్కాలిక సుఖాలు, సంపద నష్టం, పాలకుల నుండి భయం, తప్పుడు ఆరోపణలు మరియు తలనొప్పిని కలిగిస్తుంది.","kannada":"ಮನಸ್ಸಿನ ಮಂದತ್ವ, ತಾತ್ಕಾಲಿಕ ಸುಖಗಳು, ಸಂಪತ್ತಿನ ನಷ್ಟ, ಆಡಳಿತಗಾರರಿಂದ ಭಯ, ತಪ್ಪು ಆರೋಪಣೆಗಳು ಮತ್ತು ತಲೆನೋವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Ketu","Gochara":"6","sanskrit":"वस्त्रधान्यादि लाभं च यत्नकार्यार्थसिद्धिदं।नित्यमारोग्यसंतोषं षष्टे च केतुसंस्थिते","english":"In the sixth house, Ketu gives gain of clothes and grains, success through effort, constant health, and satisfaction.","telugu":"బట్టలు మరియు ధాన్యాల లాభం, ప్రయత్నం ద్వారా విజయం, నిరంతర ఆరోగ్యం మరియు సంతృప్తిని ఇస్తుంది.","kannada":"ಬಟ್ಟೆಗಳು ಮತ್ತು ಧಾನ್ಯಗಳ ಲಾಭ, ಪ್ರಯತ್ನದ ಮೂಲಕ ಯಶಸ್ಸು, ನಿರಂತರ ಆರೋಗ್ಯ ಮತ್ತು ತೃಪ್ತಿಯನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Ketu","Gochara":"7","sanskrit":"दारापीडा चोरबाधा दूरसंचारमार्तिदं।वारस्त्री योगसंतापं। सप्तमस्थे यदा केतुः","english":"In the seventh house, Ketu brings distress through spouse, danger from thieves, travel, and trouble from illicit associations.","telugu":"జీవిత సాథీ ద్వారా ఒత్తిడి, దొంగల నుండి ప్రమాదం, ప్రయాణం మరియు అక్రమ సంబంధాల నుండి ఇబ్బందిని కలిగిస్తుంది.","kannada":"ಜೀವನಸಂಗಾತಿಯ ಮೂಲಕ ಸಂಕಟ, ಕಳ್ಳರಿಂದ ಅಪಾಯ, ಪ್ರಯಾಣ ಮತ್ತು ಅಕ್ರಮ ಸಂಬಂಧಗಳಿಂದ ತೊಂದರೆಯನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Ketu","Gochara":"8","sanskrit":"कार्यनाशं मनस्तापं देहजाड्यमपाध्वनिः। जायापुत्रार्थहानिस्यात् अष्टमेच यदा केतुः","english":"In the eighth house, Ketu causes failure in undertakings, mental anguish, bodily dullness, and loss related to wife or children.","telugu":"ప్రయత్నాలలో వైఫల్యం, మానసిక వేదన, శరీర మందత్వం మరియు భార్య లేదా పిల్లలకు సంబంధించిన నష్టాన్ని కలిగిస్తుంది.","kannada":"ಉದ್ಯಮಗಳಲ್ಲಿ ವೈಫಲ್ಯ, ಮಾನಸಿಕ ವೇದನೆ, ದೈಹಿಕ ಮಂದತ್ವ ಮತ್ತು ಹೆಂಡತಿ ಅಥವಾ ಮಕ್ಕಳಿಗೆ ಸಂಬಂಧಿಸಿದ ನಷ್ಟವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Ketu","Gochara":"9","sanskrit":"आपदं भेद दोषं च आर्तिदं दारापीडनं।अमात्याज्ञातिवैरं च नवमस्थेयदा केतुः","english":"In the ninth house, Ketu causes calamities, deceit, suffering through wife, and quarrels with officials and relatives.","telugu":"విపత్తులు, మోసం, భార్య ద్వారా బాధ మరియు అధికారులు మరియు బంధువులతో వాగ్వివాదాలను కలిగిస్తుంది.","kannada":"ವಿಪತ್ತುಗಳು, ವಂಚನೆ, ಹೆಂಡತಿಯ ಮೂಲಕ ಬಾಧೆ ಮತ್ತು ಅಧಿಕಾರಿಗಳು ಮತ್ತು ಬಂಧುಗಳೊಂದಿಗೆ ವಿವಾದಗಳನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Ketu","Gochara":"10","sanskrit":"व्यसनं भेददोषार्तिं दुरितं कार्यनाशनं।बुद्धिभ्रंशं विवादं च  दशमस्थेयदा केतुः","english":"In the tenth house, Ketu gives addictions, deceit, sorrow, destruction of undertakings, confusion of mind, and quarrels.","telugu":"వ్యసనాలు, మోసం, దుఃఖం, ప్రయత్నాల విధ్వంసం, మనస్సు యొక్క గందరగోళం మరియు వాగ్వివాదాలను ఇస్తుంది.","kannada":"ವ್ಯಸನಗಳು, ವಂಚನೆ, ದುಃಖ, ಉದ್ಯಮಗಳ ವಿನಾಶ, ಮನಸ್ಸಿನ ಗೊಂದಲ ಮತ್ತು ವಾಗ್ವಿವಾದಗಳನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Ketu","Gochara":"11","sanskrit":"अर्थलाभमरोगत्वं जायापुत्रविवर्धनं।गतकार्यपलावाप्तिः केतोर्लाभगते फलं","english":"In the eleventh house, Ketu gives gain of wealth, health, growth of wife and children, and realization of past efforts.","telugu":"సంపద లాభం, ఆరోగ్యం, భార్య మరియు పిల్లల వృద్ధి మరియు గత ప్రయత్నాల ప్రతిఫలాన్ని ఇస్తుంది.","kannada":"ಸಂಪತ್ತಿನ ಲಾಭ, ಆರೋಗ್ಯ, ಹೆಂಡತಿ ಮತ್ತು ಮಕ್ಕಳ ಬೆಳವಣಿಗೆ ಮತ್ತು ಹಿಂದಿನ ಪ್ರಯತ್ನಗಳ ಪ್ರತಿಫಲವನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Ketu","Gochara":"12","sanskrit":"बंधुमित्रनृपद्वेषं शुभहानि मनोरुजं।प्रवासं वृत्तिहानिस्यात् द्वादशस्थेयदा केतुः","english":"In the twelfth house, Ketu causes enmity with relatives and rulers, loss of good fortune, mental pain, foreign residence, and loss of livelihood.","telugu":"బంధువులు మరియు పాలకులతో శత్రుత్వం, మంచి అదృష్టం నష్టం, మానసిక నొప్పి, విదేశీ నివాసం మరియు జీవనోపాధి నష్టాన్ని కలిగిస్తుంది.","kannada":"ಬಂಧುಗಳು ಮತ್ತು ಆಡಳಿತಗಾರರೊಂದಿಗೆ ಶತ್ರುತ್ವ, ಒಳ್ಳೆಯ ಅದೃಷ್ಟ ನಷ್ಟ, ಮಾನಸಿಕ ನೋವು, ವಿದೇಶಿ ನಿವಾಸ ಮತ್ತು ಜೀವನೋಪಾಧಿ ನಷ್ಟವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"","Gochara":"","sanskrit":"","english":"","telugu":"","kannada":""},{"\uFEFFGraha":"","Gochara":"","sanskrit":"","english":"","telugu":"","kannada":""},{"\uFEFFGraha":"","Gochara":"","sanskrit":"","english":"","telugu":"","kannada":""}]');
+gocharaDataRaw.map((item) => {
+  const grahaKey = Object.keys(item).find((k) => k.replace(/^\uFEFF/, "").trim().toLowerCase() === "graha") || "Graha";
+  return {
+    planet: String(item[grahaKey] || "").trim(),
+    house: Number(item["Gochara"] || 0),
+    sanskrit: String(item["sanskrit"] || "").trim(),
+    english: String(item["english"] || "").trim(),
+    telugu: String(item["telugu"] || "").trim(),
+    kannada: String(item["kannada"] || "").trim()
+  };
+}).filter((row) => Boolean(row.planet && row.house));
+const PLANETS_LIST = [
+  "Sun",
+  "Moon",
+  "Mars",
+  "Mercury",
+  "Jupiter",
+  "Venus",
+  "Saturn",
+  "Rahu",
+  "Ketu"
+];
+const PLANET_DISPLAY_NAMES = {
+  Sun: { name: "Surya", sanskrit: "Surya", abbr: "Su" },
+  Moon: { name: "Chandra", sanskrit: "Chandra", abbr: "Ch" },
+  Mars: { name: "Kuja", sanskrit: "Kuja", abbr: "Ku" },
+  Mercury: { name: "Budha", sanskrit: "Budha", abbr: "Bu" },
+  Jupiter: { name: "Guru", sanskrit: "Guru", abbr: "Gu" },
+  Venus: { name: "Sukra", sanskrit: "Sukra", abbr: "Sk" },
+  Saturn: { name: "Shani", sanskrit: "Shani", abbr: "Sa" },
+  Rahu: { name: "Rahu", sanskrit: "Rahu", abbr: "Ra" },
+  Ketu: { name: "Ketu", sanskrit: "Ketu", abbr: "Ke" }
+};
+const VEDHA_MAP = {
+  Sun: { 3: 9, 6: 12, 10: 4, 11: 5 },
+  Moon: { 1: 5, 3: 9, 6: 12, 7: 2, 10: 4, 11: 8 },
+  Mars: { 3: 12, 6: 9, 11: 5 },
+  Mercury: { 2: 5, 4: 3, 6: 9, 8: 1, 10: 8, 11: 12 },
+  Jupiter: { 2: 12, 5: 4, 7: 3, 9: 10, 11: 8 },
+  Venus: { 1: 8, 2: 7, 3: 1, 4: 10, 5: 9, 8: 5, 9: 11, 11: 6, 12: 3 },
+  Saturn: { 3: 12, 6: 9, 11: 5 },
+  Rahu: { 3: 12, 6: 9, 11: 5 },
+  Ketu: { 3: 12, 6: 9, 11: 5 }
+};
+const VAMA_VEDHA_MAP = (() => {
+  const result = {};
+  for (const p of PLANETS_LIST) {
+    result[p] = {};
+    const map = VEDHA_MAP[p] || {};
+    for (const [goodH, obsH] of Object.entries(map)) {
+      result[p][obsH] = Number(goodH);
+    }
+  }
+  return result;
+})();
+const VEDHA_EXCEPTIONS = {
+  Sun: ["Saturn"],
+  Saturn: ["Sun"],
+  Moon: ["Mercury"],
+  Mercury: ["Moon"]
+};
+function traceVedha(planetId, transitHouseFromMoon, transitPlanetsMap, natalMoonRasiIndex) {
+  const forwardHouse = VEDHA_MAP[planetId]?.[transitHouseFromMoon];
+  const pairedHouse = forwardHouse ?? VAMA_VEDHA_MAP[planetId]?.[transitHouseFromMoon];
+  const isVamaPair = forwardHouse === void 0 && pairedHouse !== void 0;
+  const pairedRashi = pairedHouse === void 0 ? void 0 : (natalMoonRasiIndex + pairedHouse - 1) % 12;
+  const exceptions = VEDHA_EXCEPTIONS[planetId] || [];
+  const eligible = [];
+  const excluded = [];
+  for (const [p, rasi] of Object.entries(transitPlanetsMap)) {
+    if (pairedRashi === void 0 || rasi !== pairedRashi || p === planetId) continue;
+    (exceptions.includes(p) ? excluded : eligible).push(p);
+  }
+  const obstructingPlanets = eligible.map((id) => PLANET_DISPLAY_NAMES[id].sanskrit);
+  const hasVedha = obstructingPlanets.length > 0;
+  const isVama = hasVedha && isVamaPair;
+  const result = {
+    hasVedha,
+    isVama,
+    obstructingPlanets,
+    text: hasVedha ? `${isVama ? "Vama Vedha" : "Vedha"} by ${obstructingPlanets.join(", ")}` : "-"
+  };
+  return { pairedHouse, pairedRashi, isVamaPair, eligible, excluded, result };
+}
+function calculateVedha(planetId, transitHouseFromMoon, transitPlanetsMap, natalMoonRasiIndex) {
+  return traceVedha(planetId, transitHouseFromMoon, transitPlanetsMap, natalMoonRasiIndex).result;
 }
 const FINDER_MASA_LABEL = "Maasa";
 const PANCHANGA_CHECKS = [
@@ -7297,51 +7923,6 @@ function getFinderConditionGroups() {
 getFinderConditionGroups();
 const BIRTH_CUSTOM_FIELD_GROUPS = CUSTOM_FIELD_GROUPS.filter(({ fields: fields2 }) => !fields2.some(({ key }) => key.includes("Bala:"))).map((group) => group.fields[0].bhava ? { ...group, title: group.title.replace("Muhurtha time", "event time") } : group);
 new Set(BIRTH_CUSTOM_FIELD_GROUPS.flatMap(({ fields: fields2 }) => fields2.map(({ key }) => key)));
-const gocharaDataRaw = /* @__PURE__ */ JSON.parse('[{"\uFEFFGraha":"Surya","Gochara":"1","sanskrit":"देहार्ति सर्वसंतापं कालातिक्रम भोजनं।बंधुमित्रसुहृद्वैरं ।जन्मराशिगते फलं","english":"When the Surya transits the natal sign (Janma Rāśi), it brings bodily suffering, various afflictions, delays or irregularity in food and routines, and conflicts with relatives, friends, and well-wishers.","telugu":"శరీర పీడ, వివిధ ఆటబాటలు, ఆహారం మరియు దినచర్యలలో ఆలస్యం లేదా అనియమితత్వం, మరియు బంధువులు, స్నేహితులు మరియు శుభాకాంక్షులతో వివాదాలు కలిగిస్తుంది.","kannada":"ಶರೀರ ಪೀಡೆ, ವಿವಿಧ ತೊಂದರೆಗಳು, ಆಹಾರ ಮತ್ತು ದಿನಚರ್ಯೆಯಲ್ಲಿ ವಿಳಂಬ ಅಥವಾ ಅನಿಯಮಿತತೆ, ಮತ್ತು ಬಂಧುಗಳು, ಸ್ನೇಹಿತರು ಮತ್ತು ಶುಭಾಕಾಂಕ್ಷಿಗಳೊಂದಿಗೆ ವಿವಾದಗಳನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Surya","Gochara":"2","sanskrit":"हीनत्वं दुष्टसंसर्गं।मनस्तापं शिरोव्यथा।निष्ठूरं वाणिजे चैव स्वयं पीडा द्वितीयके","english":"In the second house from the natal Chandra, the Surya causes feelings of inferiority, association with wicked people, mental distress, headache, harsh speech, and self-afflicted troubles.","telugu":"అప్రతిష్ట భావన, దుష్టుల సహవాసం, మానసిక ఒత్తిడి, తలనొప్పి, కఠోరమైన ప్రసంగం మరియు స్వీయ-ఏర్పడిన ఇబ్బందులను కలిగిస్తుంది.","kannada":"ಚಂದ್ರನಿಂದ ಎರಡನೇ ಭಾವದಲ್ಲಿ, ಸೂರ್ಯನು ಅಪ್ರತಿಷ್ಠೆಯ ಭಾವನೆ, ದುಷ್ಟರ ಸಹವಾಸ, ಮಾನಸಿಕ ಸಂಕಟ, ತಲೆನೋವು, ಕಠೋರವಾದ ಮಾತು ಮತ್ತು ಸ್ವಯಂ-ಸೃಷ್ಟಿಯ ತೊಂದರೆಗಳನ್ನು ಉಂಟುಮಾಡುತ್ತಾನೆ."},{"\uFEFFGraha":"Surya","Gochara":"3","sanskrit":"आरोग्यं नित्यसंतोषं।बंधुपुत्रसमागमं।अर्थलाभादि सन्मानं।इष्टसिद्दिः तृतीयके","english":"When transiting the third house, the Surya grants good health, constant satisfaction, reunion with relatives and children, financial gains, respect, and fulfillment of desires.","telugu":"మంచి ఆరోగ్యం, నిరంతర సంతృప్తి, బంధువులు మరియు పిల్లలతో కలయిక, ఆర్థిక లాభాలు, గౌరవం మరియు కోరికల నెరవేర్పును ఇస్తుంది.","kannada":"ಮೂರನೇ ಭಾವದಲ್ಲಿ, ಸೂರ್ಯನು ಉತ್ತಮ ಆರೋಗ್ಯ, ನಿರಂತರ ತೃಪ್ತಿ, ಬಂಧುಗಳು ಮತ್ತು ಮಕ್ಕಳೊಂದಿಗೆ ಮರುಭೇಟಿ, ಆರ್ಥಿಕ ಲಾಭ, ಗೌರವ ಮತ್ತು ಇಚ್ಛೆಗಳ ಪೂರೈಸುವಿಕೆಯನ್ನು ನೀಡುತ್ತಾನೆ."},{"\uFEFFGraha":"Surya","Gochara":"4","sanskrit":"बंधुद्वेषं गृहछिद्रं।सौख्यं पायसभोजनं।प्रयाणविघ्नमाप्नोति।चतुर्थे रविसंयुते","english":"In the fourth house, the Surya brings quarrels with relatives, domestic disturbances, enjoyment of rich food (like milk and sweets), but also obstacles to travel.","telugu":"బంధువులతో వాగ్వివాదాలు, కుటుంబ సమస్యలు, గొప్ప ఆహారం (పాలు, మిఠాయిలు వంటివి) ఆస్వాదన, కానీ ప్రయాణాలకు అడ్డంకులు కలిగిస్తుంది.","kannada":"ನಾಲ್ಕನೇ ಭಾವದಲ್ಲಿ, ಸೂರ್ಯನು ಬಂಧುಗಳೊಂದಿಗೆ ಜಗಳ, ಕುಟುಂಬದ ಅಶಾಂತಿ, ಶ್ರೀಮಂತ ಆಹಾರದ (ಹಾಲು, ಸಿಹಿತಿಂಡಿಗಳಂತಹ) ಆನಂದ, ಆದರೆ ಪ್ರಯಾಣಕ್ಕೆ ಅಡಚಣೆಗಳನ್ನು ತರುತ್ತಾನೆ."},{"\uFEFFGraha":"Surya","Gochara":"5","sanskrit":"आलस्यं च मनस्तापं।सर्वक्लेशं धनव्ययं।बुद्धिचांचल्यकार्याणि।पंचमे गमनागमः","english":"In the fifth house, the Surya gives laziness, mental distress, various difficulties, financial loss, unsteady intellect, and frequent movement or instability.","telugu":"సోమారితనం, మానసిక ఒత్తిడి, వివిధ ఇబ్బందులు, ఆర్థిక నష్టం, అస్థిరమైన బుద్ధి మరియు తరచుగా కదలిక లేదా అస్థిరత్వాన్ని ఇస్తుంది.","kannada":"ಐದನೇ ಭಾವದಲ್ಲಿ, ಸೂರ್ಯನು ಸೋಮಾರಿತನ, ಮಾನಸಿಕ ಸಂಕಟ, ವಿವಿಧ ತೊಂದರೆಗಳು, ಆರ್ಥಿಕ ನಷ್ಟ, ಅಸ್ಥಿರ ಬುದ್ಧಿ ಮತ್ತು ಆಗಾಗ್ಗೆ ಚಲನೆ ಅಥವಾ ಅಸ್ಥಿರತೆಯನ್ನು ನೀಡುತ್ತಾನೆ."},{"\uFEFFGraha":"Surya","Gochara":"6","sanskrit":"षष्ठेरवौ सुसौख्यार्थं।यत्नकार्यार्थसाधनं।देहारोग्यादि संतोषं।वस्त्रधान्यादिलाभकृत्","english":"When the Surya transits the sixth house, it produces comfort, success through effort, bodily health, satisfaction, and gain of clothes and grains.","telugu":"సౌకర్యం, ప్రయత్నం ద్వారా విజయం, శరీర ఆరోగ్యం, సంతృప్తి మరియు బట్టలు మరియు ధాన్యాల లాభాన్ని కలిగిస్తుంది.","kannada":"ಆರನೇ ಭಾವದಲ್ಲಿ, ಸೂರ್ಯನು ಸೌಕರ್ಯ, ಪ್ರಯತ್ನದ ಮೂಲಕ ಯಶಸ್ಸು, ದೈಹಿಕ ಆರೋಗ್ಯ, ತೃಪ್ತಿ ಮತ್ತು ಬಟ್ಟೆ ಮತ್ತು ಧಾನ್ಯಗಳ ಲಾಭವನ್ನು ಉಂಟುಮಾಡುತ್ತಾನೆ."},{"\uFEFFGraha":"Surya","Gochara":"7","sanskrit":"सामंतजेन च द्वेषं।दारापीडा सदामयं।उत्साहभंगकार्याणि।गोचारे सप्तमे रवौ","english":"In the seventh house, the Surya causes enmity with powerful people, distress through spouse, constant illness, loss of enthusiasm, and hindrance in works.","telugu":"శక్తివంతులైన వ్యక్తులతో శత్రుత్వం, జీవిత సాథీ ద్వారా బాధ, నిరంతర అనారోగ్యం, ఉత్సాహం కోల్పోవడం మరియు పనులలో అడ్డంకిని కలిగిస్తుంది.","kannada":"ಏಳನೇ ಭಾವದಲ್ಲಿ, ಸೂರ್ಯನು ಶಕ್ತಿಶಾಲಿ ಜನರೊಂದಿಗೆ ಶತ್ರುತ್ವ, ಜೀವನಸಂಗಾತಿಯಿಂದ ಸಂಕಟ, ನಿರಂತರ ಅನಾರೋಗ್ಯ, ಉತ್ಸಾಹದ ನಷ್ಟ ಮತ್ತು ಕಾರ್ಯಗಳಲ್ಲಿ ಅಡಚಣೆಯನ್ನು ಉಂಟುಮಾಡುತ್ತಾನೆ."},{"\uFEFFGraha":"Surya","Gochara":"8","sanskrit":"दुर्दोषं शतृसंवादं।गमनागमने व्यथा।दुःखवार्ता?सुखंचैव।अष्टमस्ते यदा रविः ","english":"In the eighth house, the Surya gives faults, quarrels with enemies, difficulties in travel, and both sorrowful news and some mixed happiness.","telugu":"దోషాలు, శత్రువులతో వాగ్వివాదాలు, ప్రయాణంలో ఇబ్బందులు, మరియు దుఃఖకరమైన వార్తలు మరియు కొన్ని మిశ్రమ సంతోషాన్ని ఇస్తుంది.","kannada":"ಎಂಟನೇ ಭಾವದಲ್ಲಿ, ಸೂರ್ಯನು ದೋಷಗಳು, ಶತ್ರುಗಳೊಂದಿಗೆ ವಾಗ್ವಾದಗಳು, ಪ್ರಯಾಣದಲ್ಲಿ ತೊಂದರೆಗಳು ಮತ್ತು ದುಃಖದ ಸುದ್ದಿ ಮತ್ತು ಕೆಲವು ಮಿಶ್ರ ಸಂತೋಷವನ್ನು ನೀಡುತ್ತಾನೆ."},{"\uFEFFGraha":"Surya","Gochara":"9","sanskrit":"निरपराध कलहं।दुर्दोषं तनुपीडनं।पुण्यलाभमर्थलाभं च।नवमे ग्रहनायके","english":"When the Surya transits the ninth house, it brings undeserved quarrels, bodily afflictions, but also gains of merit (puṇya) and wealth.","telugu":"అర్హత లేని వాగ్వివాదాలు, శరీర పీడ, కానీ పుణ్యం మరియు సంపద లాభాలను కలిగిస్తుంది.","kannada":"ಒಂಬತ್ತನೇ ಭಾವದಲ್ಲಿ, ಸೂರ್ಯನು ಅರ್ಹತೆಯಿಲ್ಲದ ವಾಗ್ವಿವಾದಗಳು, ದೈಹಿಕ ಪೀಡೆ, ಆದರೆ ಪುಣ್ಯ ಮತ್ತು ಸಂಪತ್ತಿನ ಲಾಭಗಳನ್ನು ತರುತ್ತಾನೆ."},{"\uFEFFGraha":"Surya","Gochara":"10","sanskrit":"सर्वसिद्धिः सदारोग्यं।बंधुमित्रसमागमं।राजदर्शनसल्लापं। शुभं स्याद्दशमे रविः","english":"In the tenth house, the Surya grants success in all undertakings, constant health, reunion with friends and relatives, and favorable contact with authorities or rulers.","telugu":"అన్ని ప్రయత్నాలలో విజయం, నిరంతర ఆరోగ్యం, స్నేహితులు మరియు బంధువులతో కలయిక, మరియు అధికారులు లేదా పాలకులతో అనుకూలమైన సంప్రదింపులను ఇస్తుంది.","kannada":"ಹತ್ತನೇ ಭಾವದಲ್ಲಿ, ಸೂರ್ಯನು ಎಲ್ಲಾ ಉದ್ಯಮಗಳಲ್ಲಿ ಯಶಸ್ಸು, ನಿರಂತರ ಆರೋಗ್ಯ, ಸ್ನೇಹಿತರು ಮತ್ತು ಬಂಧುಗಳೊಂದಿಗೆ ಮರುಭೇಟಿ ಮತ್ತು ಅಧಿಕಾರಿಗಳು ಅಥವಾ ಆಡಳಿತಗಾರರೊಂದಿಗೆ ಅನುಕೂಲಕರ ಸಂಪರ್ಕವನ್ನು ನೀಡುತ್ತಾನೆ."},{"\uFEFFGraha":"Surya","Gochara":"11","sanskrit":"सौख्यार्थ नित्यसंतोषं।कीर्तिस्तेजोधृतिर्बलं।यत्नकार्यानुकूलं च।भूलाभं लाभगे रवौ","english":"In the eleventh house, the Surya gives happiness, constant satisfaction, fame, brilliance, courage, favorable outcomes in undertakings, and gain of wealth or property.","telugu":"సంతోషం, నిరంతర సంతృప్తి, కీర్తి, తేజస్సు, ధైర్యం, ప్రయత్నాలలో అనుకూల ఫలితాలు మరియు సంపద లేదా ఆస్తి లాభాన్ని ఇస్తుంది.","kannada":"ಹನ್ನೊಂದನೇ ಭಾವದಲ್ಲಿ, ಸೂರ್ಯನು ಸಂತೋಷ, ನಿರಂತರ ತೃಪ್ತಿ, ಖ್ಯಾತಿ, ತೇಜಸ್ಸು, ಧೈರ್ಯ, ಉದ್ಯಮಗಳಲ್ಲಿ ಅನುಕೂಲಕರ ಫಲಿತಾಂಶಗಳು ಮತ್ತು ಸಂಪತ್ತು ಅಥವಾ ಆಸ್ತಿಯ ಲಾಭವನ್ನು ನೀಡುತ್ತಾನೆ."},{"\uFEFFGraha":"Surya","Gochara":"12","sanskrit":"स्थाननाशं महारोगं।बंधुद्वेषं धनव्ययं।प्राणापायमवाप्नोति।अवमानं व्ययेरवौ","english":"In the twelfth house, the Surya causes loss of position, serious illness, quarrels with relatives, loss of money, danger to life, and humiliation.","telugu":"స్థానం కోల్పోవడం, తీవ్రమైన అనారోగ్యం, బంధువులతో వాగ్వివాదాలు, డబ్బు నష్టం, జీవితానికి ప్రమాదం మరియు అవమానాన్ని కలిగిస్తుంది.","kannada":"ಹನ್ನೆರಡನೇ ಭಾವದಲ್ಲಿ, ಸೂರ್ಯನು ಸ್ಥಾನನಷ್ಟ, ಗಂಭೀರ ಅನಾರೋಗ್ಯ, ಬಂಧುಗಳೊಂದಿಗೆ ವಿವಾದಗಳು, ಹಣದ ನಷ್ಟ, ಜೀವನಕ್ಕೆ ಅಪಾಯ ಮತ್ತು ಅಪಮಾನವನ್ನು ಉಂಟುಮಾಡುತ್ತಾನೆ."},{"\uFEFFGraha":"Chandra","Gochara":"1","sanskrit":"शरीरसौख्यमारोग्यं।संतोषं धनलाभकृत्।मृष्टान्नं सज्जनसंगः।सुखं जन्मगते विदौ","english":"When the Chandra transits the natal sign, it bestows bodily comfort, health, satisfaction, gain of wealth, delicious food, company of virtuous people, and general happiness.","telugu":"శరీర సౌకర్యం, ఆరోగ్యం, సంతృప్తి, సంపద లాభం, రుచికరమైన ఆహారం, సజ్జనుల సహవాసం మరియు సాధారణ సంతోషాన్ని ఇస్తుంది.","kannada":"ದೈಹಿಕ ಸೌಕರ್ಯ, ಆರೋಗ್ಯ, ತೃಪ್ತಿ, ಸಂಪತ್ತಿನ ಲಾಭ, ರುಚಿಕರವಾದ ಆಹಾರ, ಸಜ್ಜನರ ಸಹವಾಸ ಮತ್ತು ಸಾಮಾನ್ಯ ಸಂತೋಷವನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Chandra","Gochara":"2","sanskrit":"अंतःक्लेशं धनछेदं व्ययं च सर्वरोगकृत्।कुभोजनं देहजाड्यं। शशांके धनसंस्थिते","english":"In the second house, the Chandra causes inner distress, loss of wealth, expenditure, and diseases. Food becomes unpleasant, and the body feels dull and heavy.","telugu":"అంతర్గత బాధ, సంపద నష్టం, ఖర్చు మరియు వ్యాధులను కలిగిస్తుంది. ఆహారం అసహ్యకరంగా మారుతుంది, మరియు శరీరం మందమైన మరియు భారీగా అనిపిస్తుంది.","kannada":"ಆಂತರಿಕ ಸಂಕಟ, ಸಂಪತ್ತಿನ ನಷ್ಟ, ಖರ್ಚು ಮತ್ತು ರೋಗಗಳನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ. ಆಹಾರ ಅಸಹ್ಯಕರವಾಗುತ್ತದೆ ಮತ್ತು ದೇಹವು ಮಂಕು ಮತ್ತು ಭಾರವಾಗಿ ಅನುಭವಿಸುತ್ತದೆ."},{"\uFEFFGraha":"Chandra","Gochara":"3","sanskrit":"अर्थलाभं चित्तसौख्यं मणिवस्त्रादिलाभकृत्।कांतया सह सल्लापं तृतीय स्थानके विदौ","english":"When the Chandra transits the third house, it brings gain of wealth, mental peace, acquisition of gems and clothes, and pleasant conversation with the beloved.","telugu":"సంపద లాభం, మానసిక శాంతి, రత్నాలు మరియు బట్టల సంపాదన, మరియు ప్రియమైన వ్యక్తితో ఆనందదాయక సంభాషణను కలిగిస్తుంది.","kannada":"ಸಂಪತ್ತಿನ ಲಾಭ, ಮಾನಸಿಕ ಶಾಂತಿ, ರತ್ನಗಳು ಮತ್ತು ಬಟ್ಟೆಗಳ ಸಂಪಾದನೆ ಮತ್ತು ಪ್ರಿಯವ್ಯಕ್ತಿಯೊಂದಿಗೆ ಆನಂದದಾಯಕ ಸಂಭಾಷಣೆಯನ್ನು ತರುತ್ತದೆ."},{"\uFEFFGraha":"Chandra","Gochara":"4","sanskrit":"चित्तभ्रंशं बंधुवैरं।बुद्दिसंतापमेव च। कर्मवैकल्य कार्यं च शशांके च चतुर्थके","english":"In the fourth house, the Chandra brings mental disturbance, quarrel with relatives, distress to intellect, and obstacles in one’s work.","telugu":"మానసిక అస్తవ్యస్తత, బంధువులతో వాగ్వివాదం, బుద్ధికి ఇబ్బంది, మరియు ఒకరి పనిలో అడ్డంకులను కలిగిస్తుంది.","kannada":"ಮಾನಸಿಕ ಅಸ್ತವ್ಯಸ್ತತೆ, ಬಂಧುಗಳೊಂದಿಗೆ ವಿವಾದ, ಬುದ್ಧಿಗೆ ತೊಂದರೆ ಮತ್ತು ಒಬ್ಬರ ಕೆಲಸದಲ್ಲಿ ಅಡಚಣೆಗಳನ್ನು ತರುತ್ತದೆ."},{"\uFEFFGraha":"Chandra","Gochara":"5","sanskrit":"वाताधिक्यं सदालस्यं।मनःपीडा भयं सदा।इष्चार्थनाशं कुरुते पंचमस्तेयदा शशी","english":"In the fifth house, the Chandra gives excess wind (vāta), laziness, mental pain, constant fear, and loss of desired objects.","telugu":"అధిక వాత దోషం, సోమారితనం, మానసిక నొప్పి, నిరంతర భయం మరియు కోరుకున్న వస్తువుల నష్టాన్ని ఇస్తుంది.","kannada":"ಅತಿಯಾದ ವಾತ ದೋಷ, ಸೋಮಾರಿತನ, ಮಾನಸಿಕ ನೋವು, ನಿರಂತರ ಭಯ ಮತ್ತು ಬಯಸಿದ ವಸ್ತುಗಳ ನಷ್ಟವನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Chandra","Gochara":"6","sanskrit":"षट्‌प्रज्ञप्राप्तिमारोग्यं अर्थलाभं यशस्सुखं।स्त्रीसौख्यं धर्मसिद्धिश्च षष्टस्थे मृगलांछने","english":"When transiting the sixth house, the Chandra gives wisdom, health, gain of wealth, happiness, conjugal bliss, and success in righteous deeds.","telugu":"జ్ఞానం, ఆరోగ్యం, సంపద లాభం, సంతోషం, దాంపత్య సుఖం మరియు ధర్మకార్యాలలో విజయాన్ని ఇస్తుంది.","kannada":"ಬುದ್ಧಿವಂತಿಕೆ, ಆರೋಗ್ಯ, ಸಂಪತ್ತಿನ ಲಾಭ, ಸಂತೋಷ, ದಾಂಪತ್ಯ ಸುಖ ಮತ್ತು ಧಾರ್ಮಿಕ ಕಾರ್ಯಗಳಲ್ಲಿ ಯಶಸ್ಸನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Chandra","Gochara":"7","sanskrit":"मनःसौख्यं यशोवृद्धिः शतृहानिः धनागमः। स्त्रीसौख्यं देहसौख्यं च सप्तमस्थे यदा विदुः","english":"In the seventh house, the Chandra produces mental joy, increase of fame, defeat of enemies, gain of wealth, bodily comfort, and marital happiness.","telugu":"మానసిక ఆనందం, కీర్తి పెరుగుదల, శత్రువులపై విజయం, సంపద లాభం, శరీర సౌకర్యం మరియు వైవాహిక సంతోషాన్ని కలిగిస్తుంది.","kannada":"ಮಾನಸಿಕ ಆನಂದ, ಖ್ಯಾತಿಯ ಹೆಚ್ಚಳ, ಶತ್ರುಗಳ ಸೋಲು, ಸಂಪತ್ತಿನ ಲಾಭ, ದೈಹಿಕ ಸೌಕರ್ಯ ಮತ್ತು ವೈವಾಹಿಕ ಸಂತೋಷವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Chandra","Gochara":"8","sanskrit":"अजीर्णामयसंतापं जानुभ्यां सत्वहानिकृत्। चौर्यपंचांगप्रश्नादि पीडास्यादष्टमे विदुः ","english":"In the eighth house, the Chandra causes indigestion, illness, loss of vitality, knee pain, and troubles related to theft or bad omens.","telugu":"అజీర్ణం, అనారోగ్యం, చైతన్యం కోల్పోవడం, మోకాలి నొప్పి మరియు దొంగతనం లేదా చెడు శకునాలకు సంబంధించిన ఇబ్బందులను కలిగిస్తుంది.","kannada":"ಅಜೀರ್ಣ, ಅನಾರೋಗ್ಯ, ಚೈತನ್ಯದ ನಷ್ಟ, ಮೊಣಕಾಲು ನೋವು ಮತ್ತು ಕಳ್ಳತನ ಅಥವಾ ಕೆಟ್ಟ ಶಕುನಗಳಿಗೆ ಸಂಬಂಧಿಸಿದ ತೊಂದರೆಗಳನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Chandra","Gochara":"9","sanskrit":"वस्त्रनाशं मित्रवैरं प्रवासं व्याधिपीडनं।उद्योगभंगं कलहं नवमस्ते निशाकरे","english":"When in the ninth house, the Chandra brings loss of clothes, quarrel with friends, travel, disease, interruption of work, and disputes.","telugu":"బట్టల నష్టం, స్నేహితులతో వాగ్వివాదం, ప్రయాణం, వ్యాధి, పని అంతరాయం మరియు వివాదాలను కలిగిస్తుంది.","kannada":"ಬಟ್ಟೆಗಳ ನಷ್ಟ, ಸ್ನೇಹಿತರೊಂದಿಗೆ ವಿವಾದ, ಪ್ರಯಾಣ, ರೋಗ, ಕೆಲಸದ ಅಡಚಣೆ ಮತ್ತು ವಿವಾದಗಳನ್ನು ತರುತ್ತದೆ."},{"\uFEFFGraha":"Chandra","Gochara":"10","sanskrit":"इष्टसिद्धिसदारोग्यं संतोषं प्रियभोजनं।दशमस्थे यदा चंद्रे बंधमित्रसमागमः","english":"In the tenth house, the Chandra grants fulfillment of desires, health, satisfaction, pleasant food, and meeting with relatives and friends.","telugu":"కోరికల నెరవేర్పు, ఆరోగ్యం, సంతృప్తి, సుఖకరమైన ఆహారం మరియు బంధువులు మరియు స్నేహితుల సమావేశాన్ని ఇస్తుంది.","kannada":"ಇಚ್ಛೆಗಳ ಪೂರೈಸುವಿಕೆ, ಆರೋಗ್ಯ, ತೃಪ್ತಿ, ಸುಖಕರವಾದ ಆಹಾರ ಮತ್ತು ಬಂಧುಗಳು ಮತ್ತು ಸ್ನೇಹಿತರ ಸಭೆಯನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Chandra","Gochara":"11","sanskrit":"मनसौख्यं सदानंदं इष्टग्राससुभोजनं।धनधान्यादि लाभं च चंद्रस्यैकादशः फलं","english":"In the eleventh house, the Chandra gives mental happiness, constant joy, tasty food, and gain of wealth and grains.","telugu":"మానసిక సంతోషం, నిరంతర ఆనందం, రుచికరమైన ఆహారం మరియు సంపద మరియు ధాన్యాల లాభాన్ని ఇస్తుంది.","kannada":"ಮಾನಸಿಕ ಸಂತೋಷ, ನಿರಂತರ ಆನಂದ, ರುಚಿಕರವಾದ ಆಹಾರ ಮತ್ತು ಸಂಪತ್ತು ಮತ್ತು ಧಾನ್ಯಗಳ ಲಾಭವನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Chandra","Gochara":"12","sanskrit":" सौख्यहानिं मनःक्लेशं।कष्टं भोजनमल्पशः।नित्यसंवाददारिद्र्यं द्वादशस्थे यदा विधुः","english":"When in the twelfth house, the Moon causes loss of comfort, mental distress, poor and scanty food, constant disputes, and poverty.","telugu":"సౌకర్యం కోల్పోవడం, మానసిక ఒత్తిడి, పేద మరియు తక్కువ ఆహారం, నిరంతర వివాదాలు మరియు దారిద్య్రాన్ని కలిగిస్తుంది.","kannada":"ಸೌಕರ್ಯದ ನಷ್ಟ, ಮಾನಸಿಕ ಸಂಕಟ, ಕಳಪೆ ಮತ್ತು ಕೊರತೆಯ ಆಹಾರ, ನಿರಂತರ ವಿವಾದಗಳು ಮತ್ತು ಬಡತನವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Kuja","Gochara":"1","sanskrit":"ज्वरं खड्गव्रणंचैव भार्याबंधुविरोदकृत्।यक्षराक्षसपीडा च जन्मे भौमफलं भवेत्","english":"When Kuja transits the natal sign, he causes fever, wounds from sharp weapons, quarrels with wife and relatives, and afflictions from evil spirits.","telugu":"జ్వరం, పదునైన ఆయుధాల గాయాలు, భార్య మరియు బంధువులతో వాగ్వివాదాలు, మరియు దుష్టశక్తుల నుండి బాధలను కలిగిస్తుంది.","kannada":"ಜ್ವರ, ತೀಕ್ಷ್ಣವಾದ ಆಯುಧಗಳ ಗಾಯಗಳು, ಹೆಂಡತಿ ಮತ್ತು ಬಂಧುಗಳೊಂದಿಗೆ ವಾಗ್ವಿವಾದಗಳು ಮತ್ತು ದುಷ್ಟಶಕ್ತಿಗಳಿಂದ ಬಾಧೆಗಳನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Kuja","Gochara":"2","sanskrit":"अधैर्यं सततं क्लेशं।संवादं सततं कृशं।सदा दुर्जन संसर्गः भीतिस्याद्धनगे कुजे","english":"In the second house, Kuja causes impatience, continuous troubles, weak or quarrelsome speech, association with wicked people, and fear.","telugu":"అసహనం, నిరంతర ఇబ్బందులు, బలహీనమైన లేదా వివాదపూరితమైన ప్రసంగం, దుష్టుల సహవాసం మరియు భయాన్ని కలిగిస్తుంది.","kannada":"ಅಸಹನೆ, ನಿರಂತರ ತೊಂದರೆಗಳು, ದುರ್ಬಲ ಅಥವಾ ವಿವಾದಾತ್ಮಕ ಭಾಷಣ, ದುಷ್ಟರ ಸಹವಾಸ ಮತ್ತು ಭಯವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Kuja","Gochara":"3","sanskrit":"विजयं धनमारोग्यं इष्टसिद्धि स्तथा जयं।वस्त्रलाभादि सन्मानं तृतीयस्थानगे कुजे","english":"In the third house, Kuja gives victory, wealth, health, fulfillment of desires, honor, and gain of clothes.","telugu":"విజయం, సంపద, ఆరోగ్యం, కోరికల నెరవేర్పు, గౌరవం మరియు బట్టల లాభాన్ని ఇస్తుంది.","kannada":"ವಿಜಯ, ಸಂಪತ್ತು, ಆರೋಗ್ಯ, ಇಚ್ಛೆಗಳ ಪೂರೈಸುವಿಕೆ, ಗೌರವ ಮತ್ತು ಬಟ್ಟೆಗಳ ಲಾಭವನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Kuja","Gochara":"4","sanskrit":"दैहालस्यं मनस्तापं स्वयं क्लेशं धनव्ययं।रोगपीडा च संचारं चतुर्थ स्थानके कुजे","english":"In the fourth house, Kuja brings laziness, mental anguish, self-created suffering, financial loss, diseases, and unnecessary travel.","telugu":"సోమారితనం, మానసిక వేదన, స్వీయ-సృష్టించబడిన బాధ, ఆర్థిక నష్టం, వ్యాధులు మరియు అనవసరమైన ప్రయాణాలను తెస్తుంది.","kannada":"ಸೋಮಾರಿತನ, ಮಾನಸಿಕ ವೇದನೆ, ಸ್ವಯಂ-ಸೃಷ್ಟಿಯ ತೊಂದರೆ, ಆರ್ಥಿಕ ನಷ್ಟ, ರೋಗಗಳು ಮತ್ತು ಅನ必要ಯ ಪ್ರಯಾಣಗಳನ್ನು ತರುತ್ತದೆ."},{"\uFEFFGraha":"Kuja","Gochara":"5","sanskrit":"द्रव्याहानिं च दारिद्र्यं कालातिक्रमभोजनं।दुरितं कर्मलोपं च भौमे पंचम संस्थिते","english":"In the fifth house, Kuja causes loss of wealth, poverty, delay in meals, evil tendencies, and obstruction in one’s duties.","telugu":"సంపద నష్టం, దారిద్య్రం, భోజనంలో ఆలస్యం, దుష్ట ప్రవృత్తులు మరియు ఒకరి విధులలో అడ్డంకిని కలిగిస్తుంది.","kannada":"ಸಂಪತ್ತಿನ ನಷ್ಟ, ದಾರಿದ್ರ್ಯ, ಊಟದಲ್ಲಿ ವಿಳಂಬ, ದುಷ್ಟ ಪ್ರವೃತ್ತಿಗಳು ಮತ್ತು ಒಬ್ಬರ ಕರ್ತವ್ಯಗಳಲ್ಲಿ ಅಡಚಣೆಯನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Kuja","Gochara":"6","sanskrit":"वस्त्रलाभं धान्यलाभं यशोवृद्धिः मनोजयं।वीद्याविनोदादि सौख्यं षष्ठस्थे च धरात्मजे","english":"When in the sixth house, Kuja gives gain of garments and grains, increase of fame, mental strength, and joy through learning and recreation.","telugu":"వస్త్రాలు మరియు ధాన్యాల లాభం, కీర్తి పెరుగుదల, మానసిక బలం మరియ� నేర్చుకోవడం మరియు వినోదం ద్వారా ఆనందాన్ని ఇస్తుంది.","kannada":"ಬಟ್ಟೆ ಮತ್ತು ಧಾನ್ಯಗಳ ಲಾಭ, ಖ್ಯಾತಿಯ ಹೆಚ್ಚಳ, ಮಾನಸಿಕ ಶಕ್ತಿ ಮತ್ತು ಕಲಿಕೆ ಮತ್ತು ಮನರಂಜನೆಯ ಮೂಲಕ ಆನಂದವನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Kuja","Gochara":"7","sanskrit":"अन्नवस्त्रादि राहित्यं सदावैरं स्वबंधुभिः। कळत्रपुत्रभ्रातृणां क्रोधं सप्तमगे कुजे","english":"In the seventh house, Kuja causes lack of food and clothing, constant quarrels with relatives, and anger among spouse, children, and brothers.","telugu":"ఆహారం మరియు బట్టల కొరత, బంధువులతో నిరంతర వాగ్వివాదాలు, మరియు భార్య, పిల్లలు మరియు సహోదరుల మధ్య కోపాన్ని కలిగిస్తుంది.","kannada":"ಆಹಾರ ಮತ್ತು ಬಟ್ಟೆಯ ಕೊರತೆ, ಬಂಧುಗಳೊಂದಿಗೆ ನಿರಂತರ ವಿವಾದಗಳು ಮತ್ತು ಹೆಂಡತಿ, ಮಕ್ಕಳು ಮತ್ತು ಸಹೋದರರಲ್ಲಿ ಕೋಪವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Kuja","Gochara":"8","sanskrit":"गमनेकार्यहानिस्यात् प्रवासे रोगपीडनं।धान्यनाशं मनश्चेदं अष्टमस्थे धरासुते","english":"In the eighth house, Kuja brings hindrance in work, disease during travel, loss of grains, and mental distress.","telugu":"పనిలో అడ్డంకి, ప్రయాణ సమయంలో వ్యాధి, ధాన్యాల నష్టం మరియు మానసిక ఒత్తిడిని తెస్తుంది.","kannada":"ಕೆಲಸದಲ್ಲಿ ಅಡಚಣೆ, ಪ್ರಯಾಣದ ಸಮಯದಲ್ಲಿ ರೋಗ, ಧಾನ್ಯಗಳ ನಷ್ಟ ಮತ್ತು ಮಾನಸಿಕ ಸಂಕಟವನ್ನು ತರುತ್ತದೆ."},{"\uFEFFGraha":"Kuja","Gochara":"9","sanskrit":"अशनावादनं क्लेशं मूर्छितं चाक्षिपीडनं। पितापुत्रविरोधं च नवमस्थे धरासुते","english":"When in the ninth house, Kuja causes pain in eating or speech, fainting, eye disorders, and conflicts between father and son.","telugu":"తినడంలో లేదా మాట్లాడడంలో నొప్పి, మూర్చ, కంటి రుగ్మతలు మరియు తండ్రి-కుమారుల మధ్య విభేదాలను కలిగిస్తుంది.","kannada":"ತಿನ್ನುವುದರಲ್ಲಿ ಅಥವಾ ಮಾತನಾಡುವುದರಲ್ಲಿ ನೋವು, ಮೂರ್ಛೆ, ಕಣ್ಣಿನ ಅಸ್ವಸ್ಥತೆಗಳು ಮತ್ತು ತಂದೆ ಮತ್ತು ಮಗನ ನಡುವಿನ ಸಂಘರ್ಷಗಳನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Kuja","Gochara":"10","sanskrit":"नित्यक्लेशं सदाव्याधिः।सदा भोजनदुर्लभं।सदासंचारं उद्योगं दशमस्ते धरासुते","english":"In the tenth house, Kuja gives constant trouble, continuous disease, difficulty in getting food, and excessive movement or travel for work.","telugu":"నిరంతర ఇబ్బంది, నిరంతర అనారోగ్యం, ఆహారం పొందడంలో కష్టం మరియు పని కోసం అధిక కదలిక లేదా ప్రయాణాన్ని కలిగిస్తుంది.","kannada":"ನಿರಂತರ ತೊಂದರೆ, ನಿರಂತರ ರೋಗ, ಆಹಾರ ಪಡೆಯುವುದರಲ್ಲಿ ಕಷ್ಟ ಮತ್ತು ಕೆಲಸಕ್ಕಾಗಿ ಅಧಿಕ ಚಲನೆ ಅಥವಾ ಪ್ರಯಾಣವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Kuja","Gochara":"11","sanskrit":"आरोग्यविजयं लाभं संतोषं वस्त्रलाभकृत्।यत्नकार्यादि सिद्धिश्चावैरस्यादायके कुजे","english":"In the eleventh house, Kuja brings health, success, satisfaction, gain of clothes, fulfillment of efforts, and peace.","telugu":"ఆరోగ్యం, విజయం, సంతృప్తి, బట్టల లాభం, ప్రయత్నాల నెరవేర్పు మరియు శాంతిని ఇస్తుంది.","kannada":"ಆರೋಗ್ಯ, ಯಶಸ್ಸು, ತೃಪ್ತಿ, ಬಟ್ಟೆಗಳ ಲಾಭ, ಪ್ರಯತ್ನಗಳ ಪೂರೈಸುವಿಕೆ ಮತ್ತು ಶಾಂತಿಯನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Kuja","Gochara":"12","sanskrit":"प्रवासं दुरितं कुर्यात् बंधुवैरं धनव्ययं। रोगपीडा च संचारं द्वादशस्थानगे कुजे","english":"In the twelfth house, Kuja causes travel, misfortune, quarrels with relatives, loss of money, disease, and unnecessary wandering.","telugu":"ప్రయాణం, దురదృష్టం, బంధువులతో వాగ్వివాదాలు, డబ్బు నష్టం, వ్యాధి మరియు అనవసరమైన అల్లాడడాన్ని కలిగిస్తుంది.","kannada":"ಪ್ರಯಾಣ, ದುರದೃಷ್ಟ, ಬಂಧುಗಳೊಂದಿಗೆ ವಿವಾದಗಳು, ಹಣದ ನಷ್ಟ, ರೋಗ ಮತ್ತು ಅನ必要ಯ ಅಲೆದಾಟವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Budha","Gochara":"1","sanskrit":"चित्तक्लेशं वातरोगं कालाति क्रमभोजनं।विवादं दुष्टसंसर्गं जन्मस्थानगते बुधॆ","english":"When Budha transits the natal sign, it brings mental disturbance, wind-related ailments, delay in meals, disputes, and association with bad people.","telugu":"మానసిక అస్తవ్యస్తత, వాత-సంబంధిత వ్యాధులు, భోజనంలో ఆలస్యం, వివాదాలు మరియు చెడు వ్యక్తుల సహవాసాన్ని తెస్తుంది.","kannada":"ಮಾನಸಿಕ ಅಸ್ತವ್ಯಸ್ತತೆ, ವಾತ-ಸಂಬಂಧಿತ ರೋಗಗಳು, ಊಟದಲ್ಲಿ ವಿಳಂಬ, ವಿವಾದಗಳು ಮತ್ತು ಕೆಟ್ಟ ಜನರ ಸಹವಾಸವನ್ನು ತರುತ್ತದೆ."},{"\uFEFFGraha":"Budha","Gochara":"2","sanskrit":"वणिक्‌मूलार्थलाभं कार्याचरणं सुखं। माधुर्यवस्तु भुक्तिस्याद्द्वितीयस्थे यदा बुधे","english":"In the second house, Budha gives profit through trade, success in activities, happiness, and enjoyment of sweet and pleasant food.","telugu":"వాణిజ్యం ద్వారా లాభం, కార్యకలాపాలలో విజయం, సంతోషం మరియు తీయటి మరియు సుఖకరమైన ఆహారం యొక్క ఆనందాన్ని ఇస్తుంది.","kannada":"ವ್ಯಾಪಾರದ ಮೂಲಕ ಲಾಭ, ಚಟುವಟಿಕೆಗಳಲ್ಲಿ ಯಶಸ್ಸು, ಸಂತೋಷ ಮತ್ತು ಸಿಹಿ ಮತ್ತು ಸುಖಕರವಾದ ಆಹಾರದ ಆನಂದವನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Budha","Gochara":"3","sanskrit":"अर्थहानिं राजकोपं ज्ञातिवैरं पदच्युतिं।बुद्धिजाढ्यं मनस्तापं तृतीये चंद्रनंदने","english":"In the third house, Budha causes loss of wealth, anger from authorities, enmity with relatives, loss of position, dull intellect, and mental pain.","telugu":"సంపద నష్టం, అధికారుల నుండి కోపం, బంధువులతో శత్రుత్వం, పదవి నష్టం, మందమైన బుద్ధి మరియు మానసిక నొప్పిని కలిగిస్తుంది.","kannada":"ಸಂಪತ್ತಿನ ನಷ್ಟ, ಅಧಿಕಾರಿಗಳಿಂದ ಕೋಪ, ಬಂಧುಗಳೊಂದಿಗೆ ಶತ್ರುತ್ವ, ಸ್ಥಾನನಷ್ಟ, ಮಂದಬುದ್ಧಿ ಮತ್ತು ಮಾನಸಿಕ ನೋವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Budha","Gochara":"4","sanskrit":"नित्यसौख्यं कलागोष्ठिः धनधान्यविवर्धनं।यथाप्रारंभकार्यस्य सिद्धिर्बंधु गते बुधे","english":"In the fourth house, Budha gives daily comfort, joy in arts, increase of wealth and grains, and success in undertakings.","telugu":"రోజువారీ సౌకర్యం, కళలలో ఆనందం, సంపద మరియు ధాన్యాల పెరుగుదల మరియు ప్రయత్నాలలో విజయాన్ని ఇస్తుంది.","kannada":"ದೈನಂದಿನ ಸೌಕರ್ಯ, ಕಲೆಗಳಲ್ಲಿ ಆನಂದ, ಸಂಪತ್ತು ಮತ್ತು ಧಾನ್ಯಗಳ ಹೆಚ್ಚಳ ಮತ್ತು ಉದ್ಯಮಗಳಲ್ಲಿ ಯಶಸ್ಸನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Budha","Gochara":"5","sanskrit":" सर्वांगमुष्णसंतापं व्ययं च सर्वदोषकृत्।आलस्यं कलहं चैव पंचमस्थे यधा बुधे","english":"In the fifth house, Budha brings heat in the body, expenditure, faults, laziness, and quarrels.","telugu":"శరీరంలో వేడి, ఖర్చు, దోషాలు, సోమారితనం మరియు వాగ్వివాదాలను తెస్తుంది.","kannada":"ದೇಹದಲ್ಲಿ ಉಷ್ಣತೆ, ಖರ್ಚು, ದೋಷಗಳು, ಸೋಮಾರಿತನ ಮತ್ತು ವಿವಾದಗಳನ್ನು ತರುತ್ತದೆ."},{"\uFEFFGraha":"Budha","Gochara":"6","sanskrit":"धान्यलाभं पुत्रलाभं धनलाभं यशोधृतिः।विद्याविनोदं धर्मं च षष्ठस्थानगते बुधः","english":"In the sixth house, Budha gives gain of grains, children, wealth, fame, learning, and righteousness.","telugu":"ధాన్యాలు, సంతానం, సంపద, కీర్తి, విద్య మరియు ధర్మం యొక్క లాభాన్ని ఇస్తుంది.","kannada":"ಧಾನ್ಯಗಳ, ಮಕ್ಕಳ, ಸಂಪತ್ತಿನ, ಖ್ಯಾತಿಯ, ಕಲಿಕೆಯ ಮತ್ತು ಧರ್ಮದ ಲಾಭವನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Budha","Gochara":"7","sanskrit":"दौर्भाग्यं अल्पयोगं च राजकोपं तथा करोत्।सर्वांगजाड्यः दुःखाप्तिः सप्तमे शशिनंदने","english":"In the seventh house, Budha produces misfortune, weak opportunities, anger from rulers, bodily dullness, and sorrow.","telugu":"దురదృష్టం, బలహీనమైన అవకాశాలు, పాలకుల నుండి కోపం, శరీర మందత్వం మరియు దుఃఖాన్ని కలిగిస్తుంది.","kannada":"ದುರದೃಷ್ಟ, ದುರ್ಬಲ ಅವಕಾಶಗಳು, ಆಡಳಿತಗಾರರಿಂದ ಕೋಪ, ದೈಹಿಕ ಮಂದತ್ವ ಮತ್ತು ದುಃಖವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Budha","Gochara":"8","sanskrit":"देहसौख्यं सुविद्याप्तिः सुकर्मपरिशुद्धि च।अरुचिं भोजने चैव रोगत्वंचाष्टमे बुधे","english":"In the eighth house, Budha gives bodily comfort, increase of knowledge, purity in work, but disinterest in food and some sickness.","telugu":"శరీర సౌకర్యం, జ్ఞానంలో పెరుగుదల, పనిలో పవిత్రత, కానీ ఆహారంపై అసంతృప్తి మరియు కొన్ని అనారోగ్యాన్ని ఇస్తుంది.","kannada":"ದೈಹಿಕ ಸೌಕರ್ಯ, ಜ್ಞಾನದ ಹೆಚ್ಚಳ, ಕೆಲಸದಲ್ಲಿ ಶುದ್ಧತೆ, ಆದರೆ ಆಹಾರದಲ್ಲಿ ಅನಾಸಕ್ತಿ ಮತ್ತು ಕೆಲವು ಅನಾರೋಗ್ಯವನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Budha","Gochara":"9","sanskrit":"देहजाड्यं च दोषाप्तिः निस्सत्वं चाल्पभोजनं। अनृतं भयं मल्पार्थं नवमस्थे यदा बुधे","english":"In the ninth house, Budha brings bodily dullness, faults, loss of strength, little food, falsehood, fear, and small gains.","telugu":"శరీర మందత్వం, దోషాలు, బలం నష్టం, తక్కువ ఆహారం, అసత్యం, భయం మరియు చిన్న లాభాలను తెస్తుంది.","kannada":"ದೈಹಿಕ ಮಂದತ್ವ, ದೋಷಗಳು, ಶಕ್ತಿಯ ನಷ್ಟ, ಕಡಿಮೆ ಆಹಾರ, ಸುಳ್ಳು, ಭಯ ಮತ್ತು ಸಣ್ಣ ಲಾಭಗಳನ್ನು ತರುತ್ತದೆ."},{"\uFEFFGraha":"Budha","Gochara":"10","sanskrit":"आपादपोषणंनित्यं अन्नसौख्यं निरामयं।स्वबंधुजेन निष्ठूरं दशमस्थे यदा बुधे","english":"In the tenth house, Budha grants continuous nourishment, good food, health, but harshness from relatives.","telugu":"నిరంతర పోషణ, మంచి ఆహారం, ఆరోగ్యం, కానీ బంధువుల నుండి కఠోరత్వాన్ని ఇస్తుంది.","kannada":"ನಿರಂತರ ಪೋಷಣೆ, ಉತ್ತಮ ಆಹಾರ, ಆರೋಗ್ಯ, ಆದರೆ ಬಂಧುಗಳಿಂದ ಕಠೋರತೆಯನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Budha","Gochara":"11","sanskrit":"आरोग्यं मर्थलाभं च मनःप्रीति सुभोजनं॥बंधुप्रीतिः यशोवृद्धिः बुधश्चैकादशे पलं","english":"In the eleventh house, Budha gives health, gain of wealth, joy of mind, pleasant food, affection of relatives, and increase in fame.","telugu":"ఆరోగ్యం, సంపద లాభం, మనస్సు యొక్క ఆనందం, సుఖకరమైన ఆహారం, బంధువుల ప్రేమ మరియు కీర్తి పెరుగుదలను ఇస్తుంది.","kannada":"ಆರೋಗ್ಯ, ಸಂಪತ್ತಿನ ಲಾಭ, ಮನಸ್ಸಿನ ಆನಂದ, ಸುಖಕರವಾದ ಆಹಾರ, ಬಂಧುಗಳ ಪ್ರೀತಿ ಮತ್ತು ಖ್ಯಾತಿಯ ಹೆಚ್ಚಳವನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Budha","Gochara":"12","sanskrit":" सौख्यहानिः मनःक्लेशः कष्टं भोजनमल्पशः।नित्यसंवाद दारिद्यं द्वादशस्थे यधा बुधे","english":"In the twelfth house, Budha causes loss of comfort, mental distress, poor and scanty food, constant arguments, and poverty.","telugu":"సౌకర్యం కోల్పోవడం, మానసిక ఒత్తిడి, పేద మరియు తక్కువ ఆహారం, నిరంతర వాదనలు మరియు దారిద్య్రాన్ని కలిగిస్తుంది.","kannada":"ಸೌಕರ್ಯದ ನಷ್ಟ, ಮಾನಸಿಕ ಸಂಕಟ, ಕಳಪೆ ಮತ್ತು ಕೊರತೆಯ ಆಹಾರ, ನಿರಂತರ ವಾದನೆಗಳು ಮತ್ತು ಬಡತನವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Guru","Gochara":"1","sanskrit":" राजकोपं यशोहानिः बंधुमित्रविरोधकृत्।चित्तभ्रांतिर्भाग्यहानिः भयं जन्मगते गुरौ","english":"When Guru transits the natal sign, it causes anger from rulers, loss of fame, quarrel with relatives and friends, mental confusion, loss of fortune, and fear.","telugu":"పాలకుల నుండి కోపం, కీర్తి నష్టం, బంధువులు మరియు స్నేహితులతో వాగ్వివాదం, మానసిక గందరగోళం, అదృష్టం నష్టం మరియు భయాన్ని కలిగిస్తుంది.","kannada":"ಆಡಳಿತಗಾರರಿಂದ ಕೋಪ, ಖ್ಯಾತಿ ನಷ್ಟ, ಬಂಧುಗಳು ಮತ್ತು ಸ್ನೇಹಿತರೊಂದಿಗೆ ವಿವಾದ, ಮಾನಸಿಕ ಗೊಂದಲ, ಅದೃಷ್ಟ ನಷ್ಟ ಮತ್ತು ಭಯವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Guru","Gochara":"2","sanskrit":"मनःसौख्यं यशोवृद्धिः सौभाग्यश्च धनागमः। धर्मसिद्धिः मनःसौख्यः द्वितीयस्थे यदा गुरुः","english":"In the second house, Guru brings mental peace, fame, good fortune, gain of wealth, and success in righteousness.","telugu":"మానసిక శాంతి, కీర్తి, మంచి అదృష్టం, సంపద లాభం మరియు ధర్మంలో విజయాన్ని తెస్తుంది.","kannada":"ಮಾನಸಿಕ ಶಾಂತಿ, ಖ್ಯಾತಿ, ಒಳ್ಳೆಯ ಅದೃಷ್ಟ, ಸಂಪತ್ತಿನ ಲಾಭ ಮತ್ತು ಧರ್ಮದಲ್ಲಿ ಯಶಸ್ಸನ್ನು ತರುತ್ತದೆ."},{"\uFEFFGraha":"Guru","Gochara":"3","sanskrit":"अतिक्लेशं बंध्वारिष्टं दारिद्यं देहपीडनं।मानहानिं च संचारं तृतीयस्थे यदा गुरु","english":"In the third house, Guru gives great trouble, misfortune to relatives, poverty, bodily suffering, loss of honor, and excessive travel.","telugu":"గొప్ప ఇబ్బంది, బంధువులకు దురదృష్టం, దారిద్య్రం, శరీర పీడ, గౌరవం నష్టం మరియు అధిక ప్రయాణాన్ని ఇస్తుంది.","kannada":"ಮಹಾನ್ ತೊಂದರೆ, ಬಂಧುಗಳಿಗೆ ದುರದೃಷ್ಟ, ದಾರಿದ್ರ್ಯ, ದೈಹಿಕ ಪೀಡೆ, ಗೌರವ ನಷ್ಟ ಮತ್ತು ಅತಿಯಾದ ಪ್ರಯಾಣವನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Guru","Gochara":"4","sanskrit":"योचनं बुद्धिचांच ल्यं तेजो हानिः सुखामयं।देशत्यागं च कलहं चतुर्थस्थानगे गुरुः","english":"In the fourth house, Guru brings restlessness of mind, loss of brilliance, domestic unhappiness, exile from homeland, and quarrels.","telugu":"మనస్సు యొక్క అశాంతి, తేజస్సు నష్టం, దేశీయ అసంతృప్తి, స్వదేశం నుండి నిర్వాసన మరియు వాగ్వివాదాలను కలిగిస్తుంది.","kannada":"ಮನಸ್ಸಿನ ಅಶಾಂತಿ, ತೇಜಸ್ಸಿನ ನಷ್ಟ, ಕುಟುಂಬದ ಅತೃಪ್ತಿ, ಸ್ವದೇಶದಿಂದ ನಿರ್ವಾಸನ ಮತ್ತು ವಿವಾದಗಳನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Guru","Gochara":"5","sanskrit":"राजसन्मानमैश्वर्यं स्वकर्मरतिमीप्सितं। सदा सज्जनसंगं च पंचमस्थे यदा गुरुः। ","english":"In the fifth house, Guru grants royal honors, wealth, attachment to one’s duty, and constant company of virtuous people.","telugu":"రాజకీయ గౌరవాలు, సంపద, ఒకరి విధి పట్ల అనుబంధం మరియు సజ్జనుల నిరంతర సహవాసాన్ని ఇస్తుంది.","kannada":"ರಾಜಕೀಯ ಗೌರವಗಳು, ಸಂಪತ್ತು, ಒಬ್ಬರ ಕರ್ತವ್ಯದಲ್ಲಿ ಅನುಬಂಧ ಮತ್ತು ಸಜ್ಜನರ ನಿರಂತರ ಸಹವಾಸವನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Guru","Gochara":"6","sanskrit":"दारापुत्रविरोधं च स्वजनैः कलहं सदा।व्रणचोराग्निभीतिस्स्यात् गुरो षष्ठगते फलं","english":"In the sixth house, Guru causes quarrels with wife, children, and relatives, fear from wounds, thieves, or fire.","telugu":"భార్య, పిల్లలు మరియు బంధువులతో వాగ్వివాదాలు, గాయాలు, దొంగలు లేదా అగ్ని నుండి భయాన్ని కలిగిస్తుంది.","kannada":"ಹೆಂಡತಿ, ಮಕ್ಕಳು ಮತ್ತು ಬಂಧುಗಳೊಂದಿಗೆ ವಿವಾದಗಳು, ಗಾಯಗಳು, ಕಳ್ಳರು ಅಥವಾ ಬೆಂಕಿಯಿಂದ ಭಯವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Guru","Gochara":"7","sanskrit":"राजदर्शनमारोग्यं गांभिर्यं देहपोषणं। अभीष्ठकार्यसिद्धिस्यात् सप्तमस्ते गुरोःफलं","english":"In the seventh house, Guru brings audience with kings or authorities, health, dignity, physical nourishment, and fulfillment of desires.","telugu":"రాజులు లేదా అధికారుల దర్శనం, ఆరోగ్యం, గౌరవం, భౌతిక పోషణ మరియు కోరికల నెరవేర్పును తెస్తుంది.","kannada":"ರಾಜರು ಅಥವಾ ಅಧಿಕಾರಿಗಳ ದರ್ಶನ, ಆರೋಗ್ಯ, ಗೌರವ, ಭೌತಿಕ ಪೋಷಣೆ ಮತ್ತು ಇಚ್ಛೆಗಳ ಪೂರೈಸುವಿಕೆಯನ್ನು ತರುತ್ತದೆ."},{"\uFEFFGraha":"Guru","Gochara":"8","sanskrit":"चोराग्निनृपभीतिः स्यात् सर्वदा क्लेशजीवनं।निष्ठूरं साहसं क्रोधं।अष्टमस्थे बृहस्पतिः","english":"In the eighth house, Guru causes fear from thieves, fire, or rulers, constant distress, rashness, and anger.","telugu":"దొంగల, అగ్ని లేదా పాలకుల నుండి భయం, నిరంతర ఒత్తిడి, అవివేకం మరియు కోపాన్ని కలిగిస్తుంది.","kannada":"ಕಳ್ಳರು, ಬೆಂಕಿ ಅಥವಾ ಆಡಳಿತಗಾರರಿಂದ ಭಯ, ನಿರಂತರ ಸಂಕಟ, ಅವಿವೇಕ ಮತ್ತು ಕೋಪವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Guru","Gochara":"9","sanskrit":"अर्थं च स्वकुलाचारं  गृहेनित्योत्सवं शुभं।नित्यं मधुरभुक्तिश्च  नवमस्थे यदा गुरुः","english":"In the ninth house, Guru brings wealth, family harmony, domestic celebrations, and sweet enjoyable food.","telugu":"సంపద, కుటుంబ సామరస్యం, దేశీయ వేడుకలు మరియు తీయటి ఆస్వాద్యమైన ఆహారాన్ని తెస్తుంది.","kannada":"ಸಂಪತ್ತು, ಕುಟುಂಬ ಸಾಮರಸ್ಯ, ಕುಟುಂಬೋತ್ಸವಗಳು ಮತ್ತು ಸಿಹಿ ಆಸ್ವಾದ್ಯವಾದ ಆಹಾರವನ್ನು ತರುತ್ತದೆ."},{"\uFEFFGraha":"Guru","Gochara":"10","sanskrit":"धान्यहानिः मतिभ्रंशः वृथा संचारकृद्भयः।स्वजनैर्दूषणं चैव दशमस्थे यदा गुरुः","english":"In the tenth house, Guru causes loss of grains, confusion of mind, useless travel, fear, and criticism from relatives.","telugu":"ధాన్యాల నష్టం, మనస్సు యొక్క గందరగోళం, ఉపయోగం లేని ప్రయాణం, భయం మరియు బంధువుల నుండి విమర్శలను కలిగిస్తుంది.","kannada":"ಧಾನ್ಯಗಳ ನಷ್ಟ, ಮನಸ್ಸಿನ ಗೊಂದಲ, ನಿರುಪಯುಕ್ತ ಪ್ರಯಾಣ, ಭಯ ಮತ್ತು ಬಂಧುಗಳಿಂದ ಟೀಕೆಗಳನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Guru","Gochara":"11","sanskrit":"यशोवृद्धिः बलं चैव सर्वत्रविजयं सुखं।शतृं च मित्रताप्नोति गुरौव्येकादशे गते।","english":"In the eleventh house, Guru gives fame, strength, victory everywhere, happiness, and makes enemies turn into friends.","telugu":"కీర్తి, బలం, ప్రతిచోటా విజయం, సంతోషం మరియు శత్రువులను స్నేహితులుగా మారుస్తుంది.","kannada":"ಖ್ಯಾತಿ, ಶಕ್ತಿ, ಎಲ್ಲೆಡೆ ವಿಜಯ, ಸಂತೋಷ ಮತ್ತು ಶತ್ರುಗಳನ್ನು ಸ್ನೇಹಿತರನ್ನಾಗಿ ಮಾರ್ಪಡಿಸುತ್ತದೆ."},{"\uFEFFGraha":"Guru","Gochara":"12","sanskrit":"स्थानभ्रंशं धनश्चेदः प्राणसं देहमापदं।वृथा संचारं च दैन्यं द्वादशस्थे यदा गुरुः","english":"In the twelfth house, Guru causes loss of position, financial damage, danger to life, useless travel, and misery.","telugu":"పదవి నష్టం, ఆర్థిక నష్టం, జీవితానికి ప్రమాదం, ఉపయోగం లేని ప్రయాణం మరియు దుఃఖాన్ని కలిగిస్తుంది.","kannada":"ಸ್ಥಾನನಷ್ಟ, ಆರ್ಥಿಕ ಹಾನಿ, ಜೀವನಕ್ಕೆ ಅಪಾಯ, ನಿರುಪಯುಕ್ತ ಪ್ರಯಾಣ ಮತ್ತು ದುಃಖವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Sukra","Gochara":"1","sanskrit":"अर्थलाभं महत्सौख्यं सुस्त्रीसंगममुत्तमं।नित्यं स्त्रीमूलकलाभं जन्मे शुक्रफलं लभेत्","english":"When Sukra transits the natal sign, there is gain of wealth, great happiness, excellent association with women, and constant artistic or sensual pleasures.","telugu":"సంపద లాభం, గొప్ప సంతోషం, మహిళలతో అద్భుతమైన సహవాసం మరియు నిరంతర కళాత్మక లేదా ఇంద్రియ సుఖాలను కలిగిస్తుంది.","kannada":"ಸಂಪತ್ತಿನ ಲಾಭ, ಮಹಾನ್ ಸಂತೋಷ, ಮಹಿಳೆಯರೊಂದಿಗೆ ಉತ್ತಮ ಸಹವಾಸ ಮತ್ತು ನಿರಂತರ ಕಲಾತ್ಮಕ ಅಥವಾ ಇಂದ್ರಿಯ ಸುಖಗಳನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Sukra","Gochara":"2","sanskrit":"नित्यलाभं शुभं सौख्यं प्रतिज्ञापरिपालनं।देहसौख्यं वस्त्रलाभं द्वितीये भृगुसंस्थिते","english":"In the second house, Sukra gives regular gains, good fortune, bodily comfort, and acquisition of clothes, with fulfillment of promises.","telugu":"నియమిత లాభాలు, మంచి అదృష్టం, శరీర సౌకర్యం మరియు బట్టల సంపాదన, వాగ్దానాల నెరవేర్పుతో ఇస్తుంది.","kannada":"ನಿಯಮಿತ ಲಾಭಗಳು, ಒಳ್ಳೆಯ ಅದೃಷ್ಟ, ದೈಹಿಕ ಸೌಕರ್ಯ ಮತ್ತು ಬಟ್ಟೆಗಳ ಸಂಪಾದನೆ, ವಾಗ್ದಾನಗಳ ಪೂರೈಸುವಿಕೆಯೊಂದಿಗೆ ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Sukra","Gochara":"3","sanskrit":"स्त्रीसौख्यं मणिलाभं च धैर्यं तेजो यशो बलं।संगीतश्रवणं वित्तं भार्गवे च तृतीयके","english":"In the third house, Sukra grants conjugal happiness, gain of jewels, courage, brilliance, fame, strength, musical pleasure, and wealth.","telugu":"దాంపత్య సుఖం, నగల లాభం, ధైర్యం, తేజస్సు, కీర్తి, బలం, సంగీత ఆనందం మరియు సంపదను ఇస్తుంది.","kannada":"ದಾಂಪತ್ಯ ಸುಖ, ನಗಗಳ ಲಾಭ, ಧೈರ್ಯ, ತೇಜಸ್ಸು, ಖ್ಯಾತಿ, ಶಕ್ತಿ, ಸಂಗೀತದ ಆನಂದ ಮತ್ತು ಸಂಪತ್ತನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Sukra","Gochara":"4","sanskrit":"सुबुद्धिं बंधुसन्मानं स्त्रीसंभाषण संभ्रमं।देवदर्शनयात्रादि विद्यागोष्ठी शुचौभृगौ","english":"In the fourth house, Sukra gives good intellect, respect from relatives, joyful talks with women, pilgrimage, and gatherings of learning.","telugu":"మంచి బుద్ధి, బంధువుల నుండి గౌరవం, మహిళలతో ఆనందదాయక సంభాషణలు, తీర్థయాత్ర మరియు విద్యా సమావేశాలను ఇస్తుంది.","kannada":"ಉತ್ತಮ ಬುದ್ಧಿ, ಬಂಧುಗಳಿಂದ ಗೌರವ, ಮಹಿಳೆಯರೊಂದಿಗೆ ಆನಂದದಾಯಕ ಸಂಭಾಷಣೆ, ತೀರ್ಥಯಾತ್ರೆ ಮತ್ತು ಕಲಿಕೆಯ ಸಭೆಗಳನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Sukra","Gochara":"5","sanskrit":"दासीभृत्यादिभिर्लाभं नित्यमृष्टान्न भोजनं।धनधान्यं सुहृत्प्राप्तिः पंचमे भृगुनंदने","english":"In the fifth house, Sukra causes gains through servants or subordinates, enjoyment of delicious food, prosperity, and meeting with friends.","telugu":"సేవకులు లేదా అధీనుల ద్వారా లాభాలు, రుచికరమైన ఆహారం యొక్క ఆనందం, శ్రీమత్తు మరియు స్నేహితుల సమావేశాన్ని ఇస్తుంది.","kannada":"ಸೇವಕರು ಅಥವಾ ಅಧೀನರ ಮೂಲಕ ಲಾಭಗಳು, ರುಚಿಕರವಾದ ಆಹಾರದ ಆನಂದ, ಶ್ರೀಮಂತಿಕೆ ಮತ್ತು ಸ್ನೇಹಿತರ ಸಭೆಯನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Sukra","Gochara":"6","sanskrit":"विरोधं शतृपीडा च ज्ञातिमूलाद्धनक्षयं।दारापुत्रामयं कुर्यात् षष्ठे च भृगुनंदने","english":"In the sixth house, Sukra causes opposition, trouble from enemies, loss of wealth through relatives, and ailments to wife and children.","telugu":"ప్రతిఘటన, శత్రువుల నుండి ఇబ్బంది, బంధువుల ద్వారా సంపద నష్టం మరియు భార్య మరియు పిల్లలకు వ్యాధులను కలిగిస్తుంది.","kannada":"ವಿರೋಧ, ಶತ್ರುಗಳಿಂದ ತೊಂದರೆ, ಬಂಧುಗಳ ಮೂಲಕ ಸಂಪತ್ತಿನ ನಷ್ಟ ಮತ್ತು ಹೆಂಡತಿ ಮತ್ತು ಮಕ್ಕಳಿಗೆ ರೋಗಗಳನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Sukra","Gochara":"7","sanskrit":"तापकोपं महाभीतिः सर्वदाक्लेश जीवनं।स्त्रीजाढ्यं मेहरोगादि भृगौ सप्तमगे यदि","english":"In the seventh house, Sukra brings anger, fear, constant distress, dullness in conjugal relations, and urinary or reproductive disorders.","telugu":"కోపం, భయం, నిరంతర ఒత్తిడి, దాంపత్య సంబంధాలలో మందత్వం మరియు మూత్రపిండ లేదా ప్రత్యుత్పత్తి వ్యాధులను కలిగిస్తుంది.","kannada":"ಕೋಪ, ಭಯ, ನಿರಂತರ ಸಂಕಟ, ದಾಂಪತ್ಯ ಸಂಬಂಧಗಳಲ್ಲಿ ಮಂದತ್ವ ಮತ್ತು ಮೂತ್ರಪಿಂಡ ಅಥವಾ ಸಂತಾನೋತ್ಪತ್ತಿ ರೋಗಗಳನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Sukra","Gochara":"8","sanskrit":"दुःखनाशं महासौख्यं बंधुमित्रसमागमं।राजसन्मानमर्थाप्तिः अष्टमे भृगुनंदने","english":"In the eighth house, Sukra gives end of sorrows, great happiness, meeting with relatives and friends, royal favor, and gain of wealth.","telugu":"దుఃఖాల ముగింపు, గొప్ప సంతోషం, బంధువులు మరియు స్నేహితుల సమావేశం, రాజకీయ అనుకూలత మరియు సంపద లాభాన్ని ఇస్తుంది.","kannada":"ದುಃಖಗಳ ಅಂತ್ಯ, ಮಹಾನ್ ಸಂತೋಷ, ಬಂಧುಗಳು ಮತ್ತು ಸ್ನೇಹಿತರ ಸಭೆ, ರಾಜಕೀಯ ಅನುಕೂಲ ಮತ್ತು ಸಂಪತ್ತಿನ ಲಾಭವನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Sukra","Gochara":"9","sanskrit":"वस्त्रलाभमरोगत्वं गुरुभक्तिस्स्वधर्मकृत्।चित्तशुद्धिमभीष्टार्थं नवमस्थे यदा भृगुः","english":"In the ninth house, Sukra grants new garments, health, devotion to teachers, adherence to dharma, purity of mind, and fulfillment of desires.","telugu":"కొత్త వస్త్రాలు, ఆరోగ్యం, గురువుల పట్ల భక్తి, ధర్మానికి అనుసరణ, మనస్సు యొక్క పవిత్రత మరియు కోరికల నెరవేర్పును ఇస్తుంది.","kannada":"ಹೊಸ ಬಟ್ಟೆಗಳು, ಆರೋಗ್ಯ, ಗುರುಗಳಿಗೆ ಭಕ್ತಿ, ಧರ್ಮಕ್ಕೆ ಪಾಲನೆ, ಮನಸ್ಸಿನ ಶುದ್ಧತೆ ಮತ್ತು ಇಚ್ಛೆಗಳ ಪೂರೈಸುವಿಕೆಯನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Sukra","Gochara":"10","sanskrit":"व्याकुलश्चेद सुसत्वं  अर्थसिद्धिरिपुर्जयं।स्त्रीसौख्यं गानविद्या च दशमे भृगुनंदने ","english":"In the tenth house, Sukra gives alertness, courage, success in wealth, victory over enemies, marital joy, and musical talent.","telugu":"హెచ్చరిక, ధైర్యం, సంపదలో విజయం, శత్రువులపై విజయం, వైవాహిక ఆనందం మరియు సంగీత ప్రతిభను ఇస్తుంది.","kannada":"ಎಚ್ಚರಿಕೆ, ಧೈರ್ಯ, ಸಂಪತ್ತಿನಲ್ಲಿ ಯಶಸ್ಸು, ಶತ್ರುಗಳ ಮೇಲೆ ವಿಜಯ, ವೈವಾಹಿಕ ಆನಂದ ಮತ್ತು ಸಂಗೀತ ಪ್ರತಿಭೆಯನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Sukra","Gochara":"11","sanskrit":"पुष्टिकांतिं शतकीर्तिं इष्टकार्यार्थ सिद्धिदं।क्षीरान्नभोजनं कुर्यात् शुक्रस्येकादशेफलं","english":"In the eleventh house, Sukra gives strength, charm, fame, fulfillment of desired works, and enjoyment of milk-based or rich foods.","telugu":"బలం, ఆకర్షణ, కీర్తి, కోరుకున్న పనుల నెరవేర్పు మరియు పాలు-ఆధారిత లేదా గొప్ప ఆహారాల ఆస్వాదనను ఇస్తుంది.","kannada":"ಶಕ್ತಿ, ಆಕರ್ಷಣೆ, ಖ್ಯಾತಿ, ಬಯಸಿದ ಕಾರ್ಯಗಳ ಪೂರೈಸುವಿಕೆ ಮತ್ತು ಹಾಲು-ಆಧಾರಿತ ಅಥವಾ ಶ್ರೀಮಂತ ಆಹಾರಗಳ ಆಸ್ವಾದನೆಯನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Sukra","Gochara":"12","sanskrit":"शस्त्रपीडा चोरा बाधा अतिशोकमहद्भयं कृषिकार्यादि विघ्नं स्याद्द्वादशस्थे यदा भृगुः","english":"In the twelfth house, Sukra causes injuries from weapons, trouble from thieves, great sorrow and fear, and obstacles in agricultural or productive works.","telugu":"ఆయుధాల గాయాలు, దొంగల నుండి ఇబ్బంది, గొప్ప దుఃఖం మరియు భయం, మరియు వ్యవసాయ లేదా ఉత్పాదక పనులలో అడ్డంకులను కలిగిస్తుంది.","kannada":"ಆಯುಧಗಳ ಗಾಯಗಳು, ಕಳ್ಳರಿಂದ ತೊಂದರೆ, ಮಹಾನ್ ದುಃಖ ಮತ್ತು ಭಯ, ಮತ್ತು ಕೃಷಿ ಅಥವಾ ಉತ್ಪಾದಕ ಕೆಲಸಗಳಲ್ಲಿ ಅಡಚಣೆಗಳನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Shani","Gochara":"1","sanskrit":"तेजोहानिः मतिभ्रंशः मनःपीडा भयं सदा।रोगार्ति बंधुवैरं च व्यसनं जन्मसूर्यजे","english":"When Shani transits the natal sign, he causes loss of brilliance, confusion of mind, mental pain, constant fear, disease, quarrels with relatives, and suffering.","telugu":"తేజస్సు నష్టం, మనస్సు యొక్క గందరగోళం, మానసిక నొప్పి, నిరంతర భయం, వ్యాధి, బంధువులతో వాగ్వివాదాలు మరియు బాధను కలిగిస్తుంది.","kannada":"ತೇಜಸ್ಸಿನ ನಷ್ಟ, ಮನಸ್ಸಿನ ಗೊಂದಲ, ಮಾನಸಿಕ ನೋವು, ನಿರಂತರ ಭಯ, ರೋಗ, ಬಂಧುಗಳೊಂದಿಗೆ ವಿವಾದಗಳು ಮತ್ತು ಬಾಧೆಯನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Shani","Gochara":"2","sanskrit":"मतिभ्रंशमतिक्लेशं सर्वकार्यविनाशकृत्।देहालस्यं मनस्तापं सूर्यपुत्रेद्वितीयके","english":"In the second house, Shani causes confusion, excessive distress, destruction of undertakings, laziness, and mental sorrow.","telugu":"గందరగోళం, అధిక ఒత్తిడి, ప్రయత్నాల విధ్వంసం, సోమారితనం మరియు మానసిక దుఃఖాన్ని కలిగిస్తుంది.","kannada":"ಗೊಂದಲ, ಅತಿಯಾದ ಸಂಕಟ, ಉದ್ಯಮಗಳ ವಿನಾಶ, ಸೋಮಾರಿತನ ಮತ್ತು ಮಾನಸಿಕ ದುಃಖವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Shani","Gochara":"3","sanskrit":"स्त्रीभोगं च मनःसौख्यं इष्टकार्यार्थसिद्धिकृत्।सन्मानप्राप्तिमारोग्यं सूर्यपुत्रेतृतीयके","english":"In the third house, Shani gives conjugal pleasure, mental comfort, success in desired undertakings, honor, and health.","telugu":"దాంపత్య సుఖం, మానసిక సౌకర్యం, కోరుకున్న ప్రయత్నాలలో విజయం, గౌరవం మరియు ఆరోగ్యాన్ని ఇస్తుంది.","kannada":"ದಾಂಪತ್ಯ ಸುಖ, ಮಾನಸಿಕ ಸೌಕರ್ಯ, ಬಯಸಿದ ಉದ್ಯಮಗಳಲ್ಲಿ ಯಶಸ್ಸು, ಗೌರವ ಮತ್ತು ಆರೋಗ್ಯವನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Shani","Gochara":"4","sanskrit":"शूलवातं धनश्चेदं भयं स्वस्थानहानिकृत्।मसूरिदेहपीडादि सूर्यपुत्रे चतुर्थके","english":"In the fourth house, Shani brings bodily pain, loss of wealth, fear, loss of residence, and physical ailments.","telugu":"శరీర పీడ, సంపద నష్టం, భయం, నివాసం నష్టం మరియు శారీరక వ్యాధులను తెస్తుంది.","kannada":"ದೈಹಿಕ ನೋವು, ಸಂಪತ್ತಿನ ನಷ್ಟ, ಭಯ, ನಿವಾಸ ನಷ್ಟ ಮತ್ತು ಶಾರೀರಿಕ ಅಸ್ವಸ್ಥತೆಗಳನ್ನು ತರುತ್ತದೆ."},{"\uFEFFGraha":"Shani","Gochara":"5","sanskrit":"कार्यहानिं मनस्तापं ज्ञातिराजकलहकृत्।हीनस्त्रीभोगसंतापं पंचमस्थे यदा शनौ","english":"In the fifth house, Shani causes obstruction in work, mental distress, quarrel with relatives or rulers, and sorrow through inferior women.","telugu":"పనిలో అడ్డంకి, మానసిక ఒత్తిడి, బంధువులు లేదా పాలకులతో వాగ్వివాదం మరియు నీచ స్త్రీల ద్వారా దుఃఖాన్ని కలిగిస్తుంది.","kannada":"ಕೆಲಸದಲ್ಲಿ ಅಡಚಣೆ, ಮಾನಸಿಕ ಸಂಕಟ, ಬಂಧುಗಳು ಅಥವಾ ಆಡಳಿತಗಾರರೊಂದಿಗೆ ವಿವಾದ ಮತ್ತು ನೀಚ ಸ್ತ್ರೀಯರ ಮೂಲಕ ದುಃಖವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Shani","Gochara":"6","sanskrit":"धनधान्यादि वृद्धिं च संतोषमार्जवं तदा।स्त्रीसौख्यं गृहनिर्माणं कुर्याद्रिपुगते शनौ","english":"In the sixth house, Shani gives increase of wealth and grains, satisfaction, simplicity, conjugal happiness, and house construction.","telugu":"సంపద మరియు ధాన్యాల పెరుగుదల, సంతృప్తి, సరళత, దాంపత్య సుఖం మరియు గృహ నిర్మాణాన్ని ఇస్తుంది.","kannada":"ಸಂಪತ್ತು ಮತ್ತು ಧಾನ್ಯಗಳ ಹೆಚ್ಚಳ, ತೃಪ್ತಿ, ಸರಳತೆ, ದಾಂಪತ್ಯ ಸುಖ ಮತ್ತು ಮನೆ ನಿರ್ಮಾಣವನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Shani","Gochara":"7","sanskrit":"नानाकार्यविनाशं च देहव्यादि धनक्षयं। अर्थमूलद्वेष्ठिचिंता पीडार्ती सप्तमे शनौ","english":"In the seventh house, Shani causes destruction of works, disease, loss of wealth, quarrels over money, and mental distress.","telugu":"పనుల విధ్వంసం, వ్యాధి, సంపద నష్టం, డబ్బు పై వాగ్వివాదాలు మరియు మానసిక ఒత్తిడిని కలిగిస్తుంది.","kannada":"ಕಾರ್ಯಗಳ ವಿನಾಶ, ರೋಗ, ಸಂಪತ್ತಿನ ನಷ್ಟ, ಹಣದ ಮೇಲೆ ವಿವಾದಗಳು ಮತ್ತು ಮಾನಸಿಕ ಸಂಕಟವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Shani","Gochara":"8","sanskrit":"व्याधि पीडाप्रवासं च मनक्लेशासुखा व्ययं।अपमृत्युभयप्राप्तिः अष्टमस्थे यदा शनिः","english":"In the eighth house, Shani brings illness, travel, mental anguish, loss of comfort, and fear of untimely death.","telugu":"అనారోగ్యం, ప్రయాణం, మానసిక వేదన, సౌకర్యం నష్టం మరియు అకాల మరణ భయాన్ని తెస్తుంది.","kannada":"ಅನಾರೋಗ್ಯ, ಪ್ರಯಾಣ, ಮಾನಸಿಕ ವೇದನೆ, ಸೌಕರ್ಯದ ನಷ್ಟ ಮತ್ತು ಅಕಾಲಿಕ ಮರಣದ ಭಯವನ್ನು ತರುತ್ತದೆ."},{"\uFEFFGraha":"Shani","Gochara":"9","sanskrit":"शोकरोगमहादुःखं क्वचिदर्थःक्वचित्सुखं।सदाव्याज्यं सुतक्लेशं नवमस्थे शनैश्चरे","english":"In the ninth house, Shani causes grief, disease, great sorrow, alternating gain and loss, false accusations, and trouble through sons.","telugu":"దుఃఖం, వ్యాధి, గొప్ప శోకం, ప్రత్యామ్నాయ లాభం మరియు నష్టం, తప్పుడు ఆరోపణలు మరియు కుమారుల ద్వారా ఇబ్బందిని కలిగిస్తుంది.","kannada":"ದುಃಖ, ರೋಗ, ಮಹಾನ್ ಶೋಕ, ಪರ್ಯಾ�ಯ ಲಾಭ ಮತ್ತು ನಷ್ಟ, ತಪ್ಪು ಆರೋಪಣೆಗಳು ಮತ್ತು ಮಕ್ಕಳ ಮೂಲಕ ತೊಂದರೆಯನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Shani","Gochara":"10","sanskrit":"व्याकुला शोक संतापं पापमुद्योगविघ्नकृत्।कृषिकार्यादि विघ्नं स्यात् दशमस्थे यदा शनौ","english":"In the tenth house, Shani causes anxiety, grief, obstacles in work, sinful actions, and hindrance in agriculture or profession.","telugu":"ఆతంకం, దుఃఖం, పనిలో అడ్డంకులు, పాపకర్మలు మరియు వ్యవసాయం లేదా వృత్తిలో అడ్డంకిని కలిగిస్తుంది.","kannada":"ಆತಂಕ, ದುಃಖ, ಕೆಲಸದಲ್ಲಿ ಅಡಚಣೆಗಳು, ಪಾಪಕರ್ಮಗಳು ಮತ್ತು ಕೃಷಿ ಅಥವಾ ವೃತ್ತಿಯಲ್ಲಿ ಅಡಚಣೆಯನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Shani","Gochara":"11","sanskrit":"आरोग्यमर्थलाभं च स्त्रीपुत्रसुखवर्धनं।एकादशे चित्तशुद्धिमभीष्टार्थं शनैश्चरे","english":"In the eleventh house, Shani gives health, gain of wealth, happiness through wife and children, and fulfillment of desires with mental purity.","telugu":"ఆరోగ్యం, సంపద లాభం, భార్య మరియు పిల్లల ద్వారా సంతోషం మరియు మానసిక పవిత్రతతో కోరికల నెరవేర్పును ఇస్తుంది.","kannada":"ಆರೋಗ್ಯ, ಸಂಪತ್ತಿನ ಲಾಭ, ಹೆಂಡತಿ ಮತ್ತು ಮಕ್ಕಳ ಮೂಲಕ ಸಂತೋಷ ಮತ್ತು ಮಾನಸಿಕ ಶುದ್ಧತೆಯೊಂದಿಗೆ ಇಚ್ಛೆಗಳ ಪೂರೈಸುವಿಕೆಯನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Shani","Gochara":"12","sanskrit":"मानहानिं च संचारं कृषिभोजन मल्पशः।नित्यसंवाद दारिद्र्यं द्वादशस्थेयदा शनौ","english":"In the twelfth house, Shani brings loss of honor, excessive travel, poor food, constant disputes, and poverty.","telugu":"గౌరవం నష్టం, అధిక ప్రయాణం, పేద ఆహారం, నిరంతర వివాదాలు మరియు దారిద్య్రాన్ని తెస్తుంది.","kannada":"ಗೌರವ ನಷ್ಟ, ಅತಿಯಾದ ಪ್ರಯಾಣ, ಕಳಪೆ ಆಹಾರ, ನಿರಂತರ ವಿವಾದಗಳು ಮತ್ತು ಬಡತನವನ್ನು ತರುತ್ತದೆ."},{"\uFEFFGraha":"Rahu","Gochara":"1","sanskrit":"शतृवृद्धिर्महाभीतिः विवादं कुत्सितं स्त्रिया।स्त्रीमूलकं भवेद्दानिः।राहोर्जन्मगते फलं","english":"When Rāhu transits the natal sign, he causes increase of enemies, great fear, disgraceful disputes involving women, and loss through them.","telugu":"శత్రువుల పెరుగుదల, గొప్ప భయం, స్త్రీలతో కూడిన అప్రతిష్ట వివాదాలు మరియు వారి ద్వారా నష్టాన్ని కలిగిస్తుంది.","kannada":"ಶತ್ರುಗಳ ಹೆಚ್ಚಳ, ಮಹಾನ್ ಭಯ, ಮಹಿಳೆಯರನ್ನು ಒಳಗೊಂಡ ಅಪ್ರತಿಷ್ಠ ವಿವಾದಗಳು ಮತ್ತು ಅವರ ಮೂಲಕ ನಷ್ಟವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Rahu","Gochara":"2","sanskrit":"सदाक्लेशं वृथावैरं संतापं शौर्यनाशकृत्।संचारं स्वजनैर्द्वेषं पापचिंता धनेतपः","english":"In the second house, Rāhu causes constant distress, useless enmities, sorrow, loss of courage, frequent travel, enmity with relatives, and sinful thoughts.","telugu":"నిరంతర ఒత్తిడి, ఉపయోగం లేని శత్రుత్వాలు, దుఃఖం, ధైర్యం కోల్పోవడం, తరచుగా ప్రయాణం, బంధువులతో శత్రుత్వం మరియు పాపకరమైన ఆలోచనలను కలిగిస్తుంది.","kannada":"ನಿರಂತರ ಸಂಕಟ, ನಿರುಪಯುಕ್ತ ಶತ್ರುತ್ವಗಳು, ದುಃಖ, ಧೈರ್ಯದ ನಷ್ಟ, ಆಗಾಗ್ಗೆ ಪ್ರಯಾಣ, ಬಂಧುಗಳೊಂದಿಗೆ ಶತ್ರುತ್ವ ಮತ್ತು ಪಾಪಕರವಾದ ಆಲೋಚನೆಗಳನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Rahu","Gochara":"3","sanskrit":"अर्थलाभं मनसौख्यमिष्टसिद्धिः रिपुर्जयं।वस्त्रलाभादिसन्मानं तृतीयस्थानगे फणिः","english":"In the third house, Rāhu gives gain of wealth, mental peace, success in desires, victory over enemies, and gain of clothes and honor.","telugu":"సంపద లాభం, మానసిక శాంతి, కోరికలలో విజయం, శత్రువులపై విజయం మరియు బట్టలు మరియు గౌరవం లాభాన్ని ఇస్తుంది.","kannada":"ಸಂಪತ್ತಿನ ಲಾಭ, ಮಾನಸಿಕ ಶಾಂತಿ, ಇಚ್ಛೆಗಳಲ್ಲಿ ಯಶಸ್ಸು, ಶತ್ರುಗಳ ಮೇಲೆ ವಿಜಯ ಮತ್ತು ಬಟ್ಟೆಗಳು ಮತ್ತು ಗೌರವದ ಲಾಭವನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Rahu","Gochara":"4","sanskrit":" देहजाड्यं मनस्तापमुदरार्तिःप्रवासकृत्।बंधुमित्रसुहृद्वैरं चतुर्थे राहुसंस्थिते","english":"In the fourth house, Rāhu causes bodily dullness, mental anguish, stomach pain, travel, and quarrels with relatives and friends.","telugu":"శరీర మందత్వం, మానసిక వేదన, కడుపు నొప్పి, ప్రయాణం మరియు బంధువులు మరియు స్నేహితులతో వాగ్వివాదాలను కలిగిస్తుంది.","kannada":"ದೈಹಿಕ ಮಂದತ್ವ, ಮಾನಸಿಕ ವೇದನೆ, ಹೊಟ್ಟೆನೋವು, ಪ್ರಯಾಣ ಮತ್ತು ಬಂಧುಗಳು ಮತ್ತು ಸ್ನೇಹಿತರೊಂದಿಗೆ ವಿವಾದಗಳನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Rahu","Gochara":"5","sanskrit":"मनोजाढ्यंमहासौख्यमर्थहानिः नृपाद्भयं।दुर्व्याज्यं च शिरोरोगं पंचमस्थानगे फणिः","english":"In the fifth house, Rāhu causes dullness of mind, temporary pleasures, loss of wealth, fear from rulers, false accusations, and headache.","telugu":"మనస్సు యొక్క మందత్వం, తాత్కాలిక సుఖాలు, సంపద నష్టం, పాలకుల నుండి భయం, తప్పుడు ఆరోపణలు మరియు తలనొప్పిని కలిగిస్తుంది.","kannada":"ಮನಸ್ಸಿನ ಮಂದತ್ವ, ತಾತ್ಕಾಲಿಕ ಸುಖಗಳು, ಸಂಪತ್ತಿನ ನಷ್ಟ, ಆಡಳಿತಗಾರರಿಂದ ಭಯ, ತಪ್ಪು ಆರೋಪಣೆಗಳು ಮತ್ತು ತಲೆನೋವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Rahu","Gochara":"6","sanskrit":"वस्त्रधान्यादि लाभं च यत्नकार्यार्थसिद्धिदं।नित्यमारोग्यसंतोषं षष्टे च फणिसंस्थिते","english":"In the sixth house, Rāhu grants gain of clothes and grains, success through effort, constant health, and satisfaction.","telugu":"బట్టలు మరియు ధాన్యాల లాభం, ప్రయత్నం ద్వారా విజయం, నిరంతర ఆరోగ్యం మరియు సంతృప్తిని ఇస్తుంది.","kannada":"ಬಟ್ಟೆಗಳು ಮತ್ತು ಧಾನ್ಯಗಳ ಲಾಭ, ಪ್ರಯತ್ನದ ಮೂಲಕ ಯಶಸ್ಸು, ನಿರಂತರ ಆರೋಗ್ಯ ಮತ್ತು ತೃಪ್ತಿಯನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Rahu","Gochara":"7","sanskrit":"दारापीडा चोरबाधा दूरसंचारमार्तिदं।वारस्त्री योगसंतापं। सप्तमस्थे यदा फणिः","english":"In the seventh house, Rāhu brings distress through spouse, danger from thieves, travel, and troubles due to association with other women.","telugu":"జీవిత సాథీ ద్వారా ఒత్తిడి, దొంగల నుండి ప్రమాదం, ప్రయాణం మరియు ఇతర మహిళల సహవాసం వలన ఇబ్బందులను కలిగిస్తుంది.","kannada":"ಜೀವನಸಂಗಾತಿಯ ಮೂಲಕ ಸಂಕಟ, ಕಳ್ಳರಿಂದ ಅಪಾಯ, ಪ್ರಯಾಣ ಮತ್ತು ಇತರ ಮಹಿಳೆಯರ ಸಹವಾಸದಿಂದ ತೊಂದರೆಗಳನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Rahu","Gochara":"8","sanskrit":"कार्यनाशं मनस्तापं देहजाड्यमपाध्वनिः। जायापुत्रार्थहानिस्यात् अष्टमेच यदा फणिः","english":"In the eighth house, Rāhu causes failure in undertakings, mental pain, bodily dullness, and loss related to wife or children.","telugu":"ప్రయత్నాలలో వైఫల్యం, మానసిక నొప్పి, శరీర మందత్వం మరియు భార్య లేదా పిల్లలకు సంబంధించిన నష్టాన్ని కలిగిస్తుంది.","kannada":"ಉದ್ಯಮಗಳಲ್ಲಿ ವೈಫಲ್ಯ, ಮಾನಸಿಕ ನೋವು, ದೈಹಿಕ ಮಂದತ್ವ ಮತ್ತು ಹೆಂಡತಿ ಅಥವಾ ಮಕ್ಕಳಿಗೆ ಸಂಬಂಧಿಸಿದ ನಷ್ಟವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Rahu","Gochara":"9","sanskrit":"आपदं भेद दोषं च आर्तिदं दारापीडनं।अमात्याज्ञातिवैरं च नवमस्थेयदा फणिः","english":"In the ninth house, Rāhu brings calamities, deceit, distress, suffering through wife, and quarrels with officials and relatives.","telugu":"విపత్తులు, మోసం, ఒత్తిడి, భార్య ద్వారా బాధ మరియు అధికారులు మరియు బంధువులతో వాగ్వివాదాలను తెస్తుంది.","kannada":"ವಿಪತ್ತುಗಳು, ವಂಚನೆ, ಸಂಕಟ, ಹೆಂಡತಿಯ ಮೂಲಕ ಬಾಧೆ ಮತ್ತು ಅಧಿಕಾರಿಗಳು ಮತ್ತು ಬಂಧುಗಳೊಂದಿಗೆ ವಿವಾದಗಳನ್ನು ತರುತ್ತದೆ."},{"\uFEFFGraha":"Rahu","Gochara":"10","sanskrit":"व्यसनं भेददोषार्तिं दुरितं कार्यनाशनं।बुद्धिभ्रंशं विवादं च  दशमस्थेयदा फणिः","english":"In the tenth house, Rāhu gives addictions, deceit, sorrow, loss in work, confusion of mind, and disputes.","telugu":"వ్యసనాలు, మోసం, దుఃఖం, పనిలో నష్టం, మనస్సు యొక్క గందరగోళం మరియు వివాదాలను కలిగిస్తుంది.","kannada":"ವ್ಯಸನಗಳು, ವಂಚನೆ, ದುಃಖ, ಕೆಲಸದಲ್ಲಿ ನಷ್ಟ, ಮನಸ್ಸಿನ ಗೊಂದಲ ಮತ್ತು ವಿವಾದಗಳನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Rahu","Gochara":"11","sanskrit":"अर्थलाभमरोगत्वं जायापुत्रविवर्धनं।गतकार्यपलावाप्तिः राहोर्लाभगते फलं","english":"In the eleventh house, Rāhu gives gain of wealth, health, happiness through wife and children, and success in past efforts.","telugu":"సంపద లాభం, ఆరోగ్యం, భార్య మరియు పిల్లల ద్వారా సంతోషం మరియు గత ప్రయత్నాలలో విజయాన్ని ఇస్తుంది.","kannada":"ಸಂಪತ್ತಿನ ಲಾಭ, ಆರೋಗ್ಯ, ಹೆಂಡತಿ ಮತ್ತು ಮಕ್ಕಳ ಮೂಲಕ ಸಂತೋಷ ಮತ್ತು ಹಿಂದಿನ ಪ್ರಯತ್ನಗಳ ಅರಿವನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Rahu","Gochara":"12","sanskrit":"बंधुमित्रनृपद्वेषं शुभहानि मनोरुजं।प्रवासं वृत्तिहानिस्यात् द्वादशस्थेयदा पणिः","english":"In the twelfth house, Rāhu causes enmity with relatives and rulers, loss of prosperity, mental distress, foreign residence, and loss of livelihood.","telugu":"బంధువులు మరియు పాలకులతో శత్రుత్వం, శ్రేయస్సు నష్టం, మానసిక ఒత్తిడి, విదేశీ నివాసం మరియు జీవనోపాధి నష్టాన్ని కలిగిస్తుంది.","kannada":"ಬಂಧುಗಳು ಮತ್ತು ಆಡಳಿತಗಾರರೊಂದಿಗೆ ಶತ್ರುತ್ವ, ಶ್ರೇಯಸ್ಸಿನ ನಷ್ಟ, ಮಾನಸಿಕ ಸಂಕಟ, ವಿದೇಶಿ ನಿವಾಸ ಮತ್ತು ಜೀವನೋಪಾಧಿ ನಷ್ಟವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Ketu","Gochara":"1","sanskrit":"शतृवृद्धिर्महाभीतिः विवादं कुत्सितं स्त्रिया।स्त्रीमूलकं भवेद्दानिः।केतोर्जन्मगते फलं","english":"When Ketu transits the natal sign, he brings increase of enemies, great fear, disgraceful disputes involving women, and losses through them.","telugu":"శత్రువుల పెరుగుదల, గొప్ప భయం, స్త్రీలతో కూడిన అప్రతిష్ట వివాదాలు మరియు వారి ద్వారా నష్టాలను కలిగిస్తుంది.","kannada":"ಶತ್ರುಗಳ ಹೆಚ್ಚಳ, ಮಹಾನ್ ಭಯ, ಮಹಿಳೆಯರನ್ನು ಒಳಗೊಂಡ ಅಪ್ರತಿಷ್ಠ ವಿವಾದಗಳು ಮತ್ತು ಅವರ ಮೂಲಕ ನಷ್ಟಗಳನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Ketu","Gochara":"2","sanskrit":"सदाक्लेशं वृथावैरं संतापं शौर्यनाशकृत्।संचारं स्वजनैर्द्वेषं पापचिंता धनेतपः","english":"In the second house, Ketu causes constant trouble, futile enmities, loss of courage, travel, enmity with relatives, and sinful thoughts.","telugu":"నిరంతర ఇబ్బంది, వ్యర్థమైన శత్రుత్వాలు, ధైర్యం కోల్పోవడం, ప్రయాణం, బంధువులతో శత్రుత్వం మరియు పాపకరమైన ఆలోచనలను కలిగిస్తుంది.","kannada":"ನಿರಂತರ ತೊಂದರೆ, ವ್ಯರ್ಥ ಶತ್ರುತ್ವಗಳು, ಧೈರ್ಯದ ನಷ್ಟ, ಪ್ರಯಾಣ, ಬಂಧುಗಳೊಂದಿಗೆ ಶತ್ರುತ್ವ ಮತ್ತು ಪಾಪಕರವಾದ ಆಲೋಚನೆಗಳನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Ketu","Gochara":"3","sanskrit":"अर्थलाभं मनसौख्यमिष्टसिद्धिः रिपुर्जयं।वस्त्रलाभादिसन्मानं तृतीयस्थानगे केतुः","english":"In the third house, Ketu brings gain of wealth, mental happiness, success in desires, victory over enemies, and gain of clothes and honor.","telugu":"సంపద లాభం, మానసిక సంతోషం, కోరికలలో విజయం, శత్రువులపై విజయం మరియు బట్టలు మరియు గౌరవం లాభాన్ని తెస్తుంది.","kannada":"ಸಂಪತ್ತಿನ ಲಾಭ, ಮಾನಸಿಕ ಸಂತೋಷ, ಇಚ್ಛೆಗಳಲ್ಲಿ ಯಶಸ್ಸು, ಶತ್ರುಗಳ ಮೇಲೆ ವಿಜಯ ಮತ್ತು ಬಟ್ಟೆಗಳು ಮತ್ತು ಗೌರವದ ಲಾಭವನ್ನು ತರುತ್ತದೆ."},{"\uFEFFGraha":"Ketu","Gochara":"4","sanskrit":" देहजाड्यं मनस्तापमुदरार्तिःप्रवासकृत्।बंधुमित्रसुहृद्वैरं चतुर्थे केतुसंस्थिते","english":"In the fourth house, Ketu causes bodily dullness, mental distress, stomach pain, travel, and quarrels with relatives and friends.","telugu":"శరీర మందత్వం, మానసిక ఒత్తిడి, కడుపు నొప్పి, ప్రయాణం మరియు బంధువులు మరియు స్నేహితులతో వాగ్వివాదాలను కలిగిస్తుంది.","kannada":"ದೈಹಿಕ ಮಂದತ್ವ, ಮಾನಸಿಕ ಸಂಕಟ, ಹೊಟ್ಟೆನೋವು, ಪ್ರಯಾಣ ಮತ್ತು ಬಂಧುಗಳು ಮತ್ತು ಸ್ನೇಹಿತರೊಂದಿಗೆ ವಿವಾದಗಳನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Ketu","Gochara":"5","sanskrit":"मनोजाढ्यंमहासौख्यमर्थहानिः नृपाद्भयं।दुर्व्याज्यं च शिरोरोगं पंचमस्थानगे केतुः","english":"In the fifth house, Ketu causes dullness of mind, temporary pleasures, loss of wealth, fear from rulers, false accusations, and headache.","telugu":"మనస్సు యొక్క మందత్వం, తాత్కాలిక సుఖాలు, సంపద నష్టం, పాలకుల నుండి భయం, తప్పుడు ఆరోపణలు మరియు తలనొప్పిని కలిగిస్తుంది.","kannada":"ಮನಸ್ಸಿನ ಮಂದತ್ವ, ತಾತ್ಕಾಲಿಕ ಸುಖಗಳು, ಸಂಪತ್ತಿನ ನಷ್ಟ, ಆಡಳಿತಗಾರರಿಂದ ಭಯ, ತಪ್ಪು ಆರೋಪಣೆಗಳು ಮತ್ತು ತಲೆನೋವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Ketu","Gochara":"6","sanskrit":"वस्त्रधान्यादि लाभं च यत्नकार्यार्थसिद्धिदं।नित्यमारोग्यसंतोषं षष्टे च केतुसंस्थिते","english":"In the sixth house, Ketu gives gain of clothes and grains, success through effort, constant health, and satisfaction.","telugu":"బట్టలు మరియు ధాన్యాల లాభం, ప్రయత్నం ద్వారా విజయం, నిరంతర ఆరోగ్యం మరియు సంతృప్తిని ఇస్తుంది.","kannada":"ಬಟ್ಟೆಗಳು ಮತ್ತು ಧಾನ್ಯಗಳ ಲಾಭ, ಪ್ರಯತ್ನದ ಮೂಲಕ ಯಶಸ್ಸು, ನಿರಂತರ ಆರೋಗ್ಯ ಮತ್ತು ತೃಪ್ತಿಯನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Ketu","Gochara":"7","sanskrit":"दारापीडा चोरबाधा दूरसंचारमार्तिदं।वारस्त्री योगसंतापं। सप्तमस्थे यदा केतुः","english":"In the seventh house, Ketu brings distress through spouse, danger from thieves, travel, and trouble from illicit associations.","telugu":"జీవిత సాథీ ద్వారా ఒత్తిడి, దొంగల నుండి ప్రమాదం, ప్రయాణం మరియు అక్రమ సంబంధాల నుండి ఇబ్బందిని కలిగిస్తుంది.","kannada":"ಜೀವನಸಂಗಾತಿಯ ಮೂಲಕ ಸಂಕಟ, ಕಳ್ಳರಿಂದ ಅಪಾಯ, ಪ್ರಯಾಣ ಮತ್ತು ಅಕ್ರಮ ಸಂಬಂಧಗಳಿಂದ ತೊಂದರೆಯನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Ketu","Gochara":"8","sanskrit":"कार्यनाशं मनस्तापं देहजाड्यमपाध्वनिः। जायापुत्रार्थहानिस्यात् अष्टमेच यदा केतुः","english":"In the eighth house, Ketu causes failure in undertakings, mental anguish, bodily dullness, and loss related to wife or children.","telugu":"ప్రయత్నాలలో వైఫల్యం, మానసిక వేదన, శరీర మందత్వం మరియు భార్య లేదా పిల్లలకు సంబంధించిన నష్టాన్ని కలిగిస్తుంది.","kannada":"ಉದ್ಯಮಗಳಲ್ಲಿ ವೈಫಲ್ಯ, ಮಾನಸಿಕ ವೇದನೆ, ದೈಹಿಕ ಮಂದತ್ವ ಮತ್ತು ಹೆಂಡತಿ ಅಥವಾ ಮಕ್ಕಳಿಗೆ ಸಂಬಂಧಿಸಿದ ನಷ್ಟವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Ketu","Gochara":"9","sanskrit":"आपदं भेद दोषं च आर्तिदं दारापीडनं।अमात्याज्ञातिवैरं च नवमस्थेयदा केतुः","english":"In the ninth house, Ketu causes calamities, deceit, suffering through wife, and quarrels with officials and relatives.","telugu":"విపత్తులు, మోసం, భార్య ద్వారా బాధ మరియు అధికారులు మరియు బంధువులతో వాగ్వివాదాలను కలిగిస్తుంది.","kannada":"ವಿಪತ್ತುಗಳು, ವಂಚನೆ, ಹೆಂಡತಿಯ ಮೂಲಕ ಬಾಧೆ ಮತ್ತು ಅಧಿಕಾರಿಗಳು ಮತ್ತು ಬಂಧುಗಳೊಂದಿಗೆ ವಿವಾದಗಳನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"Ketu","Gochara":"10","sanskrit":"व्यसनं भेददोषार्तिं दुरितं कार्यनाशनं।बुद्धिभ्रंशं विवादं च  दशमस्थेयदा केतुः","english":"In the tenth house, Ketu gives addictions, deceit, sorrow, destruction of undertakings, confusion of mind, and quarrels.","telugu":"వ్యసనాలు, మోసం, దుఃఖం, ప్రయత్నాల విధ్వంసం, మనస్సు యొక్క గందరగోళం మరియు వాగ్వివాదాలను ఇస్తుంది.","kannada":"ವ್ಯಸನಗಳು, ವಂಚನೆ, ದುಃಖ, ಉದ್ಯಮಗಳ ವಿನಾಶ, ಮನಸ್ಸಿನ ಗೊಂದಲ ಮತ್ತು ವಾಗ್ವಿವಾದಗಳನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Ketu","Gochara":"11","sanskrit":"अर्थलाभमरोगत्वं जायापुत्रविवर्धनं।गतकार्यपलावाप्तिः केतोर्लाभगते फलं","english":"In the eleventh house, Ketu gives gain of wealth, health, growth of wife and children, and realization of past efforts.","telugu":"సంపద లాభం, ఆరోగ్యం, భార్య మరియు పిల్లల వృద్ధి మరియు గత ప్రయత్నాల ప్రతిఫలాన్ని ఇస్తుంది.","kannada":"ಸಂಪತ್ತಿನ ಲಾಭ, ಆರೋಗ್ಯ, ಹೆಂಡತಿ ಮತ್ತು ಮಕ್ಕಳ ಬೆಳವಣಿಗೆ ಮತ್ತು ಹಿಂದಿನ ಪ್ರಯತ್ನಗಳ ಪ್ರತಿಫಲವನ್ನು ನೀಡುತ್ತದೆ."},{"\uFEFFGraha":"Ketu","Gochara":"12","sanskrit":"बंधुमित्रनृपद्वेषं शुभहानि मनोरुजं।प्रवासं वृत्तिहानिस्यात् द्वादशस्थेयदा केतुः","english":"In the twelfth house, Ketu causes enmity with relatives and rulers, loss of good fortune, mental pain, foreign residence, and loss of livelihood.","telugu":"బంధువులు మరియు పాలకులతో శత్రుత్వం, మంచి అదృష్టం నష్టం, మానసిక నొప్పి, విదేశీ నివాసం మరియు జీవనోపాధి నష్టాన్ని కలిగిస్తుంది.","kannada":"ಬಂಧುಗಳು ಮತ್ತು ಆಡಳಿತಗಾರರೊಂದಿಗೆ ಶತ್ರುತ್ವ, ಒಳ್ಳೆಯ ಅದೃಷ್ಟ ನಷ್ಟ, ಮಾನಸಿಕ ನೋವು, ವಿದೇಶಿ ನಿವಾಸ ಮತ್ತು ಜೀವನೋಪಾಧಿ ನಷ್ಟವನ್ನು ಉಂಟುಮಾಡುತ್ತದೆ."},{"\uFEFFGraha":"","Gochara":"","sanskrit":"","english":"","telugu":"","kannada":""},{"\uFEFFGraha":"","Gochara":"","sanskrit":"","english":"","telugu":"","kannada":""},{"\uFEFFGraha":"","Gochara":"","sanskrit":"","english":"","telugu":"","kannada":""}]');
-gocharaDataRaw.map((item) => {
-  const grahaKey = Object.keys(item).find((k) => k.replace(/^\uFEFF/, "").trim().toLowerCase() === "graha") || "Graha";
-  return {
-    planet: String(item[grahaKey] || "").trim(),
-    house: Number(item["Gochara"] || 0),
-    sanskrit: String(item["sanskrit"] || "").trim(),
-    english: String(item["english"] || "").trim(),
-    telugu: String(item["telugu"] || "").trim(),
-    kannada: String(item["kannada"] || "").trim()
-  };
-}).filter((row) => Boolean(row.planet && row.house));
-const PLANETS_LIST = [
-  "Sun",
-  "Moon",
-  "Mars",
-  "Mercury",
-  "Jupiter",
-  "Venus",
-  "Saturn",
-  "Rahu",
-  "Ketu"
-];
-const VEDHA_MAP = {
-  Sun: { 3: 9, 6: 12, 10: 4, 11: 5 },
-  Moon: { 1: 5, 3: 9, 6: 12, 7: 2, 10: 4, 11: 8 },
-  Mars: { 3: 12, 6: 9, 11: 5 },
-  Mercury: { 2: 5, 4: 3, 6: 9, 8: 1, 10: 8, 11: 12 },
-  Jupiter: { 2: 12, 5: 4, 7: 3, 9: 10, 11: 8 },
-  Venus: { 1: 8, 2: 7, 3: 1, 4: 10, 5: 9, 8: 5, 9: 11, 11: 6, 12: 3 },
-  Saturn: { 3: 12, 6: 9, 11: 5 },
-  Rahu: { 3: 12, 6: 9, 11: 5 },
-  Ketu: { 3: 12, 6: 9, 11: 5 }
-};
-(() => {
-  const result = {};
-  for (const p of PLANETS_LIST) {
-    result[p] = {};
-    const map = VEDHA_MAP[p] || {};
-    for (const [goodH, obsH] of Object.entries(map)) {
-      result[p][obsH] = Number(goodH);
-    }
-  }
-  return result;
-})();
 const PUSHKARA_NAVAMSHA_INDEXES = {
   0: [7, 9],
   // Fire (Mesha, Simha, Dhanu)
@@ -7384,11 +7965,11 @@ const appName = "e-Jataka";
 const version = "1.0";
 const type = "jataka-analyzer-backup";
 const exportedAt = "2026-11-26T05:20:47.994Z";
-const topics = [{ "id": "general", "label": "General" }, { "id": "custom-basic-mwvxo5bt", "label": "1. Lagna" }, { "id": "custom-education-mwx1h5ti", "label": "2. Vidya (Education)" }, { "id": "custom-career-mwx1hd59", "label": "3. Career" }, { "id": "custom-vivaaha-mwx0n59n", "label": "4. Vivaaha(Marriage)" }, { "id": "custom-santhaana-mwx1hrcq", "label": "5. Santhaana(Progeny)" }];
-const profilesByTopic = { "general": [{ "id": "default", "label": "Default" }], "custom-basic-mwvxo5bt": [{ "id": "default", "label": "Default" }, { "id": "profile-1795657916167", "label": "Birth_Time_Check" }], "custom-education-mwx1h5ti": [{ "id": "default", "label": "Default" }], "custom-career-mwx1hd59": [{ "id": "default", "label": "Default" }], "custom-vivaaha-mwx0n59n": [{ "id": "default", "label": "Default" }], "custom-santhaana-mwx1hrcq": [{ "id": "default", "label": "Default" }] };
-const activeProfileByTopic = { "general": "default", "custom-basic-mwvxo5bt": "profile-1795657916167", "custom-education-mwx1h5ti": "default", "custom-career-mwx1hd59": "default", "custom-vivaaha-mwx0n59n": "default", "custom-santhaana-mwx1hrcq": "default" };
-const conditionsByTopicProfile = /* @__PURE__ */ JSON.parse('{"general:default":{"bhavaRules":{},"customRuleIds":["quick-mwwan6na-0-6jx6","quick-mwwan6na-1-9eci","quick-mwwan6na-2-7dcr","quick-mwwan6na-3-02h4","quick-mwwan6na-4-zeio","quick-mwwaqdfa-0-i47i","quick-mwwaqdfa-1-unex","quick-mwwaqdfc-2-11tg","quick-mwwaqdfc-3-7o3c","quick-mwwaqdfc-4-yxna","quick-mwwbcpwr-0-nx5d","quick-mwwbcpwt-1-xbfm","quick-mwwbcpwt-3-xbf8","quick-mwwbcpwt-4-jzns","quick-mwwbj9ru-0-nfke","31bb2eb1-5d37-47de-aded-5c0039753d3f","e8c30d57-f1e9-4140-9365-5d5ef76bafbc","a19a021f-06e3-4b43-9850-fed8d982dfcf"],"resultHeaders":[{"id":"header:mwwalvkn-x53i","title":"SURYA","level":2},{"id":"header:mwwam4xz-hvmp","title":"LAGNA KARAKA BAHALA","level":1},{"id":"header:mwwao8m6-vjhi","title":"CHANDRA","level":2},{"id":"header:mwwb9sdi-02wb","title":"LAGNA ADHIPATHYA BALA","level":1},{"id":"header:mwwbkid6-9pyr","title":"LAGNA STHAANA BHALA","level":1}],"resultOrder":["header:mwwbkid6-9pyr","custom-e8c30d57-f1e9-4140-9365-5d5ef76bafbc","custom-a19a021f-06e3-4b43-9850-fed8d982dfcf","header:mwwam4xz-hvmp","header:mwwalvkn-x53i","custom-quick-mwwan6na-0-6jx6","custom-quick-mwwan6na-1-9eci","custom-quick-mwwan6na-2-7dcr","custom-quick-mwwan6na-3-02h4","custom-quick-mwwan6na-4-zeio","header:mwwao8m6-vjhi","custom-quick-mwwaqdfa-0-i47i","custom-quick-mwwaqdfa-1-unex","custom-quick-mwwaqdfc-2-11tg","custom-quick-mwwaqdfc-3-7o3c","custom-quick-mwwaqdfc-4-yxna","header:mwwb9sdi-02wb","custom-quick-mwwbcpwr-0-nx5d","custom-quick-mwwbcpwt-1-xbfm","custom-quick-mwwbj9ru-0-nfke","custom-quick-mwwbcpwt-3-xbf8","custom-quick-mwwbcpwt-4-jzns"]},"custom-basic-mwvxo5bt:default":{"bhavaRules":{},"customRuleIds":["sutra-mwx1mpli-w9k2-1","sutra-mwx1mpli-w9k2-2","sutra-mwx1mpli-w9k2-3","sutra-mwx1mpli-w9k2-5","sutra-mwx1mpli-w9k2-6","sutra-mwx1mpli-w9k2-7","sutra-mwx1mpli-w9k2-8","sutra-mwx1mpli-w9k2-9","sutra-mwx1mpli-w9k2-10","sutra-mwx1mpli-w9k2-11","sutra-mwx1mpli-w9k2-12","sutra-mwx1mpli-w9k2-13","sutra-mwx1mpli-w9k2-14","quick-mwx1vld7-0-xymn","quick-mwx1vld8-1-bpj7","quick-mwx1vld9-2-y4ek","quick-mwx1vld9-3-lkk0"],"resultHeaders":[{"id":"header:sutra-mwx1mpli-w9k2-sthaana","title":"LAGNA STHAANA BALAM (HOUSE 1)","level":1},{"id":"header:sutra-mwx1mpli-w9k2-karaka","title":"LAGNA KARAKA BALAM (SURYA & CHANDRA)","level":1},{"id":"header:sutra-mwx1mpli-w9k2-adhipatya","title":"LAGNA ADHIPATYA BALAM (L1)","level":1},{"id":"header:mwx1zxq2-ag1n","title":"Karaka: Surya","level":2},{"id":"header:mwx2046l-ue0l","title":"Karaka: Chandra","level":2}],"resultOrder":["header:sutra-mwx1mpli-w9k2-sthaana","custom-sutra-mwx1mpli-w9k2-1","custom-sutra-mwx1mpli-w9k2-2","header:sutra-mwx1mpli-w9k2-karaka","header:mwx1zxq2-ag1n","custom-sutra-mwx1mpli-w9k2-3","custom-sutra-mwx1mpli-w9k2-5","custom-sutra-mwx1mpli-w9k2-6","custom-sutra-mwx1mpli-w9k2-7","custom-sutra-mwx1mpli-w9k2-8","header:mwx2046l-ue0l","custom-quick-mwx1vld7-0-xymn","custom-quick-mwx1vld8-1-bpj7","custom-quick-mwx1vld9-2-y4ek","custom-quick-mwx1vld9-3-lkk0","header:sutra-mwx1mpli-w9k2-adhipatya","custom-sutra-mwx1mpli-w9k2-9","custom-sutra-mwx1mpli-w9k2-10","custom-sutra-mwx1mpli-w9k2-11","custom-sutra-mwx1mpli-w9k2-14","custom-sutra-mwx1mpli-w9k2-13","custom-sutra-mwx1mpli-w9k2-12"]},"custom-basic-mwvxo5bt:profile-1795657916167":{"bhavaRules":{"placement:Malefics:exclude":{"enabled":true,"houses":[1]},"lord_placement:1:exclude":{"enabled":true,"houses":[6,8,12]},"lord_placement:6:exclude":{"enabled":true,"houses":[1]},"lord_placement:8:exclude":{"enabled":true,"houses":[1]},"lord_placement:12:exclude":{"enabled":true,"houses":[1]},"aspect:Malefics:exclude":{"enabled":true,"houses":[1]},"lord_aspect:Functional Malefics:exclude":{"enabled":true,"houses":[1]},"lord_conjunction:1:exclude":{"enabled":true,"houses":[11]},"avastha:lord:neecha":{"enabled":true,"houses":[1]},"avastha:lord:combust":{"enabled":true,"houses":[1]}},"balarishta":true,"nakshatraPadaDosha":true,"neechaBhanga":true,"bavDebilitated4":true,"sav1Gt6":true},"custom-education-mwx1h5ti:default":{"bhavaRules":{},"customRuleIds":["quick-mwwan6na-0-6jx6","quick-mwwan6na-1-9eci","quick-mwwan6na-2-7dcr","quick-mwwan6na-3-02h4","quick-mwwan6na-4-zeio","quick-mwwaqdfa-0-i47i","quick-mwwaqdfa-1-unex","quick-mwwaqdfc-2-11tg","quick-mwwaqdfc-3-7o3c","quick-mwwaqdfc-4-yxna","quick-mwwbcpwr-0-nx5d","quick-mwwbcpwt-1-xbfm","quick-mwwbcpwt-3-xbf8","quick-mwwbcpwt-4-jzns","quick-mwwbj9ru-0-nfke","31bb2eb1-5d37-47de-aded-5c0039753d3f","e8c30d57-f1e9-4140-9365-5d5ef76bafbc","a19a021f-06e3-4b43-9850-fed8d982dfcf","sutra-mwx1o6or-vu1b-1","sutra-mwx1o6or-vu1b-2","sutra-mwx1o6or-vu1b-3","sutra-mwx1o6or-vu1b-4","sutra-mwx1o6or-vu1b-5","sutra-mwx1o6or-vu1b-6","sutra-mwx1o6or-vu1b-7","sutra-mwx1o6or-vu1b-8","sutra-mwx1o6or-vu1b-9","sutra-mwx1o6or-vu1b-10","sutra-mwx1o6or-vu1b-11","sutra-mwx1o6or-vu1b-12","sutra-mwx1o6or-vu1b-13","sutra-mwx1o6or-vu1b-14"],"resultHeaders":[{"id":"header:sutra-mwx1o6or-vu1b-sthaana","title":"VIDYA STHAANA BALAM (HOUSE 4)","level":1},{"id":"header:sutra-mwx1o6or-vu1b-karaka","title":"VIDYA KARAKA BALAM (BUDHA)","level":1},{"id":"header:sutra-mwx1o6or-vu1b-adhipatya","title":"VIDYA ADHIPATYA BALAM (L4)","level":1}],"resultOrder":["custom-e8c30d57-f1e9-4140-9365-5d5ef76bafbc","custom-a19a021f-06e3-4b43-9850-fed8d982dfcf","custom-quick-mwwan6na-0-6jx6","custom-quick-mwwan6na-1-9eci","custom-quick-mwwan6na-2-7dcr","custom-quick-mwwan6na-3-02h4","custom-quick-mwwan6na-4-zeio","custom-quick-mwwaqdfa-0-i47i","custom-quick-mwwaqdfa-1-unex","custom-quick-mwwaqdfc-2-11tg","custom-quick-mwwaqdfc-3-7o3c","custom-quick-mwwaqdfc-4-yxna","custom-quick-mwwbcpwr-0-nx5d","custom-quick-mwwbcpwt-1-xbfm","custom-quick-mwwbj9ru-0-nfke","custom-quick-mwwbcpwt-3-xbf8","custom-quick-mwwbcpwt-4-jzns","header:sutra-mwx1o6or-vu1b-sthaana","custom-sutra-mwx1o6or-vu1b-1","custom-sutra-mwx1o6or-vu1b-2","header:sutra-mwx1o6or-vu1b-karaka","custom-sutra-mwx1o6or-vu1b-3","custom-sutra-mwx1o6or-vu1b-4","custom-sutra-mwx1o6or-vu1b-5","custom-sutra-mwx1o6or-vu1b-6","custom-sutra-mwx1o6or-vu1b-7","custom-sutra-mwx1o6or-vu1b-8","header:sutra-mwx1o6or-vu1b-adhipatya","custom-sutra-mwx1o6or-vu1b-9","custom-sutra-mwx1o6or-vu1b-10","custom-sutra-mwx1o6or-vu1b-11","custom-sutra-mwx1o6or-vu1b-12","custom-sutra-mwx1o6or-vu1b-13","custom-sutra-mwx1o6or-vu1b-14"]},"custom-career-mwx1hd59:default":{"bhavaRules":{},"customRuleIds":["sutra-mwx1pugg-74fz-1","sutra-mwx1pugg-74fz-2","sutra-mwx1pugg-74fz-3","sutra-mwx1pugg-74fz-4","sutra-mwx1pugg-74fz-5","sutra-mwx1pugg-74fz-6","sutra-mwx1pugg-74fz-7","sutra-mwx1pugg-74fz-8","sutra-mwx1pugg-74fz-9","sutra-mwx1pugg-74fz-10","sutra-mwx1pugg-74fz-11","sutra-mwx1pugg-74fz-12","sutra-mwx1pugg-74fz-13","sutra-mwx1pugg-74fz-14"],"resultHeaders":[{"id":"header:sutra-mwx1pugg-74fz-sthaana","title":"UDYOGA STHAANA BALAM (HOUSE 10)","level":1},{"id":"header:sutra-mwx1pugg-74fz-karaka","title":"UDYOGA KARAKA BALAM (SHANI)","level":1},{"id":"header:sutra-mwx1pugg-74fz-adhipatya","title":"UDYOGA ADHIPATYA BALAM (L10)","level":1}],"resultOrder":["header:sutra-mwx1pugg-74fz-sthaana","custom-sutra-mwx1pugg-74fz-1","custom-sutra-mwx1pugg-74fz-2","header:sutra-mwx1pugg-74fz-karaka","custom-sutra-mwx1pugg-74fz-3","custom-sutra-mwx1pugg-74fz-4","custom-sutra-mwx1pugg-74fz-5","custom-sutra-mwx1pugg-74fz-6","custom-sutra-mwx1pugg-74fz-7","custom-sutra-mwx1pugg-74fz-8","header:sutra-mwx1pugg-74fz-adhipatya","custom-sutra-mwx1pugg-74fz-9","custom-sutra-mwx1pugg-74fz-10","custom-sutra-mwx1pugg-74fz-11","custom-sutra-mwx1pugg-74fz-12","custom-sutra-mwx1pugg-74fz-13","custom-sutra-mwx1pugg-74fz-14"]},"custom-vivaaha-mwx0n59n:default":{"bhavaRules":{},"customRuleIds":["sutra-mwx2xn1s-z7ml-1","sutra-mwx2xn1s-z7ml-2","sutra-mwx2xn1s-z7ml-3","sutra-mwx2xn1s-z7ml-4","sutra-mwx2xn1s-z7ml-5","sutra-mwx2xn1s-z7ml-6","sutra-mwx2xn1s-z7ml-7","sutra-mwx2xn1s-z7ml-8","sutra-mwx2xn1s-z7ml-9","sutra-mwx2xn1s-z7ml-10","sutra-mwx2xn1s-z7ml-11","sutra-mwx2xn1s-z7ml-12","sutra-mwx2xn1s-z7ml-13","sutra-mwx2xn1s-z7ml-14"],"resultHeaders":[{"id":"header:sutra-mwx2xn1s-z7ml-sthaana","title":"KALATRA STHAANA BALAM (HOUSE 7)","level":1},{"id":"header:sutra-mwx2xn1s-z7ml-karaka","title":"KALATRA KARAKA BALAM (SUKRA)","level":1},{"id":"header:sutra-mwx2xn1s-z7ml-adhipatya","title":"KALATRA ADHIPATYA BALAM (L7)","level":1}],"resultOrder":["header:sutra-mwx2xn1s-z7ml-sthaana","custom-sutra-mwx2xn1s-z7ml-1","custom-sutra-mwx2xn1s-z7ml-2","header:sutra-mwx2xn1s-z7ml-karaka","custom-sutra-mwx2xn1s-z7ml-3","custom-sutra-mwx2xn1s-z7ml-4","custom-sutra-mwx2xn1s-z7ml-5","custom-sutra-mwx2xn1s-z7ml-6","custom-sutra-mwx2xn1s-z7ml-7","custom-sutra-mwx2xn1s-z7ml-8","header:sutra-mwx2xn1s-z7ml-adhipatya","custom-sutra-mwx2xn1s-z7ml-9","custom-sutra-mwx2xn1s-z7ml-10","custom-sutra-mwx2xn1s-z7ml-11","custom-sutra-mwx2xn1s-z7ml-12","custom-sutra-mwx2xn1s-z7ml-13","custom-sutra-mwx2xn1s-z7ml-14"]},"custom-santhaana-mwx1hrcq:default":{"bhavaRules":{},"customRuleIds":["sutra-mwx2xx2t-zvjw-1","sutra-mwx2xx2t-zvjw-2","sutra-mwx2xx2t-zvjw-3","sutra-mwx2xx2t-zvjw-4","sutra-mwx2xx2t-zvjw-5","sutra-mwx2xx2t-zvjw-6","sutra-mwx2xx2t-zvjw-7","sutra-mwx2xx2t-zvjw-8","sutra-mwx2xx2t-zvjw-9","sutra-mwx2xx2t-zvjw-10","sutra-mwx2xx2t-zvjw-11","sutra-mwx2xx2t-zvjw-12","sutra-mwx2xx2t-zvjw-13","sutra-mwx2xx2t-zvjw-14"],"resultHeaders":[{"id":"header:sutra-mwx2xx2t-zvjw-sthaana","title":"SANTANA STHAANA BALAM (HOUSE 5)","level":1},{"id":"header:sutra-mwx2xx2t-zvjw-karaka","title":"SANTANA KARAKA BALAM (GURU)","level":1},{"id":"header:sutra-mwx2xx2t-zvjw-adhipatya","title":"SANTANA ADHIPATYA BALAM (L5)","level":1}],"resultOrder":["header:sutra-mwx2xx2t-zvjw-sthaana","custom-sutra-mwx2xx2t-zvjw-1","custom-sutra-mwx2xx2t-zvjw-2","header:sutra-mwx2xx2t-zvjw-karaka","custom-sutra-mwx2xx2t-zvjw-3","custom-sutra-mwx2xx2t-zvjw-4","custom-sutra-mwx2xx2t-zvjw-5","custom-sutra-mwx2xx2t-zvjw-6","custom-sutra-mwx2xx2t-zvjw-7","custom-sutra-mwx2xx2t-zvjw-8","header:sutra-mwx2xx2t-zvjw-adhipatya","custom-sutra-mwx2xx2t-zvjw-9","custom-sutra-mwx2xx2t-zvjw-10","custom-sutra-mwx2xx2t-zvjw-11","custom-sutra-mwx2xx2t-zvjw-12","custom-sutra-mwx2xx2t-zvjw-13","custom-sutra-mwx2xx2t-zvjw-14"]}}');
-const customRules = /* @__PURE__ */ JSON.parse('[{"id":"sutra-mwx1mpli-w9k2-1","name":"Lagna: No Malefics in H1","events":["custom-basic-mwvxo5bt"],"groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Malefics:exclude","value":1,"negate":false}]}]},{"id":"sutra-mwx1mpli-w9k2-2","name":"Lagna: No Malefic Aspect on H1","events":["custom-basic-mwvxo5bt"],"groups":[{"mode":"all","clauses":[{"field":"bhava:aspect:Malefics:exclude","value":1,"negate":false}]}]},{"id":"sutra-mwx1mpli-w9k2-3","name":"Lagna: Surya Not Debilitated","events":["custom-basic-mwvxo5bt"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-debilitated","value":"Sun","negate":true}]}]},{"id":"sutra-mwx1mpli-w9k2-5","name":"Lagna: Surya Not in 6, 8, 12","events":["custom-basic-mwvxo5bt"],"groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Sun:exclude","value":6,"negate":false},{"field":"bhava:placement:Sun:exclude","value":8,"negate":false},{"field":"bhava:placement:Sun:exclude","value":12,"negate":false}]}]},{"id":"sutra-mwx1mpli-w9k2-6","name":"Lagna: Surya Not with Malefics","events":["custom-basic-mwvxo5bt"],"groups":[{"mode":"all","clauses":[{"field":"classical:planet-conj:Sun","value":"Saturn","negate":true},{"field":"classical:planet-conj:Sun","value":"Mars","negate":true},{"field":"classical:planet-conj:Sun","value":"Rahu","negate":true},{"field":"classical:planet-conj:Sun","value":"Ketu","negate":true}]}]},{"id":"sutra-mwx1mpli-w9k2-7","name":"Lagna: Surya Not Aspected by Malefics","events":["custom-basic-mwvxo5bt"],"groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect:Saturn","value":"Sun","negate":true},{"field":"classical:planet-aspect:Mars","value":"Sun","negate":true},{"field":"classical:planet-aspect:Rahu","value":"Sun","negate":true},{"field":"classical:planet-aspect:Ketu","value":"Sun","negate":true}]}]},{"id":"sutra-mwx1mpli-w9k2-8","name":"Lagna: Surya Not in Enemy Sign","events":["custom-basic-mwvxo5bt"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-pm-enemy","value":"Sun","negate":true},{"field":"classical:dignity:planet-pm-ge","value":"Sun","negate":true}]}]},{"id":"sutra-mwx1mpli-w9k2-9","name":"Lagna: L1 Not Debilitated","events":["custom-basic-mwvxo5bt"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:lord-debilitated","value":1,"negate":true}]}]},{"id":"sutra-mwx1mpli-w9k2-10","name":"Lagna: L1 Not Combust","events":["custom-basic-mwvxo5bt"],"groups":[{"mode":"all","clauses":[{"field":"bhava:avastha:lord:combust","value":1,"negate":false}]}]},{"id":"sutra-mwx1mpli-w9k2-11","name":"Lagna: L1 Not in 6, 8, 12","events":["custom-basic-mwvxo5bt"],"groups":[{"mode":"all","clauses":[{"field":"bhava:lord_placement:1:exclude","value":6,"negate":false},{"field":"bhava:lord_placement:1:exclude","value":8,"negate":false},{"field":"bhava:lord_placement:1:exclude","value":12,"negate":false}]}]},{"id":"sutra-mwx1mpli-w9k2-12","name":"Lagna: L1 Not with Malefics","events":["custom-basic-mwvxo5bt"],"groups":[{"mode":"all","clauses":[{"field":"classical:lord-conj-planet:1","value":"Saturn","negate":true},{"field":"classical:lord-conj-planet:1","value":"Mars","negate":true},{"field":"classical:lord-conj-planet:1","value":"Rahu","negate":true},{"field":"classical:lord-conj-planet:1","value":"Ketu","negate":true},{"field":"classical:lord-conj-planet:1","value":"Sun","negate":true}]}]},{"id":"sutra-mwx1mpli-w9k2-13","name":"Lagna: L1 Not Aspected by Malefics","events":["custom-basic-mwvxo5bt"],"groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect-lord:Saturn","value":1,"negate":true},{"field":"classical:planet-aspect-lord:Mars","value":1,"negate":true},{"field":"classical:planet-aspect-lord:Rahu","value":1,"negate":true},{"field":"classical:planet-aspect-lord:Ketu","value":1,"negate":true},{"field":"classical:planet-aspect-lord:Sun","value":1,"negate":true}]}]},{"id":"sutra-mwx1mpli-w9k2-14","name":"Lagna: L1 Not in Enemy Sign","events":["custom-basic-mwvxo5bt"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:lord-pm-enemy","value":1,"negate":true},{"field":"classical:dignity:lord-pm-ge","value":1,"negate":true}]}]},{"id":"sutra-mwx1o6or-vu1b-1","name":"Vidya: No Malefics in H4","events":["custom-education-mwx1h5ti"],"groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Malefics:exclude","value":4,"negate":false}]}]},{"id":"sutra-mwx1o6or-vu1b-2","name":"Vidya: No Malefic Aspect on H4","events":["custom-education-mwx1h5ti"],"groups":[{"mode":"all","clauses":[{"field":"bhava:aspect:Malefics:exclude","value":4,"negate":false}]}]},{"id":"sutra-mwx1o6or-vu1b-3","name":"Vidya: Budha Not Debilitated","events":["custom-education-mwx1h5ti"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-debilitated","value":"Mercury","negate":true}]}]},{"id":"sutra-mwx1o6or-vu1b-4","name":"Vidya: Budha Not Combust","events":["custom-education-mwx1h5ti"],"groups":[{"mode":"all","clauses":[{"field":"bhava:avastha:planet:combust","value":4,"negate":false}]}]},{"id":"sutra-mwx1o6or-vu1b-5","name":"Vidya: Budha Not in 6, 8, 12","events":["custom-education-mwx1h5ti"],"groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Mercury:exclude","value":6,"negate":false},{"field":"bhava:placement:Mercury:exclude","value":8,"negate":false},{"field":"bhava:placement:Mercury:exclude","value":12,"negate":false}]}]},{"id":"sutra-mwx1o6or-vu1b-6","name":"Vidya: Budha Not with Malefics","events":["custom-education-mwx1h5ti"],"groups":[{"mode":"all","clauses":[{"field":"classical:planet-conj:Mercury","value":"Saturn","negate":true},{"field":"classical:planet-conj:Mercury","value":"Mars","negate":true},{"field":"classical:planet-conj:Mercury","value":"Rahu","negate":true},{"field":"classical:planet-conj:Mercury","value":"Ketu","negate":true},{"field":"classical:planet-conj:Mercury","value":"Sun","negate":true}]}]},{"id":"sutra-mwx1o6or-vu1b-7","name":"Vidya: Budha Not Aspected by Malefics","events":["custom-education-mwx1h5ti"],"groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect:Saturn","value":"Mercury","negate":true},{"field":"classical:planet-aspect:Mars","value":"Mercury","negate":true},{"field":"classical:planet-aspect:Rahu","value":"Mercury","negate":true},{"field":"classical:planet-aspect:Ketu","value":"Mercury","negate":true},{"field":"classical:planet-aspect:Sun","value":"Mercury","negate":true}]}]},{"id":"sutra-mwx1o6or-vu1b-8","name":"Vidya: Budha Not in Enemy Sign","events":["custom-education-mwx1h5ti"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-pm-enemy","value":"Mercury","negate":true},{"field":"classical:dignity:planet-pm-ge","value":"Mercury","negate":true}]}]},{"id":"sutra-mwx1o6or-vu1b-9","name":"Vidya: L4 Not Debilitated","events":["custom-education-mwx1h5ti"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:lord-debilitated","value":4,"negate":true}]}]},{"id":"sutra-mwx1o6or-vu1b-10","name":"Vidya: L4 Not Combust","events":["custom-education-mwx1h5ti"],"groups":[{"mode":"all","clauses":[{"field":"bhava:avastha:lord:combust","value":4,"negate":false}]}]},{"id":"sutra-mwx1o6or-vu1b-11","name":"Vidya: L4 Not in 6, 8, 12","events":["custom-education-mwx1h5ti"],"groups":[{"mode":"all","clauses":[{"field":"bhava:lord_placement:4:exclude","value":6,"negate":false},{"field":"bhava:lord_placement:4:exclude","value":8,"negate":false},{"field":"bhava:lord_placement:4:exclude","value":12,"negate":false}]}]},{"id":"sutra-mwx1o6or-vu1b-12","name":"Vidya: L4 Not with Malefics","events":["custom-education-mwx1h5ti"],"groups":[{"mode":"all","clauses":[{"field":"classical:lord-conj-planet:4","value":"Saturn","negate":true},{"field":"classical:lord-conj-planet:4","value":"Mars","negate":true},{"field":"classical:lord-conj-planet:4","value":"Rahu","negate":true},{"field":"classical:lord-conj-planet:4","value":"Ketu","negate":true},{"field":"classical:lord-conj-planet:4","value":"Sun","negate":true}]}]},{"id":"sutra-mwx1o6or-vu1b-13","name":"Vidya: L4 Not Aspected by Malefics","events":["custom-education-mwx1h5ti"],"groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect-lord:Saturn","value":4,"negate":true},{"field":"classical:planet-aspect-lord:Mars","value":4,"negate":true},{"field":"classical:planet-aspect-lord:Rahu","value":4,"negate":true},{"field":"classical:planet-aspect-lord:Ketu","value":4,"negate":true},{"field":"classical:planet-aspect-lord:Sun","value":4,"negate":true}]}]},{"id":"sutra-mwx1o6or-vu1b-14","name":"Vidya: L4 Not in Enemy Sign","events":["custom-education-mwx1h5ti"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:lord-pm-enemy","value":4,"negate":true},{"field":"classical:dignity:lord-pm-ge","value":4,"negate":true}]}]},{"id":"sutra-mwx1peei-i9ig-1","name":"Kalatra: No Malefics in H7","events":["custom-career-mwx1hd59"],"groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Malefics:exclude","value":7,"negate":false}]}]},{"id":"sutra-mwx1peei-i9ig-2","name":"Kalatra: No Malefic Aspect on H7","events":["custom-career-mwx1hd59"],"groups":[{"mode":"all","clauses":[{"field":"bhava:aspect:Malefics:exclude","value":7,"negate":false}]}]},{"id":"sutra-mwx1peei-i9ig-3","name":"Kalatra: Sukra Not Debilitated","events":["custom-career-mwx1hd59"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-debilitated","value":"Venus","negate":true}]}]},{"id":"sutra-mwx1peei-i9ig-4","name":"Kalatra: Sukra Not Combust","events":["custom-career-mwx1hd59"],"groups":[{"mode":"all","clauses":[{"field":"bhava:avastha:planet:combust","value":6,"negate":false}]}]},{"id":"sutra-mwx1peei-i9ig-5","name":"Kalatra: Sukra Not in 6, 8, 12","events":["custom-career-mwx1hd59"],"groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Venus:exclude","value":6,"negate":false},{"field":"bhava:placement:Venus:exclude","value":8,"negate":false},{"field":"bhava:placement:Venus:exclude","value":12,"negate":false}]}]},{"id":"sutra-mwx1peei-i9ig-6","name":"Kalatra: Sukra Not with Malefics","events":["custom-career-mwx1hd59"],"groups":[{"mode":"all","clauses":[{"field":"classical:planet-conj:Venus","value":"Saturn","negate":true},{"field":"classical:planet-conj:Venus","value":"Mars","negate":true},{"field":"classical:planet-conj:Venus","value":"Rahu","negate":true},{"field":"classical:planet-conj:Venus","value":"Ketu","negate":true},{"field":"classical:planet-conj:Venus","value":"Sun","negate":true}]}]},{"id":"sutra-mwx1peei-i9ig-7","name":"Kalatra: Sukra Not Aspected by Malefics","events":["custom-career-mwx1hd59"],"groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect:Saturn","value":"Venus","negate":true},{"field":"classical:planet-aspect:Mars","value":"Venus","negate":true},{"field":"classical:planet-aspect:Rahu","value":"Venus","negate":true},{"field":"classical:planet-aspect:Ketu","value":"Venus","negate":true},{"field":"classical:planet-aspect:Sun","value":"Venus","negate":true}]}]},{"id":"sutra-mwx1peei-i9ig-8","name":"Kalatra: Sukra Not in Enemy Sign","events":["custom-career-mwx1hd59"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-pm-enemy","value":"Venus","negate":true},{"field":"classical:dignity:planet-pm-ge","value":"Venus","negate":true}]}]},{"id":"sutra-mwx1peei-i9ig-9","name":"Kalatra: L7 Not Debilitated","events":["custom-career-mwx1hd59"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:lord-debilitated","value":7,"negate":true}]}]},{"id":"sutra-mwx1peei-i9ig-10","name":"Kalatra: L7 Not Combust","events":["custom-career-mwx1hd59"],"groups":[{"mode":"all","clauses":[{"field":"bhava:avastha:lord:combust","value":7,"negate":false}]}]},{"id":"sutra-mwx1peei-i9ig-11","name":"Kalatra: L7 Not in 6, 8, 12","events":["custom-career-mwx1hd59"],"groups":[{"mode":"all","clauses":[{"field":"bhava:lord_placement:7:exclude","value":6,"negate":false},{"field":"bhava:lord_placement:7:exclude","value":8,"negate":false},{"field":"bhava:lord_placement:7:exclude","value":12,"negate":false}]}]},{"id":"sutra-mwx1peei-i9ig-12","name":"Kalatra: L7 Not with Malefics","events":["custom-career-mwx1hd59"],"groups":[{"mode":"all","clauses":[{"field":"classical:lord-conj-planet:7","value":"Saturn","negate":true},{"field":"classical:lord-conj-planet:7","value":"Mars","negate":true},{"field":"classical:lord-conj-planet:7","value":"Rahu","negate":true},{"field":"classical:lord-conj-planet:7","value":"Ketu","negate":true},{"field":"classical:lord-conj-planet:7","value":"Sun","negate":true}]}]},{"id":"sutra-mwx1peei-i9ig-13","name":"Kalatra: L7 Not Aspected by Malefics","events":["custom-career-mwx1hd59"],"groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect-lord:Saturn","value":7,"negate":true},{"field":"classical:planet-aspect-lord:Mars","value":7,"negate":true},{"field":"classical:planet-aspect-lord:Rahu","value":7,"negate":true},{"field":"classical:planet-aspect-lord:Ketu","value":7,"negate":true},{"field":"classical:planet-aspect-lord:Sun","value":7,"negate":true}]}]},{"id":"sutra-mwx1peei-i9ig-14","name":"Kalatra: L7 Not in Enemy Sign","events":["custom-career-mwx1hd59"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:lord-pm-enemy","value":7,"negate":true},{"field":"classical:dignity:lord-pm-ge","value":7,"negate":true}]}]},{"id":"sutra-mwx1pugg-74fz-1","name":"Udyoga: No Malefics in H10","events":["custom-career-mwx1hd59"],"groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Malefics:exclude","value":10,"negate":false}]}]},{"id":"sutra-mwx1pugg-74fz-2","name":"Udyoga: No Malefic Aspect on H10","events":["custom-career-mwx1hd59"],"groups":[{"mode":"all","clauses":[{"field":"bhava:aspect:Malefics:exclude","value":10,"negate":false}]}]},{"id":"sutra-mwx1pugg-74fz-3","name":"Udyoga: Shani Not Debilitated","events":["custom-career-mwx1hd59"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-debilitated","value":"Saturn","negate":true}]}]},{"id":"sutra-mwx1pugg-74fz-4","name":"Udyoga: Shani Not Combust","events":["custom-career-mwx1hd59"],"groups":[{"mode":"all","clauses":[{"field":"bhava:avastha:planet:combust","value":7,"negate":false}]}]},{"id":"sutra-mwx1pugg-74fz-5","name":"Udyoga: Shani Not in 6, 8, 12","events":["custom-career-mwx1hd59"],"groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Saturn:exclude","value":6,"negate":false},{"field":"bhava:placement:Saturn:exclude","value":8,"negate":false},{"field":"bhava:placement:Saturn:exclude","value":12,"negate":false}]}]},{"id":"sutra-mwx1pugg-74fz-6","name":"Udyoga: Shani Not with Malefics","events":["custom-career-mwx1hd59"],"groups":[{"mode":"all","clauses":[{"field":"classical:planet-conj:Saturn","value":"Mars","negate":true},{"field":"classical:planet-conj:Saturn","value":"Rahu","negate":true},{"field":"classical:planet-conj:Saturn","value":"Ketu","negate":true},{"field":"classical:planet-conj:Saturn","value":"Sun","negate":true}]}]},{"id":"sutra-mwx1pugg-74fz-7","name":"Udyoga: Shani Not Aspected by Malefics","events":["custom-career-mwx1hd59"],"groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect:Mars","value":"Saturn","negate":true},{"field":"classical:planet-aspect:Rahu","value":"Saturn","negate":true},{"field":"classical:planet-aspect:Ketu","value":"Saturn","negate":true},{"field":"classical:planet-aspect:Sun","value":"Saturn","negate":true}]}]},{"id":"sutra-mwx1pugg-74fz-8","name":"Udyoga: Shani Not in Enemy Sign","events":["custom-career-mwx1hd59"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-pm-enemy","value":"Saturn","negate":true},{"field":"classical:dignity:planet-pm-ge","value":"Saturn","negate":true}]}]},{"id":"sutra-mwx1pugg-74fz-9","name":"Udyoga: L10 Not Debilitated","events":["custom-career-mwx1hd59"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:lord-debilitated","value":10,"negate":true}]}]},{"id":"sutra-mwx1pugg-74fz-10","name":"Udyoga: L10 Not Combust","events":["custom-career-mwx1hd59"],"groups":[{"mode":"all","clauses":[{"field":"bhava:avastha:lord:combust","value":10,"negate":false}]}]},{"id":"sutra-mwx1pugg-74fz-11","name":"Udyoga: L10 Not in 6, 8, 12","events":["custom-career-mwx1hd59"],"groups":[{"mode":"all","clauses":[{"field":"bhava:lord_placement:10:exclude","value":6,"negate":false},{"field":"bhava:lord_placement:10:exclude","value":8,"negate":false},{"field":"bhava:lord_placement:10:exclude","value":12,"negate":false}]}]},{"id":"sutra-mwx1pugg-74fz-12","name":"Udyoga: L10 Not with Malefics","events":["custom-career-mwx1hd59"],"groups":[{"mode":"all","clauses":[{"field":"classical:lord-conj-planet:10","value":"Saturn","negate":true},{"field":"classical:lord-conj-planet:10","value":"Mars","negate":true},{"field":"classical:lord-conj-planet:10","value":"Rahu","negate":true},{"field":"classical:lord-conj-planet:10","value":"Ketu","negate":true},{"field":"classical:lord-conj-planet:10","value":"Sun","negate":true}]}]},{"id":"sutra-mwx1pugg-74fz-13","name":"Udyoga: L10 Not Aspected by Malefics","events":["custom-career-mwx1hd59"],"groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect-lord:Saturn","value":10,"negate":true},{"field":"classical:planet-aspect-lord:Mars","value":10,"negate":true},{"field":"classical:planet-aspect-lord:Rahu","value":10,"negate":true},{"field":"classical:planet-aspect-lord:Ketu","value":10,"negate":true},{"field":"classical:planet-aspect-lord:Sun","value":10,"negate":true}]}]},{"id":"sutra-mwx1pugg-74fz-14","name":"Udyoga: L10 Not in Enemy Sign","events":["custom-career-mwx1hd59"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:lord-pm-enemy","value":10,"negate":true},{"field":"classical:dignity:lord-pm-ge","value":10,"negate":true}]}]},{"id":"sutra-mwx1qhwe-qfna-1","name":"Kalatra: No Malefics in H7","events":["custom-vivaaha-mwx0n59n"],"groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Malefics:exclude","value":7,"negate":false}]}]},{"id":"sutra-mwx1qhwe-qfna-2","name":"Kalatra: No Malefic Aspect on H7","events":["custom-vivaaha-mwx0n59n"],"groups":[{"mode":"all","clauses":[{"field":"bhava:aspect:Malefics:exclude","value":7,"negate":false}]}]},{"id":"sutra-mwx1qhwe-qfna-3","name":"Kalatra: Sukra Not Debilitated","events":["custom-vivaaha-mwx0n59n"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-debilitated","value":"Venus","negate":true}]}]},{"id":"sutra-mwx1qhwe-qfna-4","name":"Kalatra: Sukra Not Combust","events":["custom-vivaaha-mwx0n59n"],"groups":[{"mode":"all","clauses":[{"field":"bhava:avastha:planet:combust","value":6,"negate":false}]}]},{"id":"sutra-mwx1qhwe-qfna-5","name":"Kalatra: Sukra Not in 6, 8, 12","events":["custom-vivaaha-mwx0n59n"],"groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Venus:exclude","value":6,"negate":false},{"field":"bhava:placement:Venus:exclude","value":8,"negate":false},{"field":"bhava:placement:Venus:exclude","value":12,"negate":false}]}]},{"id":"sutra-mwx1qhwe-qfna-6","name":"Kalatra: Sukra Not with Malefics","events":["custom-vivaaha-mwx0n59n"],"groups":[{"mode":"all","clauses":[{"field":"classical:planet-conj:Venus","value":"Saturn","negate":true},{"field":"classical:planet-conj:Venus","value":"Mars","negate":true},{"field":"classical:planet-conj:Venus","value":"Rahu","negate":true},{"field":"classical:planet-conj:Venus","value":"Ketu","negate":true},{"field":"classical:planet-conj:Venus","value":"Sun","negate":true}]}]},{"id":"sutra-mwx1qhwe-qfna-7","name":"Kalatra: Sukra Not Aspected by Malefics","events":["custom-vivaaha-mwx0n59n"],"groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect:Saturn","value":"Venus","negate":true},{"field":"classical:planet-aspect:Mars","value":"Venus","negate":true},{"field":"classical:planet-aspect:Rahu","value":"Venus","negate":true},{"field":"classical:planet-aspect:Ketu","value":"Venus","negate":true},{"field":"classical:planet-aspect:Sun","value":"Venus","negate":true}]}]},{"id":"sutra-mwx1qhwe-qfna-8","name":"Kalatra: Sukra Not in Enemy Sign","events":["custom-vivaaha-mwx0n59n"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-pm-enemy","value":"Venus","negate":true},{"field":"classical:dignity:planet-pm-ge","value":"Venus","negate":true}]}]},{"id":"sutra-mwx1qhwe-qfna-9","name":"Kalatra: L7 Not Debilitated","events":["custom-vivaaha-mwx0n59n"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:lord-debilitated","value":7,"negate":true}]}]},{"id":"sutra-mwx1qhwe-qfna-10","name":"Kalatra: L7 Not Combust","events":["custom-vivaaha-mwx0n59n"],"groups":[{"mode":"all","clauses":[{"field":"bhava:avastha:lord:combust","value":7,"negate":false}]}]},{"id":"sutra-mwx1qhwe-qfna-11","name":"Kalatra: L7 Not in 6, 8, 12","events":["custom-vivaaha-mwx0n59n"],"groups":[{"mode":"all","clauses":[{"field":"bhava:lord_placement:7:exclude","value":6,"negate":false},{"field":"bhava:lord_placement:7:exclude","value":8,"negate":false},{"field":"bhava:lord_placement:7:exclude","value":12,"negate":false}]}]},{"id":"sutra-mwx1qhwe-qfna-12","name":"Kalatra: L7 Not with Malefics","events":["custom-vivaaha-mwx0n59n"],"groups":[{"mode":"all","clauses":[{"field":"classical:lord-conj-planet:7","value":"Saturn","negate":true},{"field":"classical:lord-conj-planet:7","value":"Mars","negate":true},{"field":"classical:lord-conj-planet:7","value":"Rahu","negate":true},{"field":"classical:lord-conj-planet:7","value":"Ketu","negate":true},{"field":"classical:lord-conj-planet:7","value":"Sun","negate":true}]}]},{"id":"sutra-mwx1qhwe-qfna-13","name":"Kalatra: L7 Not Aspected by Malefics","events":["custom-vivaaha-mwx0n59n"],"groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect-lord:Saturn","value":7,"negate":true},{"field":"classical:planet-aspect-lord:Mars","value":7,"negate":true},{"field":"classical:planet-aspect-lord:Rahu","value":7,"negate":true},{"field":"classical:planet-aspect-lord:Ketu","value":7,"negate":true},{"field":"classical:planet-aspect-lord:Sun","value":7,"negate":true}]}]},{"id":"sutra-mwx1qhwe-qfna-14","name":"Kalatra: L7 Not in Enemy Sign","events":["custom-vivaaha-mwx0n59n"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:lord-pm-enemy","value":7,"negate":true},{"field":"classical:dignity:lord-pm-ge","value":7,"negate":true}]}]},{"id":"sutra-mwx1qr0r-uj9z-1","name":"Santana: No Malefics in H5","events":["custom-santhaana-mwx1hrcq"],"groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Malefics:exclude","value":5,"negate":false}]}]},{"id":"sutra-mwx1qr0r-uj9z-2","name":"Santana: No Malefic Aspect on H5","events":["custom-santhaana-mwx1hrcq"],"groups":[{"mode":"all","clauses":[{"field":"bhava:aspect:Malefics:exclude","value":5,"negate":false}]}]},{"id":"sutra-mwx1qr0r-uj9z-3","name":"Santana: Guru Not Debilitated","events":["custom-santhaana-mwx1hrcq"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-debilitated","value":"Jupiter","negate":true}]}]},{"id":"sutra-mwx1qr0r-uj9z-4","name":"Santana: Guru Not Combust","events":["custom-santhaana-mwx1hrcq"],"groups":[{"mode":"all","clauses":[{"field":"bhava:avastha:planet:combust","value":5,"negate":false}]}]},{"id":"sutra-mwx1qr0r-uj9z-5","name":"Santana: Guru Not in 6, 8, 12","events":["custom-santhaana-mwx1hrcq"],"groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Jupiter:exclude","value":6,"negate":false},{"field":"bhava:placement:Jupiter:exclude","value":8,"negate":false},{"field":"bhava:placement:Jupiter:exclude","value":12,"negate":false}]}]},{"id":"sutra-mwx1qr0r-uj9z-6","name":"Santana: Guru Not with Malefics","events":["custom-santhaana-mwx1hrcq"],"groups":[{"mode":"all","clauses":[{"field":"classical:planet-conj:Jupiter","value":"Saturn","negate":true},{"field":"classical:planet-conj:Jupiter","value":"Mars","negate":true},{"field":"classical:planet-conj:Jupiter","value":"Rahu","negate":true},{"field":"classical:planet-conj:Jupiter","value":"Ketu","negate":true},{"field":"classical:planet-conj:Jupiter","value":"Sun","negate":true}]}]},{"id":"sutra-mwx1qr0r-uj9z-7","name":"Santana: Guru Not Aspected by Malefics","events":["custom-santhaana-mwx1hrcq"],"groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect:Saturn","value":"Jupiter","negate":true},{"field":"classical:planet-aspect:Mars","value":"Jupiter","negate":true},{"field":"classical:planet-aspect:Rahu","value":"Jupiter","negate":true},{"field":"classical:planet-aspect:Ketu","value":"Jupiter","negate":true},{"field":"classical:planet-aspect:Sun","value":"Jupiter","negate":true}]}]},{"id":"sutra-mwx1qr0r-uj9z-8","name":"Santana: Guru Not in Enemy Sign","events":["custom-santhaana-mwx1hrcq"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-pm-enemy","value":"Jupiter","negate":true},{"field":"classical:dignity:planet-pm-ge","value":"Jupiter","negate":true}]}]},{"id":"sutra-mwx1qr0r-uj9z-9","name":"Santana: L5 Not Debilitated","events":["custom-santhaana-mwx1hrcq"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:lord-debilitated","value":5,"negate":true}]}]},{"id":"sutra-mwx1qr0r-uj9z-10","name":"Santana: L5 Not Combust","events":["custom-santhaana-mwx1hrcq"],"groups":[{"mode":"all","clauses":[{"field":"bhava:avastha:lord:combust","value":5,"negate":false}]}]},{"id":"sutra-mwx1qr0r-uj9z-11","name":"Santana: L5 Not in 6, 8, 12","events":["custom-santhaana-mwx1hrcq"],"groups":[{"mode":"all","clauses":[{"field":"bhava:lord_placement:5:exclude","value":6,"negate":false},{"field":"bhava:lord_placement:5:exclude","value":8,"negate":false},{"field":"bhava:lord_placement:5:exclude","value":12,"negate":false}]}]},{"id":"sutra-mwx1qr0r-uj9z-12","name":"Santana: L5 Not with Malefics","events":["custom-santhaana-mwx1hrcq"],"groups":[{"mode":"all","clauses":[{"field":"classical:lord-conj-planet:5","value":"Saturn","negate":true},{"field":"classical:lord-conj-planet:5","value":"Mars","negate":true},{"field":"classical:lord-conj-planet:5","value":"Rahu","negate":true},{"field":"classical:lord-conj-planet:5","value":"Ketu","negate":true},{"field":"classical:lord-conj-planet:5","value":"Sun","negate":true}]}]},{"id":"sutra-mwx1qr0r-uj9z-13","name":"Santana: L5 Not Aspected by Malefics","events":["custom-santhaana-mwx1hrcq"],"groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect-lord:Saturn","value":5,"negate":true},{"field":"classical:planet-aspect-lord:Mars","value":5,"negate":true},{"field":"classical:planet-aspect-lord:Rahu","value":5,"negate":true},{"field":"classical:planet-aspect-lord:Ketu","value":5,"negate":true},{"field":"classical:planet-aspect-lord:Sun","value":5,"negate":true}]}]},{"id":"sutra-mwx1qr0r-uj9z-14","name":"Santana: L5 Not in Enemy Sign","events":["custom-santhaana-mwx1hrcq"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:lord-pm-enemy","value":5,"negate":true},{"field":"classical:dignity:lord-pm-ge","value":5,"negate":true}]}]},{"id":"quick-mwx1vld7-0-xymn","name":"Lagna: Chandra Not in 6, 8, 12","events":["custom-basic-mwvxo5bt"],"groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Moon:exclude","value":6,"negate":false},{"field":"bhava:placement:Moon:exclude","value":8,"negate":false},{"field":"bhava:placement:Moon:exclude","value":12,"negate":false}]}]},{"id":"quick-mwx1vld8-1-bpj7","name":"Lagna: Chandra Not with Malefics","events":["custom-basic-mwvxo5bt"],"groups":[{"mode":"all","clauses":[{"field":"classical:planet-conj:Moon","value":"Saturn","negate":true},{"field":"classical:planet-conj:Moon","value":"Mars","negate":true},{"field":"classical:planet-conj:Moon","value":"Rahu","negate":true},{"field":"classical:planet-conj:Moon","value":"Ketu","negate":true}]}]},{"id":"quick-mwx1vld9-2-y4ek","name":"Lagna: Chandra Not Aspected by Malefics","events":["custom-basic-mwvxo5bt"],"groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect:Saturn","value":"Moon","negate":true},{"field":"classical:planet-aspect:Mars","value":"Moon","negate":true},{"field":"classical:planet-aspect:Rahu","value":"Moon","negate":true},{"field":"classical:planet-aspect:Ketu","value":"Moon","negate":true}]}]},{"id":"quick-mwx1vld9-3-lkk0","name":"Lagna: Chandra Not in Enemy Sign","events":["custom-basic-mwvxo5bt"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-pm-enemy","value":"Moon","negate":true},{"field":"classical:dignity:planet-pm-ge","value":"Moon","negate":true}]}]},{"id":"sutra-mwx2t9tj-nf3j-1","name":"Kalatra: No Malefics in H7","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Malefics:exclude","value":7,"negate":false}]}]},{"id":"sutra-mwx2t9tj-nf3j-2","name":"Kalatra: No Malefic Aspect on H7","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"bhava:aspect:Malefics:exclude","value":7,"negate":false}]}]},{"id":"sutra-mwx2t9tj-nf3j-3","name":"Kalatra: Sukra Not Debilitated","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-debilitated","value":"Venus","negate":true}]}]},{"id":"sutra-mwx2t9tj-nf3j-4","name":"Kalatra: Sukra Not Combust","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"bhava:avastha:planet:combust","value":6,"negate":false}]}]},{"id":"sutra-mwx2t9tj-nf3j-5","name":"Kalatra: Sukra Not in 6, 8, 12","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Venus:exclude","value":6,"negate":false},{"field":"bhava:placement:Venus:exclude","value":8,"negate":false},{"field":"bhava:placement:Venus:exclude","value":12,"negate":false}]}]},{"id":"sutra-mwx2t9tj-nf3j-6","name":"Kalatra: Sukra Not with Malefics","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"classical:planet-conj:Venus","value":"Saturn","negate":true},{"field":"classical:planet-conj:Venus","value":"Mars","negate":true},{"field":"classical:planet-conj:Venus","value":"Rahu","negate":true},{"field":"classical:planet-conj:Venus","value":"Ketu","negate":true},{"field":"classical:planet-conj:Venus","value":"Sun","negate":true}]}]},{"id":"sutra-mwx2t9tj-nf3j-7","name":"Kalatra: Sukra Not Aspected by Malefics","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect:Saturn","value":"Venus","negate":true},{"field":"classical:planet-aspect:Mars","value":"Venus","negate":true},{"field":"classical:planet-aspect:Rahu","value":"Venus","negate":true},{"field":"classical:planet-aspect:Ketu","value":"Venus","negate":true},{"field":"classical:planet-aspect:Sun","value":"Venus","negate":true}]}]},{"id":"sutra-mwx2t9tj-nf3j-8","name":"Kalatra: Sukra Not in Enemy Sign","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-pm-enemy","value":"Venus","negate":true},{"field":"classical:dignity:planet-pm-ge","value":"Venus","negate":true}]}]},{"id":"sutra-mwx2t9tj-nf3j-9","name":"Kalatra: L7 Not Debilitated","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"classical:dignity:lord-debilitated","value":7,"negate":true}]}]},{"id":"sutra-mwx2t9tj-nf3j-10","name":"Kalatra: L7 Not Combust","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"bhava:avastha:lord:combust","value":7,"negate":false}]}]},{"id":"sutra-mwx2t9tj-nf3j-11","name":"Kalatra: L7 Not in 6, 8, 12","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"bhava:lord_placement:7:exclude","value":6,"negate":false},{"field":"bhava:lord_placement:7:exclude","value":8,"negate":false},{"field":"bhava:lord_placement:7:exclude","value":12,"negate":false}]}]},{"id":"sutra-mwx2t9tj-nf3j-12","name":"Kalatra: L7 Not with Malefics","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"classical:lord-conj-planet:7","value":"Saturn","negate":true},{"field":"classical:lord-conj-planet:7","value":"Mars","negate":true},{"field":"classical:lord-conj-planet:7","value":"Rahu","negate":true},{"field":"classical:lord-conj-planet:7","value":"Ketu","negate":true},{"field":"classical:lord-conj-planet:7","value":"Sun","negate":true}]}]},{"id":"sutra-mwx2t9tj-nf3j-13","name":"Kalatra: L7 Not Aspected by Malefics","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect-lord:Saturn","value":7,"negate":true},{"field":"classical:planet-aspect-lord:Mars","value":7,"negate":true},{"field":"classical:planet-aspect-lord:Rahu","value":7,"negate":true},{"field":"classical:planet-aspect-lord:Ketu","value":7,"negate":true},{"field":"classical:planet-aspect-lord:Sun","value":7,"negate":true}]}]},{"id":"sutra-mwx2t9tj-nf3j-14","name":"Kalatra: L7 Not in Enemy Sign","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"classical:dignity:lord-pm-enemy","value":7,"negate":true},{"field":"classical:dignity:lord-pm-ge","value":7,"negate":true}]}]},{"id":"sutra-mwx2twba-1rcd-1","name":"Kalatra: No Malefics in H7","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Malefics:exclude","value":7,"negate":false}]}]},{"id":"sutra-mwx2twba-1rcd-2","name":"Kalatra: No Malefic Aspect on H7","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"bhava:aspect:Malefics:exclude","value":7,"negate":false}]}]},{"id":"sutra-mwx2twba-1rcd-3","name":"Kalatra: Sukra Not Debilitated","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-debilitated","value":"Venus","negate":true}]}]},{"id":"sutra-mwx2twba-1rcd-4","name":"Kalatra: Sukra Not Combust","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"bhava:avastha:planet:combust","value":6,"negate":false}]}]},{"id":"sutra-mwx2twba-1rcd-5","name":"Kalatra: Sukra Not in 6, 8, 12","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Venus:exclude","value":6,"negate":false},{"field":"bhava:placement:Venus:exclude","value":8,"negate":false},{"field":"bhava:placement:Venus:exclude","value":12,"negate":false}]}]},{"id":"sutra-mwx2twba-1rcd-6","name":"Kalatra: Sukra Not with Malefics","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"classical:planet-conj:Venus","value":"Saturn","negate":true},{"field":"classical:planet-conj:Venus","value":"Mars","negate":true},{"field":"classical:planet-conj:Venus","value":"Rahu","negate":true},{"field":"classical:planet-conj:Venus","value":"Ketu","negate":true},{"field":"classical:planet-conj:Venus","value":"Sun","negate":true}]}]},{"id":"sutra-mwx2twba-1rcd-7","name":"Kalatra: Sukra Not Aspected by Malefics","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect:Saturn","value":"Venus","negate":true},{"field":"classical:planet-aspect:Mars","value":"Venus","negate":true},{"field":"classical:planet-aspect:Rahu","value":"Venus","negate":true},{"field":"classical:planet-aspect:Ketu","value":"Venus","negate":true},{"field":"classical:planet-aspect:Sun","value":"Venus","negate":true}]}]},{"id":"sutra-mwx2twba-1rcd-8","name":"Kalatra: Sukra Not in Enemy Sign","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-pm-enemy","value":"Venus","negate":true},{"field":"classical:dignity:planet-pm-ge","value":"Venus","negate":true}]}]},{"id":"sutra-mwx2twba-1rcd-9","name":"Kalatra: L7 Not Debilitated","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"classical:dignity:lord-debilitated","value":7,"negate":true}]}]},{"id":"sutra-mwx2twba-1rcd-10","name":"Kalatra: L7 Not Combust","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"bhava:avastha:lord:combust","value":7,"negate":false}]}]},{"id":"sutra-mwx2twba-1rcd-11","name":"Kalatra: L7 Not in 6, 8, 12","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"bhava:lord_placement:7:exclude","value":6,"negate":false},{"field":"bhava:lord_placement:7:exclude","value":8,"negate":false},{"field":"bhava:lord_placement:7:exclude","value":12,"negate":false}]}]},{"id":"sutra-mwx2twba-1rcd-12","name":"Kalatra: L7 Not with Malefics","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"classical:lord-conj-planet:7","value":"Saturn","negate":true},{"field":"classical:lord-conj-planet:7","value":"Mars","negate":true},{"field":"classical:lord-conj-planet:7","value":"Rahu","negate":true},{"field":"classical:lord-conj-planet:7","value":"Ketu","negate":true},{"field":"classical:lord-conj-planet:7","value":"Sun","negate":true}]}]},{"id":"sutra-mwx2twba-1rcd-13","name":"Kalatra: L7 Not Aspected by Malefics","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect-lord:Saturn","value":7,"negate":true},{"field":"classical:planet-aspect-lord:Mars","value":7,"negate":true},{"field":"classical:planet-aspect-lord:Rahu","value":7,"negate":true},{"field":"classical:planet-aspect-lord:Ketu","value":7,"negate":true},{"field":"classical:planet-aspect-lord:Sun","value":7,"negate":true}]}]},{"id":"sutra-mwx2twba-1rcd-14","name":"Kalatra: L7 Not in Enemy Sign","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"classical:dignity:lord-pm-enemy","value":7,"negate":true},{"field":"classical:dignity:lord-pm-ge","value":7,"negate":true}]}]},{"id":"sutra-mwx2xn1s-z7ml-1","name":"Kalatra: No Malefics in H7","events":["custom-vivaaha-mwx0n59n"],"profileKey":"custom-vivaaha-mwx0n59n:default","groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Malefics:exclude","value":7,"negate":false}]}]},{"id":"sutra-mwx2xn1s-z7ml-2","name":"Kalatra: No Malefic Aspect on H7","events":["custom-vivaaha-mwx0n59n"],"profileKey":"custom-vivaaha-mwx0n59n:default","groups":[{"mode":"all","clauses":[{"field":"bhava:aspect:Malefics:exclude","value":7,"negate":false}]}]},{"id":"sutra-mwx2xn1s-z7ml-3","name":"Kalatra: Sukra Not Debilitated","events":["custom-vivaaha-mwx0n59n"],"profileKey":"custom-vivaaha-mwx0n59n:default","groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-debilitated","value":"Venus","negate":true}]}]},{"id":"sutra-mwx2xn1s-z7ml-4","name":"Kalatra: Sukra Not Combust","events":["custom-vivaaha-mwx0n59n"],"profileKey":"custom-vivaaha-mwx0n59n:default","groups":[{"mode":"all","clauses":[{"field":"bhava:avastha:planet:combust","value":6,"negate":false}]}]},{"id":"sutra-mwx2xn1s-z7ml-5","name":"Kalatra: Sukra Not in 6, 8, 12","events":["custom-vivaaha-mwx0n59n"],"profileKey":"custom-vivaaha-mwx0n59n:default","groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Venus:exclude","value":6,"negate":false},{"field":"bhava:placement:Venus:exclude","value":8,"negate":false},{"field":"bhava:placement:Venus:exclude","value":12,"negate":false}]}]},{"id":"sutra-mwx2xn1s-z7ml-6","name":"Kalatra: Sukra Not with Malefics","events":["custom-vivaaha-mwx0n59n"],"profileKey":"custom-vivaaha-mwx0n59n:default","groups":[{"mode":"all","clauses":[{"field":"classical:planet-conj:Venus","value":"Saturn","negate":true},{"field":"classical:planet-conj:Venus","value":"Mars","negate":true},{"field":"classical:planet-conj:Venus","value":"Rahu","negate":true},{"field":"classical:planet-conj:Venus","value":"Ketu","negate":true},{"field":"classical:planet-conj:Venus","value":"Sun","negate":true}]}]},{"id":"sutra-mwx2xn1s-z7ml-7","name":"Kalatra: Sukra Not Aspected by Malefics","events":["custom-vivaaha-mwx0n59n"],"profileKey":"custom-vivaaha-mwx0n59n:default","groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect:Saturn","value":"Venus","negate":true},{"field":"classical:planet-aspect:Mars","value":"Venus","negate":true},{"field":"classical:planet-aspect:Rahu","value":"Venus","negate":true},{"field":"classical:planet-aspect:Ketu","value":"Venus","negate":true},{"field":"classical:planet-aspect:Sun","value":"Venus","negate":true}]}]},{"id":"sutra-mwx2xn1s-z7ml-8","name":"Kalatra: Sukra Not in Enemy Sign","events":["custom-vivaaha-mwx0n59n"],"profileKey":"custom-vivaaha-mwx0n59n:default","groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-pm-enemy","value":"Venus","negate":true},{"field":"classical:dignity:planet-pm-ge","value":"Venus","negate":true}]}]},{"id":"sutra-mwx2xn1s-z7ml-9","name":"Kalatra: L7 Not Debilitated","events":["custom-vivaaha-mwx0n59n"],"profileKey":"custom-vivaaha-mwx0n59n:default","groups":[{"mode":"all","clauses":[{"field":"classical:dignity:lord-debilitated","value":7,"negate":true}]}]},{"id":"sutra-mwx2xn1s-z7ml-10","name":"Kalatra: L7 Not Combust","events":["custom-vivaaha-mwx0n59n"],"profileKey":"custom-vivaaha-mwx0n59n:default","groups":[{"mode":"all","clauses":[{"field":"bhava:avastha:lord:combust","value":7,"negate":false}]}]},{"id":"sutra-mwx2xn1s-z7ml-11","name":"Kalatra: L7 Not in 6, 8, 12","events":["custom-vivaaha-mwx0n59n"],"profileKey":"custom-vivaaha-mwx0n59n:default","groups":[{"mode":"all","clauses":[{"field":"bhava:lord_placement:7:exclude","value":6,"negate":false},{"field":"bhava:lord_placement:7:exclude","value":8,"negate":false},{"field":"bhava:lord_placement:7:exclude","value":12,"negate":false}]}]},{"id":"sutra-mwx2xn1s-z7ml-12","name":"Kalatra: L7 Not with Malefics","events":["custom-vivaaha-mwx0n59n"],"profileKey":"custom-vivaaha-mwx0n59n:default","groups":[{"mode":"all","clauses":[{"field":"classical:lord-conj-planet:7","value":"Saturn","negate":true},{"field":"classical:lord-conj-planet:7","value":"Mars","negate":true},{"field":"classical:lord-conj-planet:7","value":"Rahu","negate":true},{"field":"classical:lord-conj-planet:7","value":"Ketu","negate":true},{"field":"classical:lord-conj-planet:7","value":"Sun","negate":true}]}]},{"id":"sutra-mwx2xn1s-z7ml-13","name":"Kalatra: L7 Not Aspected by Malefics","events":["custom-vivaaha-mwx0n59n"],"profileKey":"custom-vivaaha-mwx0n59n:default","groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect-lord:Saturn","value":7,"negate":true},{"field":"classical:planet-aspect-lord:Mars","value":7,"negate":true},{"field":"classical:planet-aspect-lord:Rahu","value":7,"negate":true},{"field":"classical:planet-aspect-lord:Ketu","value":7,"negate":true},{"field":"classical:planet-aspect-lord:Sun","value":7,"negate":true}]}]},{"id":"sutra-mwx2xn1s-z7ml-14","name":"Kalatra: L7 Not in Enemy Sign","events":["custom-vivaaha-mwx0n59n"],"profileKey":"custom-vivaaha-mwx0n59n:default","groups":[{"mode":"all","clauses":[{"field":"classical:dignity:lord-pm-enemy","value":7,"negate":true},{"field":"classical:dignity:lord-pm-ge","value":7,"negate":true}]}]},{"id":"sutra-mwx2xx2t-zvjw-1","name":"Santana: No Malefics in H5","events":["custom-santhaana-mwx1hrcq"],"profileKey":"custom-santhaana-mwx1hrcq:default","groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Malefics:exclude","value":5,"negate":false}]}]},{"id":"sutra-mwx2xx2t-zvjw-2","name":"Santana: No Malefic Aspect on H5","events":["custom-santhaana-mwx1hrcq"],"profileKey":"custom-santhaana-mwx1hrcq:default","groups":[{"mode":"all","clauses":[{"field":"bhava:aspect:Malefics:exclude","value":5,"negate":false}]}]},{"id":"sutra-mwx2xx2t-zvjw-3","name":"Santana: Guru Not Debilitated","events":["custom-santhaana-mwx1hrcq"],"profileKey":"custom-santhaana-mwx1hrcq:default","groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-debilitated","value":"Jupiter","negate":true}]}]},{"id":"sutra-mwx2xx2t-zvjw-4","name":"Santana: Guru Not Combust","events":["custom-santhaana-mwx1hrcq"],"profileKey":"custom-santhaana-mwx1hrcq:default","groups":[{"mode":"all","clauses":[{"field":"bhava:avastha:planet:combust","value":5,"negate":false}]}]},{"id":"sutra-mwx2xx2t-zvjw-5","name":"Santana: Guru Not in 6, 8, 12","events":["custom-santhaana-mwx1hrcq"],"profileKey":"custom-santhaana-mwx1hrcq:default","groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Jupiter:exclude","value":6,"negate":false},{"field":"bhava:placement:Jupiter:exclude","value":8,"negate":false},{"field":"bhava:placement:Jupiter:exclude","value":12,"negate":false}]}]},{"id":"sutra-mwx2xx2t-zvjw-6","name":"Santana: Guru Not with Malefics","events":["custom-santhaana-mwx1hrcq"],"profileKey":"custom-santhaana-mwx1hrcq:default","groups":[{"mode":"all","clauses":[{"field":"classical:planet-conj:Jupiter","value":"Saturn","negate":true},{"field":"classical:planet-conj:Jupiter","value":"Mars","negate":true},{"field":"classical:planet-conj:Jupiter","value":"Rahu","negate":true},{"field":"classical:planet-conj:Jupiter","value":"Ketu","negate":true},{"field":"classical:planet-conj:Jupiter","value":"Sun","negate":true}]}]},{"id":"sutra-mwx2xx2t-zvjw-7","name":"Santana: Guru Not Aspected by Malefics","events":["custom-santhaana-mwx1hrcq"],"profileKey":"custom-santhaana-mwx1hrcq:default","groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect:Saturn","value":"Jupiter","negate":true},{"field":"classical:planet-aspect:Mars","value":"Jupiter","negate":true},{"field":"classical:planet-aspect:Rahu","value":"Jupiter","negate":true},{"field":"classical:planet-aspect:Ketu","value":"Jupiter","negate":true},{"field":"classical:planet-aspect:Sun","value":"Jupiter","negate":true}]}]},{"id":"sutra-mwx2xx2t-zvjw-8","name":"Santana: Guru Not in Enemy Sign","events":["custom-santhaana-mwx1hrcq"],"profileKey":"custom-santhaana-mwx1hrcq:default","groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-pm-enemy","value":"Jupiter","negate":true},{"field":"classical:dignity:planet-pm-ge","value":"Jupiter","negate":true}]}]},{"id":"sutra-mwx2xx2t-zvjw-9","name":"Santana: L5 Not Debilitated","events":["custom-santhaana-mwx1hrcq"],"profileKey":"custom-santhaana-mwx1hrcq:default","groups":[{"mode":"all","clauses":[{"field":"classical:dignity:lord-debilitated","value":5,"negate":true}]}]},{"id":"sutra-mwx2xx2t-zvjw-10","name":"Santana: L5 Not Combust","events":["custom-santhaana-mwx1hrcq"],"profileKey":"custom-santhaana-mwx1hrcq:default","groups":[{"mode":"all","clauses":[{"field":"bhava:avastha:lord:combust","value":5,"negate":false}]}]},{"id":"sutra-mwx2xx2t-zvjw-11","name":"Santana: L5 Not in 6, 8, 12","events":["custom-santhaana-mwx1hrcq"],"profileKey":"custom-santhaana-mwx1hrcq:default","groups":[{"mode":"all","clauses":[{"field":"bhava:lord_placement:5:exclude","value":6,"negate":false},{"field":"bhava:lord_placement:5:exclude","value":8,"negate":false},{"field":"bhava:lord_placement:5:exclude","value":12,"negate":false}]}]},{"id":"sutra-mwx2xx2t-zvjw-12","name":"Santana: L5 Not with Malefics","events":["custom-santhaana-mwx1hrcq"],"profileKey":"custom-santhaana-mwx1hrcq:default","groups":[{"mode":"all","clauses":[{"field":"classical:lord-conj-planet:5","value":"Saturn","negate":true},{"field":"classical:lord-conj-planet:5","value":"Mars","negate":true},{"field":"classical:lord-conj-planet:5","value":"Rahu","negate":true},{"field":"classical:lord-conj-planet:5","value":"Ketu","negate":true},{"field":"classical:lord-conj-planet:5","value":"Sun","negate":true}]}]},{"id":"sutra-mwx2xx2t-zvjw-13","name":"Santana: L5 Not Aspected by Malefics","events":["custom-santhaana-mwx1hrcq"],"profileKey":"custom-santhaana-mwx1hrcq:default","groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect-lord:Saturn","value":5,"negate":true},{"field":"classical:planet-aspect-lord:Mars","value":5,"negate":true},{"field":"classical:planet-aspect-lord:Rahu","value":5,"negate":true},{"field":"classical:planet-aspect-lord:Ketu","value":5,"negate":true},{"field":"classical:planet-aspect-lord:Sun","value":5,"negate":true}]}]},{"id":"sutra-mwx2xx2t-zvjw-14","name":"Santana: L5 Not in Enemy Sign","events":["custom-santhaana-mwx1hrcq"],"profileKey":"custom-santhaana-mwx1hrcq:default","groups":[{"mode":"all","clauses":[{"field":"classical:dignity:lord-pm-enemy","value":5,"negate":true},{"field":"classical:dignity:lord-pm-ge","value":5,"negate":true}]}]}]');
+const topics = [{ "id": "general", "label": "General" }, { "id": "preset", "label": "Preset" }];
+const profilesByTopic = { "general": [{ "id": "default", "label": "Default" }], "preset": [{ "id": "default", "label": "1. Lagna" }, { "id": "preset-birth-time-check", "label": "Birth_Time_Check" }, { "id": "preset-vidya", "label": "2. Vidya (Education)" }, { "id": "preset-career", "label": "3. Career" }, { "id": "preset-vivaaha", "label": "4. Vivaaha(Marriage)" }, { "id": "preset-santhaana", "label": "5. Santhaana(Progeny)" }] };
+const activeProfileByTopic = { "general": "default", "preset": "default" };
+const conditionsByTopicProfile = /* @__PURE__ */ JSON.parse('{"general:default":{"bhavaRules":{},"customRuleIds":["quick-mwwan6na-0-6jx6","quick-mwwan6na-1-9eci","quick-mwwan6na-2-7dcr","quick-mwwan6na-3-02h4","quick-mwwan6na-4-zeio","quick-mwwaqdfa-0-i47i","quick-mwwaqdfa-1-unex","quick-mwwaqdfc-2-11tg","quick-mwwaqdfc-3-7o3c","quick-mwwaqdfc-4-yxna","quick-mwwbcpwr-0-nx5d","quick-mwwbcpwt-1-xbfm","quick-mwwbcpwt-3-xbf8","quick-mwwbcpwt-4-jzns","quick-mwwbj9ru-0-nfke","31bb2eb1-5d37-47de-aded-5c0039753d3f","e8c30d57-f1e9-4140-9365-5d5ef76bafbc","a19a021f-06e3-4b43-9850-fed8d982dfcf"],"resultHeaders":[{"id":"header:mwwalvkn-x53i","title":"SURYA","level":2},{"id":"header:mwwam4xz-hvmp","title":"LAGNA KARAKA BAHALA","level":1},{"id":"header:mwwao8m6-vjhi","title":"CHANDRA","level":2},{"id":"header:mwwb9sdi-02wb","title":"LAGNA ADHIPATHYA BALA","level":1},{"id":"header:mwwbkid6-9pyr","title":"LAGNA STHAANA BHALA","level":1}],"resultOrder":["header:mwwbkid6-9pyr","custom-e8c30d57-f1e9-4140-9365-5d5ef76bafbc","custom-a19a021f-06e3-4b43-9850-fed8d982dfcf","header:mwwam4xz-hvmp","header:mwwalvkn-x53i","custom-quick-mwwan6na-0-6jx6","custom-quick-mwwan6na-1-9eci","custom-quick-mwwan6na-2-7dcr","custom-quick-mwwan6na-3-02h4","custom-quick-mwwan6na-4-zeio","header:mwwao8m6-vjhi","custom-quick-mwwaqdfa-0-i47i","custom-quick-mwwaqdfa-1-unex","custom-quick-mwwaqdfc-2-11tg","custom-quick-mwwaqdfc-3-7o3c","custom-quick-mwwaqdfc-4-yxna","header:mwwb9sdi-02wb","custom-quick-mwwbcpwr-0-nx5d","custom-quick-mwwbcpwt-1-xbfm","custom-quick-mwwbj9ru-0-nfke","custom-quick-mwwbcpwt-3-xbf8","custom-quick-mwwbcpwt-4-jzns"]},"preset:default":{"bhavaRules":{},"customRuleIds":["sutra-mwx1mpli-w9k2-1","sutra-mwx1mpli-w9k2-2","sutra-mwx1mpli-w9k2-3","sutra-mwx1mpli-w9k2-5","sutra-mwx1mpli-w9k2-6","sutra-mwx1mpli-w9k2-7","sutra-mwx1mpli-w9k2-8","sutra-mwx1mpli-w9k2-9","sutra-mwx1mpli-w9k2-10","sutra-mwx1mpli-w9k2-11","sutra-mwx1mpli-w9k2-12","sutra-mwx1mpli-w9k2-13","sutra-mwx1mpli-w9k2-14","quick-mwx1vld7-0-xymn","quick-mwx1vld8-1-bpj7","quick-mwx1vld9-2-y4ek","quick-mwx1vld9-3-lkk0"],"resultHeaders":[{"id":"header:sutra-mwx1mpli-w9k2-sthaana","title":"LAGNA STHAANA BALAM (HOUSE 1)","level":1},{"id":"header:sutra-mwx1mpli-w9k2-karaka","title":"LAGNA KARAKA BALAM (SURYA & CHANDRA)","level":1},{"id":"header:sutra-mwx1mpli-w9k2-adhipatya","title":"LAGNA ADHIPATYA BALAM (L1)","level":1},{"id":"header:mwx1zxq2-ag1n","title":"Karaka: Surya","level":2},{"id":"header:mwx2046l-ue0l","title":"Karaka: Chandra","level":2}],"resultOrder":["header:sutra-mwx1mpli-w9k2-sthaana","custom-sutra-mwx1mpli-w9k2-1","custom-sutra-mwx1mpli-w9k2-2","header:sutra-mwx1mpli-w9k2-karaka","header:mwx1zxq2-ag1n","custom-sutra-mwx1mpli-w9k2-3","custom-sutra-mwx1mpli-w9k2-5","custom-sutra-mwx1mpli-w9k2-6","custom-sutra-mwx1mpli-w9k2-7","custom-sutra-mwx1mpli-w9k2-8","header:mwx2046l-ue0l","custom-quick-mwx1vld7-0-xymn","custom-quick-mwx1vld8-1-bpj7","custom-quick-mwx1vld9-2-y4ek","custom-quick-mwx1vld9-3-lkk0","header:sutra-mwx1mpli-w9k2-adhipatya","custom-sutra-mwx1mpli-w9k2-9","custom-sutra-mwx1mpli-w9k2-10","custom-sutra-mwx1mpli-w9k2-11","custom-sutra-mwx1mpli-w9k2-14","custom-sutra-mwx1mpli-w9k2-13","custom-sutra-mwx1mpli-w9k2-12"]},"preset:preset-birth-time-check":{"bhavaRules":{"placement:Malefics:exclude":{"enabled":true,"houses":[1]},"lord_placement:1:exclude":{"enabled":true,"houses":[6,8,12]},"lord_placement:6:exclude":{"enabled":true,"houses":[1]},"lord_placement:8:exclude":{"enabled":true,"houses":[1]},"lord_placement:12:exclude":{"enabled":true,"houses":[1]},"aspect:Malefics:exclude":{"enabled":true,"houses":[1]},"lord_aspect:Functional Malefics:exclude":{"enabled":true,"houses":[1]},"lord_conjunction:1:exclude":{"enabled":true,"houses":[11]},"avastha:lord:neecha":{"enabled":true,"houses":[1]},"avastha:lord:combust":{"enabled":true,"houses":[1]}},"balarishta":true,"nakshatraPadaDosha":true,"neechaBhanga":true,"bavDebilitated4":true,"sav1Gt6":true,"customRuleIds":[]},"preset:preset-vidya":{"bhavaRules":{},"customRuleIds":["quick-mwwan6na-0-6jx6","quick-mwwan6na-1-9eci","quick-mwwan6na-2-7dcr","quick-mwwan6na-3-02h4","quick-mwwan6na-4-zeio","quick-mwwaqdfa-0-i47i","quick-mwwaqdfa-1-unex","quick-mwwaqdfc-2-11tg","quick-mwwaqdfc-3-7o3c","quick-mwwaqdfc-4-yxna","quick-mwwbcpwr-0-nx5d","quick-mwwbcpwt-1-xbfm","quick-mwwbcpwt-3-xbf8","quick-mwwbcpwt-4-jzns","quick-mwwbj9ru-0-nfke","31bb2eb1-5d37-47de-aded-5c0039753d3f","e8c30d57-f1e9-4140-9365-5d5ef76bafbc","a19a021f-06e3-4b43-9850-fed8d982dfcf","sutra-mwx1o6or-vu1b-1","sutra-mwx1o6or-vu1b-2","sutra-mwx1o6or-vu1b-3","sutra-mwx1o6or-vu1b-4","sutra-mwx1o6or-vu1b-5","sutra-mwx1o6or-vu1b-6","sutra-mwx1o6or-vu1b-7","sutra-mwx1o6or-vu1b-8","sutra-mwx1o6or-vu1b-9","sutra-mwx1o6or-vu1b-10","sutra-mwx1o6or-vu1b-11","sutra-mwx1o6or-vu1b-12","sutra-mwx1o6or-vu1b-13","sutra-mwx1o6or-vu1b-14"],"resultHeaders":[{"id":"header:sutra-mwx1o6or-vu1b-sthaana","title":"VIDYA STHAANA BALAM (HOUSE 4)","level":1},{"id":"header:sutra-mwx1o6or-vu1b-karaka","title":"VIDYA KARAKA BALAM (BUDHA)","level":1},{"id":"header:sutra-mwx1o6or-vu1b-adhipatya","title":"VIDYA ADHIPATYA BALAM (L4)","level":1}],"resultOrder":["custom-e8c30d57-f1e9-4140-9365-5d5ef76bafbc","custom-a19a021f-06e3-4b43-9850-fed8d982dfcf","custom-quick-mwwan6na-0-6jx6","custom-quick-mwwan6na-1-9eci","custom-quick-mwwan6na-2-7dcr","custom-quick-mwwan6na-3-02h4","custom-quick-mwwan6na-4-zeio","custom-quick-mwwaqdfa-0-i47i","custom-quick-mwwaqdfa-1-unex","custom-quick-mwwaqdfc-2-11tg","custom-quick-mwwaqdfc-3-7o3c","custom-quick-mwwaqdfc-4-yxna","custom-quick-mwwbcpwr-0-nx5d","custom-quick-mwwbcpwt-1-xbfm","custom-quick-mwwbj9ru-0-nfke","custom-quick-mwwbcpwt-3-xbf8","custom-quick-mwwbcpwt-4-jzns","header:sutra-mwx1o6or-vu1b-sthaana","custom-sutra-mwx1o6or-vu1b-1","custom-sutra-mwx1o6or-vu1b-2","header:sutra-mwx1o6or-vu1b-karaka","custom-sutra-mwx1o6or-vu1b-3","custom-sutra-mwx1o6or-vu1b-4","custom-sutra-mwx1o6or-vu1b-5","custom-sutra-mwx1o6or-vu1b-6","custom-sutra-mwx1o6or-vu1b-7","custom-sutra-mwx1o6or-vu1b-8","header:sutra-mwx1o6or-vu1b-adhipatya","custom-sutra-mwx1o6or-vu1b-9","custom-sutra-mwx1o6or-vu1b-10","custom-sutra-mwx1o6or-vu1b-11","custom-sutra-mwx1o6or-vu1b-12","custom-sutra-mwx1o6or-vu1b-13","custom-sutra-mwx1o6or-vu1b-14"]},"preset:preset-career":{"bhavaRules":{},"customRuleIds":["sutra-mwx1pugg-74fz-1","sutra-mwx1pugg-74fz-2","sutra-mwx1pugg-74fz-3","sutra-mwx1pugg-74fz-4","sutra-mwx1pugg-74fz-5","sutra-mwx1pugg-74fz-6","sutra-mwx1pugg-74fz-7","sutra-mwx1pugg-74fz-8","sutra-mwx1pugg-74fz-9","sutra-mwx1pugg-74fz-10","sutra-mwx1pugg-74fz-11","sutra-mwx1pugg-74fz-12","sutra-mwx1pugg-74fz-13","sutra-mwx1pugg-74fz-14"],"resultHeaders":[{"id":"header:sutra-mwx1pugg-74fz-sthaana","title":"UDYOGA STHAANA BALAM (HOUSE 10)","level":1},{"id":"header:sutra-mwx1pugg-74fz-karaka","title":"UDYOGA KARAKA BALAM (SHANI)","level":1},{"id":"header:sutra-mwx1pugg-74fz-adhipatya","title":"UDYOGA ADHIPATYA BALAM (L10)","level":1}],"resultOrder":["header:sutra-mwx1pugg-74fz-sthaana","custom-sutra-mwx1pugg-74fz-1","custom-sutra-mwx1pugg-74fz-2","header:sutra-mwx1pugg-74fz-karaka","custom-sutra-mwx1pugg-74fz-3","custom-sutra-mwx1pugg-74fz-4","custom-sutra-mwx1pugg-74fz-5","custom-sutra-mwx1pugg-74fz-6","custom-sutra-mwx1pugg-74fz-7","custom-sutra-mwx1pugg-74fz-8","header:sutra-mwx1pugg-74fz-adhipatya","custom-sutra-mwx1pugg-74fz-9","custom-sutra-mwx1pugg-74fz-10","custom-sutra-mwx1pugg-74fz-11","custom-sutra-mwx1pugg-74fz-12","custom-sutra-mwx1pugg-74fz-13","custom-sutra-mwx1pugg-74fz-14"]},"preset:preset-vivaaha":{"bhavaRules":{},"customRuleIds":["sutra-mwx2xn1s-z7ml-1","sutra-mwx2xn1s-z7ml-2","sutra-mwx2xn1s-z7ml-3","sutra-mwx2xn1s-z7ml-4","sutra-mwx2xn1s-z7ml-5","sutra-mwx2xn1s-z7ml-6","sutra-mwx2xn1s-z7ml-7","sutra-mwx2xn1s-z7ml-8","sutra-mwx2xn1s-z7ml-9","sutra-mwx2xn1s-z7ml-10","sutra-mwx2xn1s-z7ml-11","sutra-mwx2xn1s-z7ml-12","sutra-mwx2xn1s-z7ml-13","sutra-mwx2xn1s-z7ml-14"],"resultHeaders":[{"id":"header:sutra-mwx2xn1s-z7ml-sthaana","title":"KALATRA STHAANA BALAM (HOUSE 7)","level":1},{"id":"header:sutra-mwx2xn1s-z7ml-karaka","title":"KALATRA KARAKA BALAM (SUKRA)","level":1},{"id":"header:sutra-mwx2xn1s-z7ml-adhipatya","title":"KALATRA ADHIPATYA BALAM (L7)","level":1}],"resultOrder":["header:sutra-mwx2xn1s-z7ml-sthaana","custom-sutra-mwx2xn1s-z7ml-1","custom-sutra-mwx2xn1s-z7ml-2","header:sutra-mwx2xn1s-z7ml-karaka","custom-sutra-mwx2xn1s-z7ml-3","custom-sutra-mwx2xn1s-z7ml-4","custom-sutra-mwx2xn1s-z7ml-5","custom-sutra-mwx2xn1s-z7ml-6","custom-sutra-mwx2xn1s-z7ml-7","custom-sutra-mwx2xn1s-z7ml-8","header:sutra-mwx2xn1s-z7ml-adhipatya","custom-sutra-mwx2xn1s-z7ml-9","custom-sutra-mwx2xn1s-z7ml-10","custom-sutra-mwx2xn1s-z7ml-11","custom-sutra-mwx2xn1s-z7ml-12","custom-sutra-mwx2xn1s-z7ml-13","custom-sutra-mwx2xn1s-z7ml-14"]},"preset:preset-santhaana":{"bhavaRules":{},"customRuleIds":["sutra-mwx2xx2t-zvjw-1","sutra-mwx2xx2t-zvjw-2","sutra-mwx2xx2t-zvjw-3","sutra-mwx2xx2t-zvjw-4","sutra-mwx2xx2t-zvjw-5","sutra-mwx2xx2t-zvjw-6","sutra-mwx2xx2t-zvjw-7","sutra-mwx2xx2t-zvjw-8","sutra-mwx2xx2t-zvjw-9","sutra-mwx2xx2t-zvjw-10","sutra-mwx2xx2t-zvjw-11","sutra-mwx2xx2t-zvjw-12","sutra-mwx2xx2t-zvjw-13","sutra-mwx2xx2t-zvjw-14"],"resultHeaders":[{"id":"header:sutra-mwx2xx2t-zvjw-sthaana","title":"SANTANA STHAANA BALAM (HOUSE 5)","level":1},{"id":"header:sutra-mwx2xx2t-zvjw-karaka","title":"SANTANA KARAKA BALAM (GURU)","level":1},{"id":"header:sutra-mwx2xx2t-zvjw-adhipatya","title":"SANTANA ADHIPATYA BALAM (L5)","level":1}],"resultOrder":["header:sutra-mwx2xx2t-zvjw-sthaana","custom-sutra-mwx2xx2t-zvjw-1","custom-sutra-mwx2xx2t-zvjw-2","header:sutra-mwx2xx2t-zvjw-karaka","custom-sutra-mwx2xx2t-zvjw-3","custom-sutra-mwx2xx2t-zvjw-4","custom-sutra-mwx2xx2t-zvjw-5","custom-sutra-mwx2xx2t-zvjw-6","custom-sutra-mwx2xx2t-zvjw-7","custom-sutra-mwx2xx2t-zvjw-8","header:sutra-mwx2xx2t-zvjw-adhipatya","custom-sutra-mwx2xx2t-zvjw-9","custom-sutra-mwx2xx2t-zvjw-10","custom-sutra-mwx2xx2t-zvjw-11","custom-sutra-mwx2xx2t-zvjw-12","custom-sutra-mwx2xx2t-zvjw-13","custom-sutra-mwx2xx2t-zvjw-14"]}}');
+const customRules = /* @__PURE__ */ JSON.parse('[{"id":"sutra-mwx1mpli-w9k2-1","name":"Lagna: No Malefics in H1","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Malefics:exclude","value":1,"negate":false}]}],"profileKey":"preset:default"},{"id":"sutra-mwx1mpli-w9k2-2","name":"Lagna: No Malefic Aspect on H1","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"bhava:aspect:Malefics:exclude","value":1,"negate":false}]}],"profileKey":"preset:default"},{"id":"sutra-mwx1mpli-w9k2-3","name":"Lagna: Surya Not Debilitated","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-debilitated","value":"Sun","negate":true}]}],"profileKey":"preset:default"},{"id":"sutra-mwx1mpli-w9k2-5","name":"Lagna: Surya Not in 6, 8, 12","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Sun:exclude","value":6,"negate":false},{"field":"bhava:placement:Sun:exclude","value":8,"negate":false},{"field":"bhava:placement:Sun:exclude","value":12,"negate":false}]}],"profileKey":"preset:default"},{"id":"sutra-mwx1mpli-w9k2-6","name":"Lagna: Surya Not with Malefics","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:planet-conj:Sun","value":"Saturn","negate":true},{"field":"classical:planet-conj:Sun","value":"Mars","negate":true},{"field":"classical:planet-conj:Sun","value":"Rahu","negate":true},{"field":"classical:planet-conj:Sun","value":"Ketu","negate":true}]}],"profileKey":"preset:default"},{"id":"sutra-mwx1mpli-w9k2-7","name":"Lagna: Surya Not Aspected by Malefics","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect:Saturn","value":"Sun","negate":true},{"field":"classical:planet-aspect:Mars","value":"Sun","negate":true},{"field":"classical:planet-aspect:Rahu","value":"Sun","negate":true},{"field":"classical:planet-aspect:Ketu","value":"Sun","negate":true}]}],"profileKey":"preset:default"},{"id":"sutra-mwx1mpli-w9k2-8","name":"Lagna: Surya Not in Enemy Sign","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-pm-enemy","value":"Sun","negate":true},{"field":"classical:dignity:planet-pm-ge","value":"Sun","negate":true}]}],"profileKey":"preset:default"},{"id":"sutra-mwx1mpli-w9k2-9","name":"Lagna: L1 Not Debilitated","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:lord-debilitated","value":1,"negate":true}]}],"profileKey":"preset:default"},{"id":"sutra-mwx1mpli-w9k2-10","name":"Lagna: L1 Not Combust","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"bhava:avastha:lord:combust","value":1,"negate":false}]}],"profileKey":"preset:default"},{"id":"sutra-mwx1mpli-w9k2-11","name":"Lagna: L1 Not in 6, 8, 12","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"bhava:lord_placement:1:exclude","value":6,"negate":false},{"field":"bhava:lord_placement:1:exclude","value":8,"negate":false},{"field":"bhava:lord_placement:1:exclude","value":12,"negate":false}]}],"profileKey":"preset:default"},{"id":"sutra-mwx1mpli-w9k2-12","name":"Lagna: L1 Not with Malefics","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:lord-conj-planet:1","value":"Saturn","negate":true},{"field":"classical:lord-conj-planet:1","value":"Mars","negate":true},{"field":"classical:lord-conj-planet:1","value":"Rahu","negate":true},{"field":"classical:lord-conj-planet:1","value":"Ketu","negate":true},{"field":"classical:lord-conj-planet:1","value":"Sun","negate":true}]}],"profileKey":"preset:default"},{"id":"sutra-mwx1mpli-w9k2-13","name":"Lagna: L1 Not Aspected by Malefics","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect-lord:Saturn","value":1,"negate":true},{"field":"classical:planet-aspect-lord:Mars","value":1,"negate":true},{"field":"classical:planet-aspect-lord:Rahu","value":1,"negate":true},{"field":"classical:planet-aspect-lord:Ketu","value":1,"negate":true},{"field":"classical:planet-aspect-lord:Sun","value":1,"negate":true}]}],"profileKey":"preset:default"},{"id":"sutra-mwx1mpli-w9k2-14","name":"Lagna: L1 Not in Enemy Sign","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:lord-pm-enemy","value":1,"negate":true},{"field":"classical:dignity:lord-pm-ge","value":1,"negate":true}]}],"profileKey":"preset:default"},{"id":"sutra-mwx1o6or-vu1b-1","name":"Vidya: No Malefics in H4","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Malefics:exclude","value":4,"negate":false}]}],"profileKey":"preset:preset-vidya"},{"id":"sutra-mwx1o6or-vu1b-2","name":"Vidya: No Malefic Aspect on H4","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"bhava:aspect:Malefics:exclude","value":4,"negate":false}]}],"profileKey":"preset:preset-vidya"},{"id":"sutra-mwx1o6or-vu1b-3","name":"Vidya: Budha Not Debilitated","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-debilitated","value":"Mercury","negate":true}]}],"profileKey":"preset:preset-vidya"},{"id":"sutra-mwx1o6or-vu1b-4","name":"Vidya: Budha Not Combust","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"bhava:avastha:planet:combust","value":4,"negate":false}]}],"profileKey":"preset:preset-vidya"},{"id":"sutra-mwx1o6or-vu1b-5","name":"Vidya: Budha Not in 6, 8, 12","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Mercury:exclude","value":6,"negate":false},{"field":"bhava:placement:Mercury:exclude","value":8,"negate":false},{"field":"bhava:placement:Mercury:exclude","value":12,"negate":false}]}],"profileKey":"preset:preset-vidya"},{"id":"sutra-mwx1o6or-vu1b-6","name":"Vidya: Budha Not with Malefics","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:planet-conj:Mercury","value":"Saturn","negate":true},{"field":"classical:planet-conj:Mercury","value":"Mars","negate":true},{"field":"classical:planet-conj:Mercury","value":"Rahu","negate":true},{"field":"classical:planet-conj:Mercury","value":"Ketu","negate":true},{"field":"classical:planet-conj:Mercury","value":"Sun","negate":true}]}],"profileKey":"preset:preset-vidya"},{"id":"sutra-mwx1o6or-vu1b-7","name":"Vidya: Budha Not Aspected by Malefics","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect:Saturn","value":"Mercury","negate":true},{"field":"classical:planet-aspect:Mars","value":"Mercury","negate":true},{"field":"classical:planet-aspect:Rahu","value":"Mercury","negate":true},{"field":"classical:planet-aspect:Ketu","value":"Mercury","negate":true},{"field":"classical:planet-aspect:Sun","value":"Mercury","negate":true}]}],"profileKey":"preset:preset-vidya"},{"id":"sutra-mwx1o6or-vu1b-8","name":"Vidya: Budha Not in Enemy Sign","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-pm-enemy","value":"Mercury","negate":true},{"field":"classical:dignity:planet-pm-ge","value":"Mercury","negate":true}]}],"profileKey":"preset:preset-vidya"},{"id":"sutra-mwx1o6or-vu1b-9","name":"Vidya: L4 Not Debilitated","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:lord-debilitated","value":4,"negate":true}]}],"profileKey":"preset:preset-vidya"},{"id":"sutra-mwx1o6or-vu1b-10","name":"Vidya: L4 Not Combust","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"bhava:avastha:lord:combust","value":4,"negate":false}]}],"profileKey":"preset:preset-vidya"},{"id":"sutra-mwx1o6or-vu1b-11","name":"Vidya: L4 Not in 6, 8, 12","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"bhava:lord_placement:4:exclude","value":6,"negate":false},{"field":"bhava:lord_placement:4:exclude","value":8,"negate":false},{"field":"bhava:lord_placement:4:exclude","value":12,"negate":false}]}],"profileKey":"preset:preset-vidya"},{"id":"sutra-mwx1o6or-vu1b-12","name":"Vidya: L4 Not with Malefics","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:lord-conj-planet:4","value":"Saturn","negate":true},{"field":"classical:lord-conj-planet:4","value":"Mars","negate":true},{"field":"classical:lord-conj-planet:4","value":"Rahu","negate":true},{"field":"classical:lord-conj-planet:4","value":"Ketu","negate":true},{"field":"classical:lord-conj-planet:4","value":"Sun","negate":true}]}],"profileKey":"preset:preset-vidya"},{"id":"sutra-mwx1o6or-vu1b-13","name":"Vidya: L4 Not Aspected by Malefics","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect-lord:Saturn","value":4,"negate":true},{"field":"classical:planet-aspect-lord:Mars","value":4,"negate":true},{"field":"classical:planet-aspect-lord:Rahu","value":4,"negate":true},{"field":"classical:planet-aspect-lord:Ketu","value":4,"negate":true},{"field":"classical:planet-aspect-lord:Sun","value":4,"negate":true}]}],"profileKey":"preset:preset-vidya"},{"id":"sutra-mwx1o6or-vu1b-14","name":"Vidya: L4 Not in Enemy Sign","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:lord-pm-enemy","value":4,"negate":true},{"field":"classical:dignity:lord-pm-ge","value":4,"negate":true}]}],"profileKey":"preset:preset-vidya"},{"id":"sutra-mwx1peei-i9ig-1","name":"Kalatra: No Malefics in H7","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Malefics:exclude","value":7,"negate":false}]}],"profileKey":"preset:preset-career"},{"id":"sutra-mwx1peei-i9ig-2","name":"Kalatra: No Malefic Aspect on H7","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"bhava:aspect:Malefics:exclude","value":7,"negate":false}]}],"profileKey":"preset:preset-career"},{"id":"sutra-mwx1peei-i9ig-3","name":"Kalatra: Sukra Not Debilitated","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-debilitated","value":"Venus","negate":true}]}],"profileKey":"preset:preset-career"},{"id":"sutra-mwx1peei-i9ig-4","name":"Kalatra: Sukra Not Combust","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"bhava:avastha:planet:combust","value":6,"negate":false}]}],"profileKey":"preset:preset-career"},{"id":"sutra-mwx1peei-i9ig-5","name":"Kalatra: Sukra Not in 6, 8, 12","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Venus:exclude","value":6,"negate":false},{"field":"bhava:placement:Venus:exclude","value":8,"negate":false},{"field":"bhava:placement:Venus:exclude","value":12,"negate":false}]}],"profileKey":"preset:preset-career"},{"id":"sutra-mwx1peei-i9ig-6","name":"Kalatra: Sukra Not with Malefics","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:planet-conj:Venus","value":"Saturn","negate":true},{"field":"classical:planet-conj:Venus","value":"Mars","negate":true},{"field":"classical:planet-conj:Venus","value":"Rahu","negate":true},{"field":"classical:planet-conj:Venus","value":"Ketu","negate":true},{"field":"classical:planet-conj:Venus","value":"Sun","negate":true}]}],"profileKey":"preset:preset-career"},{"id":"sutra-mwx1peei-i9ig-7","name":"Kalatra: Sukra Not Aspected by Malefics","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect:Saturn","value":"Venus","negate":true},{"field":"classical:planet-aspect:Mars","value":"Venus","negate":true},{"field":"classical:planet-aspect:Rahu","value":"Venus","negate":true},{"field":"classical:planet-aspect:Ketu","value":"Venus","negate":true},{"field":"classical:planet-aspect:Sun","value":"Venus","negate":true}]}],"profileKey":"preset:preset-career"},{"id":"sutra-mwx1peei-i9ig-8","name":"Kalatra: Sukra Not in Enemy Sign","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-pm-enemy","value":"Venus","negate":true},{"field":"classical:dignity:planet-pm-ge","value":"Venus","negate":true}]}],"profileKey":"preset:preset-career"},{"id":"sutra-mwx1peei-i9ig-9","name":"Kalatra: L7 Not Debilitated","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:lord-debilitated","value":7,"negate":true}]}],"profileKey":"preset:preset-career"},{"id":"sutra-mwx1peei-i9ig-10","name":"Kalatra: L7 Not Combust","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"bhava:avastha:lord:combust","value":7,"negate":false}]}],"profileKey":"preset:preset-career"},{"id":"sutra-mwx1peei-i9ig-11","name":"Kalatra: L7 Not in 6, 8, 12","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"bhava:lord_placement:7:exclude","value":6,"negate":false},{"field":"bhava:lord_placement:7:exclude","value":8,"negate":false},{"field":"bhava:lord_placement:7:exclude","value":12,"negate":false}]}],"profileKey":"preset:preset-career"},{"id":"sutra-mwx1peei-i9ig-12","name":"Kalatra: L7 Not with Malefics","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:lord-conj-planet:7","value":"Saturn","negate":true},{"field":"classical:lord-conj-planet:7","value":"Mars","negate":true},{"field":"classical:lord-conj-planet:7","value":"Rahu","negate":true},{"field":"classical:lord-conj-planet:7","value":"Ketu","negate":true},{"field":"classical:lord-conj-planet:7","value":"Sun","negate":true}]}],"profileKey":"preset:preset-career"},{"id":"sutra-mwx1peei-i9ig-13","name":"Kalatra: L7 Not Aspected by Malefics","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect-lord:Saturn","value":7,"negate":true},{"field":"classical:planet-aspect-lord:Mars","value":7,"negate":true},{"field":"classical:planet-aspect-lord:Rahu","value":7,"negate":true},{"field":"classical:planet-aspect-lord:Ketu","value":7,"negate":true},{"field":"classical:planet-aspect-lord:Sun","value":7,"negate":true}]}],"profileKey":"preset:preset-career"},{"id":"sutra-mwx1peei-i9ig-14","name":"Kalatra: L7 Not in Enemy Sign","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:lord-pm-enemy","value":7,"negate":true},{"field":"classical:dignity:lord-pm-ge","value":7,"negate":true}]}],"profileKey":"preset:preset-career"},{"id":"sutra-mwx1pugg-74fz-1","name":"Udyoga: No Malefics in H10","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Malefics:exclude","value":10,"negate":false}]}],"profileKey":"preset:preset-career"},{"id":"sutra-mwx1pugg-74fz-2","name":"Udyoga: No Malefic Aspect on H10","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"bhava:aspect:Malefics:exclude","value":10,"negate":false}]}],"profileKey":"preset:preset-career"},{"id":"sutra-mwx1pugg-74fz-3","name":"Udyoga: Shani Not Debilitated","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-debilitated","value":"Saturn","negate":true}]}],"profileKey":"preset:preset-career"},{"id":"sutra-mwx1pugg-74fz-4","name":"Udyoga: Shani Not Combust","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"bhava:avastha:planet:combust","value":7,"negate":false}]}],"profileKey":"preset:preset-career"},{"id":"sutra-mwx1pugg-74fz-5","name":"Udyoga: Shani Not in 6, 8, 12","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Saturn:exclude","value":6,"negate":false},{"field":"bhava:placement:Saturn:exclude","value":8,"negate":false},{"field":"bhava:placement:Saturn:exclude","value":12,"negate":false}]}],"profileKey":"preset:preset-career"},{"id":"sutra-mwx1pugg-74fz-6","name":"Udyoga: Shani Not with Malefics","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:planet-conj:Saturn","value":"Mars","negate":true},{"field":"classical:planet-conj:Saturn","value":"Rahu","negate":true},{"field":"classical:planet-conj:Saturn","value":"Ketu","negate":true},{"field":"classical:planet-conj:Saturn","value":"Sun","negate":true}]}],"profileKey":"preset:preset-career"},{"id":"sutra-mwx1pugg-74fz-7","name":"Udyoga: Shani Not Aspected by Malefics","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect:Mars","value":"Saturn","negate":true},{"field":"classical:planet-aspect:Rahu","value":"Saturn","negate":true},{"field":"classical:planet-aspect:Ketu","value":"Saturn","negate":true},{"field":"classical:planet-aspect:Sun","value":"Saturn","negate":true}]}],"profileKey":"preset:preset-career"},{"id":"sutra-mwx1pugg-74fz-8","name":"Udyoga: Shani Not in Enemy Sign","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-pm-enemy","value":"Saturn","negate":true},{"field":"classical:dignity:planet-pm-ge","value":"Saturn","negate":true}]}],"profileKey":"preset:preset-career"},{"id":"sutra-mwx1pugg-74fz-9","name":"Udyoga: L10 Not Debilitated","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:lord-debilitated","value":10,"negate":true}]}],"profileKey":"preset:preset-career"},{"id":"sutra-mwx1pugg-74fz-10","name":"Udyoga: L10 Not Combust","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"bhava:avastha:lord:combust","value":10,"negate":false}]}],"profileKey":"preset:preset-career"},{"id":"sutra-mwx1pugg-74fz-11","name":"Udyoga: L10 Not in 6, 8, 12","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"bhava:lord_placement:10:exclude","value":6,"negate":false},{"field":"bhava:lord_placement:10:exclude","value":8,"negate":false},{"field":"bhava:lord_placement:10:exclude","value":12,"negate":false}]}],"profileKey":"preset:preset-career"},{"id":"sutra-mwx1pugg-74fz-12","name":"Udyoga: L10 Not with Malefics","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:lord-conj-planet:10","value":"Saturn","negate":true},{"field":"classical:lord-conj-planet:10","value":"Mars","negate":true},{"field":"classical:lord-conj-planet:10","value":"Rahu","negate":true},{"field":"classical:lord-conj-planet:10","value":"Ketu","negate":true},{"field":"classical:lord-conj-planet:10","value":"Sun","negate":true}]}],"profileKey":"preset:preset-career"},{"id":"sutra-mwx1pugg-74fz-13","name":"Udyoga: L10 Not Aspected by Malefics","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect-lord:Saturn","value":10,"negate":true},{"field":"classical:planet-aspect-lord:Mars","value":10,"negate":true},{"field":"classical:planet-aspect-lord:Rahu","value":10,"negate":true},{"field":"classical:planet-aspect-lord:Ketu","value":10,"negate":true},{"field":"classical:planet-aspect-lord:Sun","value":10,"negate":true}]}],"profileKey":"preset:preset-career"},{"id":"sutra-mwx1pugg-74fz-14","name":"Udyoga: L10 Not in Enemy Sign","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:lord-pm-enemy","value":10,"negate":true},{"field":"classical:dignity:lord-pm-ge","value":10,"negate":true}]}],"profileKey":"preset:preset-career"},{"id":"sutra-mwx1qhwe-qfna-1","name":"Kalatra: No Malefics in H7","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Malefics:exclude","value":7,"negate":false}]}],"profileKey":"preset:preset-vivaaha"},{"id":"sutra-mwx1qhwe-qfna-2","name":"Kalatra: No Malefic Aspect on H7","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"bhava:aspect:Malefics:exclude","value":7,"negate":false}]}],"profileKey":"preset:preset-vivaaha"},{"id":"sutra-mwx1qhwe-qfna-3","name":"Kalatra: Sukra Not Debilitated","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-debilitated","value":"Venus","negate":true}]}],"profileKey":"preset:preset-vivaaha"},{"id":"sutra-mwx1qhwe-qfna-4","name":"Kalatra: Sukra Not Combust","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"bhava:avastha:planet:combust","value":6,"negate":false}]}],"profileKey":"preset:preset-vivaaha"},{"id":"sutra-mwx1qhwe-qfna-5","name":"Kalatra: Sukra Not in 6, 8, 12","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Venus:exclude","value":6,"negate":false},{"field":"bhava:placement:Venus:exclude","value":8,"negate":false},{"field":"bhava:placement:Venus:exclude","value":12,"negate":false}]}],"profileKey":"preset:preset-vivaaha"},{"id":"sutra-mwx1qhwe-qfna-6","name":"Kalatra: Sukra Not with Malefics","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:planet-conj:Venus","value":"Saturn","negate":true},{"field":"classical:planet-conj:Venus","value":"Mars","negate":true},{"field":"classical:planet-conj:Venus","value":"Rahu","negate":true},{"field":"classical:planet-conj:Venus","value":"Ketu","negate":true},{"field":"classical:planet-conj:Venus","value":"Sun","negate":true}]}],"profileKey":"preset:preset-vivaaha"},{"id":"sutra-mwx1qhwe-qfna-7","name":"Kalatra: Sukra Not Aspected by Malefics","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect:Saturn","value":"Venus","negate":true},{"field":"classical:planet-aspect:Mars","value":"Venus","negate":true},{"field":"classical:planet-aspect:Rahu","value":"Venus","negate":true},{"field":"classical:planet-aspect:Ketu","value":"Venus","negate":true},{"field":"classical:planet-aspect:Sun","value":"Venus","negate":true}]}],"profileKey":"preset:preset-vivaaha"},{"id":"sutra-mwx1qhwe-qfna-8","name":"Kalatra: Sukra Not in Enemy Sign","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-pm-enemy","value":"Venus","negate":true},{"field":"classical:dignity:planet-pm-ge","value":"Venus","negate":true}]}],"profileKey":"preset:preset-vivaaha"},{"id":"sutra-mwx1qhwe-qfna-9","name":"Kalatra: L7 Not Debilitated","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:lord-debilitated","value":7,"negate":true}]}],"profileKey":"preset:preset-vivaaha"},{"id":"sutra-mwx1qhwe-qfna-10","name":"Kalatra: L7 Not Combust","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"bhava:avastha:lord:combust","value":7,"negate":false}]}],"profileKey":"preset:preset-vivaaha"},{"id":"sutra-mwx1qhwe-qfna-11","name":"Kalatra: L7 Not in 6, 8, 12","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"bhava:lord_placement:7:exclude","value":6,"negate":false},{"field":"bhava:lord_placement:7:exclude","value":8,"negate":false},{"field":"bhava:lord_placement:7:exclude","value":12,"negate":false}]}],"profileKey":"preset:preset-vivaaha"},{"id":"sutra-mwx1qhwe-qfna-12","name":"Kalatra: L7 Not with Malefics","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:lord-conj-planet:7","value":"Saturn","negate":true},{"field":"classical:lord-conj-planet:7","value":"Mars","negate":true},{"field":"classical:lord-conj-planet:7","value":"Rahu","negate":true},{"field":"classical:lord-conj-planet:7","value":"Ketu","negate":true},{"field":"classical:lord-conj-planet:7","value":"Sun","negate":true}]}],"profileKey":"preset:preset-vivaaha"},{"id":"sutra-mwx1qhwe-qfna-13","name":"Kalatra: L7 Not Aspected by Malefics","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect-lord:Saturn","value":7,"negate":true},{"field":"classical:planet-aspect-lord:Mars","value":7,"negate":true},{"field":"classical:planet-aspect-lord:Rahu","value":7,"negate":true},{"field":"classical:planet-aspect-lord:Ketu","value":7,"negate":true},{"field":"classical:planet-aspect-lord:Sun","value":7,"negate":true}]}],"profileKey":"preset:preset-vivaaha"},{"id":"sutra-mwx1qhwe-qfna-14","name":"Kalatra: L7 Not in Enemy Sign","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:lord-pm-enemy","value":7,"negate":true},{"field":"classical:dignity:lord-pm-ge","value":7,"negate":true}]}],"profileKey":"preset:preset-vivaaha"},{"id":"sutra-mwx1qr0r-uj9z-1","name":"Santana: No Malefics in H5","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Malefics:exclude","value":5,"negate":false}]}],"profileKey":"preset:preset-santhaana"},{"id":"sutra-mwx1qr0r-uj9z-2","name":"Santana: No Malefic Aspect on H5","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"bhava:aspect:Malefics:exclude","value":5,"negate":false}]}],"profileKey":"preset:preset-santhaana"},{"id":"sutra-mwx1qr0r-uj9z-3","name":"Santana: Guru Not Debilitated","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-debilitated","value":"Jupiter","negate":true}]}],"profileKey":"preset:preset-santhaana"},{"id":"sutra-mwx1qr0r-uj9z-4","name":"Santana: Guru Not Combust","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"bhava:avastha:planet:combust","value":5,"negate":false}]}],"profileKey":"preset:preset-santhaana"},{"id":"sutra-mwx1qr0r-uj9z-5","name":"Santana: Guru Not in 6, 8, 12","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Jupiter:exclude","value":6,"negate":false},{"field":"bhava:placement:Jupiter:exclude","value":8,"negate":false},{"field":"bhava:placement:Jupiter:exclude","value":12,"negate":false}]}],"profileKey":"preset:preset-santhaana"},{"id":"sutra-mwx1qr0r-uj9z-6","name":"Santana: Guru Not with Malefics","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:planet-conj:Jupiter","value":"Saturn","negate":true},{"field":"classical:planet-conj:Jupiter","value":"Mars","negate":true},{"field":"classical:planet-conj:Jupiter","value":"Rahu","negate":true},{"field":"classical:planet-conj:Jupiter","value":"Ketu","negate":true},{"field":"classical:planet-conj:Jupiter","value":"Sun","negate":true}]}],"profileKey":"preset:preset-santhaana"},{"id":"sutra-mwx1qr0r-uj9z-7","name":"Santana: Guru Not Aspected by Malefics","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect:Saturn","value":"Jupiter","negate":true},{"field":"classical:planet-aspect:Mars","value":"Jupiter","negate":true},{"field":"classical:planet-aspect:Rahu","value":"Jupiter","negate":true},{"field":"classical:planet-aspect:Ketu","value":"Jupiter","negate":true},{"field":"classical:planet-aspect:Sun","value":"Jupiter","negate":true}]}],"profileKey":"preset:preset-santhaana"},{"id":"sutra-mwx1qr0r-uj9z-8","name":"Santana: Guru Not in Enemy Sign","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-pm-enemy","value":"Jupiter","negate":true},{"field":"classical:dignity:planet-pm-ge","value":"Jupiter","negate":true}]}],"profileKey":"preset:preset-santhaana"},{"id":"sutra-mwx1qr0r-uj9z-9","name":"Santana: L5 Not Debilitated","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:lord-debilitated","value":5,"negate":true}]}],"profileKey":"preset:preset-santhaana"},{"id":"sutra-mwx1qr0r-uj9z-10","name":"Santana: L5 Not Combust","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"bhava:avastha:lord:combust","value":5,"negate":false}]}],"profileKey":"preset:preset-santhaana"},{"id":"sutra-mwx1qr0r-uj9z-11","name":"Santana: L5 Not in 6, 8, 12","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"bhava:lord_placement:5:exclude","value":6,"negate":false},{"field":"bhava:lord_placement:5:exclude","value":8,"negate":false},{"field":"bhava:lord_placement:5:exclude","value":12,"negate":false}]}],"profileKey":"preset:preset-santhaana"},{"id":"sutra-mwx1qr0r-uj9z-12","name":"Santana: L5 Not with Malefics","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:lord-conj-planet:5","value":"Saturn","negate":true},{"field":"classical:lord-conj-planet:5","value":"Mars","negate":true},{"field":"classical:lord-conj-planet:5","value":"Rahu","negate":true},{"field":"classical:lord-conj-planet:5","value":"Ketu","negate":true},{"field":"classical:lord-conj-planet:5","value":"Sun","negate":true}]}],"profileKey":"preset:preset-santhaana"},{"id":"sutra-mwx1qr0r-uj9z-13","name":"Santana: L5 Not Aspected by Malefics","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect-lord:Saturn","value":5,"negate":true},{"field":"classical:planet-aspect-lord:Mars","value":5,"negate":true},{"field":"classical:planet-aspect-lord:Rahu","value":5,"negate":true},{"field":"classical:planet-aspect-lord:Ketu","value":5,"negate":true},{"field":"classical:planet-aspect-lord:Sun","value":5,"negate":true}]}],"profileKey":"preset:preset-santhaana"},{"id":"sutra-mwx1qr0r-uj9z-14","name":"Santana: L5 Not in Enemy Sign","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:lord-pm-enemy","value":5,"negate":true},{"field":"classical:dignity:lord-pm-ge","value":5,"negate":true}]}],"profileKey":"preset:preset-santhaana"},{"id":"quick-mwx1vld7-0-xymn","name":"Lagna: Chandra Not in 6, 8, 12","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Moon:exclude","value":6,"negate":false},{"field":"bhava:placement:Moon:exclude","value":8,"negate":false},{"field":"bhava:placement:Moon:exclude","value":12,"negate":false}]}],"profileKey":"preset:default"},{"id":"quick-mwx1vld8-1-bpj7","name":"Lagna: Chandra Not with Malefics","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:planet-conj:Moon","value":"Saturn","negate":true},{"field":"classical:planet-conj:Moon","value":"Mars","negate":true},{"field":"classical:planet-conj:Moon","value":"Rahu","negate":true},{"field":"classical:planet-conj:Moon","value":"Ketu","negate":true}]}],"profileKey":"preset:default"},{"id":"quick-mwx1vld9-2-y4ek","name":"Lagna: Chandra Not Aspected by Malefics","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect:Saturn","value":"Moon","negate":true},{"field":"classical:planet-aspect:Mars","value":"Moon","negate":true},{"field":"classical:planet-aspect:Rahu","value":"Moon","negate":true},{"field":"classical:planet-aspect:Ketu","value":"Moon","negate":true}]}],"profileKey":"preset:default"},{"id":"quick-mwx1vld9-3-lkk0","name":"Lagna: Chandra Not in Enemy Sign","events":["preset"],"groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-pm-enemy","value":"Moon","negate":true},{"field":"classical:dignity:planet-pm-ge","value":"Moon","negate":true}]}],"profileKey":"preset:default"},{"id":"sutra-mwx2t9tj-nf3j-1","name":"Kalatra: No Malefics in H7","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Malefics:exclude","value":7,"negate":false}]}]},{"id":"sutra-mwx2t9tj-nf3j-2","name":"Kalatra: No Malefic Aspect on H7","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"bhava:aspect:Malefics:exclude","value":7,"negate":false}]}]},{"id":"sutra-mwx2t9tj-nf3j-3","name":"Kalatra: Sukra Not Debilitated","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-debilitated","value":"Venus","negate":true}]}]},{"id":"sutra-mwx2t9tj-nf3j-4","name":"Kalatra: Sukra Not Combust","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"bhava:avastha:planet:combust","value":6,"negate":false}]}]},{"id":"sutra-mwx2t9tj-nf3j-5","name":"Kalatra: Sukra Not in 6, 8, 12","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Venus:exclude","value":6,"negate":false},{"field":"bhava:placement:Venus:exclude","value":8,"negate":false},{"field":"bhava:placement:Venus:exclude","value":12,"negate":false}]}]},{"id":"sutra-mwx2t9tj-nf3j-6","name":"Kalatra: Sukra Not with Malefics","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"classical:planet-conj:Venus","value":"Saturn","negate":true},{"field":"classical:planet-conj:Venus","value":"Mars","negate":true},{"field":"classical:planet-conj:Venus","value":"Rahu","negate":true},{"field":"classical:planet-conj:Venus","value":"Ketu","negate":true},{"field":"classical:planet-conj:Venus","value":"Sun","negate":true}]}]},{"id":"sutra-mwx2t9tj-nf3j-7","name":"Kalatra: Sukra Not Aspected by Malefics","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect:Saturn","value":"Venus","negate":true},{"field":"classical:planet-aspect:Mars","value":"Venus","negate":true},{"field":"classical:planet-aspect:Rahu","value":"Venus","negate":true},{"field":"classical:planet-aspect:Ketu","value":"Venus","negate":true},{"field":"classical:planet-aspect:Sun","value":"Venus","negate":true}]}]},{"id":"sutra-mwx2t9tj-nf3j-8","name":"Kalatra: Sukra Not in Enemy Sign","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-pm-enemy","value":"Venus","negate":true},{"field":"classical:dignity:planet-pm-ge","value":"Venus","negate":true}]}]},{"id":"sutra-mwx2t9tj-nf3j-9","name":"Kalatra: L7 Not Debilitated","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"classical:dignity:lord-debilitated","value":7,"negate":true}]}]},{"id":"sutra-mwx2t9tj-nf3j-10","name":"Kalatra: L7 Not Combust","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"bhava:avastha:lord:combust","value":7,"negate":false}]}]},{"id":"sutra-mwx2t9tj-nf3j-11","name":"Kalatra: L7 Not in 6, 8, 12","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"bhava:lord_placement:7:exclude","value":6,"negate":false},{"field":"bhava:lord_placement:7:exclude","value":8,"negate":false},{"field":"bhava:lord_placement:7:exclude","value":12,"negate":false}]}]},{"id":"sutra-mwx2t9tj-nf3j-12","name":"Kalatra: L7 Not with Malefics","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"classical:lord-conj-planet:7","value":"Saturn","negate":true},{"field":"classical:lord-conj-planet:7","value":"Mars","negate":true},{"field":"classical:lord-conj-planet:7","value":"Rahu","negate":true},{"field":"classical:lord-conj-planet:7","value":"Ketu","negate":true},{"field":"classical:lord-conj-planet:7","value":"Sun","negate":true}]}]},{"id":"sutra-mwx2t9tj-nf3j-13","name":"Kalatra: L7 Not Aspected by Malefics","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect-lord:Saturn","value":7,"negate":true},{"field":"classical:planet-aspect-lord:Mars","value":7,"negate":true},{"field":"classical:planet-aspect-lord:Rahu","value":7,"negate":true},{"field":"classical:planet-aspect-lord:Ketu","value":7,"negate":true},{"field":"classical:planet-aspect-lord:Sun","value":7,"negate":true}]}]},{"id":"sutra-mwx2t9tj-nf3j-14","name":"Kalatra: L7 Not in Enemy Sign","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"classical:dignity:lord-pm-enemy","value":7,"negate":true},{"field":"classical:dignity:lord-pm-ge","value":7,"negate":true}]}]},{"id":"sutra-mwx2twba-1rcd-1","name":"Kalatra: No Malefics in H7","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Malefics:exclude","value":7,"negate":false}]}]},{"id":"sutra-mwx2twba-1rcd-2","name":"Kalatra: No Malefic Aspect on H7","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"bhava:aspect:Malefics:exclude","value":7,"negate":false}]}]},{"id":"sutra-mwx2twba-1rcd-3","name":"Kalatra: Sukra Not Debilitated","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-debilitated","value":"Venus","negate":true}]}]},{"id":"sutra-mwx2twba-1rcd-4","name":"Kalatra: Sukra Not Combust","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"bhava:avastha:planet:combust","value":6,"negate":false}]}]},{"id":"sutra-mwx2twba-1rcd-5","name":"Kalatra: Sukra Not in 6, 8, 12","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Venus:exclude","value":6,"negate":false},{"field":"bhava:placement:Venus:exclude","value":8,"negate":false},{"field":"bhava:placement:Venus:exclude","value":12,"negate":false}]}]},{"id":"sutra-mwx2twba-1rcd-6","name":"Kalatra: Sukra Not with Malefics","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"classical:planet-conj:Venus","value":"Saturn","negate":true},{"field":"classical:planet-conj:Venus","value":"Mars","negate":true},{"field":"classical:planet-conj:Venus","value":"Rahu","negate":true},{"field":"classical:planet-conj:Venus","value":"Ketu","negate":true},{"field":"classical:planet-conj:Venus","value":"Sun","negate":true}]}]},{"id":"sutra-mwx2twba-1rcd-7","name":"Kalatra: Sukra Not Aspected by Malefics","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect:Saturn","value":"Venus","negate":true},{"field":"classical:planet-aspect:Mars","value":"Venus","negate":true},{"field":"classical:planet-aspect:Rahu","value":"Venus","negate":true},{"field":"classical:planet-aspect:Ketu","value":"Venus","negate":true},{"field":"classical:planet-aspect:Sun","value":"Venus","negate":true}]}]},{"id":"sutra-mwx2twba-1rcd-8","name":"Kalatra: Sukra Not in Enemy Sign","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-pm-enemy","value":"Venus","negate":true},{"field":"classical:dignity:planet-pm-ge","value":"Venus","negate":true}]}]},{"id":"sutra-mwx2twba-1rcd-9","name":"Kalatra: L7 Not Debilitated","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"classical:dignity:lord-debilitated","value":7,"negate":true}]}]},{"id":"sutra-mwx2twba-1rcd-10","name":"Kalatra: L7 Not Combust","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"bhava:avastha:lord:combust","value":7,"negate":false}]}]},{"id":"sutra-mwx2twba-1rcd-11","name":"Kalatra: L7 Not in 6, 8, 12","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"bhava:lord_placement:7:exclude","value":6,"negate":false},{"field":"bhava:lord_placement:7:exclude","value":8,"negate":false},{"field":"bhava:lord_placement:7:exclude","value":12,"negate":false}]}]},{"id":"sutra-mwx2twba-1rcd-12","name":"Kalatra: L7 Not with Malefics","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"classical:lord-conj-planet:7","value":"Saturn","negate":true},{"field":"classical:lord-conj-planet:7","value":"Mars","negate":true},{"field":"classical:lord-conj-planet:7","value":"Rahu","negate":true},{"field":"classical:lord-conj-planet:7","value":"Ketu","negate":true},{"field":"classical:lord-conj-planet:7","value":"Sun","negate":true}]}]},{"id":"sutra-mwx2twba-1rcd-13","name":"Kalatra: L7 Not Aspected by Malefics","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect-lord:Saturn","value":7,"negate":true},{"field":"classical:planet-aspect-lord:Mars","value":7,"negate":true},{"field":"classical:planet-aspect-lord:Rahu","value":7,"negate":true},{"field":"classical:planet-aspect-lord:Ketu","value":7,"negate":true},{"field":"classical:planet-aspect-lord:Sun","value":7,"negate":true}]}]},{"id":"sutra-mwx2twba-1rcd-14","name":"Kalatra: L7 Not in Enemy Sign","events":["general"],"profileKey":"general:profile-1795668748585","groups":[{"mode":"all","clauses":[{"field":"classical:dignity:lord-pm-enemy","value":7,"negate":true},{"field":"classical:dignity:lord-pm-ge","value":7,"negate":true}]}]},{"id":"sutra-mwx2xn1s-z7ml-1","name":"Kalatra: No Malefics in H7","events":["preset"],"profileKey":"preset:preset-vivaaha","groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Malefics:exclude","value":7,"negate":false}]}]},{"id":"sutra-mwx2xn1s-z7ml-2","name":"Kalatra: No Malefic Aspect on H7","events":["preset"],"profileKey":"preset:preset-vivaaha","groups":[{"mode":"all","clauses":[{"field":"bhava:aspect:Malefics:exclude","value":7,"negate":false}]}]},{"id":"sutra-mwx2xn1s-z7ml-3","name":"Kalatra: Sukra Not Debilitated","events":["preset"],"profileKey":"preset:preset-vivaaha","groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-debilitated","value":"Venus","negate":true}]}]},{"id":"sutra-mwx2xn1s-z7ml-4","name":"Kalatra: Sukra Not Combust","events":["preset"],"profileKey":"preset:preset-vivaaha","groups":[{"mode":"all","clauses":[{"field":"bhava:avastha:planet:combust","value":6,"negate":false}]}]},{"id":"sutra-mwx2xn1s-z7ml-5","name":"Kalatra: Sukra Not in 6, 8, 12","events":["preset"],"profileKey":"preset:preset-vivaaha","groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Venus:exclude","value":6,"negate":false},{"field":"bhava:placement:Venus:exclude","value":8,"negate":false},{"field":"bhava:placement:Venus:exclude","value":12,"negate":false}]}]},{"id":"sutra-mwx2xn1s-z7ml-6","name":"Kalatra: Sukra Not with Malefics","events":["preset"],"profileKey":"preset:preset-vivaaha","groups":[{"mode":"all","clauses":[{"field":"classical:planet-conj:Venus","value":"Saturn","negate":true},{"field":"classical:planet-conj:Venus","value":"Mars","negate":true},{"field":"classical:planet-conj:Venus","value":"Rahu","negate":true},{"field":"classical:planet-conj:Venus","value":"Ketu","negate":true},{"field":"classical:planet-conj:Venus","value":"Sun","negate":true}]}]},{"id":"sutra-mwx2xn1s-z7ml-7","name":"Kalatra: Sukra Not Aspected by Malefics","events":["preset"],"profileKey":"preset:preset-vivaaha","groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect:Saturn","value":"Venus","negate":true},{"field":"classical:planet-aspect:Mars","value":"Venus","negate":true},{"field":"classical:planet-aspect:Rahu","value":"Venus","negate":true},{"field":"classical:planet-aspect:Ketu","value":"Venus","negate":true},{"field":"classical:planet-aspect:Sun","value":"Venus","negate":true}]}]},{"id":"sutra-mwx2xn1s-z7ml-8","name":"Kalatra: Sukra Not in Enemy Sign","events":["preset"],"profileKey":"preset:preset-vivaaha","groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-pm-enemy","value":"Venus","negate":true},{"field":"classical:dignity:planet-pm-ge","value":"Venus","negate":true}]}]},{"id":"sutra-mwx2xn1s-z7ml-9","name":"Kalatra: L7 Not Debilitated","events":["preset"],"profileKey":"preset:preset-vivaaha","groups":[{"mode":"all","clauses":[{"field":"classical:dignity:lord-debilitated","value":7,"negate":true}]}]},{"id":"sutra-mwx2xn1s-z7ml-10","name":"Kalatra: L7 Not Combust","events":["preset"],"profileKey":"preset:preset-vivaaha","groups":[{"mode":"all","clauses":[{"field":"bhava:avastha:lord:combust","value":7,"negate":false}]}]},{"id":"sutra-mwx2xn1s-z7ml-11","name":"Kalatra: L7 Not in 6, 8, 12","events":["preset"],"profileKey":"preset:preset-vivaaha","groups":[{"mode":"all","clauses":[{"field":"bhava:lord_placement:7:exclude","value":6,"negate":false},{"field":"bhava:lord_placement:7:exclude","value":8,"negate":false},{"field":"bhava:lord_placement:7:exclude","value":12,"negate":false}]}]},{"id":"sutra-mwx2xn1s-z7ml-12","name":"Kalatra: L7 Not with Malefics","events":["preset"],"profileKey":"preset:preset-vivaaha","groups":[{"mode":"all","clauses":[{"field":"classical:lord-conj-planet:7","value":"Saturn","negate":true},{"field":"classical:lord-conj-planet:7","value":"Mars","negate":true},{"field":"classical:lord-conj-planet:7","value":"Rahu","negate":true},{"field":"classical:lord-conj-planet:7","value":"Ketu","negate":true},{"field":"classical:lord-conj-planet:7","value":"Sun","negate":true}]}]},{"id":"sutra-mwx2xn1s-z7ml-13","name":"Kalatra: L7 Not Aspected by Malefics","events":["preset"],"profileKey":"preset:preset-vivaaha","groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect-lord:Saturn","value":7,"negate":true},{"field":"classical:planet-aspect-lord:Mars","value":7,"negate":true},{"field":"classical:planet-aspect-lord:Rahu","value":7,"negate":true},{"field":"classical:planet-aspect-lord:Ketu","value":7,"negate":true},{"field":"classical:planet-aspect-lord:Sun","value":7,"negate":true}]}]},{"id":"sutra-mwx2xn1s-z7ml-14","name":"Kalatra: L7 Not in Enemy Sign","events":["preset"],"profileKey":"preset:preset-vivaaha","groups":[{"mode":"all","clauses":[{"field":"classical:dignity:lord-pm-enemy","value":7,"negate":true},{"field":"classical:dignity:lord-pm-ge","value":7,"negate":true}]}]},{"id":"sutra-mwx2xx2t-zvjw-1","name":"Santana: No Malefics in H5","events":["preset"],"profileKey":"preset:preset-santhaana","groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Malefics:exclude","value":5,"negate":false}]}]},{"id":"sutra-mwx2xx2t-zvjw-2","name":"Santana: No Malefic Aspect on H5","events":["preset"],"profileKey":"preset:preset-santhaana","groups":[{"mode":"all","clauses":[{"field":"bhava:aspect:Malefics:exclude","value":5,"negate":false}]}]},{"id":"sutra-mwx2xx2t-zvjw-3","name":"Santana: Guru Not Debilitated","events":["preset"],"profileKey":"preset:preset-santhaana","groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-debilitated","value":"Jupiter","negate":true}]}]},{"id":"sutra-mwx2xx2t-zvjw-4","name":"Santana: Guru Not Combust","events":["preset"],"profileKey":"preset:preset-santhaana","groups":[{"mode":"all","clauses":[{"field":"bhava:avastha:planet:combust","value":5,"negate":false}]}]},{"id":"sutra-mwx2xx2t-zvjw-5","name":"Santana: Guru Not in 6, 8, 12","events":["preset"],"profileKey":"preset:preset-santhaana","groups":[{"mode":"all","clauses":[{"field":"bhava:placement:Jupiter:exclude","value":6,"negate":false},{"field":"bhava:placement:Jupiter:exclude","value":8,"negate":false},{"field":"bhava:placement:Jupiter:exclude","value":12,"negate":false}]}]},{"id":"sutra-mwx2xx2t-zvjw-6","name":"Santana: Guru Not with Malefics","events":["preset"],"profileKey":"preset:preset-santhaana","groups":[{"mode":"all","clauses":[{"field":"classical:planet-conj:Jupiter","value":"Saturn","negate":true},{"field":"classical:planet-conj:Jupiter","value":"Mars","negate":true},{"field":"classical:planet-conj:Jupiter","value":"Rahu","negate":true},{"field":"classical:planet-conj:Jupiter","value":"Ketu","negate":true},{"field":"classical:planet-conj:Jupiter","value":"Sun","negate":true}]}]},{"id":"sutra-mwx2xx2t-zvjw-7","name":"Santana: Guru Not Aspected by Malefics","events":["preset"],"profileKey":"preset:preset-santhaana","groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect:Saturn","value":"Jupiter","negate":true},{"field":"classical:planet-aspect:Mars","value":"Jupiter","negate":true},{"field":"classical:planet-aspect:Rahu","value":"Jupiter","negate":true},{"field":"classical:planet-aspect:Ketu","value":"Jupiter","negate":true},{"field":"classical:planet-aspect:Sun","value":"Jupiter","negate":true}]}]},{"id":"sutra-mwx2xx2t-zvjw-8","name":"Santana: Guru Not in Enemy Sign","events":["preset"],"profileKey":"preset:preset-santhaana","groups":[{"mode":"all","clauses":[{"field":"classical:dignity:planet-pm-enemy","value":"Jupiter","negate":true},{"field":"classical:dignity:planet-pm-ge","value":"Jupiter","negate":true}]}]},{"id":"sutra-mwx2xx2t-zvjw-9","name":"Santana: L5 Not Debilitated","events":["preset"],"profileKey":"preset:preset-santhaana","groups":[{"mode":"all","clauses":[{"field":"classical:dignity:lord-debilitated","value":5,"negate":true}]}]},{"id":"sutra-mwx2xx2t-zvjw-10","name":"Santana: L5 Not Combust","events":["preset"],"profileKey":"preset:preset-santhaana","groups":[{"mode":"all","clauses":[{"field":"bhava:avastha:lord:combust","value":5,"negate":false}]}]},{"id":"sutra-mwx2xx2t-zvjw-11","name":"Santana: L5 Not in 6, 8, 12","events":["preset"],"profileKey":"preset:preset-santhaana","groups":[{"mode":"all","clauses":[{"field":"bhava:lord_placement:5:exclude","value":6,"negate":false},{"field":"bhava:lord_placement:5:exclude","value":8,"negate":false},{"field":"bhava:lord_placement:5:exclude","value":12,"negate":false}]}]},{"id":"sutra-mwx2xx2t-zvjw-12","name":"Santana: L5 Not with Malefics","events":["preset"],"profileKey":"preset:preset-santhaana","groups":[{"mode":"all","clauses":[{"field":"classical:lord-conj-planet:5","value":"Saturn","negate":true},{"field":"classical:lord-conj-planet:5","value":"Mars","negate":true},{"field":"classical:lord-conj-planet:5","value":"Rahu","negate":true},{"field":"classical:lord-conj-planet:5","value":"Ketu","negate":true},{"field":"classical:lord-conj-planet:5","value":"Sun","negate":true}]}]},{"id":"sutra-mwx2xx2t-zvjw-13","name":"Santana: L5 Not Aspected by Malefics","events":["preset"],"profileKey":"preset:preset-santhaana","groups":[{"mode":"all","clauses":[{"field":"classical:planet-aspect-lord:Saturn","value":5,"negate":true},{"field":"classical:planet-aspect-lord:Mars","value":5,"negate":true},{"field":"classical:planet-aspect-lord:Rahu","value":5,"negate":true},{"field":"classical:planet-aspect-lord:Ketu","value":5,"negate":true},{"field":"classical:planet-aspect-lord:Sun","value":5,"negate":true}]}]},{"id":"sutra-mwx2xx2t-zvjw-14","name":"Santana: L5 Not in Enemy Sign","events":["preset"],"profileKey":"preset:preset-santhaana","groups":[{"mode":"all","clauses":[{"field":"classical:dignity:lord-pm-enemy","value":5,"negate":true},{"field":"classical:dignity:lord-pm-ge","value":5,"negate":true}]}]}]');
 const defaultJatakaAnalyzerBackup = {
   appName,
   version,
@@ -7405,6 +7986,7 @@ const PROFILES_KEY_PREFIX = "ejataka-jataka-analyzer-profiles:";
 const ACTIVE_PROFILE_KEY_PREFIX = "ejataka-jataka-analyzer-active-profile:";
 const CONDITIONS_KEY_PREFIX = "ejataka-jataka-analyzer-conditions:";
 const CUSTOM_STORAGE_KEY = "ejataka-jataka-analyzer-custom-rules";
+const PRESET_TOPIC_MIGRATION_KEY = "ejataka-jataka-analyzer-preset-topic-v4";
 [
   ...CUSTOM_FIELD_GROUPS.filter(({ title }) => !title.startsWith("Person ")).map((group) => ({
     ...group,
@@ -7478,6 +8060,104 @@ function starterCustomRules() {
   ];
 }
 let didCheckAnalyzerSeed = false;
+const LEGACY_PRESET_TOPIC_MAPPINGS = [
+  { oldTopicId: "custom-basic-mwvxo5bt", oldProfileId: "default", newProfileId: "default", newLabel: "1. Lagna" },
+  { oldTopicId: "custom-basic-mwvxo5bt", oldProfileId: "profile-1795657916167", newProfileId: "preset-birth-time-check", newLabel: "Birth_Time_Check" },
+  { oldTopicId: "custom-education-mwx1h5ti", oldProfileId: "default", newProfileId: "preset-vidya", newLabel: "2. Vidya (Education)" },
+  { oldTopicId: "custom-career-mwx1hd59", oldProfileId: "default", newProfileId: "preset-career", newLabel: "3. Career" },
+  { oldTopicId: "custom-vivaaha-mwx0n59n", oldProfileId: "default", newProfileId: "preset-vivaaha", newLabel: "4. Vivaaha(Marriage)" },
+  { oldTopicId: "custom-santhaana-mwx1hrcq", oldProfileId: "default", newProfileId: "preset-santhaana", newLabel: "5. Santhaana(Progeny)" }
+];
+const LEGACY_PRESET_TOPIC_DEFAULT_PROFILE = {
+  "custom-basic-mwvxo5bt": "default",
+  "custom-education-mwx1h5ti": "preset-vidya",
+  "custom-career-mwx1hd59": "preset-career",
+  "custom-vivaaha-mwx0n59n": "preset-vivaaha",
+  "custom-santhaana-mwx1hrcq": "preset-santhaana"
+};
+function migrateLegacyPresetTopicsToPreset() {
+  const existingTopicsRaw = JSON.parse(localStorage.getItem(TOPICS_STORAGE_KEY) ?? "null");
+  if (!Array.isArray(existingTopicsRaw)) return;
+  const existingTopics = existingTopicsRaw.filter(
+    (t) => Boolean(t && typeof t === "object" && typeof t.id === "string" && t.id && typeof t.label === "string" && t.label.trim())
+  );
+  if (existingTopics.length === 0) return;
+  const hasLegacy = existingTopics.some((t) => t.id in LEGACY_PRESET_TOPIC_DEFAULT_PROFILE);
+  const hasPreset = existingTopics.some((t) => t.id === "preset");
+  const backup = defaultJatakaAnalyzerBackup;
+  if (hasLegacy || !hasPreset) {
+    const filteredTopics = existingTopics.filter((t) => !(t.id in LEGACY_PRESET_TOPIC_DEFAULT_PROFILE));
+    if (!filteredTopics.some((t) => t.id === "preset")) {
+      const generalIdx = filteredTopics.findIndex((t) => t.id === "general");
+      if (generalIdx >= 0) {
+        filteredTopics.splice(generalIdx + 1, 0, { id: "preset", label: "Preset" });
+      } else {
+        filteredTopics.unshift({ id: "preset", label: "Preset" });
+      }
+    }
+    localStorage.setItem(TOPICS_STORAGE_KEY, JSON.stringify(filteredTopics));
+  }
+  const rawRules = JSON.parse(localStorage.getItem(CUSTOM_STORAGE_KEY) ?? "null");
+  const existingRules = Array.isArray(rawRules) ? rawRules : rawRules && typeof rawRules === "object" && Array.isArray(rawRules.rules) ? rawRules.rules : [];
+  const updatedRules = existingRules.map((rule) => {
+    if (!rule || typeof rule !== "object" || !Array.isArray(rule.events)) return rule;
+    const oldEv = rule.events.find((ev) => typeof ev === "string" && ev in LEGACY_PRESET_TOPIC_DEFAULT_PROFILE);
+    if (!oldEv) return rule;
+    const targetProfileId = LEGACY_PRESET_TOPIC_DEFAULT_PROFILE[oldEv];
+    return {
+      ...rule,
+      events: rule.events.map((ev) => ev in LEGACY_PRESET_TOPIC_DEFAULT_PROFILE ? "preset" : ev),
+      profileKey: `preset:${targetProfileId}`
+    };
+  });
+  const existingRuleIds = new Set(updatedRules.map((r) => r?.id).filter(Boolean));
+  for (const backupRule of backup.customRules ?? []) {
+    if (backupRule.profileKey?.startsWith("preset:") && !existingRuleIds.has(backupRule.id)) {
+      updatedRules.push(backupRule);
+      existingRuleIds.add(backupRule.id);
+    }
+  }
+  writeAnalyzerCustomRules(updatedRules);
+  const presetProfiles = [];
+  for (const mapping of LEGACY_PRESET_TOPIC_MAPPINGS) {
+    presetProfiles.push({ id: mapping.newProfileId, label: mapping.newLabel });
+    const oldCondRaw = localStorage.getItem(`${CONDITIONS_KEY_PREFIX}${mapping.oldTopicId}:${mapping.oldProfileId}`);
+    const newCondKey = `${CONDITIONS_KEY_PREFIX}preset:${mapping.newProfileId}`;
+    const existingNewCondRaw = localStorage.getItem(newCondKey);
+    const candidateRaw = oldCondRaw ?? existingNewCondRaw;
+    let hasValidConditions = false;
+    if (candidateRaw) {
+      try {
+        const parsedCond = JSON.parse(candidateRaw);
+        const hasBhava = Boolean(parsedCond?.bhavaRules && Object.keys(parsedCond.bhavaRules).length > 0);
+        const hasMatchingRules = Boolean(
+          Array.isArray(parsedCond?.customRuleIds) && parsedCond.customRuleIds.some((id) => existingRuleIds.has(id))
+        );
+        hasValidConditions = hasBhava || hasMatchingRules;
+      } catch {
+        hasValidConditions = false;
+      }
+    }
+    if (hasValidConditions && candidateRaw) {
+      localStorage.setItem(newCondKey, candidateRaw);
+    } else {
+      const fallbackCond = backup.conditionsByTopicProfile?.[`preset:${mapping.newProfileId}`];
+      if (fallbackCond) {
+        localStorage.setItem(newCondKey, JSON.stringify(fallbackCond));
+      }
+    }
+  }
+  localStorage.setItem(`${PROFILES_KEY_PREFIX}preset`, JSON.stringify(presetProfiles));
+  if (!localStorage.getItem(`${ACTIVE_PROFILE_KEY_PREFIX}preset`)) {
+    localStorage.setItem(`${ACTIVE_PROFILE_KEY_PREFIX}preset`, "default");
+  }
+  for (const oldTopicId of Object.keys(LEGACY_PRESET_TOPIC_DEFAULT_PROFILE)) {
+    localStorage.removeItem(`${PROFILES_KEY_PREFIX}${oldTopicId}`);
+    localStorage.removeItem(`${ACTIVE_PROFILE_KEY_PREFIX}${oldTopicId}`);
+    localStorage.removeItem(`${CONDITIONS_KEY_PREFIX}${oldTopicId}:default`);
+  }
+  localStorage.removeItem(`${CONDITIONS_KEY_PREFIX}custom-basic-mwvxo5bt:profile-1795657916167`);
+}
 function ensureAnalyzerSeeded() {
   if (didCheckAnalyzerSeed) return;
   didCheckAnalyzerSeed = true;
@@ -7486,6 +8166,12 @@ function ensureAnalyzerSeeded() {
     const hasCustom = localStorage.getItem(CUSTOM_STORAGE_KEY) !== null;
     if (!hasTopics && !hasCustom) {
       restoreJatakaAnalyzerBackup(defaultJatakaAnalyzerBackup);
+      localStorage.setItem(PRESET_TOPIC_MIGRATION_KEY, "1");
+      return;
+    }
+    if (localStorage.getItem(PRESET_TOPIC_MIGRATION_KEY) !== "1") {
+      migrateLegacyPresetTopicsToPreset();
+      localStorage.setItem(PRESET_TOPIC_MIGRATION_KEY, "1");
     }
   } catch {
   }
@@ -7505,15 +8191,29 @@ function writeAnalyzerActiveProfileId(topicId, profileId) {
 function saveAnalyzerOverrides(topicId, overrides, profileId = "default") {
   localStorage.setItem(`${CONDITIONS_KEY_PREFIX}${topicId}:${profileId}`, JSON.stringify(overrides));
 }
+function filterValidCustomRules(input) {
+  if (!Array.isArray(input)) return null;
+  if (isCustomRuleList(input)) return input;
+  const seenIds = /* @__PURE__ */ new Set();
+  const valid = [];
+  for (const item of input) {
+    if (isCustomRuleList([item]) && !seenIds.has(item[0].id)) {
+      seenIds.add(item[0].id);
+      valid.push(item[0]);
+    }
+  }
+  return valid;
+}
 function readAnalyzerCustomRules() {
   ensureAnalyzerSeeded();
   try {
     const stored = JSON.parse(localStorage.getItem(CUSTOM_STORAGE_KEY) ?? "null");
     if (stored && typeof stored === "object" && !Array.isArray(stored)) {
-      const rules = stored.rules;
-      if (isCustomRuleList(rules)) return rules;
+      const valid = filterValidCustomRules(stored.rules);
+      if (valid) return valid;
     }
-    if (isCustomRuleList(stored) && stored.length) return stored;
+    const validArray = filterValidCustomRules(stored);
+    if (validArray && validArray.length) return validArray;
   } catch {
   }
   return starterCustomRules();
@@ -7655,7 +8355,26 @@ function createChartScopedValueLookup(chart, targetDate, transitChart) {
   };
   return (fieldKey, chartKey) => {
     if (fieldKey.startsWith("classical:transit:")) {
-      const kind = fieldKey.split(":")[2];
+      const parts = fieldKey.split(":");
+      const kind = parts[2];
+      if (kind === "vedha") {
+        const planetId = parts[3];
+        const defaultCity = cityByKey(readAppSettings().defaultCityKey);
+        const tChart = transitChart ?? computeTransitChart({
+          date: targetDate,
+          latitude: defaultCity.latitude,
+          longitude: defaultCity.longitude,
+          ayanamsha: chart.ayanamshaMode
+        });
+        const transitMap = Object.fromEntries(
+          tChart.planets.map((p) => [p.name, p.rasiIndex])
+        );
+        const tPlanet = tChart.planets.find((p) => p.name === planetId);
+        if (!tPlanet) return void 0;
+        const houseFromMoon = bhavaFromLagna(tPlanet.rasiIndex, chart.moonPosition.rasiIndex);
+        const vedha = calculateVedha(planetId, houseFromMoon, transitMap, chart.moonPosition.rasiIndex);
+        return vedha.hasVedha ? vedha.isVama ? "vama-vedha" : "vedha" : "none";
+      }
       if (kind === "tara") {
         const defaultCity = cityByKey(readAppSettings().defaultCityKey);
         const tChart = transitChart ?? computeTransitChart({
@@ -7695,6 +8414,19 @@ function createChartScopedValueLookup(chart, targetDate, transitChart) {
       if (op === "from-ch") {
         const rightMoon = rightPos.planets.find((p) => p.name === "Moon")?.rasiIndex;
         return rightMoon === void 0 ? void 0 : bhavaFromLagna(leftPlanet.rasiIndex, rightMoon);
+      }
+      if (op.startsWith("from-")) {
+        const anchor = op.slice("from-".length);
+        if (/^H(\d+)$/.test(anchor)) {
+          const houseNum = Number(anchor.slice(1));
+          if (houseNum >= 1 && houseNum <= 12) {
+            const anchorRasi = (rightPos.ascRasi + houseNum - 1) % 12;
+            return bhavaFromLagna(leftPlanet.rasiIndex, anchorRasi);
+          }
+          return void 0;
+        }
+        const anchorPlanet = resolveSubj(rightPos, anchor);
+        return anchorPlanet ? bhavaFromLagna(leftPlanet.rasiIndex, anchorPlanet.rasiIndex) : void 0;
       }
       if (op === "aspects-house") {
         return (getFullGrahaAspects(leftPlanet.name) ?? []).map(
@@ -7777,10 +8509,7 @@ function createChartScopedValueLookup(chart, targetDate, transitChart) {
       for (let h2 = 1; h2 <= 12; h2++) {
         if (h2 === h1) continue;
         const lord2 = getHouseLord(h2, ascRasi);
-        if (lord2 === lord1) {
-          conjoinedLords.push(h2);
-          continue;
-        }
+        if (lord2 === lord1) continue;
         const p2 = planets.find((row) => row.name === lord2);
         if (p2 && p2.rasiIndex === p1.rasiIndex) conjoinedLords.push(h2);
       }
@@ -7980,6 +8709,21 @@ function createChartScopedValueLookup(chart, targetDate, transitChart) {
       return false;
     };
     const shadbalaRatio = (name) => chart.shadbala.find((r) => r.name === name)?.ratio;
+    if (fieldKey.startsWith("classical:shadbala-lord-gt:")) {
+      const h1 = Number(fieldKey.split(":")[2]);
+      const lord1 = getHouseLord(h1, ascRasi);
+      const r1 = shadbalaRatio(lord1);
+      if (r1 === void 0) return void 0;
+      const weaker = [];
+      for (let h2 = 1; h2 <= 12; h2++) {
+        if (h2 === h1) continue;
+        const lord2 = getHouseLord(h2, ascRasi);
+        if (lord2 === lord1) continue;
+        const r2 = shadbalaRatio(lord2);
+        if (r2 !== void 0 && r1 > r2) weaker.push(h2);
+      }
+      return weaker;
+    }
     const isStrongPlanet = (p) => {
       if (isDebil(p) || p.isCombust) return false;
       const r = shadbalaRatio(p.name);
@@ -8040,6 +8784,12 @@ function createChartScopedValueLookup(chart, targetDate, transitChart) {
         return matched;
       }
     }
+    if (fieldKey === "classical:strength:planet-strong") {
+      return planets.filter(isStrongPlanet).map((p) => p.name);
+    }
+    if (fieldKey === "classical:strength:planet-weak") {
+      return planets.filter(isWeakPlanet).map((p) => p.name);
+    }
     if (fieldKey === "classical:dignity:lord-own" || fieldKey === "classical:dignity:lord-exalted" || fieldKey === "classical:dignity:lord-debilitated" || fieldKey === "classical:dignity:lord-combust" || fieldKey === "classical:dignity:lord-retrograde" || fieldKey === "classical:strength:lord-strong" || fieldKey === "classical:strength:lord-weak") {
       const matched = [];
       for (let h = 1; h <= 12; h++) {
@@ -8050,6 +8800,333 @@ function createChartScopedValueLookup(chart, targetDate, transitChart) {
       }
       return matched;
     }
+    if (fieldKey.startsWith("classical:nabhasa:") || fieldKey === "classical:malika:from-house") {
+      const SEVEN = /* @__PURE__ */ new Set(["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"]);
+      const sevenPlanets = planets.filter((p) => SEVEN.has(p.name));
+      const sevenRasis = new Set(sevenPlanets.map((p) => p.rasiIndex));
+      const sevenHouses = sevenPlanets.map((p) => bhavaFromLagna(p.rasiIndex, ascRasi));
+      const sevenHouseSet = new Set(sevenHouses);
+      if (fieldKey === "classical:nabhasa:occupied-signs") {
+        return sevenRasis.size;
+      }
+      if (fieldKey === "classical:nabhasa:modality") {
+        const rasis = [...sevenRasis];
+        if (rasis.length > 0 && rasis.every((r) => r % 3 === 0)) return "movable";
+        if (rasis.length > 0 && rasis.every((r) => r % 3 === 1)) return "fixed";
+        if (rasis.length > 0 && rasis.every((r) => r % 3 === 2)) return "common";
+        return void 0;
+      }
+      if (fieldKey === "classical:malika:from-house") {
+        const matched = [];
+        for (let start = 1; start <= 12; start++) {
+          const span = new Set(Array.from({ length: 7 }, (_, i) => (start - 1 + i) % 12 + 1));
+          if (sevenHouseSet.size === 7 && [...sevenHouseSet].every((h) => span.has(h))) {
+            matched.push(start);
+          }
+        }
+        return matched;
+      }
+      if (fieldKey === "classical:nabhasa:pattern") {
+        const patterns = [];
+        const allIn = (allowed) => {
+          const set = new Set(allowed);
+          return sevenHouses.every((h) => set.has(h));
+        };
+        const exactSet = (allowed) => sevenHouseSet.size === allowed.length && allowed.every((h) => sevenHouseSet.has(h));
+        const span7 = (start) => Array.from({ length: 7 }, (_, i) => (start - 1 + i) % 12 + 1);
+        if (allIn([1, 2, 3, 4])) patterns.push("yupa");
+        if (allIn([4, 5, 6, 7])) patterns.push("ishu");
+        if (allIn([7, 8, 9, 10])) patterns.push("sakti");
+        if (allIn([10, 11, 12, 1])) patterns.push("danda");
+        if (allIn(span7(1))) patterns.push("nav");
+        if (allIn(span7(4))) patterns.push("kuta");
+        if (allIn(span7(7))) patterns.push("chhatra");
+        if (allIn(span7(10))) patterns.push("chapa");
+        if ([2, 3, 5, 6, 8, 9, 11, 12].some((s) => allIn(span7(s)))) patterns.push("ardha-chandra");
+        if (allIn([1, 3, 5, 7, 9, 11])) patterns.push("chakra");
+        if (allIn([2, 4, 6, 8, 10, 12])) patterns.push("samudra");
+        if (exactSet([1, 4]) || exactSet([4, 7]) || exactSet([7, 10]) || exactSet([10, 1])) patterns.push("gada");
+        if (exactSet([1, 7])) patterns.push("sakata-nabhasa");
+        if (exactSet([4, 10])) patterns.push("vihaga");
+        const benefics = sevenPlanets.filter((p) => ["Jupiter", "Venus", "Mercury"].includes(p.name));
+        const malefics = sevenPlanets.filter((p) => ["Sun", "Mars", "Saturn"].includes(p.name));
+        if (benefics.every((p) => [1, 7].includes(bhavaFromLagna(p.rasiIndex, ascRasi))) && malefics.every((p) => [4, 10].includes(bhavaFromLagna(p.rasiIndex, ascRasi)))) {
+          patterns.push("vajra");
+        }
+        if (malefics.every((p) => [1, 7].includes(bhavaFromLagna(p.rasiIndex, ascRasi))) && benefics.every((p) => [4, 10].includes(bhavaFromLagna(p.rasiIndex, ascRasi)))) {
+          patterns.push("yava");
+        }
+        if (allIn([1, 5, 9])) patterns.push("sringhataka");
+        if (allIn([2, 6, 10]) || allIn([3, 7, 11]) || allIn([4, 8, 12])) patterns.push("hala");
+        if (exactSet([1, 4, 7, 10])) patterns.push("kamala");
+        if (allIn([2, 5, 8, 11]) || allIn([3, 6, 9, 12])) patterns.push("vapee");
+        return patterns;
+      }
+    }
+    if (fieldKey === "classical:birth:day-night") {
+      const sun = chart.planets.find((p) => p.name === "Sun");
+      if (!sun) return void 0;
+      const sunHouse = bhavaFromLagna(sun.rasiIndex, chart.ascendant.rasiIndex);
+      return sunHouse >= 7 ? "day" : "night";
+    }
+    if (fieldKey === "classical:moon:paksha") {
+      const sun = chart.planets.find((p) => p.name === "Sun");
+      const moon = chart.planets.find((p) => p.name === "Moon");
+      if (!sun || !moon) return void 0;
+      const diff = ((moon.fullLongitude - sun.fullLongitude) % 360 + 360) % 360;
+      const phases = [diff < 180 ? "waxing" : "waning"];
+      if (diff >= 168 && diff <= 192) phases.push("full");
+      return phases;
+    }
+    if (fieldKey === "classical:lagna:rashi") {
+      return ascRasi + 1;
+    }
+    if (fieldKey === "classical:lagna:modality") {
+      return ascRasi % 3 === 0 ? "movable" : ascRasi % 3 === 1 ? "fixed" : "common";
+    }
+    if (fieldKey === "classical:arudha:al-a12-conj") {
+      const arudhaSign = (houseNum) => {
+        const houseSign = (ascRasi + houseNum - 1) % 12;
+        const lordName = getHouseLord(houseNum, ascRasi);
+        const lordPos = planets.find((p) => p.name === lordName);
+        if (!lordPos) return void 0;
+        const dist = (lordPos.rasiIndex - houseSign + 12) % 12;
+        let pada = (lordPos.rasiIndex + dist) % 12;
+        if (pada === houseSign || pada === (houseSign + 6) % 12) {
+          pada = (pada + 9) % 12;
+        }
+        return pada;
+      };
+      const alSign = arudhaSign(1);
+      const a12Sign = arudhaSign(12);
+      if (alSign === void 0 || a12Sign === void 0) return void 0;
+      const alLord = planets.find((p) => p.name === getHouseLord(1, alSign));
+      const a12Lord = planets.find((p) => p.name === getHouseLord(1, a12Sign));
+      return alLord && a12Lord && alLord.rasiIndex === a12Lord.rasiIndex ? "yes" : void 0;
+    }
+    if (fieldKey.startsWith("classical:planet-degree:")) {
+      const pName = fieldKey.split(":")[2];
+      const p = planets.find((row) => row.name === pName);
+      if (!p) return void 0;
+      return Math.floor((p.fullLongitude % 30 + 30) % 30);
+    }
+    if (fieldKey.startsWith("classical:gulika:")) {
+      const sun = chart.planets.find((row) => row.name === "Sun");
+      if (!sun) return void 0;
+      const vara = chart.birthPanchanga.vara.index % 7;
+      const sunHouse = bhavaFromLagna(sun.rasiIndex, chart.ascendant.rasiIndex);
+      const isDay = sunHouse >= 7;
+      const yama = isDay ? [6, 5, 4, 3, 2, 1, 0][vara] : [2, 1, 0, 6, 5, 4, 3][vara];
+      const gulikaLong = ((sun.fullLongitude + (isDay ? 0 : 180) + yama * 22.5) % 360 + 360) % 360;
+      const gulikaRasi = Math.floor(gulikaLong / 30);
+      const sub = fieldKey.split(":")[2];
+      if (sub === "house") return bhavaFromLagna(gulikaRasi, ascRasi);
+      if (sub === "conj-planet") return planets.filter((row) => row.rasiIndex === gulikaRasi).map((row) => row.name);
+      if (sub === "conj-lord") {
+        const lords = [];
+        for (let h = 1; h <= 12; h++) {
+          const lordPos = planets.find((row) => row.name === getHouseLord(h, ascRasi));
+          if (lordPos && lordPos.rasiIndex === gulikaRasi) lords.push(h);
+        }
+        return lords;
+      }
+      return void 0;
+    }
+    if (fieldKey.startsWith("classical:varga-amsa:")) {
+      const [, , kind, target] = fieldKey.split(":");
+      const targetName = kind === "lord" ? getHouseLord(Number(target), ascRasi) : target;
+      const p = planets.find((row) => row.name === targetName);
+      if (!p) return void 0;
+      const SHODASHAVARGAS = [1, 2, 3, 4, 7, 9, 10, 12, 16, 20, 24, 27, 30, 40, 45, 60];
+      let count = 0;
+      for (const v of SHODASHAVARGAS) {
+        const vPos = computeVargaPosition(p.fullLongitude, v);
+        if (RASHI_LORDS$1[vPos.rasiIndex] === p.name || EXALTED_SIGN_0[p.name] === vPos.rasiIndex) {
+          count += 1;
+        }
+      }
+      const tiers = [];
+      if (count >= 2) tiers.push("parijatamsa");
+      if (count >= 3) tiers.push("uttamamsa");
+      if (count >= 4) tiers.push("gopuramsa");
+      if (count >= 5) tiers.push("simhasanamsa");
+      if (count >= 6) tiers.push("parvatamsa");
+      if (count >= 13) tiers.push("vaiseshikamsa");
+      return tiers;
+    }
+    if (fieldKey.startsWith("classical:d60-amsa:")) {
+      const [, , kind, target] = fieldKey.split(":");
+      const targetName = kind === "lord" ? getHouseLord(Number(target), ascRasi) : target;
+      const p = planets.find((row) => row.name === targetName);
+      if (!p) return void 0;
+      const degInSign = (p.fullLongitude % 30 + 30) % 30;
+      const rawIdx = Math.floor(degInSign * 2);
+      const isOddSign = p.rasiIndex % 2 === 0;
+      const amsaIdx = isOddSign ? rawIdx : 59 - rawIdx;
+      const CRUEL_D60 = /* @__PURE__ */ new Set([0, 1, 7, 8, 9, 10, 11, 14, 15, 29, 30, 31, 32, 33, 34, 38, 39, 41, 42, 43, 47, 48, 50, 51, 54, 58]);
+      const tags = [CRUEL_D60.has(amsaIdx) ? "cruel" : "benefic"];
+      if (amsaIdx === 18) tags.push("mrudwamsa");
+      if (amsaIdx === 47) tags.push("preta-puriha");
+      return tags;
+    }
+    if (fieldKey.startsWith("classical:d9-lord:")) {
+      const [, , prop, subj] = fieldKey.split(":");
+      const subjName = subj.startsWith("L") ? getHouseLord(Number(subj.slice(1)), ascRasi) : subj;
+      const p = planets.find((row) => row.name === subjName);
+      if (!p) return void 0;
+      const d9Rasi = computeVargaPosition(p.fullLongitude, 9).rasiIndex;
+      const d9LordName = getHouseLord(1, d9Rasi);
+      const d9Lord = planets.find((row) => row.name === d9LordName);
+      if (!d9Lord) return void 0;
+      if (prop === "house") return bhavaFromLagna(d9Lord.rasiIndex, ascRasi);
+      if (prop === "dignity") {
+        const res = [];
+        if (isOwn(d9Lord)) res.push("own");
+        if (isExalt(d9Lord)) res.push("exalted");
+        if (isDebil(d9Lord)) res.push("debilitated");
+        if (getNaturalRelation(d9Lord) === 1) res.push("friendly");
+        return res;
+      }
+      if (prop === "conj-lord") {
+        const lords = [];
+        for (let h = 1; h <= 12; h++) {
+          const lPos = planets.find((row) => row.name === getHouseLord(h, ascRasi));
+          if (lPos && lPos.rasiIndex === d9Lord.rasiIndex) lords.push(h);
+        }
+        return lords;
+      }
+      return void 0;
+    }
+    if (fieldKey.startsWith("classical:papakartari:")) {
+      const [, , kind, target] = fieldKey.split(":");
+      const targetName = kind === "lord" ? getHouseLord(Number(target), ascRasi) : target;
+      const p = planets.find((row) => row.name === targetName);
+      if (!p) return void 0;
+      const MALEFICS_SET = /* @__PURE__ */ new Set(["Sun", "Mars", "Saturn", "Rahu", "Ketu"]);
+      const prevRasi = (p.rasiIndex + 11) % 12;
+      const nextRasi = (p.rasiIndex + 1) % 12;
+      const hasPrev = planets.some((row) => MALEFICS_SET.has(row.name) && row.rasiIndex === prevRasi);
+      const hasNext = planets.some((row) => MALEFICS_SET.has(row.name) && row.rasiIndex === nextRasi);
+      return hasPrev && hasNext ? "yes" : void 0;
+    }
+    if (fieldKey.startsWith("classical:d9-sign:quality:")) {
+      const subj = fieldKey.split(":")[3];
+      const subjName = subj.startsWith("L") ? getHouseLord(Number(subj.slice(1)), ascRasi) : subj;
+      const p = planets.find((row) => row.name === subjName);
+      if (!p) return void 0;
+      const d9Rasi = computeVargaPosition(p.fullLongitude, 9).rasiIndex;
+      const d9SignLord = RASHI_LORDS$1[d9Rasi];
+      const tags = [];
+      tags.push(["Jupiter", "Venus", "Mercury", "Moon"].includes(d9SignLord) ? "benefic" : "cruel");
+      tags.push(d9Rasi % 3 === 0 ? "movable" : d9Rasi % 3 === 1 ? "fixed" : "common");
+      if (d9SignLord === p.name || EXALTED_SIGN_0[p.name] === d9Rasi || getNaturalRelation({ ...p, rasiIndex: d9Rasi }) === 1) {
+        tags.push("own-exalted-friendly");
+      }
+      return tags;
+    }
+    if (fieldKey.startsWith("classical:count:")) {
+      const metric = fieldKey.split(":")[2];
+      const SEVEN = planets.filter((p) => ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"].includes(p.name));
+      let count = 0;
+      if (metric === "exalted-or-own-kendra") {
+        count = SEVEN.filter((p) => (isOwn(p) || isExalt(p)) && [1, 4, 7, 10].includes(bhavaFromLagna(p.rasiIndex, ascRasi))).length;
+      } else if (metric === "exalted") {
+        count = SEVEN.filter((p) => isExalt(p)).length;
+      } else if (metric === "digbala") {
+        const DIGBALA_HOUSE = { Jupiter: 1, Mercury: 1, Moon: 4, Venus: 4, Saturn: 7, Sun: 10, Mars: 10 };
+        count = SEVEN.filter((p) => DIGBALA_HOUSE[p.name] === bhavaFromLagna(p.rasiIndex, ascRasi)).length;
+      }
+      return Array.from({ length: count }, (_, i) => i + 1);
+    }
+    if (fieldKey === "classical:dynamic:debil-exalted-d9") {
+      const ok = planets.some((p) => isDebil(p) && EXALTED_SIGN_0[p.name] === computeVargaPosition(p.fullLongitude, 9).rasiIndex);
+      return ok ? "yes" : void 0;
+    }
+    if (fieldKey === "classical:dynamic:debil-retro-or-dispositor-kendra") {
+      const moonRasi = planets.find((p) => p.name === "Moon")?.rasiIndex;
+      const ok = planets.some((p) => {
+        if (!isDebil(p)) return false;
+        if (p.isRetrograde) return true;
+        const disp = planets.find((row) => row.name === RASHI_LORDS$1[p.rasiIndex]);
+        if (disp && ([1, 4, 7, 10].includes(bhavaFromLagna(disp.rasiIndex, ascRasi)) || moonRasi !== void 0 && [1, 4, 7, 10].includes(bhavaFromLagna(disp.rasiIndex, moonRasi)))) {
+          return true;
+        }
+        return false;
+      });
+      return ok ? "yes" : void 0;
+    }
+    if (fieldKey === "classical:dynamic:exalted-d9-lord-kendra-trikona") {
+      const l1 = planets.find((row) => row.name === getHouseLord(1, ascRasi));
+      if (!l1 || !isStrongPlanet(l1)) return void 0;
+      const ok = planets.some((p) => {
+        if (!isExalt(p)) return false;
+        const d9Lord = planets.find((row) => row.name === RASHI_LORDS$1[computeVargaPosition(p.fullLongitude, 9).rasiIndex]);
+        if (!d9Lord) return false;
+        const inKT = [1, 4, 5, 7, 9, 10].includes(bhavaFromLagna(d9Lord.rasiIndex, ascRasi));
+        const wellPlaced = isOwn(d9Lord) || isExalt(d9Lord) || getNaturalRelation(d9Lord) === 1;
+        return inKT && wellPlaced;
+      });
+      return ok ? "yes" : void 0;
+    }
+    if (fieldKey.startsWith("classical:chain:")) {
+      const chain = fieldKey.split(":")[2];
+      const l1 = planets.find((row) => row.name === getHouseLord(1, ascRasi));
+      const l2 = planets.find((row) => row.name === getHouseLord(2, ascRasi));
+      const l3 = planets.find((row) => row.name === getHouseLord(3, ascRasi));
+      const l4 = planets.find((row) => row.name === getHouseLord(4, ascRasi));
+      const l10 = planets.find((row) => row.name === getHouseLord(10, ascRasi));
+      const moon = planets.find((row) => row.name === "Moon");
+      if (chain === "pushkala" && l1 && moon) {
+        const moonLord = planets.find((row) => row.name === RASHI_LORDS$1[moon.rasiIndex]);
+        const lagnaOccupied = planets.some((row) => bhavaFromLagna(row.rasiIndex, ascRasi) === 1 && isStrongPlanet(row));
+        if (moonLord && moonLord.rasiIndex === l1.rasiIndex && [1, 4, 7, 10].includes(bhavaFromLagna(moonLord.rasiIndex, ascRasi)) && aspectsHouseNum(moonLord, 1) && lagnaOccupied) {
+          return "yes";
+        }
+        return void 0;
+      }
+      if (chain === "parijatha" && l1) {
+        const disp1 = planets.find((row) => row.name === RASHI_LORDS$1[l1.rasiIndex]);
+        const disp2 = disp1 ? planets.find((row) => row.name === RASHI_LORDS$1[disp1.rasiIndex]) : void 0;
+        const d9Disp = disp1 ? planets.find((row) => row.name === RASHI_LORDS$1[computeVargaPosition(disp1.fullLongitude, 9).rasiIndex]) : void 0;
+        const check = (p) => p && ([1, 4, 5, 7, 9, 10].includes(bhavaFromLagna(p.rasiIndex, ascRasi)) || isOwn(p) || isExalt(p));
+        return check(disp2) || check(d9Disp) ? "yes" : void 0;
+      }
+      if (chain === "swaveerya-2" && l1 && l2) {
+        const d9LordL1 = planets.find((row) => row.name === RASHI_LORDS$1[computeVargaPosition(l1.fullLongitude, 9).rasiIndex]);
+        const signLord = d9LordL1 ? planets.find((row) => row.name === RASHI_LORDS$1[d9LordL1.rasiIndex]) : void 0;
+        if (signLord && isStrongPlanet(signLord) && ([1, 4, 5, 7, 9, 10].includes(bhavaFromLagna(signLord.rasiIndex, l2.rasiIndex)) || isOwn(signLord) || isExalt(signLord))) {
+          return "yes";
+        }
+        return void 0;
+      }
+      if (chain === "anthya-dhana" && l1 && l2) {
+        const hasBenefic = planets.some((row) => NATURAL_BENEFICS_SET.has(row.name) && row.rasiIndex === l1.rasiIndex && row.rasiIndex === l2.rasiIndex);
+        const owner = planets.find((row) => row.name === RASHI_LORDS$1[l1.rasiIndex]);
+        return hasBenefic && owner && isStrongPlanet(owner) && bhavaFromLagna(owner.rasiIndex, ascRasi) === 1 ? "yes" : void 0;
+      }
+      if (chain === "balya-dhana" && l1 && l2 && l10) {
+        const d9LordL1 = planets.find((row) => row.name === RASHI_LORDS$1[computeVargaPosition(l1.fullLongitude, 9).rasiIndex]);
+        if (l2.rasiIndex === l10.rasiIndex && [1, 4, 7, 10].includes(bhavaFromLagna(l2.rasiIndex, ascRasi)) && d9LordL1 && aspectsHouseNum(d9LordL1, bhavaFromLagna(l2.rasiIndex, ascRasi))) {
+          return "yes";
+        }
+        return void 0;
+      }
+      if (chain === "yuddha-praveena" && l3) {
+        const d9Lord1 = planets.find((row) => row.name === RASHI_LORDS$1[computeVargaPosition(l3.fullLongitude, 9).rasiIndex]);
+        const d9Lord2 = d9Lord1 ? planets.find((row) => row.name === RASHI_LORDS$1[computeVargaPosition(d9Lord1.fullLongitude, 9).rasiIndex]) : void 0;
+        return d9Lord2 && (isOwn(d9Lord2) || RASHI_LORDS$1[computeVargaPosition(d9Lord2.fullLongitude, 9).rasiIndex] === d9Lord2.name) ? "yes" : void 0;
+      }
+      if (chain === "matrunasa-2" && l4) {
+        const d9Lord1 = planets.find((row) => row.name === RASHI_LORDS$1[computeVargaPosition(l4.fullLongitude, 9).rasiIndex]);
+        const d9Lord2 = d9Lord1 ? planets.find((row) => row.name === RASHI_LORDS$1[computeVargaPosition(d9Lord1.fullLongitude, 9).rasiIndex]) : void 0;
+        return d9Lord2 && [6, 8, 12].includes(bhavaFromLagna(d9Lord2.rasiIndex, ascRasi)) ? "yes" : void 0;
+      }
+      if (chain === "vahana-2" && l4 && isExalt(l4)) {
+        const exaltLord = planets.find((row) => row.name === RASHI_LORDS$1[l4.rasiIndex]);
+        return exaltLord && [1, 4, 5, 7, 9, 10].includes(bhavaFromLagna(exaltLord.rasiIndex, ascRasi)) ? "yes" : void 0;
+      }
+      return void 0;
+    }
     if (fieldKey === "classical:house-benefic-influence") {
       const houses = [];
       for (let h = 1; h <= 12; h++) {
@@ -8057,6 +9134,31 @@ function createChartScopedValueLookup(chart, targetDate, transitChart) {
           (p) => NATURAL_BENEFICS_SET.has(p.name) && !isDebil(p) && !p.isCombust && (bhavaFromLagna(p.rasiIndex, ascRasi) === h || aspectsHouseNum(p, h))
         );
         if (hasBenefic) houses.push(h);
+      }
+      return houses;
+    }
+    if (fieldKey === "classical:house-malefics-2plus") {
+      const NATURAL_MALEFICS_SET = /* @__PURE__ */ new Set(["Sun", "Mars", "Saturn", "Rahu", "Ketu"]);
+      const counts = /* @__PURE__ */ new Map();
+      for (const p of planets) {
+        if (!NATURAL_MALEFICS_SET.has(p.name)) continue;
+        const h = bhavaFromLagna(p.rasiIndex, ascRasi);
+        counts.set(h, (counts.get(h) ?? 0) + 1);
+      }
+      const houses = [];
+      for (let h = 1; h <= 12; h++) {
+        if ((counts.get(h) ?? 0) >= 2) houses.push(h);
+      }
+      return houses;
+    }
+    if (fieldKey === "classical:house-malefic-aspect") {
+      const NATURAL_MALEFICS_SET = /* @__PURE__ */ new Set(["Sun", "Mars", "Saturn", "Rahu", "Ketu"]);
+      const houses = [];
+      for (let h = 1; h <= 12; h++) {
+        const hasMaleficAspect = planets.some(
+          (p) => NATURAL_MALEFICS_SET.has(p.name) && aspectsHouseNum(p, h)
+        );
+        if (hasMaleficAspect) houses.push(h);
       }
       return houses;
     }
@@ -8466,25 +9568,31 @@ function formatTerminalTemplatesList(filterKey) {
   lines.push("  sav | yogas | tara | timeline 10 | export md | ashta_kuta <p1> <p2>");
   return lines.join("\n");
 }
+function extractFlagDate(raw, flag) {
+  const re = new RegExp(`(?:^|\\s)${flag}\\s+(\\d{4}-\\d{1,2}-\\d{1,2}|\\d{1,2}-\\d{1,2}-\\d{4})(?=\\s|$)`, "i");
+  const match = re.exec(raw);
+  if (!match) return { rest: raw };
+  return {
+    rest: raw.replace(match[0], " "),
+    iso: normalizeIsoDate(match[1])
+  };
+}
 function extractDateFlag(raw) {
-  const match = /(?:^|\s)--date\s+(\d{4}-\d{2}-\d{2})(?=\s|$)/i.exec(raw);
-  if (!match) {
-    const now2 = /* @__PURE__ */ new Date();
+  const { rest, iso } = extractFlagDate(raw, "--date");
+  const now = /* @__PURE__ */ new Date();
+  if (!iso) {
     return {
-      text: raw.trim(),
-      targetDate: now2,
-      dateLabel: now2.toISOString().slice(0, 10)
+      text: rest.replace(/\s+/g, " ").trim(),
+      targetDate: now,
+      dateLabel: now.toISOString().slice(0, 10)
     };
   }
-  const dateStr = match[1];
-  const parsed = /* @__PURE__ */ new Date(`${dateStr}T12:00:00`);
+  const parsed = /* @__PURE__ */ new Date(`${iso}T12:00:00`);
   const valid = !Number.isNaN(parsed.getTime());
-  const text = raw.replace(match[0], " ").replace(/\s+/g, " ").trim();
-  const now = /* @__PURE__ */ new Date();
   return {
-    text,
+    text: rest.replace(/\s+/g, " ").trim(),
     targetDate: valid ? parsed : now,
-    dateLabel: valid ? dateStr : now.toISOString().slice(0, 10)
+    dateLabel: valid ? iso : now.toISOString().slice(0, 10)
   };
 }
 function resolveTerminalChartContext(activeProfile2, draftProfile, targetDate) {
@@ -8704,14 +9812,11 @@ function scanWhenRule(rule, displayLabel, formulaText, fromStr, toStr, ctx) {
   };
 }
 function findWhenFormulaMatches(rawArgs, ctx) {
-  let working = rawArgs.trim();
-  const fromMatch = /(?:^|\s)--from\s+(\d{4}-\d{2}-\d{2})(?=\s|$)/i.exec(working);
-  if (fromMatch) working = working.replace(fromMatch[0], " ");
-  const toMatch = /(?:^|\s)--to\s+(\d{4}-\d{2}-\d{2})(?=\s|$)/i.exec(working);
-  if (toMatch) working = working.replace(toMatch[0], " ");
-  const inputText = working.replace(/\s+/g, " ").trim();
+  const fromRes = extractFlagDate(rawArgs.trim(), "--from");
+  const toRes = extractFlagDate(fromRes.rest, "--to");
+  const inputText = toRes.rest.replace(/\s+/g, " ").trim();
   if (!inputText) {
-    return { ok: false, output: "Usage: when <formula|template-key> [--from YYYY-MM-DD] [--to YYYY-MM-DD]" };
+    return { ok: false, output: "Usage: when <formula|template-key> [--from YYYY-MM-DD|DD-MM-YYYY] [--to YYYY-MM-DD|DD-MM-YYYY]" };
   }
   const tpl = resolveTerminalTemplate(inputText);
   const formula = tpl ? tpl.formula : inputText;
@@ -8723,17 +9828,14 @@ function findWhenFormulaMatches(rawArgs, ctx) {
     name: tpl ? tpl.title : formula,
     groups: parsed.groups
   };
-  return scanWhenRule(tempRule, tpl ? `${tpl.key} — ${tpl.title}` : formula, formula, fromMatch?.[1], toMatch?.[1], ctx);
+  return scanWhenRule(tempRule, tpl ? `${tpl.key} — ${tpl.title}` : formula, formula, fromRes.iso, toRes.iso, ctx);
 }
 function findWhenSavedRuleMatches(rawArgs, ctx) {
-  let working = rawArgs.trim();
-  const fromMatch = /(?:^|\s)--from\s+(\d{4}-\d{2}-\d{2})(?=\s|$)/i.exec(working);
-  if (fromMatch) working = working.replace(fromMatch[0], " ");
-  const toMatch = /(?:^|\s)--to\s+(\d{4}-\d{2}-\d{2})(?=\s|$)/i.exec(working);
-  if (toMatch) working = working.replace(toMatch[0], " ");
-  const query = working.replace(/\s+/g, " ").trim();
+  const fromRes = extractFlagDate(rawArgs.trim(), "--from");
+  const toRes = extractFlagDate(fromRes.rest, "--to");
+  const query = toRes.rest.replace(/\s+/g, " ").trim();
   if (!query) {
-    return { ok: false, output: "Usage: when-rule <saved-rule-name> [--from YYYY-MM-DD] [--to YYYY-MM-DD]" };
+    return { ok: false, output: "Usage: when-rule <saved-rule-name> [--from YYYY-MM-DD|DD-MM-YYYY] [--to YYYY-MM-DD|DD-MM-YYYY]" };
   }
   const allRules = readAnalyzerCustomRules();
   const lower = query.toLowerCase();
@@ -8744,7 +9846,7 @@ function findWhenSavedRuleMatches(rawArgs, ctx) {
       output: `No saved rule found matching "${query}". Run 'rules' to see saved rule names.`
     };
   }
-  return scanWhenRule(matched, matched.name, "", fromMatch?.[1], toMatch?.[1], ctx);
+  return scanWhenRule(matched, matched.name, "", fromRes.iso, toRes.iso, ctx);
 }
 function saveTerminalCustomRule(rawInput) {
   const parts = rawInput.split("|").map((s) => s.trim()).filter(Boolean);
@@ -8942,14 +10044,12 @@ function collectCompactRanges(rule, startDate, totalDays, ctx) {
   return ranges;
 }
 function formatTerminalTimeline(rawArgs, ctx) {
-  let working = rawArgs.trim();
-  const fromMatch = /(?:^|\s)--from\s+(\d{4}-\d{2}-\d{2})(?=\s|$)/i.exec(working);
-  if (fromMatch) working = working.replace(fromMatch[0], " ");
-  const yearToken = working.trim().split(/\s+/).find((t) => /^\d+$/.test(t));
+  const fromRes = extractFlagDate(rawArgs.trim(), "--from");
+  const yearToken = fromRes.rest.trim().split(/\s+/).find((t) => /^\d+$/.test(t));
   const years = Math.min(30, Math.max(1, yearToken ? Number(yearToken) : 10));
-  const startDate = fromMatch ? /* @__PURE__ */ new Date(`${fromMatch[1]}T12:00:00`) : /* @__PURE__ */ new Date();
+  const startDate = fromRes.iso ? /* @__PURE__ */ new Date(`${fromRes.iso}T12:00:00`) : /* @__PURE__ */ new Date();
   if (Number.isNaN(startDate.getTime())) {
-    return { ok: false, output: "Invalid --from date. Use YYYY-MM-DD." };
+    return { ok: false, output: "Invalid --from date. Use YYYY-MM-DD or DD-MM-YYYY." };
   }
   const endDate = new Date(startDate.getTime());
   endDate.setFullYear(endDate.getFullYear() + years);
@@ -9491,7 +10591,8 @@ function resolveCityQuery(query) {
 }
 function parseDateTime(dateStr, timeStr) {
   const now = /* @__PURE__ */ new Date();
-  const [year, month, day] = dateStr ? dateStr.split("-").map(Number) : [now.getFullYear(), now.getMonth() + 1, now.getDate()];
+  const normalized = dateStr ? normalizeIsoDate(dateStr) ?? dateStr : void 0;
+  const [year, month, day] = normalized ? normalized.split("-").map(Number) : [now.getFullYear(), now.getMonth() + 1, now.getDate()];
   const [hour = 12, minute = 0, second = 0] = timeStr ? timeStr.split(":").map(Number) : [12, 0, 0];
   return { year, month, day, hour, minute, second };
 }
@@ -9572,8 +10673,9 @@ function runCommand(cmdText, depth = 0) {
     return;
   }
   if (action === "chart" || action === "jataka" || action === "kundali" || action === "rasi") {
-    if (args.length >= 2 && /^\d{4}-\d{2}-\d{2}$/.test(args[0])) {
-      const date = args[0];
+    const chartDate = args.length >= 2 ? normalizeIsoDate(args[0]) : void 0;
+    if (chartDate) {
+      const date = chartDate;
       const time = /^\d{2}:\d{2}/.test(args[1]) ? args[1] : "12:00";
       const cityQuery = args.slice(/^\d{2}:\d{2}/.test(args[1]) ? 2 : 1).join(" ");
       const city = cityQuery ? resolveCityQuery(cityQuery) : selectedPlace;
@@ -9622,8 +10724,9 @@ function runCommand(cmdText, depth = 0) {
       return;
     }
     const first = args[0] ?? "";
-    if (first === "today" || /^\d{4}-\d{2}-\d{2}$/.test(first)) {
-      const iso = first === "today" ? todayIso(selectedPlace.timeZone) : first;
+    const parsedDate = first !== "today" ? normalizeIsoDate(first) : void 0;
+    if (first === "today" || parsedDate) {
+      const iso = first === "today" ? todayIso(selectedPlace.timeZone) : parsedDate;
       const dt = parseDateTime(iso, args[1] ?? "12:00");
       birthUtcOffsetHours(selectedPlace.timeZone, dt.year, dt.month, dt.day);
       const jd = julianDay(dt.year, dt.month, dt.day, dt.hour);
@@ -9670,8 +10773,9 @@ function runCommand(cmdText, depth = 0) {
   }
   if (action === "panchang" || action === "panchanga") {
     const first = args[0] ?? "";
-    const iso = !first || first === "today" ? todayIso(selectedPlace.timeZone) : /^\d{4}-\d{2}-\d{2}$/.test(first) ? first : todayIso(selectedPlace.timeZone);
-    const cityQuery = /^\d{4}-\d{2}-\d{2}$/.test(first) || first === "today" ? args.slice(1).join(" ") : args.join(" ");
+    const parsedDate = first && first !== "today" ? normalizeIsoDate(first) : void 0;
+    const iso = parsedDate ?? todayIso(selectedPlace.timeZone);
+    const cityQuery = parsedDate || first === "today" ? args.slice(1).join(" ") : args.join(" ");
     const city = cityQuery ? resolveCityQuery(cityQuery) ?? selectedPlace : selectedPlace;
     const dt = parseDateTime(iso, "06:00");
     const tz = birthUtcOffsetHours(city.timeZone, dt.year, dt.month, dt.day);
@@ -9712,10 +10816,12 @@ function runCommand(cmdText, depth = 0) {
       return;
     }
     const raw = args.join(" ");
-    const fromM = /--from\s+(\d{4}-\d{2}-\d{2})/i.exec(raw);
-    const toM = /--to\s+(\d{4}-\d{2}-\d{2})/i.exec(raw);
-    const fromDate = fromM ? /* @__PURE__ */ new Date(`${fromM[1]}T00:00:00`) : /* @__PURE__ */ new Date();
-    toM ? /* @__PURE__ */ new Date(`${toM[1]}T00:00:00`) : new Date(fromDate.getTime() + 180 * 864e5);
+    const fromM = /--from\s+(\d{4}-\d{1,2}-\d{1,2}|\d{1,2}-\d{1,2}-\d{4})/i.exec(raw);
+    const toM = /--to\s+(\d{4}-\d{1,2}-\d{1,2}|\d{1,2}-\d{1,2}-\d{4})/i.exec(raw);
+    const fromIso = fromM ? normalizeIsoDate(fromM[1]) : void 0;
+    const toIso = toM ? normalizeIsoDate(toM[1]) : void 0;
+    const fromDate = fromIso ? /* @__PURE__ */ new Date(`${fromIso}T00:00:00`) : /* @__PURE__ */ new Date();
+    toIso ? /* @__PURE__ */ new Date(`${toIso}T00:00:00`) : new Date(fromDate.getTime() + 180 * 864e5);
     const cleanExpr = raw.replace(/--(?:from|to)\s+\S+/gi, "").trim();
     const res = action === "when" ? findWhenFormulaMatches(cleanExpr, ctx) : findWhenSavedRuleMatches(cleanExpr, ctx);
     console.log(res.output);
@@ -9744,7 +10850,8 @@ function runCommand(cmdText, depth = 0) {
     return;
   }
   if (action === "what") {
-    const rawDate = args[0] && /^\d{4}-\d{2}-\d{2}$/.test(args[0]) ? /* @__PURE__ */ new Date(`${args[0]}T12:00:00`) : /* @__PURE__ */ new Date();
+    const parsedDate = args[0] ? normalizeIsoDate(args[0]) : void 0;
+    const rawDate = parsedDate ? /* @__PURE__ */ new Date(`${parsedDate}T12:00:00`) : /* @__PURE__ */ new Date();
     const dateLabel = rawDate.toISOString().slice(0, 10);
     const ctx = getActiveContext(rawDate);
     if (!ctx) {

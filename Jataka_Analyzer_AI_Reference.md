@@ -209,8 +209,40 @@ Each Custom Rule has:
 Prefix any valid `bhavaRules` key above with `bhava:` (e.g., `bhava:placement:Jupiter:require`, `bhava:lord_placement:1:require`, `bhava:empty`) with `value` = House number `1`–`12` (or Rashi `0`–`11` for `rashi` / `lord_rashi`). Note: `bhava:*` clauses only support `"negate": false`, and `bhava:aspect:*` only supports `Sun`..`Saturn` (use `classical:planet-house-assoc:Rahu` / `Ketu` or `classical:house-malefic-aspect` for Rahu/Ketu, and `classical:house-benefic-influence` for benefic influence on a house).
 
 ### E. Cross-Chart & Transit Fields (`xchart:*`, `classical:transit:*`)
-- `xchart:<LeftChart>:<RightChart>:<op>:<Subject>`: Compare a planet or lord (`"Mars"`, `"L6"`, etc.) in `<LeftChart>` (e.g., `"T1"` Transit) against `<RightChart>` (e.g., `"D1"` Natal). Supported ops: `in-house`, `from-lagna`, `from-ch`, `aspects-house`, `conj-house`, `aspects-planet`, `aspects-lord`, `conj-planet`, `conj-lord`. Example: `{ "field": "xchart:T1:D1:in-house:Mars", "value": 6, "negate": false }`.
+- `xchart:<LeftChart>:<RightChart>:<op>:<Subject>`: Compare a planet or lord (`"Mars"`, `"L6"`, etc.) in `<LeftChart>` (e.g., `"T1"` Transit) against `<RightChart>` (e.g., `"D1"` Natal). Supported ops: `in-house`, `from-lagna`, `from-ch`, `from-<Planet>` (`from-Sun`..`from-Ketu`), `from-L<1..12>`, `from-H<1..12>`, `aspects-house`, `conj-house`, `aspects-planet`, `aspects-lord`, `conj-planet`, `conj-lord`. Example: `{ "field": "xchart:D1:D1:from-Sun:Mercury", "value": 2, "negate": false }`.
 - `classical:transit:tara` (`1`–`9`), `classical:transit:vara` (`0`–`6`), `classical:transit:tithi` (`1`–`30`), `classical:transit:nakshatra` (`1`–`27`).
+- `classical:transit:vedha:<Planet>` (`"Sun"`..`"Ketu"`): `"vedha" | "vama-vedha" | "none"`.
+
+### F. Classical Yogas, Nabhasa, Gulika, Varga Amsas & Dynamic Fields (`classical:*`)
+| Field Key Pattern | Meaning | `value` Type |
+| :--- | :--- | :--- |
+| `classical:nabhasa:occupied-signs` | Count of distinct signs occupied by 7 planets (`Sun..Saturn`) | `1`–`7` |
+| `classical:nabhasa:modality` | Asraya Yoga (all 7 planets in one modality) | `"movable" \| "fixed" \| "common"` |
+| `classical:nabhasa:pattern` | Akriti Yoga pattern | `"yupa" \| "ishu" \| "sakti" \| "danda" \| "nav" \| "kuta" \| "chhatra" \| "chapa" \| "ardha-chandra" \| "chakra" \| "samudra" \| "gada" \| "sakata-nabhasa" \| "vihaga" \| "vajra" \| "yava" \| "sringhataka" \| "hala" \| "kamala" \| "vapee"` |
+| `classical:malika:from-house` | All 7 planets in 7 contiguous houses starting from House | `1`–`12` |
+| `classical:birth:day-night` | Day birth (Sun in H7–H12) or Night birth (Sun in H1–H6) | `"day" \| "night"` |
+| `classical:moon:paksha` | Lunar phase / Paksha | `"waxing" \| "waning" \| "full"` |
+| `classical:lagna:rashi` | Lagna Rashi (`1` = Mesha .. `12` = Meena) | `1`–`12` |
+| `classical:lagna:modality` | Lagna sign modality | `"movable" \| "fixed" \| "common"` |
+| `classical:planet-degree:<Planet>` | Degree integer inside sign (`Sun..Saturn`) | `0`–`29` |
+| `classical:gulika:house` | Gulika (Mandi) placed in House | `1`–`12` |
+| `classical:gulika:conj-planet` | Gulika conjoined with Planet | `"Sun"`..`"Ketu"` |
+| `classical:gulika:conj-lord` | Gulika conjoined with Bhava Lord | `1`–`12` |
+| `classical:varga-amsa:planet:<Planet>` / `:lord:<H>` | Shodashavarga (16-varga) own/exalted count tier | `"parijatamsa" \| "uttamamsa" \| "gopuramsa" \| "simhasanamsa" \| "parvatamsa" \| "vaiseshikamsa"` |
+| `classical:d60-amsa:planet:<Planet>` / `:lord:<H>` | D60 Shashtiamsa quality or named amsa | `"benefic" \| "cruel" \| "mrudwamsa" \| "preta-puriha"` |
+| `classical:d9-lord:house:<Subj>` | House in D1 of the D9-sign lord of `Subj` (`Sun..Saturn`, `L1..L11`) | `1`–`12` |
+| `classical:d9-lord:dignity:<Subj>` | Dignity of the D9-sign lord of `Subj` | `"own" \| "exalted" \| "debilitated" \| "friendly"` |
+| `classical:d9-lord:conj-lord:<Subj>` | D9-sign lord of `Subj` conjoined with Bhava Lord | `1`–`12` |
+| `classical:d9-sign:quality:<Subj>` | D9 sign quality of `Subj` (`Sun..Saturn`, `L1..L12`) | `"benefic" \| "cruel" \| "movable" \| "fixed" \| "common" \| "own-exalted-friendly"` |
+| `classical:arudha:al-a12-conj` | Arudha Lagna (`AL`) & Arudha Dwadasa (`A12`) lords conjoined | `"yes"` |
+| `classical:papakartari:planet:<Planet>` / `:lord:<H>` | Hemmed between malefics in 2nd & 12th signs | `"yes"` |
+| `classical:count:exalted-or-own-kendra` | Min count of 7 planets in own/exalted sign in kendras | `1`–`7` |
+| `classical:count:exalted` | Min count of exalted planets (`Sun..Saturn`) | `1`–`7` |
+| `classical:count:digbala` | Min count of planets with Digbala | `1`–`7` |
+| `classical:dynamic:debil-exalted-d9` | Any debilitated planet exalted in D9 | `"yes"` |
+| `classical:dynamic:debil-retro-or-dispositor-kendra` | Debilitated planet retrograde or dispositor in kendra | `"yes"` |
+| `classical:dynamic:exalted-d9-lord-kendra-trikona` | Exalted planet's D9-lord strong in kendra/trikona | `"yes"` |
+| `classical:chain:<name>` | Classical multi-step Yoga chain (`pushkala`, `parijatha`, `swaveerya-2`, `anthya-dhana`, `balya-dhana`, `yuddha-praveena`, `matrunasa-2`, `vahana-2`) | `"yes"` |
 
 ---
 

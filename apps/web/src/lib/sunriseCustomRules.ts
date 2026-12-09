@@ -502,6 +502,315 @@ export const JATAKA_CLASSICAL_FIELD_GROUPS: { title: string; fields: Field[] }[]
       chartScoped: true,
     })),
   },
+  {
+    title: "Nabhasa & Malika Yogas",
+    fields: [
+      {
+        key: "classical:nabhasa:occupied-signs",
+        label: "Nabhasa Occupied Signs (7 Planets)",
+        options: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ key: n, label: `${n} Sign${n > 1 ? "s" : ""}` })),
+        chartScoped: true,
+      },
+      {
+        key: "classical:nabhasa:modality",
+        label: "Nabhasa Asraya Modality",
+        options: [
+          { key: "movable", label: "Movable (Chara)" },
+          { key: "fixed", label: "Fixed (Sthira)" },
+          { key: "common", label: "Common (Dwiswabhava)" },
+        ],
+        chartScoped: true,
+      },
+      {
+        key: "classical:nabhasa:pattern",
+        label: "Nabhasa Akriti Pattern",
+        options: [
+          { key: "yupa", label: "Yupa (H1–H4)" },
+          { key: "ishu", label: "Ishu (H4–H7)" },
+          { key: "sakti", label: "Sakti (H7–H10)" },
+          { key: "danda", label: "Danda (H10–H1)" },
+          { key: "nav", label: "Nav (H1–H7)" },
+          { key: "kuta", label: "Kuta (H4–H10)" },
+          { key: "chhatra", label: "Chhatra (H7–H1)" },
+          { key: "chapa", label: "Chapa (H10–H4)" },
+          { key: "ardha-chandra", label: "Ardha Chandra (7 houses from Panapara/Apoklima)" },
+          { key: "chakra", label: "Chakra (Odd Houses 1,3,5,7,9,11)" },
+          { key: "samudra", label: "Samudra (Even Houses 2,4,6,8,10,12)" },
+          { key: "gada", label: "Gada (2 Adjacent Kendras)" },
+          { key: "sakata-nabhasa", label: "Sakata (H1 & H7)" },
+          { key: "vihaga", label: "Vihaga (H4 & H10)" },
+          { key: "vajra", label: "Vajra (Benefics H1/H7, Malefics H4/H10)" },
+          { key: "yava", label: "Yava (Malefics H1/H7, Benefics H4/H10)" },
+          { key: "sringhataka", label: "Sringhataka (H1, H5, H9)" },
+          { key: "hala", label: "Hala (Other Trikonas)" },
+          { key: "kamala", label: "Kamala (All 4 Kendras)" },
+          { key: "vapee", label: "Vapee (All Panaparas or Apoklimas)" },
+        ],
+        chartScoped: true,
+      },
+      {
+        key: "classical:malika:from-house",
+        label: "Malika Yoga (7 Contiguous Houses from)",
+        options: DASHA_HOUSE_OPTIONS,
+        chartScoped: true,
+      },
+    ],
+  },
+  {
+    title: "Birth Time, Moon Paksha, Lagna & Arudha",
+    fields: [
+      {
+        key: "classical:birth:day-night",
+        label: "Birth Time",
+        options: [
+          { key: "day", label: "Day Birth (Divabala)" },
+          { key: "night", label: "Night Birth (Ratribala)" },
+        ],
+      },
+      {
+        key: "classical:moon:paksha",
+        label: "Moon Paksha Phase",
+        options: [
+          { key: "waxing", label: "Waxing (Shukla Paksha)" },
+          { key: "waning", label: "Waning (Krishna Paksha)" },
+          { key: "full", label: "Full Moon (Pournami)" },
+        ],
+      },
+      {
+        key: "classical:lagna:rashi",
+        label: "Lagna Rashi",
+        options: DASHA_RASHI_OPTIONS,
+        chartScoped: true,
+      },
+      {
+        key: "classical:lagna:modality",
+        label: "Lagna Modality",
+        options: [
+          { key: "movable", label: "Movable (Chara)" },
+          { key: "fixed", label: "Fixed (Sthira)" },
+          { key: "common", label: "Common (Dwiswabhava)" },
+        ],
+        chartScoped: true,
+      },
+      {
+        key: "classical:arudha:al-a12-conj",
+        label: "Arudha AL & A12 Lords Conjoined",
+        options: [{ key: "yes", label: "Yes" }],
+        chartScoped: true,
+      },
+    ],
+  },
+  {
+    title: "Planet Degree in Sign (0°–29°)",
+    fields: PLANETS.map((planet) => ({
+      key: `classical:planet-degree:${planet}`,
+      label: `${formatPlanetName(planet, "sanskrit")} Degree in Sign`,
+      options: Array.from({ length: 30 }, (_, d) => ({ key: d, label: `${d}°` })),
+      chartScoped: true,
+    })),
+  },
+  {
+    title: "Gulika / Mandi",
+    fields: [
+      {
+        key: "classical:gulika:house",
+        label: "Gulika in House",
+        options: DASHA_HOUSE_OPTIONS,
+        chartScoped: true,
+      },
+      {
+        key: "classical:gulika:conj-planet",
+        label: "Gulika Conjoined with Planet",
+        options: ALL_PLANET_OPTIONS,
+        chartScoped: true,
+      },
+      {
+        key: "classical:gulika:conj-lord",
+        label: "Gulika Conjoined with Bhava Lord",
+        options: DASHA_LORD_OPTIONS,
+        chartScoped: true,
+      },
+    ],
+  },
+  {
+    title: "Shodashavarga Amsa & D60 Shashtiamsa",
+    fields: [
+      ...PLANETS.map((planet) => ({
+        key: `classical:varga-amsa:planet:${planet}`,
+        label: `${formatPlanetName(planet, "sanskrit")} Shodashavarga Amsa`,
+        options: [
+          { key: "parijatamsa", label: "Parijatamsa (2+)" },
+          { key: "uttamamsa", label: "Uttamamsa (3+)" },
+          { key: "gopuramsa", label: "Gopuramsa (4+)" },
+          { key: "simhasanamsa", label: "Simhasanamsa (5+)" },
+          { key: "parvatamsa", label: "Parvatamsa (6+)" },
+          { key: "vaiseshikamsa", label: "Vaiseshikamsa (13+)" },
+        ],
+      })),
+      ...LORD_NUMBERS.map((house) => ({
+        key: `classical:varga-amsa:lord:${house}`,
+        label: `${formatLordName(house)} Shodashavarga Amsa`,
+        options: [
+          { key: "parijatamsa", label: "Parijatamsa (2+)" },
+          { key: "uttamamsa", label: "Uttamamsa (3+)" },
+          { key: "gopuramsa", label: "Gopuramsa (4+)" },
+          { key: "simhasanamsa", label: "Simhasanamsa (5+)" },
+          { key: "parvatamsa", label: "Parvatamsa (6+)" },
+          { key: "vaiseshikamsa", label: "Vaiseshikamsa (13+)" },
+        ],
+      })),
+      ...PLANETS.map((planet) => ({
+        key: `classical:d60-amsa:planet:${planet}`,
+        label: `${formatPlanetName(planet, "sanskrit")} D60 Shashtiamsa`,
+        options: [
+          { key: "benefic", label: "Benefic Shashtiamsa" },
+          { key: "cruel", label: "Cruel Shashtiamsa" },
+          { key: "mrudwamsa", label: "Mrudwamsa" },
+          { key: "preta-puriha", label: "Preta Puriha" },
+        ],
+      })),
+      ...LORD_NUMBERS.map((house) => ({
+        key: `classical:d60-amsa:lord:${house}`,
+        label: `${formatLordName(house)} D60 Shashtiamsa`,
+        options: [
+          { key: "benefic", label: "Benefic Shashtiamsa" },
+          { key: "cruel", label: "Cruel Shashtiamsa" },
+          { key: "mrudwamsa", label: "Mrudwamsa" },
+          { key: "preta-puriha", label: "Preta Puriha" },
+        ],
+      })),
+    ],
+  },
+  {
+    title: "Navamsa Dispositor (Lord of D9 Sign)",
+    fields: [
+      ...["Moon", "Sun", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "L1", "L2", "L3", "L4", "L5", "L6", "L7", "L9", "L10", "L11"].flatMap((subj) => {
+        const sLabel = subj.startsWith("L") ? formatLordName(Number(subj.slice(1))) : formatPlanetName(subj, "sanskrit");
+        return [
+          {
+            key: `classical:d9-lord:house:${subj}`,
+            label: `D9 Lord of ${sLabel} in House`,
+            options: DASHA_HOUSE_OPTIONS,
+          },
+          {
+            key: `classical:d9-lord:dignity:${subj}`,
+            label: `D9 Lord of ${sLabel} Dignity`,
+            options: [
+              { key: "own", label: "Own Sign" },
+              { key: "exalted", label: "Exalted" },
+              { key: "debilitated", label: "Debilitated" },
+              { key: "friendly", label: "Friendly" },
+            ],
+          },
+          {
+            key: `classical:d9-lord:conj-lord:${subj}`,
+            label: `D9 Lord of ${sLabel} Conjoined with Lord`,
+            options: DASHA_LORD_OPTIONS,
+          },
+        ];
+      }),
+    ],
+  },
+  {
+    title: "Papakartari, Dynamic Counts & Chained Yogas",
+    fields: [
+      ...PLANETS.map((planet) => ({
+        key: `classical:papakartari:planet:${planet}`,
+        label: `${formatPlanetName(planet, "sanskrit")} in Papakartari`,
+        options: [{ key: "yes", label: "Yes (Hemmed by Malefics)" }],
+      })),
+      ...LORD_NUMBERS.map((house) => ({
+        key: `classical:papakartari:lord:${house}`,
+        label: `${formatLordName(house)} in Papakartari`,
+        options: [{ key: "yes", label: "Yes (Hemmed by Malefics)" }],
+      })),
+      ...[...PLANETS, ...LORD_NUMBERS.map((h) => `L${h}`)].map((subj) => {
+        const sLabel = subj.startsWith("L") ? formatLordName(Number(subj.slice(1))) : formatPlanetName(subj, "sanskrit");
+        return {
+          key: `classical:d9-sign:quality:${subj}`,
+          label: `${sLabel} Navamsa Sign Quality`,
+          options: [
+            { key: "benefic", label: "Benefic Sign" },
+            { key: "cruel", label: "Cruel / Malefic Sign" },
+            { key: "movable", label: "Movable Sign" },
+            { key: "fixed", label: "Fixed Sign" },
+            { key: "common", label: "Common Sign" },
+            { key: "own-exalted-friendly", label: "Own / Exalted / Friendly" },
+          ],
+        };
+      }),
+      {
+        key: "classical:count:exalted-or-own-kendra",
+        label: "Planets in Own/Exalted in Kendras (Min)",
+        options: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ key: n, label: `${n}+` })),
+      },
+      {
+        key: "classical:count:exalted",
+        label: "Exalted Planets Count (Min)",
+        options: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ key: n, label: `${n}+` })),
+      },
+      {
+        key: "classical:count:digbala",
+        label: "Planets with Digbala Count (Min)",
+        options: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ key: n, label: `${n}+` })),
+      },
+      {
+        key: "classical:dynamic:debil-exalted-d9",
+        label: "Debilitated Planet Exalted in D9",
+        options: [{ key: "yes", label: "Yes" }],
+      },
+      {
+        key: "classical:dynamic:debil-retro-or-dispositor-kendra",
+        label: "Neecha Bhanga / Bright Debilitated Planet",
+        options: [{ key: "yes", label: "Yes" }],
+      },
+      {
+        key: "classical:dynamic:exalted-d9-lord-kendra-trikona",
+        label: "Exalted Planet D9-Lord Strong in Kendra/Trikona",
+        options: [{ key: "yes", label: "Yes" }],
+      },
+      {
+        key: "classical:chain:pushkala",
+        label: "Pushkala Yoga Chain",
+        options: [{ key: "yes", label: "Yes" }],
+      },
+      {
+        key: "classical:chain:parijatha",
+        label: "Parijatha Yoga Chain",
+        options: [{ key: "yes", label: "Yes" }],
+      },
+      {
+        key: "classical:chain:swaveerya-2",
+        label: "Swaveeryaddhana (2) Chain",
+        options: [{ key: "yes", label: "Yes" }],
+      },
+      {
+        key: "classical:chain:anthya-dhana",
+        label: "Anthya Vayasi Dhana Chain",
+        options: [{ key: "yes", label: "Yes" }],
+      },
+      {
+        key: "classical:chain:balya-dhana",
+        label: "Balya Dhana Chain",
+        options: [{ key: "yes", label: "Yes" }],
+      },
+      {
+        key: "classical:chain:yuddha-praveena",
+        label: "Yuddha Praveena Chain",
+        options: [{ key: "yes", label: "Yes" }],
+      },
+      {
+        key: "classical:chain:matrunasa-2",
+        label: "Matrunasa (2) Chain",
+        options: [{ key: "yes", label: "Yes" }],
+      },
+      {
+        key: "classical:chain:vahana-2",
+        label: "Vahana (2) Chain",
+        options: [{ key: "yes", label: "Yes" }],
+      },
+    ],
+  },
 ];
 
 const fields = new Map(
@@ -539,13 +848,28 @@ export function customField(key: string): Field {
     const [, leftChart, rightChart, op, subj] = key.split(":");
     if (leftChart && rightChart && op && subj) {
       const subjLabel = /^L(\d+)$/.test(subj) ? formatLordName(Number(subj.slice(1))) : formatPlanetName(subj, "sanskrit");
-      if (op === "in-house" || op === "aspects-house" || op === "conj-house" || op === "from-lagna" || op === "from-ch") {
-        const verb =
-          op === "in-house" ? `in ${rightChart}`
-            : op === "aspects-house" ? `aspects ${rightChart}`
-              : op === "conj-house" ? `conjunct ${rightChart}`
-                : op === "from-lagna" ? `from ${rightChart} Lagna`
-                  : `from ${rightChart} Chandra`;
+      if (op === "in-house" || op === "aspects-house" || op === "conj-house" || op.startsWith("from-")) {
+        let verb = "";
+        if (op === "in-house") verb = `in ${rightChart}`;
+        else if (op === "aspects-house") verb = `aspects ${rightChart}`;
+        else if (op === "conj-house") verb = `conjunct ${rightChart}`;
+        else if (op === "from-lagna") verb = `from ${rightChart} Lagna`;
+        else if (op === "from-ch") verb = `from ${rightChart} Chandra`;
+        else {
+          const anchor = op.slice("from-".length);
+          const isValidHouse = /^H(\d+)$/.test(anchor) && Number(anchor.slice(1)) >= 1 && Number(anchor.slice(1)) <= 12;
+          const isValidLord = /^L(\d+)$/.test(anchor) && Number(anchor.slice(1)) >= 1 && Number(anchor.slice(1)) <= 12;
+          const isValidPlanet = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu"].includes(anchor);
+          if (!isValidHouse && !isValidLord && !isValidPlanet) {
+            return undefined as unknown as Field;
+          }
+          const anchorLabel = isValidHouse
+            ? `House ${anchor.slice(1)}`
+            : isValidLord
+              ? formatLordName(Number(anchor.slice(1)))
+              : formatPlanetName(anchor, "sanskrit");
+          verb = `from ${rightChart} ${anchorLabel}`;
+        }
         return {
           key,
           label: `${leftChart}.${subjLabel} ${verb}`,
@@ -697,7 +1021,7 @@ export function customClauseLabel(clause: CustomClause) {
   }
   if (clause.field.startsWith("xchart:")) {
     const [, , , op] = clause.field.split(":");
-    if (op === "in-house" || op === "from-lagna" || op === "from-ch") {
+    if (op === "in-house" || op.startsWith("from-")) {
       return `${field.label} ${clause.negate ? "notin" : "in"} ${value}`;
     }
     if (op === "aspects-house" || op === "aspects-planet" || op === "aspects-lord") {

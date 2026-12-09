@@ -467,7 +467,7 @@ export default function FinderCustomRuleSettings({ rules, event, date, placeLabe
                   onChange={(e) => setDraftPolarity(e.target.value as ResultCardPolarity | "")}
                 >
                   <option value="">Not set (Ash background)</option>
-                  <option value="favourable">Favourable — PASS: Green, FAIL: Red</option>
+                  <option value="favourable">Favourable — PASS: Green, FAIL: Yellow</option>
                   <option value="challenging">Challenging — PASS: Red, FAIL: Green</option>
                   <option value="neutral">Neutral — PASS / FAIL: Yellow</option>
                 </select>

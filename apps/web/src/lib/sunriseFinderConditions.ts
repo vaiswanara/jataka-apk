@@ -113,6 +113,8 @@ export type FinderProfile = {
   subCategory?: string;
   sourceEvent?: SunriseEvent;
   isBuiltIn?: boolean;
+  sourceUrl?: string;
+  sourceKind?: "github" | "shared";
 };
 
 const SUBCATEGORY_EVENT_MAP: Record<string, SunriseEvent> = {

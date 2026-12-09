@@ -1,5 +1,5 @@
 import { useState, useRef, type ChangeEvent, type FormEvent, type RefObject } from "react";
-import { ChevronDown, ChevronUp, Download, Upload } from "lucide-react";
+import { ChevronDown, ChevronUp, Download, Pencil, RefreshCw, Trash2, Upload } from "lucide-react";
 import type { SunriseEvent } from "../lib/sunriseEventRules";
 import { downloadProfileJsonFile, parseProfileImportText } from "../lib/profileImportParser";
 import {
@@ -22,6 +22,8 @@ type Props = {
   onDelete: (id: string) => void;
   onExportBackup?: (profile: FinderProfile) => unknown;
   onRestoreBackup?: (input: unknown) => FinderProfile;
+  onImportFromUrl?: (url: string, existingProfileId?: string) => Promise<void>;
+  onSyncAll?: () => Promise<number>;
 };
 
 export default function FinderProfileManager({
@@ -37,12 +39,17 @@ export default function FinderProfileManager({
   onDelete,
   onExportBackup,
   onRestoreBackup,
+  onImportFromUrl,
+  onSyncAll,
 }: Props) {
   const [label, setLabel] = useState("");
   const [editing, setEditing] = useState<string>();
   const [copyFromId, setCopyFromId] = useState<string>("default");
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
+  const [urlOpen, setUrlOpen] = useState(false);
+  const [urlInput, setUrlInput] = useState("");
+  const [syncing, setSyncing] = useState(false);
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasteText, setPasteText] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -234,6 +241,7 @@ export default function FinderProfileManager({
             className="finder-profile-import-btn"
             onClick={() => {
               setPasteOpen((prev) => !prev);
+              setUrlOpen(false);
               setError("");
               setStatus("");
             }}
@@ -241,7 +249,86 @@ export default function FinderProfileManager({
           >
             📥 Import Profile Code
           </button>
+          {onImportFromUrl && (
+            <button
+              type="button"
+              className="finder-profile-import-btn"
+              onClick={() => {
+                setUrlOpen((prev) => !prev);
+                setPasteOpen(false);
+                setError("");
+                setStatus("");
+              }}
+              title="Link and import a profile directly from a GitHub Raw JSON URL"
+            >
+              🔗 Import GitHub URL
+            </button>
+          )}
+          {onSyncAll && (
+            <button
+              type="button"
+              className="finder-profile-import-btn"
+              disabled={syncing}
+              onClick={async () => {
+                setSyncing(true);
+                setError("");
+                setStatus("");
+                try {
+                  const count = await onSyncAll();
+                  setStatus(count > 0 ? `Synced ${count} GitHub/remote profile(s).` : "All GitHub profiles are up to date.");
+                } catch (err) {
+                  setError(err instanceof Error ? err.message : "Failed to sync GitHub profiles.");
+                } finally {
+                  setSyncing(false);
+                }
+              }}
+              title="Sync all GitHub & remote preset profiles"
+            >
+              {syncing ? "⏳ Syncing..." : "↻ Sync GitHub"}
+            </button>
+          )}
         </div>
+
+        {urlOpen && onImportFromUrl && (
+          <div className="finder-save-current" style={{ flexDirection: "column", alignItems: "stretch", gap: "0.5rem" }}>
+            <label>
+              GitHub JSON / Raw URL
+              <input
+                type="url"
+                value={urlInput}
+                onChange={(e) => setUrlInput(e.target.value)}
+                placeholder="https://raw.githubusercontent.com/.../yogas.json"
+                style={{ width: "100%", fontFamily: "monospace", fontSize: "0.85rem" }}
+              />
+            </label>
+            <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+              <button
+                type="button"
+                disabled={!urlInput.trim() || syncing}
+                onClick={async () => {
+                  setSyncing(true);
+                  setError("");
+                  setStatus("");
+                  try {
+                    await onImportFromUrl(urlInput.trim());
+                    setUrlInput("");
+                    setUrlOpen(false);
+                    setStatus("Imported & linked GitHub profile.");
+                  } catch (err) {
+                    setError(err instanceof Error ? err.message : "Failed to import from URL.");
+                  } finally {
+                    setSyncing(false);
+                  }
+                }}
+              >
+                {syncing ? "⏳ Importing..." : "Import & Link"}
+              </button>
+              <button type="button" onClick={() => { setUrlOpen(false); setUrlInput(""); }}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
 
         {pasteOpen && (
           <div className="finder-save-current" style={{ flexDirection: "column", alignItems: "stretch", gap: "0.5rem" }}>
@@ -274,7 +361,8 @@ export default function FinderProfileManager({
         {error && <p role="alert" className="finder-error">{error}</p>}
 
         <ul className="finder-saved-list">
-          {profiles.map(({ id, label: profileLabel, isBuiltIn }, index) => {
+          {profiles.map((profile, index) => {
+            const { id, label: profileLabel, isBuiltIn, sourceUrl, sourceKind } = profile;
             const isActive = id === activeProfileId;
             const isDefault = id === "default" || Boolean(isBuiltIn);
             const isProtected = isDefault || event === "preset";
@@ -283,12 +371,36 @@ export default function FinderProfileManager({
                 <div>
                   <strong>{profileLabel}</strong>
                   {isActive && <span className="finder-active-badge">Active</span>}
+                  {sourceUrl && <span className="finder-github-badge">{sourceKind === "shared" ? "Shared" : "GitHub"}</span>}
                   {isDefault && <span>Built-in</span>}
                 </div>
                 <div className="finder-save-toolbar">
                   {!isActive && (
                     <button type="button" onClick={() => onSelect(id)}>
                       Use
+                    </button>
+                  )}
+                  {sourceUrl && onImportFromUrl && (
+                    <button
+                      type="button"
+                      disabled={syncing}
+                      aria-label={`Sync "${profileLabel}" from GitHub`}
+                      title={`Refresh "${profileLabel}" from GitHub`}
+                      onClick={async () => {
+                        setSyncing(true);
+                        setError("");
+                        setStatus("");
+                        try {
+                          await onImportFromUrl(sourceUrl, id);
+                          setStatus(`Synced "${profileLabel}" from GitHub.`);
+                        } catch (err) {
+                          setError(err instanceof Error ? err.message : "Failed to sync profile.");
+                        } finally {
+                          setSyncing(false);
+                        }
+                      }}
+                    >
+                      <RefreshCw size={14} aria-hidden="true" /> <span className="finder-btn-label">Sync</span>
                     </button>
                   )}
                   <button type="button" aria-label={`Move ${profileLabel} up`} disabled={index === 0} onClick={() => move(index, -1)}>
@@ -299,13 +411,16 @@ export default function FinderProfileManager({
                   </button>
                   <button
                     type="button"
+                    aria-label={`Export "${profileLabel}" profile as JSON`}
                     title={`Export "${profileLabel}" profile as JSON`}
                     onClick={() => handleExport({ id, label: profileLabel, isBuiltIn })}
                   >
-                    <Download size={14} aria-hidden="true" /> Export
+                    <Download size={14} aria-hidden="true" /> <span className="finder-btn-label">Export</span>
                   </button>
                   <button
                     type="button"
+                    aria-label={`Edit "${profileLabel}"`}
+                    title={`Edit "${profileLabel}"`}
                     onClick={() => {
                       setEditing(id);
                       setLabel(profileLabel);
@@ -313,12 +428,13 @@ export default function FinderProfileManager({
                       setStatus("");
                     }}
                   >
-                    Edit
+                    <Pencil size={14} aria-hidden="true" /> <span className="finder-btn-label">Edit</span>
                   </button>
                   <button
                     type="button"
                     disabled={isProtected || profiles.length === 1}
-                    title={isProtected ? "Preset/built-in profile cannot be deleted" : undefined}
+                    aria-label={`Delete "${profileLabel}"`}
+                    title={isProtected ? "Preset/built-in profile cannot be deleted" : `Delete "${profileLabel}"`}
                     onClick={() => {
                       if (isProtected) return;
                       if (window.confirm(`Delete profile "${profileLabel}"? Its saved conditions will be removed.`)) {
@@ -327,7 +443,7 @@ export default function FinderProfileManager({
                       }
                     }}
                   >
-                    Delete
+                    <Trash2 size={14} aria-hidden="true" /> <span className="finder-btn-label">Delete</span>
                   </button>
                 </div>
               </li>

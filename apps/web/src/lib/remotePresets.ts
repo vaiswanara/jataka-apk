@@ -23,7 +23,7 @@ import {
   type MatchProfile,
 } from "./matchConditions";
 import { normalizeBhavaSelections } from "./sunriseBhavaRules";
-import type { FinderCustomRule } from "./sunriseCustomRules";
+import { isCustomRuleList, type FinderCustomRule } from "./sunriseCustomRules";
 import type { SunriseEvent } from "./sunriseEventRules";
 import {
   normalizeFinderOverrides,
@@ -198,7 +198,7 @@ function applyMuhurthaFinderPreset(entry: RemotePresetEntry, data: unknown): boo
   return saveFinderOverrides("preset", normalized, remoteId);
 }
 
-function applyJatakaAnalyzerPreset(entry: RemotePresetEntry, data: unknown): boolean {
+function applyJatakaAnalyzerPreset(entry: RemotePresetEntry, data: unknown, sourceUrl?: string): boolean {
   if (!isRecord(data)) return false;
 
   // Format 1: Single-profile export ("jataka-analyzer-single-profile")
@@ -216,7 +216,13 @@ function applyJatakaAnalyzerPreset(entry: RemotePresetEntry, data: unknown): boo
 
     const existingProfiles = readAnalyzerProfiles(topicId);
     const profileMap = new Map(existingProfiles.map((p) => [p.id, p]));
-    profileMap.set(profileId, { id: profileId, label: rawLabel, subCategory, isBuiltIn: true });
+    profileMap.set(profileId, {
+      id: profileId,
+      label: rawLabel,
+      subCategory,
+      isBuiltIn: true,
+      ...(sourceUrl ? { sourceUrl, sourceKind: "github" as const } : {}),
+    });
     writeAnalyzerProfiles(topicId, Array.from(profileMap.values()));
 
     if (isRecord(data.conditions)) {
@@ -338,7 +344,7 @@ function applyCaseStudyPack(data: unknown): boolean {
   return true;
 }
 
-export async function syncRemotePresets(): Promise<{ updatedCount: number }> {
+export async function syncRemotePresets(force = false): Promise<{ updatedCount: number }> {
   if (typeof window === "undefined" || typeof fetch === "undefined") {
     return { updatedCount: 0 };
   }
@@ -362,7 +368,7 @@ export async function syncRemotePresets(): Promise<{ updatedCount: number }> {
 
     for (const entry of index.presets) {
       if (!entry?.id || !entry.path || !entry.hash) continue;
-      if (hashes[entry.id] === entry.hash) {
+      if (!force && hashes[entry.id] === entry.hash) {
         if (entry.module === "jataka-analyzer") {
           try {
             const cached = JSON.parse(localStorage.getItem(REMOTE_JATAKA_PRESETS_KEY) ?? "[]");
@@ -390,7 +396,7 @@ export async function syncRemotePresets(): Promise<{ updatedCount: number }> {
         } else if (entry.module === "case-studies") {
           ok = applyCaseStudyPack(presetJson);
         } else if (entry.module === "jataka-analyzer") {
-          ok = applyJatakaAnalyzerPreset(entry, presetJson);
+          ok = applyJatakaAnalyzerPreset(entry, presetJson, presetUrl);
           if (ok && isRecord(presetJson) && presetJson.type === "jataka-analyzer-single-profile" && isRecord(presetJson.profile)) {
             const tid = "preset";
             const pid = typeof presetJson.profile.id === "string" ? presetJson.profile.id : "";
@@ -439,4 +445,122 @@ export async function syncRemotePresets(): Promise<{ updatedCount: number }> {
   } catch {
     return { updatedCount: 0 };
   }
+}
+
+export function normalizeGithubRawUrl(rawUrl: string): string {
+  const trimmed = rawUrl.trim();
+  const ghBlob = /^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/(.+)$/i.exec(trimmed);
+  if (ghBlob) {
+    return `https://raw.githubusercontent.com/${ghBlob[1]}/${ghBlob[2]}/${ghBlob[3]}`;
+  }
+  return trimmed;
+}
+
+export async function importJatakaProfileFromUrl(
+  rawUrl: string,
+  targetTopicId = "preset",
+  existingProfileId?: string,
+): Promise<{ topicId: string; profileId: string; label: string }> {
+  const url = normalizeGithubRawUrl(rawUrl);
+  if (!/^https?:\/\//i.test(url)) {
+    throw new Error("Please enter a valid http(s) or GitHub raw JSON URL.");
+  }
+
+  const res = await fetch(url, { cache: "no-store" });
+  if (!res.ok) {
+    throw new Error(`Failed to fetch profile (${res.status} ${res.statusText}).`);
+  }
+  const data: unknown = await res.json();
+  if (
+    !isRecord(data)
+    || (data.type !== "jataka-analyzer-single-profile" && data.type !== "jataka-analyzer-profile")
+    || !isRecord(data.profile)
+    || typeof data.profile.label !== "string"
+    || !data.profile.label.trim()
+    || !isRecord(data.conditions)
+  ) {
+    throw new Error("Invalid Jataka Analyzer profile JSON at that URL.");
+  }
+
+  const incomingRules = Array.isArray(data.customRules)
+    ? (data.customRules as FinderCustomRule[]).filter((r) => r && typeof r.id === "string")
+    : [];
+  if (incomingRules.length > 0 && !isCustomRuleList(incomingRules)) {
+    throw new Error("Profile contains invalid or unsupported custom rules.");
+  }
+
+  const topicId = targetTopicId || "preset";
+  const existingTopics = readAnalyzerTopics();
+  if (!existingTopics.some((t) => t.id === topicId)) {
+    writeAnalyzerTopics([...existingTopics, { id: topicId, label: topicId === "preset" ? "Preset" : topicId }]);
+  }
+
+  const existingProfiles = readAnalyzerProfiles(topicId);
+  const byUrl = existingProfiles.find((p) => p.sourceUrl === url);
+  const rawLabel = data.profile.label.trim();
+  const profileId =
+    existingProfileId
+    ?? byUrl?.id
+    ?? (typeof data.profile.id === "string" && data.profile.id.trim()
+      ? `gh-${data.profile.id.trim()}`
+      : `gh-${Date.now()}`);
+
+  const nextProfile = {
+    id: profileId,
+    label: rawLabel,
+    sourceUrl: url,
+    sourceKind: "github" as const,
+  };
+
+  const updatedProfiles = existingProfiles.some((p) => p.id === profileId)
+    ? existingProfiles.map((p) => (p.id === profileId ? { ...p, ...nextProfile } : p))
+    : [...existingProfiles, nextProfile];
+  writeAnalyzerProfiles(topicId, updatedProfiles);
+
+  const cond = data.conditions as AnalyzerConditionOverrides;
+  saveAnalyzerOverrides(
+    topicId,
+    {
+      ...cond,
+      bhavaRules: cond.bhavaRules ? normalizeBhavaSelections(cond.bhavaRules) : {},
+    },
+    profileId,
+  );
+
+  if (incomingRules.length > 0) {
+    const existingRules = readAnalyzerCustomRules();
+    const ruleMap = new Map(existingRules.map((r) => [r.id, r]));
+    for (const r of incomingRules) {
+      const events = Array.isArray(r.events) && r.events.length > 0 && !r.events.includes(topicId as SunriseEvent)
+        ? [...r.events, topicId as SunriseEvent]
+        : r.events.length === 0
+          ? [topicId as SunriseEvent]
+          : r.events;
+      ruleMap.set(r.id, { ...r, events });
+    }
+    writeAnalyzerCustomRules(Array.from(ruleMap.values()));
+  }
+
+  window.dispatchEvent(new CustomEvent(REMOTE_PRESETS_UPDATED_EVENT));
+  return { topicId, profileId, label: rawLabel };
+}
+
+export async function syncAllGithubProfiles(topicIds: string[] = ["preset", "general"]): Promise<{ updatedCount: number }> {
+  let updatedCount = 0;
+  const remoteRes = await syncRemotePresets(true);
+  updatedCount += remoteRes.updatedCount;
+
+  for (const tid of topicIds) {
+    const profiles = readAnalyzerProfiles(tid);
+    for (const p of profiles) {
+      if (!p.sourceUrl) continue;
+      try {
+        await importJatakaProfileFromUrl(p.sourceUrl, tid, p.id);
+        updatedCount += 1;
+      } catch {
+        // Keep existing cached profile if offline or one URL fails
+      }
+    }
+  }
+  return { updatedCount };
 }

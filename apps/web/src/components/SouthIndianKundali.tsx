@@ -26,6 +26,7 @@ interface SouthIndianKundaliProps {
   onSelectDropdownOption?: (key: string | number) => void;
   gearTitle?: string;
   highlightBadge?: ChartHighlightBadge | null;
+  highlightedRasis?: Set<number> | null;
   getPlanetClassName?: (name: string) => string | undefined;
   getPlanetShortName?: (name: string) => string | undefined;
   getPlanetName?: (name: string) => string;
@@ -88,6 +89,7 @@ export default function SouthIndianKundali({
   onSelectDropdownOption,
   gearTitle,
   highlightBadge,
+  highlightedRasis,
   getPlanetClassName,
   getPlanetShortName,
   getPlanetName,
@@ -207,6 +209,7 @@ export default function SouthIndianKundali({
           const rasiIndex = Number(rasiStr);
           const isLagnaHouse = rasiIndex === ascendantRasiIndex;
           const isBadgeHouse = Boolean(highlightBadge && highlightBadge.rasiIndex === rasiIndex);
+          const isHighlightedHouse = Boolean(highlightedRasis && highlightedRasis.has(rasiIndex));
           const occupants = rasiMap[rasiIndex] || [];
           const count = occupants.length;
           const cornerClass = CORNER_CELL_CLASSES[rasiIndex] || "";
@@ -217,7 +220,7 @@ export default function SouthIndianKundali({
           return (
             <div
               key={rasiIndex}
-              className={`kundali-cell ${isLagnaHouse ? "is-lagna" : ""} ${isBadgeHouse ? "has-highlight-badge" : ""} ${countClass} ${cornerClass}`}
+              className={`kundali-cell ${isLagnaHouse ? "is-lagna" : ""} ${isBadgeHouse ? "has-highlight-badge" : ""} ${isHighlightedHouse ? "ja-cell-highlighted" : ""} ${countClass} ${cornerClass}`}
               style={{ gridRow: coord.row, gridColumn: coord.col }}
               data-count={count}
             >

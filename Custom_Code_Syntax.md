@@ -64,18 +64,24 @@ Checks whether a planet or house lord is placed in (or excluded from) a specific
   Malefic aspects H6
   ```
 
-### 2. Placement from Reference Anchor (`JR`, `JL`, `TR`, `TL`, `PR`, `PL`)
-Checks whether a planet is in (or not in) a specific house counted from a reference Rashi or Lagna (case-insensitive):
+### 2. Placement from Reference Anchor (`JR`, `JL`, `TR`, `TL`, `PR`, `PL`, Any Planet / Lord / House)
+Checks whether a planet or house lord is in (or not in) a specific house counted from a reference Rashi, Lagna, Planet, Bhava Lord, or House (case-insensitive):
 - `JR` (or `Ch`, `Moon`, `Chandra`): **Janma Rashi** (Natal Moon)
 - `JL`: **Janma Lagna** (Natal Lagna)
 - `TR`: **Transit Rashi** (Transit Moon)
 - `TL`: **Transit Lagna**
 - `PR`: **Prashna Rashi** (Prashna Moon)
 - `PL`: **Prashna Lagna**
-- **Syntax:** `[Chart:] <Planet> from <JR|JL|TR|TL|PR|PL|Ch> <in|notin|not in> <Hx>`
+- `<Planet>` (`Su`, `Ma`, `Me`, `Gu`, `Sk`, `Sa`, `Ra`, `Ke`, etc.): **Any Planet**
+- `<L1–L12>`: **Any House Lord**
+- `<H1–H12>`: **Any House**
+- **Syntax:** `[Chart:] <Planet|Lx> from <Anchor> <in|notin|not in> <Hx>` (supports cross-chart prefixes like `T1.Gu from D9.Su in H5`)
 - **Examples:**
   ```text
   Sa from JR in H12
+  Me from Su in H2
+  L9 from L4 in H4
+  Sa from H5 notin H8
   T1: Gu from JR in H5
   T1: Gu from JL in H9
   T1: Sk from TR in H7
@@ -251,7 +257,7 @@ First activate a chart in the Terminal with `load <number>` or `chart <YYYY-MM-D
 
 ## 5. AI-Generated Profiles, Section Headers & Explanations (JSON)
 
-For generating full **Jataka Analyzer Profiles** via Google Gemini or ChatGPT (including **Special Conditions**, **Section Headers** via `resultHeaders` + `resultOrder`, **Classical Shloka References** via `resultCardMeta[].reference`, **Horoscope Effect / Phala Explanations** via `resultCardMeta[].explanation`, and **Outcome Polarity Colors** via `resultCardMeta[].polarity` = `"favourable" | "challenging" | "neutral"`), see **`Jataka_Analyzer_AI_Reference.md`** and import the generated JSON via **Profile → + Manage → Import Profile (JSON)** or **Import Profile Code**.
+For generating full **Jataka Analyzer Profiles** via Google Gemini or ChatGPT (including **Special Conditions**, **Section Headers** via `resultHeaders` + `resultOrder`, **Classical Shloka References** via `resultCardMeta[].reference`, **Horoscope Effect / Phala Explanations** via `resultCardMeta[].explanation`, and **Outcome Polarity Colors** via `resultCardMeta[].polarity` = `"favourable" | "challenging" | "neutral"`, as well as **Nabhasa, Malika, Gulika, Shodashavarga Amsas, D60 Shashtiamsa, D9 Dispositor, Papakartari, Arudha, and Dynamic Count** fields used in `yoga.json`), see **`Jataka_Analyzer_AI_Reference.md`** and import the generated JSON via **Profile → + Manage → Import Profile (JSON)** or **Import Profile Code**.
 
 ---
 

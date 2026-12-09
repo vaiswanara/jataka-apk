@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type { ResultCardPolarity } from "../lib/jatakaExtendedConditions";
-import { CheckCircle2, ChevronDown, ChevronUp, Code2, Copy, HelpCircle, ListChecks, Pencil, Plus, Printer, Search, Settings, Users, X, XCircle } from "lucide-react";
+import { CheckCircle2, ChevronDown, ChevronUp, Code2, Copy, HelpCircle, ListChecks, Pencil, Plus, Printer, RefreshCw, Search, Settings, Users, X, XCircle } from "lucide-react";
 import { cityByKey, getAllCities } from "../engine/cities";
 import { birthUtcOffsetHours } from "../lib/format";
 import { displayBirthDate } from "../lib/profiles";
@@ -9,7 +9,17 @@ import {
   computeDivisionalChart,
   computeTransitChart,
   DIVISIONAL_CHARTS,
+  RASHI_NAMES,
 } from "../lib/jataka";
+import {
+  buildWhatIfChart,
+  extractCardVisualHighlights,
+  getCardDashaTimingText,
+} from "../lib/yogaInteractiveHelpers";
+import {
+  importJatakaProfileFromUrl,
+  syncAllGithubProfiles,
+} from "../lib/remotePresets";
 import {
   addAnalyzerTopic,
   ASHTAKAVARGA_BAV_PLANETS,
@@ -86,7 +96,7 @@ function resolveBadgeTone(status: "pass" | "fail", polarity?: ResultCardPolarity
   if (polarity === "favourable") {
     return status === "pass"
       ? { toneClass: "tone-favourable", tooltip: "Favourable (Shubham)" }
-      : { toneClass: "tone-challenging", tooltip: "Favourable Yoga Absent" };
+      : { toneClass: "tone-neutral", tooltip: "Favourable Yoga Absent" };
   }
   if (polarity === "challenging") {
     return status === "pass"
@@ -223,6 +233,46 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
   const [organizeDraftOrder, setOrganizeDraftOrder] = useState<string[]>([]);
   const [draggedOrgId, setDraggedOrgId] = useState<string | null>(null);
   const [dragOverOrgId, setDragOverOrgId] = useState<string | null>(null);
+  const [selectedResultId, setSelectedResultId] = useState<string | null>(null);
+  const [whatIfOpen, setWhatIfOpen] = useState(false);
+  const [whatIfOverrides, setWhatIfOverrides] = useState<Record<string, number>>({});
+  const [syncingProfiles, setSyncingProfiles] = useState(false);
+  const [syncStatusMsg, setSyncStatusMsg] = useState("");
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const sharedUrl = params.get("profileUrl");
+    if (!sharedUrl) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await importJatakaProfileFromUrl(sharedUrl, "preset");
+        if (cancelled) return;
+        writeAnalyzerActiveProfileId(res.topicId, res.profileId);
+        setTopicId(res.topicId);
+        setProfiles(readAnalyzerProfiles(res.topicId));
+        setActiveProfileId(res.profileId);
+        setCustomRules(readAnalyzerCustomRules());
+        setTopicOverrides((prev) => ({
+          ...prev,
+          [`${res.topicId}:${res.profileId}`]: readAnalyzerOverrides(res.topicId, res.profileId),
+        }));
+        setSyncStatusMsg(`✓ Imported "${res.label}"`);
+        params.delete("profileUrl");
+        const nextQuery = params.toString();
+        const nextUrl = `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ""}${window.location.hash}`;
+        window.history.replaceState(null, "", nextUrl);
+        setTimeout(() => setSyncStatusMsg(""), 4000);
+      } catch (err) {
+        if (!cancelled) {
+          setSyncStatusMsg(err instanceof Error ? err.message : "Failed to import profile URL.");
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [batchOpen, setBatchOpen] = useState(false);
   const [batchVarga, setBatchVarga] = useState<number>(9);
   const [batchFilterPlanet, setBatchFilterPlanet] = useState<VargaFilterPlanet>("Jupiter");
@@ -526,15 +576,22 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
     }
   }, [chartState.chart, chartState.latitude, chartState.longitude, targetDateObj, settings.ayanamsha]);
 
+  const effectiveChart = useMemo(
+    () => (chartState.chart ? buildWhatIfChart(chartState.chart, whatIfOverrides) : null),
+    [chartState.chart, whatIfOverrides],
+  );
+
+  const whatIfActiveCount = Object.keys(whatIfOverrides).length;
+
   const displayedChart = useMemo(() => {
-    if (!chartState.chart) return null;
+    if (!effectiveChart) return null;
     if (chartSelection === "transit" && transitChart) {
       return {
         title: "Transit Chart",
         divisionLabel: "T1",
         centerTitle: "Transit",
         rasiMap: transitChart.t1RasiMap,
-        ascendantRasiIndex: chartState.chart.ascendant.rasiIndex,
+        ascendantRasiIndex: effectiveChart.ascendant.rasiIndex,
         showDegrees: true,
       };
     }
@@ -542,11 +599,11 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
     const info = DIVISIONAL_CHARTS.find((c) => c.varga === varga) ?? DIVISIONAL_CHARTS[0];
     if (varga === 1) {
       return {
-        title: "Rashi Chart",
+        title: whatIfActiveCount > 0 ? "Rashi Chart (What-If)" : "Rashi Chart",
         divisionLabel: "D1",
-        centerTitle: "Rashi",
-        rasiMap: chartState.chart.d1RasiMap,
-        ascendantRasiIndex: chartState.chart.ascendant.rasiIndex,
+        centerTitle: whatIfActiveCount > 0 ? "What-If" : "Rashi",
+        rasiMap: effectiveChart.d1RasiMap,
+        ascendantRasiIndex: effectiveChart.ascendant.rasiIndex,
         showDegrees: true,
       };
     }
@@ -555,12 +612,12 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
         title: `${info.name} Chart (D9)`,
         divisionLabel: "D9",
         centerTitle: info.name,
-        rasiMap: chartState.chart.d9NavamshaMap,
-        ascendantRasiIndex: chartState.chart.ascendant.navamshaRasiIndex,
+        rasiMap: effectiveChart.d9NavamshaMap,
+        ascendantRasiIndex: effectiveChart.ascendant.navamshaRasiIndex,
         showDegrees: false,
       };
     }
-    const div = computeDivisionalChart(varga, chartState.chart.ascendant, chartState.chart.planets);
+    const div = computeDivisionalChart(varga, effectiveChart.ascendant, effectiveChart.planets);
     return {
       title: `${info.name} Chart (${info.label})`,
       divisionLabel: info.label,
@@ -569,17 +626,17 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
       ascendantRasiIndex: div.ascendantRasiIndex,
       showDegrees: false,
     };
-  }, [chartState.chart, chartSelection, transitChart]);
+  }, [effectiveChart, chartSelection, transitChart, whatIfActiveCount]);
 
   const activeDasha = useMemo(
-    () => (chartState.chart ? findDashaAtDate(chartState.chart, targetDateObj) : null),
-    [chartState.chart, targetDateObj],
+    () => (effectiveChart ? findDashaAtDate(effectiveChart, targetDateObj) : null),
+    [effectiveChart, targetDateObj],
   );
 
   const analysis = useMemo(() => {
-    if (!chartState.chart) return null;
+    if (!effectiveChart) return null;
     return evaluateJatakaConditions(
-      chartState.chart,
+      effectiveChart,
       conditions,
       customRules,
       topicId,
@@ -588,7 +645,12 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
       transitChart,
       targetDateObj,
     );
-  }, [chartState.chart, conditions, customRules, topicId, settings.planetNaming, settings.rashiNaming, overrides, transitChart, targetDateObj]);
+  }, [effectiveChart, conditions, customRules, topicId, settings.planetNaming, settings.rashiNaming, overrides, transitChart, targetDateObj]);
+
+  const activeHighlights = useMemo(
+    () => (selectedResultId && effectiveChart ? extractCardVisualHighlights(selectedResultId, customRules, effectiveChart) : null),
+    [selectedResultId, customRules, effectiveChart],
+  );
 
   const orderedEntries = useMemo(() => {
     if (!analysis) return [];
@@ -1414,6 +1476,30 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
             <button
               className="ja-gear-btn"
               type="button"
+              disabled={syncingProfiles}
+              title="Sync GitHub & Preset Profiles"
+              aria-label="Sync GitHub and Preset Profiles"
+              onClick={async () => {
+                setSyncingProfiles(true);
+                setSyncStatusMsg("");
+                try {
+                  const { updatedCount } = await syncAllGithubProfiles();
+                  setSyncStatusMsg(updatedCount > 0 ? `✓ Synced ${updatedCount} profile(s)` : "✓ Profiles are up to date");
+                  setTimeout(() => setSyncStatusMsg(""), 3000);
+                } catch {
+                  setSyncStatusMsg("Sync failed");
+                  setTimeout(() => setSyncStatusMsg(""), 3000);
+                } finally {
+                  setSyncingProfiles(false);
+                }
+              }}
+            >
+              <RefreshCw size={16} className={syncingProfiles ? "ja-spin" : undefined} aria-hidden="true" />
+            </button>
+
+            <button
+              className="ja-gear-btn"
+              type="button"
               aria-label="Compare all saved profiles"
               title="Batch Compare Profiles"
               aria-haspopup="dialog"
@@ -1623,6 +1709,8 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
                       selectedDropdownKey={chartSelection}
                       onSelectDropdownOption={(key) => setChartSelection(key === "transit" ? "transit" : Number(key))}
                       gearTitle="Select Divisional or Transit Chart"
+                      highlightedRasis={activeHighlights?.rasis ?? null}
+                      getPlanetClassName={(name) => (activeHighlights?.planets.has(name) ? "ja-planet-highlighted" : undefined)}
                     />
                   </div>
                   <div className="ja-chart-wrap ja-print-d9-wrap">
@@ -1647,7 +1735,74 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
                   >
                     Trividha Parisheelana Sutra
                   </button>
+                  <button
+                    type="button"
+                    className={`ja-chip-btn ${whatIfOpen || whatIfActiveCount > 0 ? "ja-chip-active" : ""}`}
+                    onClick={() => setWhatIfOpen((prev) => !prev)}
+                    title="Temporarily shift Lagna or any Planet to a different Rashi to see real-time PASS/FAIL changes"
+                  >
+                    🧪 What-If Shifter{whatIfActiveCount > 0 ? ` (${whatIfActiveCount})` : ""}
+                  </button>
+                  {selectedResultId && (
+                    <button
+                      type="button"
+                      className="ja-chip-btn"
+                      onClick={() => setSelectedResultId(null)}
+                      title="Clear chart highlight"
+                    >
+                      ✕ Clear Highlight
+                    </button>
+                  )}
                 </div>
+                {whatIfOpen && effectiveChart && (
+                  <div className="ja-whatif-panel">
+                    <div className="ja-whatif-header">
+                      <strong>🧪 What-If Planet Shifter (Teaching Sandbox)</strong>
+                      {whatIfActiveCount > 0 && (
+                        <button
+                          type="button"
+                          className="ja-chip-btn"
+                          onClick={() => setWhatIfOverrides({})}
+                        >
+                          ↺ Reset All
+                        </button>
+                      )}
+                    </div>
+                    <div className="ja-whatif-grid">
+                      {(["Lagna", "Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu"] as const).map((pName) => {
+                        const origRasi =
+                          pName === "Lagna"
+                            ? chartState.chart!.ascendant.rasiIndex
+                            : chartState.chart!.planets.find((p) => p.name === pName)?.rasiIndex ?? 0;
+                        const currentVal = whatIfOverrides[pName] ?? origRasi;
+                        const isModified = whatIfOverrides[pName] !== undefined && whatIfOverrides[pName] !== origRasi;
+                        return (
+                          <label key={pName} className={`ja-whatif-item ${isModified ? "is-modified" : ""}`}>
+                            <span>{pName === "Lagna" ? "Lagna" : formatPlanetName(pName, settings.planetNaming)}</span>
+                            <select
+                              value={currentVal}
+                              onChange={(e) => {
+                                const next = Number(e.target.value);
+                                setWhatIfOverrides((prev) => {
+                                  const copy = { ...prev };
+                                  if (next === origRasi) delete copy[pName];
+                                  else copy[pName] = next;
+                                  return copy;
+                                });
+                              }}
+                            >
+                              {RASHI_NAMES.map((r, idx) => (
+                                <option key={r.english} value={idx}>
+                                  {formatRashiName(idx, settings.rashiNaming)}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </section>
             )}
           </div>
@@ -1792,7 +1947,7 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
                       aria-pressed={resultFilter === "challenging"}
                       className={`ja-score-pill ja-score-pill-btn fail${resultFilter === "challenging" ? " active" : ""}`}
                       onClick={() => setResultFilter((prev) => (prev === "challenging" ? "all" : "challenging"))}
-                      title="Filter Challenging / Absent Yoga (Red)"
+                      title="Filter Challenging (Red)"
                     >
                       <span className="ja-polarity-label">Challenging: </span>
                       {polarityCounts.challenging}
@@ -1802,7 +1957,7 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
                       aria-pressed={resultFilter === "neutral"}
                       className={`ja-score-pill ja-score-pill-btn tone-neutral${resultFilter === "neutral" ? " active" : ""}`}
                       onClick={() => setResultFilter((prev) => (prev === "neutral" ? "all" : "neutral"))}
-                      title="Filter Neutral / Contextual (Yellow)"
+                      title="Filter Neutral / Absent Yoga (Yellow)"
                     >
                       <span className="ja-polarity-label">Neutral: </span>
                       {polarityCounts.neutral}
@@ -1898,10 +2053,15 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
                     }
                     const item = entry.item;
                     const cardMeta = overrides?.resultCardMeta?.[item.id];
+                    const isSelectedCard = selectedResultId === item.id;
+                    const dashaTiming = effectiveChart
+                      ? getCardDashaTimingText(item.id, customRules, effectiveChart, settings.planetNaming, targetDateObj)
+                      : null;
                     return (
                       <div
                         key={item.id}
                         draggable
+                        onClick={() => setSelectedResultId((prev) => (prev === item.id ? null : item.id))}
                         onDragStart={(e) => {
                           setDraggedResultId(item.id);
                           e.dataTransfer.effectAllowed = "move";
@@ -1922,13 +2082,14 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
                           setDraggedResultId(null);
                           setDragOverResultId(null);
                         }}
-                        title="Drag to reorder"
-                        className={`ja-result-item ${item.status} ${resolveBadgeTone(item.status, cardMeta?.polarity).toneClass}${draggedResultId === item.id ? " ja-dragging" : ""}${dragOverResultId === item.id && draggedResultId !== item.id ? " ja-drag-over" : ""}`}
+                        title="Click to highlight on chart • Drag to reorder"
+                        className={`ja-result-item ${item.status} ${resolveBadgeTone(item.status, cardMeta?.polarity).toneClass}${isSelectedCard ? " ja-result-selected" : ""}${draggedResultId === item.id ? " ja-dragging" : ""}${dragOverResultId === item.id && draggedResultId !== item.id ? " ja-drag-over" : ""}`}
                       >
                         <div className="ja-result-main">
                           <div className="ja-result-title">{cardMeta?.customTitle || item.title}</div>
                           {cardMeta?.customTitle && <div className="ja-result-subtitle">{item.title}</div>}
                           <div className="ja-result-detail">{item.detail}</div>
+                          {dashaTiming && <div className="ja-result-dasha">⏱ {dashaTiming}</div>}
                           {cardMeta?.reference && <div className="ja-result-ref">{cardMeta.reference}</div>}
                           {cardMeta?.explanation && <div className="ja-result-explanation">{cardMeta.explanation}</div>}
                         </div>
@@ -2037,7 +2198,29 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
         onDelete={deleteProfile}
         onExportBackup={exportAnalyzerProfileBackup}
         onRestoreBackup={restoreAnalyzerProfileBackup}
+        onImportFromUrl={async (url, existingProfileId) => {
+          const res = await importJatakaProfileFromUrl(url, topicId, existingProfileId);
+          setProfiles(readAnalyzerProfiles(res.topicId));
+          setCustomRules(readAnalyzerCustomRules());
+          setTopicOverrides((prev) => ({
+            ...prev,
+            [`${res.topicId}:${res.profileId}`]: readAnalyzerOverrides(res.topicId, res.profileId),
+          }));
+          if (!existingProfileId) {
+            selectProfile(res.profileId);
+          }
+        }}
+        onSyncAll={async () => {
+          const { updatedCount } = await syncAllGithubProfiles();
+          return updatedCount;
+        }}
       />
+
+      {syncStatusMsg && (
+        <div className="ja-toast" role="status" aria-live="polite">
+          {syncStatusMsg}
+        </div>
+      )}
 
       {/* Conditions Dialog (opened by Settings Gear icon) */}
       <dialog
@@ -2164,7 +2347,7 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
                         }}
                       >
                         <option value="">Not set (Ash background)</option>
-                        <option value="favourable">Favourable — PASS: Green, FAIL: Red</option>
+                        <option value="favourable">Favourable — PASS: Green, FAIL: Yellow</option>
                         <option value="challenging">Challenging — PASS: Red, FAIL: Green (No Affliction)</option>
                         <option value="neutral">Neutral (Contextual) — PASS / FAIL: Yellow</option>
                       </select>

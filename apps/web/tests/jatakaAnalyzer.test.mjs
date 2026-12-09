@@ -269,3 +269,47 @@ test("SAV house comparison custom rule and Kendra/Trikona/Dusthana group sums ev
   assert.ok(h1GtH6 && customH1GtH6);
   assert.equal(h1GtH6.status, customH1GtH6.status);
 });
+
+test("Relative placement from any planet, lord, or house evaluates accurately", () => {
+  const chart = srikChart;
+  const sun = chart.planets.find((p) => p.name === "Sun");
+  const mercury = chart.planets.find((p) => p.name === "Mercury");
+  assert.ok(sun && mercury);
+  const sunRasi = Math.floor(sun.fullLongitude / 30);
+  const mercuryRasi = Math.floor(mercury.fullLongitude / 30);
+  const expectedHouseFromSun = ((mercuryRasi - sunRasi + 12) % 12) + 1;
+
+  const h5Rasi = (chart.ascendant.rasiIndex + 4) % 12;
+  const saturn = chart.planets.find((p) => p.name === "Saturn");
+  assert.ok(saturn);
+  const satRasi = Math.floor(saturn.fullLongitude / 30);
+  const expectedSatFromH5 = ((satRasi - h5Rasi + 12) % 12) + 1;
+
+  const rules = [
+    {
+      id: "rel-sun",
+      name: "Mercury from Sun",
+      events: ["general"],
+      groups: [{ mode: "all", clauses: [{ field: "xchart:D1:D1:from-Sun:Mercury", value: expectedHouseFromSun, negate: false }] }],
+    },
+    {
+      id: "rel-h5",
+      name: "Saturn from H5",
+      events: ["general"],
+      groups: [{ mode: "all", clauses: [{ field: "xchart:D1:D1:from-H5:Saturn", value: expectedSatFromH5, negate: false }] }],
+    },
+  ];
+
+  const conditions = resolveAnalyzerConditions({ bhavaRules: {}, customRuleIds: ["rel-sun", "rel-h5"] }, rules, "general");
+  const res = evaluateJatakaConditions(
+    chart,
+    conditions,
+    rules,
+    "general",
+    { planetNaming: "sanskrit", rashiNaming: "sanskrit" },
+  );
+  const relSunItem = res.items.find((i) => i.id === "custom-rel-sun");
+  const relH5Item = res.items.find((i) => i.id === "custom-rel-h5");
+  assert.equal(relSunItem?.status, "pass", JSON.stringify(relSunItem));
+  assert.equal(relH5Item?.status, "pass", JSON.stringify(relH5Item));
+});

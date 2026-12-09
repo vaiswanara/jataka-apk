@@ -353,28 +353,44 @@ function parseSingleAtom(rawAtom: string): { clauses: CustomClause[]; multiGroup
     }
   }
 
-  // 5b. Placement from Reference Anchor: <Planet> from JR|JL|TR|TL|PR|PL|Ch|[DTP]9.L|[DTP]9.Ch in|notin H<n>
+  // 5b. Placement from Reference Anchor: <Planet|Lord> from JR|JL|TR|TL|PR|PL|Ch|<Planet>|<Lx>|<Hx>|[Chart.]<Anchor> in|notin H<n>
   const chandraMatch = /^([a-z0-9.]+)\s+from\s+([a-z0-9.]+)\s+(notin|not\s+in|in)\s+(h\d+)$/i.exec(body);
   if (chandraMatch) {
     const subjScoped = parseScopedToken(chandraMatch[1]);
     const planet = parsePlanet(subjScoped.token);
+    const subjLord = parseLord(subjScoped.token);
+    const subjCode = planet ?? (subjLord ? `L${subjLord}` : null);
     const anchorRaw = chandraMatch[2];
     const anchorScoped = parseScopedToken(anchorRaw);
     const anchorToken = anchorScoped.token.toLowerCase();
     const op = chandraMatch[3].toLowerCase();
     const negate = op !== "in";
     const house = parseHouse(chandraMatch[4]);
-    if (planet && house) {
+    if (subjCode && house) {
       if (anchorScoped.chart && (anchorToken === "l" || anchorToken === "lagna" || anchorToken === "ch" || anchorToken === "moon" || anchorToken === "chandra")) {
         const leftChart = subjScoped.chart ?? chart ?? "D1";
         const kind = anchorToken === "l" || anchorToken === "lagna" ? "from-lagna" : "from-ch";
-        return { clauses: [{ field: `xchart:${leftChart}:${anchorScoped.chart}:${kind}:${planet}`, value: house, negate }] };
+        return { clauses: [{ field: `xchart:${leftChart}:${anchorScoped.chart}:${kind}:${subjCode}`, value: house, negate }] };
       }
-      if (/^(jr|jl|tr|tl|pr|pl|ch|moon|chandra)$/i.test(anchorRaw)) {
+      if (planet && /^(jr|jl|tr|tl|pr|pl|ch|moon|chandra)$/i.test(anchorRaw)) {
         const field = (anchorToken === "jr" || anchorToken === "ch" || anchorToken === "moon" || anchorToken === "chandra")
           ? `classical:chandra:${planet}`
           : `classical:from-${anchorToken}:${planet}`;
         return { clauses: [withChart({ field, value: house, negate }, subjScoped.chart ?? chart)] };
+      }
+      const anchorPlanet = parsePlanet(anchorScoped.token);
+      const anchorLord = parseLord(anchorScoped.token);
+      const anchorHouse = parseHouse(anchorScoped.token);
+      const anchorCode =
+        (anchorToken === "l" || anchorToken === "lagna") ? "lagna"
+          : anchorPlanet ? anchorPlanet
+            : anchorLord ? `L${anchorLord}`
+              : anchorHouse ? `H${anchorHouse}`
+                : null;
+      if (anchorCode) {
+        const leftChart = subjScoped.chart ?? chart ?? "D1";
+        const rightChart = anchorScoped.chart ?? chart ?? "D1";
+        return { clauses: [{ field: `xchart:${leftChart}:${rightChart}:from-${anchorCode}:${subjCode}`, value: house, negate }] };
       }
     }
   }
@@ -833,6 +849,15 @@ export function formatClauseToFormula(clause: CustomClause): string | null {
     if (op === "in-house") return `${leftChart}.${subjText} ${neg ? "notin" : "in"} ${rightChart}.H${v}`;
     if (op === "from-lagna") return `${leftChart}.${subjText} from ${rightChart}.L ${neg ? "notin" : "in"} H${v}`;
     if (op === "from-ch") return `${leftChart}.${subjText} from ${rightChart}.Ch ${neg ? "notin" : "in"} H${v}`;
+    if (op.startsWith("from-")) {
+      const anchor = op.slice("from-".length);
+      const anchorText = /^(H|L)\d+$/.test(anchor) ? anchor : PLANET_SHORTHAND[anchor];
+      if (!anchorText) return null;
+      if (leftChart === "D1" && rightChart === "D1") {
+        return `${subjText} from ${anchorText} ${neg ? "notin" : "in"} H${v}`;
+      }
+      return `${leftChart}.${subjText} from ${rightChart}.${anchorText} ${neg ? "notin" : "in"} H${v}`;
+    }
     if (op === "aspects-house") return `${leftChart}.${subjText} ${neg ? "notaspects" : "aspects"} ${rightChart}.H${v}`;
     if (op === "aspects-planet") {
       const p2 = PLANET_SHORTHAND[String(v)];

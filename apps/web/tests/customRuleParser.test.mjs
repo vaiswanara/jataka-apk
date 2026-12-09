@@ -101,3 +101,21 @@ test("parseBulkCustomRules produces valid FinderCustomRule entries", () => {
   assert.equal(bulk.errors.length, 1);
   assert.equal(isCustomRuleList(bulk.rules), true);
 });
+
+test("parses and validates relative placement from any planet, lord, or house", () => {
+  const parsed = parseCustomRuleFormula("Me from Su in H2 AND L9 from L4 in H4 AND Sa from H5 notin H8");
+  assert.ok("groups" in parsed);
+  assert.equal(parsed.groups[0].clauses[0].field, "xchart:D1:D1:from-Sun:Mercury");
+  assert.equal(parsed.groups[0].clauses[0].value, 2);
+  assert.equal(parsed.groups[0].clauses[0].negate, false);
+  assert.equal(parsed.groups[0].clauses[1].field, "xchart:D1:D1:from-L4:L9");
+  assert.equal(parsed.groups[0].clauses[1].value, 4);
+  assert.equal(parsed.groups[0].clauses[1].negate, false);
+  assert.equal(parsed.groups[0].clauses[2].field, "xchart:D1:D1:from-H5:Saturn");
+  assert.equal(parsed.groups[0].clauses[2].value, 8);
+  assert.equal(parsed.groups[0].clauses[2].negate, true);
+
+  const bulk = parseBulkCustomRules("Vesi | Me from Su in H2\nCross | T1.Gu from D9.Su in H5", "general");
+  assert.equal(bulk.errors.length, 0);
+  assert.equal(isCustomRuleList(bulk.rules), true);
+});
