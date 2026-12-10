@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from "react";
-import { Code2, Save, Search, Settings, SlidersHorizontal, Sparkles } from "lucide-react";
+import { Code2, Download, Save, Search, Settings, SlidersHorizontal, Sparkles } from "lucide-react";
+import { importMuhurthaProfileFromUrl, syncAllMuhurthaProfiles } from "../lib/remotePresets";
 import { getAllCities, type City } from "../engine/cities";
 import { emptyBalaPerson, NAKSHATRAS, PADAS, type BalaPerson } from "../lib/bala";
 import { bhavaRuleConflict, RASHI_NAMES } from "../lib/sunriseBhavaRules";
@@ -120,9 +121,75 @@ export default function SunriseMuhurthaFinder({
   const [fromTime, setFromTime] = useState("06:00");
   const [toTime, setToTime] = useState("12:30");
   const [events, setEvents] = useState(readVisibleFinderEvents);
-  const [eventType, setEventType] = useState<SunriseEvent>(() => events.find(({ id }) => id === "general")?.id ?? events[0].id);
-  const [profiles, setProfiles] = useState<FinderProfile[]>(() => readEventProfiles(events.find(({ id }) => id === "general")?.id ?? events[0].id));
-  const [activeProfileId, setActiveProfileId] = useState<string>(() => readActiveProfileId(events.find(({ id }) => id === "general")?.id ?? events[0].id));
+  const [eventType, setEventType] = useState<SunriseEvent>(() => {
+    try {
+      const saved = localStorage.getItem("ejataka-muhurtha-active-event");
+      if (saved && events.some((ev) => ev.id === saved)) return saved as SunriseEvent;
+    } catch { /* ignore storage errors */ }
+    return (events.find(({ id }) => id === "preset")?.id ?? events.find(({ id }) => id === "general")?.id ?? events[0].id) as SunriseEvent;
+  });
+  const [profiles, setProfiles] = useState<FinderProfile[]>(() => readEventProfiles(eventType));
+  const [activeProfileId, setActiveProfileId] = useState<string>(() => readActiveProfileId(eventType));
+  const sharedImportDialog = useRef<HTMLDialogElement>(null);
+  const [pendingImportUrl, setPendingImportUrl] = useState<string | null>(null);
+  const [importTargetEventId, setImportTargetEventId] = useState<string>("general");
+  const [importingSharedUrl, setImportingSharedUrl] = useState(false);
+  const [importSharedError, setImportSharedError] = useState("");
+  const [syncStatusMsg, setSyncStatusMsg] = useState("");
+
+  function clearSharedUrlParam() {
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has("profileUrl")) return;
+    params.delete("profileUrl");
+    const nextQuery = params.toString();
+    const nextUrl = `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ""}${window.location.hash}`;
+    window.history.replaceState(null, "", nextUrl);
+  }
+
+  function closeSharedImportDialog() {
+    sharedImportDialog.current?.close();
+    setPendingImportUrl(null);
+    setImportSharedError("");
+    clearSharedUrlParam();
+  }
+
+  async function confirmSharedUrlImport(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!pendingImportUrl || importingSharedUrl) return;
+    setImportingSharedUrl(true);
+    setImportSharedError("");
+    try {
+      const res = await importMuhurthaProfileFromUrl(pendingImportUrl, importTargetEventId);
+      try { localStorage.setItem("ejataka-muhurtha-active-event", res.eventId); } catch {}
+      writeActiveProfileId(res.eventId, res.profileId);
+      setEventType(res.eventId);
+      setProfiles(readEventProfiles(res.eventId));
+      setActiveProfileId(res.profileId);
+      setEventOverrides((current) => ({
+        ...current,
+        [`${res.eventId}:${res.profileId}`]: readDefaultFinderOverrides(res.eventId, res.profileId),
+      }));
+      const targetLabel = getFinderEventLabel(events, res.eventId);
+      setSyncStatusMsg(`✓ Imported "${res.label}" into ${targetLabel}`);
+      setTimeout(() => setSyncStatusMsg(""), 4000);
+      closeSharedImportDialog();
+    } catch (err) {
+      setImportSharedError(err instanceof Error ? err.message : "Failed to import profile URL.");
+    } finally {
+      setImportingSharedUrl(false);
+    }
+  }
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const sharedUrl = params.get("profileUrl");
+    if (!sharedUrl) return;
+    const nonPresetEvents = readVisibleFinderEvents().filter((ev) => ev.id !== "preset");
+    setPendingImportUrl(sharedUrl);
+    setImportTargetEventId(nonPresetEvents.find((ev) => ev.id === "general")?.id ?? nonPresetEvents[0]?.id ?? "general");
+    setImportSharedError("");
+    sharedImportDialog.current?.showModal();
+  }, []);
   const [conditionSearchQuery, setConditionSearchQuery] = useState("");
   const [conditionActiveOnly, setConditionActiveOnly] = useState(false);
   const [dialogSnapshot, setDialogSnapshot] = useState<{
@@ -195,6 +262,7 @@ export default function SunriseMuhurthaFinder({
 
   function selectEvent(id: SunriseEvent) {
     setEventType(id);
+    try { localStorage.setItem("ejataka-muhurtha-active-event", id); } catch {}
     const eventProfs = readEventProfiles(id);
     setProfiles(eventProfs);
     const storedActive = readActiveProfileId(id);
@@ -571,7 +639,111 @@ export default function SunriseMuhurthaFinder({
         }}
         onUpdate={updateProfiles}
         onDelete={deleteProfile}
+        sharePage="muhurtha-finder"
+        copyTargetTopics={events.filter((ev) => ev.id !== "preset" && ev.id !== eventType)}
+        onCopyToTopic={(sourceProfile, targetEventId) => {
+          const destEvent = targetEventId as SunriseEvent;
+          const sourceConditions = readDefaultFinderOverrides(eventType, sourceProfile.id);
+          const targetProfiles = readEventProfiles(destEvent);
+          const baseLabel = sourceProfile.label.trim() || "Copied Profile";
+          const hasSameLabel = targetProfiles.some((p) => p.label.toLowerCase() === baseLabel.toLowerCase());
+          const nextLabel = hasSameLabel ? `${baseLabel} (Copy)` : baseLabel;
+          const newId = `profile-${Date.now()}`;
+          const nextProfile: FinderProfile = {
+            id: newId,
+            label: nextLabel,
+            ...(sourceProfile.author ? { author: sourceProfile.author } : {}),
+            ...(sourceProfile.description ? { description: sourceProfile.description } : {}),
+          };
+          saveFinderOverrides(destEvent, sourceConditions, newId);
+          writeEventProfiles(destEvent, [...targetProfiles, nextProfile]);
+          setEventOverrides((current) => ({
+            ...current,
+            [`${destEvent}:${newId}`]: sourceConditions,
+          }));
+        }}
+        onImportFromUrl={async (url, existingProfileId) => {
+          const res = await importMuhurthaProfileFromUrl(url, eventType, existingProfileId);
+          setProfiles(readEventProfiles(res.eventId));
+          setEventOverrides((current) => ({
+            ...current,
+            [`${res.eventId}:${res.profileId}`]: readDefaultFinderOverrides(res.eventId, res.profileId),
+          }));
+          if (!existingProfileId) {
+            selectProfile(res.profileId);
+          }
+        }}
+        onSyncAll={async () => {
+          const { updatedCount } = await syncAllMuhurthaProfiles(events.map((ev) => ev.id));
+          setProfiles(readEventProfiles(eventType));
+          setEventOverrides(readAllEventProfileOverrides(events));
+          return updatedCount;
+        }}
       />
+      {syncStatusMsg && (
+        <div className="ja-toast" role="status" aria-live="polite">
+          {syncStatusMsg}
+        </div>
+      )}
+      <dialog
+        ref={sharedImportDialog}
+        className="finder-condition-dialog ja-shared-import-dialog"
+        aria-labelledby="mf-muhurtha-shared-import-title"
+        onCancel={(e) => {
+          e.preventDefault();
+          if (!importingSharedUrl) closeSharedImportDialog();
+        }}
+      >
+        <form className="ja-shared-import-body" onSubmit={confirmSharedUrlImport}>
+          <div className="ja-shared-import-header">
+            <Download size={20} aria-hidden="true" />
+            <h2 id="mf-muhurtha-shared-import-title">Import Shared Profile</h2>
+          </div>
+          <p className="ja-shared-import-subtitle">
+            Choose which event/topic you want to save this shared Muhurtha profile into:
+          </p>
+          {pendingImportUrl && (
+            <p className="ja-shared-import-url">{pendingImportUrl}</p>
+          )}
+          <div className="ja-shared-import-fields">
+            <label className="ja-shared-import-field">
+              <span>Target Event / Topic</span>
+              <select
+                value={importTargetEventId}
+                onChange={(e) => {
+                  setImportTargetEventId(e.target.value);
+                  setImportSharedError("");
+                }}
+                disabled={importingSharedUrl}
+              >
+                {events
+                  .filter((ev) => ev.id !== "preset")
+                  .map((ev) => (
+                    <option key={ev.id} value={ev.id}>{ev.label}</option>
+                  ))}
+              </select>
+            </label>
+          </div>
+          {importSharedError && <p role="alert" className="finder-error">{importSharedError}</p>}
+          <div className="ja-shared-import-actions">
+            <button
+              type="button"
+              className="ja-shared-import-btn-secondary"
+              onClick={closeSharedImportDialog}
+              disabled={importingSharedUrl}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="ja-shared-import-btn-primary"
+              disabled={importingSharedUrl}
+            >
+              {importingSharedUrl ? "Importing..." : "Import Profile"}
+            </button>
+          </div>
+        </form>
+      </dialog>
       <SavedFinderSearchesDialog dialog={savedDialog} report={report} eventLabel={reportEventLabel} onLoad={loadSearch} />
       <FinderMasaDialog dialog={masaDialog} fromDate={from}
         place={cities.find(({ key }) => key === placeKey) ?? cities[0]}

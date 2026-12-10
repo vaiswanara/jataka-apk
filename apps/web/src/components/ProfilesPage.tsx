@@ -21,6 +21,7 @@ import { readAppSettings } from "../lib/settings";
 import { CLOUD_SYNC_CHANGE_EVENT, getCloudSyncStatus, syncWithGoogleDrive, type CloudSyncStatus } from "../lib/googleDriveSync";
 import MapLocationModal from "./MapLocationModal";
 import BirthDetailsModal from "./BirthDetailsModal";
+import ResearchProfilesTab from "./ResearchProfilesTab";
 import { type AppPageId, SunIcon, MarriageIcon } from "./Sidebar";
 import "../styles/profiles.css";
 
@@ -36,6 +37,7 @@ export default function ProfilesPage({
   onNavigatePage,
 }: ProfilesPageProps) {
   const [profiles, setProfiles] = useState<BirthProfile[]>(readBirthProfiles);
+  const [activeBookTab, setActiveBookTab] = useState<"birth" | "research">("birth");
   const [profileCategories, setProfileCategories] = useState<ProfileCategoryMeta[]>(
     readProfileCategories,
   );
@@ -476,291 +478,318 @@ export default function ProfilesPage({
 
       {/* Main Container */}
       <main className="profiles-main">
-        {/* Stats bar */}
-        <div className="profiles-stats-bar">
-          <div className="profiles-stat-chip">
-            <span>📖 Total Profiles:</span>
-            <strong>{stats.total}</strong>
-          </div>
-          <div className="profiles-stat-chip">
-            <span>👨‍👩‍👧‍👦 Family:</span>
-            <strong>{stats.family}</strong>
-          </div>
-          <div className="profiles-stat-chip">
-            <span>💍 Matchmaking:</span>
-            <strong>{stats.marriage}</strong>
-          </div>
-          <div className="profiles-stat-chip">
-            <span>💼 Clients:</span>
-            <strong>{stats.clients}</strong>
-          </div>
-          <div className="profiles-stat-chip">
-            <span>🤝 Friends:</span>
-            <strong>{stats.friends}</strong>
-          </div>
+        <div className="profiles-book-tabs" role="tablist" aria-label="Profile Book sections">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeBookTab === "birth"}
+            className={`profiles-book-tab ${activeBookTab === "birth" ? "active" : ""}`}
+            onClick={() => setActiveBookTab("birth")}
+          >
+            👤 Birth Profiles ({profiles.length})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeBookTab === "research"}
+            className={`profiles-book-tab ${activeBookTab === "research" ? "active" : ""}`}
+            onClick={() => setActiveBookTab("research")}
+          >
+            📚 Research Profiles
+          </button>
         </div>
 
-        {/* Toolbar & Search */}
-        <section className="profiles-toolbar-card" aria-label="Controls and filters">
-          <div className="profiles-search-row">
-            <div className="profiles-search-input-wrap">
-              <span className="profiles-search-icon" aria-hidden="true">
-                🔍
-              </span>
-              <input
-                type="text"
-                className="profiles-search-input"
-                placeholder="Search by name, place, or notes..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                aria-label="Search profiles"
-              />
-            </div>
-
-            <div className="profiles-action-buttons">
-              <button
-                type="button"
-                className="btn-add-profile"
-                onClick={handleAddNew}
-                title="Add a new birth profile"
-              >
-                <span>➕</span>
-                <span>Add Profile</span>
-              </button>
-
-              <button
-                type="button"
-                className="btn-profile-secondary"
-                onClick={handleExportJson}
-                title="Export all profiles to JSON backup file"
-              >
-                <span>📥</span>
-                <span>Export</span>
-              </button>
-
-              <button
-                type="button"
-                className="btn-profile-secondary"
-                onClick={() => fileInputRef.current?.click()}
-                title="Import profiles from JSON file"
-              >
-                <span>📤</span>
-                <span>Import</span>
-              </button>
-              <input
-                type="file"
-                ref={fileInputRef}
-                style={{ display: "none" }}
-                accept=".json"
-                onChange={handleFileUpload}
-              />
-            </div>
-          </div>
-
-          {/* Filters and Sort */}
-          <div className="profiles-filters-row">
-            <div className="profiles-category-pills">
-              <button
-                type="button"
-                className={`category-pill-btn ${categoryFilter === "all" ? "active" : ""}`}
-                onClick={() => setCategoryFilter("all")}
-              >
-                All ({profiles.length})
-              </button>
-
-              {profileCategories.map((info) => (
-                <button
-                  key={info.value}
-                  type="button"
-                  className={`category-pill-btn ${categoryFilter === info.value ? "active" : ""}`}
-                  onClick={() => setCategoryFilter(info.value)}
-                >
-                  <span>{info.icon}</span>
-                  <span>{info.label}</span>
-                </button>
-              ))}
-            </div>
-
-            <div className="profiles-sort-group">
-              <label htmlFor="gender-filter">Gender:</label>
-              <select
-                id="gender-filter"
-                className="profiles-sort-select"
-                value={genderFilter}
-                onChange={(e) => setGenderFilter(e.target.value)}
-              >
-                <option value="all">All Genders</option>
-                <option value="Male">Male</option>
-                <option value="Female">Female</option>
-              </select>
-
-              <label htmlFor="sort-by">Sort:</label>
-              <select
-                id="sort-by"
-                className="profiles-sort-select"
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as any)}
-              >
-                <option value="recent">Recently Added</option>
-                <option value="name">Name (A-Z)</option>
-                <option value="birth_asc">Age (Oldest First)</option>
-                <option value="birth_desc">Age (Youngest First)</option>
-              </select>
-            </div>
-          </div>
-        </section>
-
-        {/* Profiles Grid or Empty State */}
-        {filteredProfiles.length === 0 ? (
-          <div className="profiles-empty-state">
-            <div className="profiles-empty-icon" aria-hidden="true">
-              📜
-            </div>
-            <h2 className="profiles-empty-title">
-              {searchQuery || categoryFilter !== "all" || genderFilter !== "all"
-                ? "No matching profiles found"
-                : "Your Profile Book is Empty"}
-            </h2>
-            <p className="profiles-empty-desc">
-              {searchQuery || categoryFilter !== "all" || genderFilter !== "all"
-                ? "Try adjusting your search query or filters."
-                : "Click 'Add Profile' to save birth details of your family, friends, or clients."}
-            </p>
-            {!searchQuery && categoryFilter === "all" && (
-              <button
-                type="button"
-                className="btn-add-profile"
-                onClick={handleAddNew}
-                style={{ marginTop: "0.5rem" }}
-              >
-                <span>➕ Add First Profile</span>
-              </button>
-            )}
-          </div>
+        {activeBookTab === "research" ? (
+          <ResearchProfilesTab onNavigatePage={onNavigatePage} />
         ) : (
-          <div className="profiles-grid">
-            {filteredProfiles.map((profile) => {
-              const age = calculateAge(profile.date);
-              const astro = computeProfileAstroSummary(profile);
-              const catInfo = getProfileCategoryMeta(profile.category, profileCategories);
-              const placeLabel = profile.manualCoords
-                ? profile.placeName || "Custom Coordinates"
-                : cityByKey(profile.cityKey).name;
+          <>
+            {/* Stats bar */}
+            <div className="profiles-stats-bar">
+              <div className="profiles-stat-chip">
+                <span>📖 Total Profiles:</span>
+                <strong>{stats.total}</strong>
+              </div>
+              <div className="profiles-stat-chip">
+                <span>👨‍👩‍👧‍👦 Family:</span>
+                <strong>{stats.family}</strong>
+              </div>
+              <div className="profiles-stat-chip">
+                <span>💍 Matchmaking:</span>
+                <strong>{stats.marriage}</strong>
+              </div>
+              <div className="profiles-stat-chip">
+                <span>💼 Clients:</span>
+                <strong>{stats.clients}</strong>
+              </div>
+              <div className="profiles-stat-chip">
+                <span>🤝 Friends:</span>
+                <strong>{stats.friends}</strong>
+              </div>
+            </div>
 
-              const isFemale = profile.gender === "Female";
+            {/* Toolbar & Search */}
+            <section className="profiles-toolbar-card" aria-label="Controls and filters">
+              <div className="profiles-search-row">
+                <div className="profiles-search-input-wrap">
+                  <span className="profiles-search-icon" aria-hidden="true">
+                    🔍
+                  </span>
+                  <input
+                    type="text"
+                    className="profiles-search-input"
+                    placeholder="Search by name, place, or notes..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    aria-label="Search profiles"
+                  />
+                </div>
 
-              return (
-                <article key={profile.id} className="profile-card">
-                  <header className="profile-card-header">
-                    <div className="profile-avatar-title">
-                      <div
-                        className={`profile-avatar-circle ${isFemale ? "female" : "male"}`}
-                        title={profile.gender}
-                      >
-                        {isFemale ? "👩" : "👨"}
-                      </div>
-                      <div className="profile-name-group">
-                        <h3 className="profile-name-text">{profile.name}</h3>
-                        <div className="profile-tags-row">
-                          <span
-                            className="profile-category-badge"
-                            style={{
-                              backgroundColor: `${catInfo.color}15`,
-                              color: catInfo.color,
-                            }}
+                <div className="profiles-action-buttons">
+                  <button
+                    type="button"
+                    className="btn-add-profile"
+                    onClick={handleAddNew}
+                    title="Add a new birth profile"
+                  >
+                    <span>➕</span>
+                    <span>Add Profile</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="btn-profile-secondary"
+                    onClick={handleExportJson}
+                    title="Export all profiles to JSON backup file"
+                  >
+                    <span>📥</span>
+                    <span>Export</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="btn-profile-secondary"
+                    onClick={() => fileInputRef.current?.click()}
+                    title="Import profiles from JSON file"
+                  >
+                    <span>📤</span>
+                    <span>Import</span>
+                  </button>
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    style={{ display: "none" }}
+                    accept=".json"
+                    onChange={handleFileUpload}
+                  />
+                </div>
+              </div>
+
+              {/* Filters and Sort */}
+              <div className="profiles-filters-row">
+                <div className="profiles-category-pills">
+                  <button
+                    type="button"
+                    className={`category-pill-btn ${categoryFilter === "all" ? "active" : ""}`}
+                    onClick={() => setCategoryFilter("all")}
+                  >
+                    All ({profiles.length})
+                  </button>
+
+                  {profileCategories.map((info) => (
+                    <button
+                      key={info.value}
+                      type="button"
+                      className={`category-pill-btn ${categoryFilter === info.value ? "active" : ""}`}
+                      onClick={() => setCategoryFilter(info.value)}
+                    >
+                      <span>{info.icon}</span>
+                      <span>{info.label}</span>
+                    </button>
+                  ))}
+                </div>
+
+                <div className="profiles-sort-group">
+                  <label htmlFor="gender-filter">Gender:</label>
+                  <select
+                    id="gender-filter"
+                    className="profiles-sort-select"
+                    value={genderFilter}
+                    onChange={(e) => setGenderFilter(e.target.value)}
+                  >
+                    <option value="all">All Genders</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                  </select>
+
+                  <label htmlFor="sort-by">Sort:</label>
+                  <select
+                    id="sort-by"
+                    className="profiles-sort-select"
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value as any)}
+                  >
+                    <option value="recent">Recently Added</option>
+                    <option value="name">Name (A-Z)</option>
+                    <option value="birth_asc">Age (Oldest First)</option>
+                    <option value="birth_desc">Age (Youngest First)</option>
+                  </select>
+                </div>
+              </div>
+            </section>
+
+            {/* Profiles Grid or Empty State */}
+            {filteredProfiles.length === 0 ? (
+              <div className="profiles-empty-state">
+                <div className="profiles-empty-icon" aria-hidden="true">
+                  📜
+                </div>
+                <h2 className="profiles-empty-title">
+                  {searchQuery || categoryFilter !== "all" || genderFilter !== "all"
+                    ? "No matching profiles found"
+                    : "Your Profile Book is Empty"}
+                </h2>
+                <p className="profiles-empty-desc">
+                  {searchQuery || categoryFilter !== "all" || genderFilter !== "all"
+                    ? "Try adjusting your search query or filters."
+                    : "Click 'Add Profile' to save birth details of your family, friends, or clients."}
+                </p>
+                {!searchQuery && categoryFilter === "all" && (
+                  <button
+                    type="button"
+                    className="btn-add-profile"
+                    onClick={handleAddNew}
+                    style={{ marginTop: "0.5rem" }}
+                  >
+                    <span>➕ Add First Profile</span>
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="profiles-grid">
+                {filteredProfiles.map((profile) => {
+                  const age = calculateAge(profile.date);
+                  const astro = computeProfileAstroSummary(profile);
+                  const catInfo = getProfileCategoryMeta(profile.category, profileCategories);
+                  const placeLabel = profile.manualCoords
+                    ? profile.placeName || "Custom Coordinates"
+                    : cityByKey(profile.cityKey).name;
+
+                  const isFemale = profile.gender === "Female";
+
+                  return (
+                    <article key={profile.id} className="profile-card">
+                      <header className="profile-card-header">
+                        <div className="profile-avatar-title">
+                          <div
+                            className={`profile-avatar-circle ${isFemale ? "female" : "male"}`}
+                            title={profile.gender}
                           >
-                            {catInfo.icon} {catInfo.label}
+                            {isFemale ? "👩" : "👨"}
+                          </div>
+                          <div className="profile-name-group">
+                            <h3 className="profile-name-text">{profile.name}</h3>
+                            <div className="profile-tags-row">
+                              <span
+                                className="profile-category-badge"
+                                style={{
+                                  backgroundColor: `${catInfo.color}15`,
+                                  color: catInfo.color,
+                                }}
+                              >
+                                {catInfo.icon} {catInfo.label}
+                              </span>
+                              {age !== null && (
+                                <span className="profile-age-badge">{age} yrs</span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div style={{ display: "flex", gap: "0.25rem" }}>
+                          <button
+                            type="button"
+                            className="btn-card-icon-action"
+                            onClick={() => handleEdit(profile)}
+                            title="Edit profile"
+                            aria-label={`Edit ${profile.name}`}
+                          >
+                            ✏️
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-card-icon-action delete"
+                            onClick={() => handleDelete(profile)}
+                            title="Delete profile"
+                            aria-label={`Delete ${profile.name}`}
+                          >
+                            🗑️
+                          </button>
+                        </div>
+                      </header>
+
+                      <div className="profile-card-details">
+                        <div className="profile-detail-line">
+                          <span className="profile-detail-icon">📅</span>
+                          <span>
+                            <strong>{displayBirthDate(profile.date)}</strong> at{" "}
+                            {profile.time.slice(0, 5)}
                           </span>
-                          {age !== null && (
-                            <span className="profile-age-badge">{age} yrs</span>
-                          )}
+                        </div>
+
+                        <div className="profile-detail-line">
+                          <span className="profile-detail-icon">📍</span>
+                          <span title={placeLabel}>{placeLabel}</span>
                         </div>
                       </div>
-                    </div>
 
-                    <div style={{ display: "flex", gap: "0.25rem" }}>
-                      <button
-                        type="button"
-                        className="btn-card-icon-action"
-                        onClick={() => handleEdit(profile)}
-                        title="Edit profile"
-                        aria-label={`Edit ${profile.name}`}
-                      >
-                        ✏️
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-card-icon-action delete"
-                        onClick={() => handleDelete(profile)}
-                        title="Delete profile"
-                        aria-label={`Delete ${profile.name}`}
-                      >
-                        🗑️
-                      </button>
-                    </div>
-                  </header>
+                      {/* Astro Badge (Moon Rashi & Nakshatra) */}
+                      {astro && (
+                        <div className="profile-astro-card-badge" title="Moon Sign & Nakshatra">
+                          <span className="astro-badge-moon">
+                            <span>🌙</span>
+                            <span>{astro.rashiName}</span>
+                          </span>
+                          <span className="astro-badge-nak">
+                            {astro.nakshatraName} - {astro.pada}
+                          </span>
+                        </div>
+                      )}
 
-                  <div className="profile-card-details">
-                    <div className="profile-detail-line">
-                      <span className="profile-detail-icon">📅</span>
-                      <span>
-                        <strong>{displayBirthDate(profile.date)}</strong> at{" "}
-                        {profile.time.slice(0, 5)}
-                      </span>
-                    </div>
+                      {/* Personal notes if present */}
+                      {profile.notes && (
+                        <div className="profile-notes-box" title={profile.notes}>
+                          "{profile.notes}"
+                        </div>
+                      )}
 
-                    <div className="profile-detail-line">
-                      <span className="profile-detail-icon">📍</span>
-                      <span title={placeLabel}>{placeLabel}</span>
-                    </div>
-                  </div>
+                      {/* Actions Footer */}
+                      <footer className="profile-card-footer">
+                        <button
+                          type="button"
+                          className="btn-open-jataka"
+                          onClick={() => handleOpenJataka(profile)}
+                          title="Open full horoscope chart for this person"
+                        >
+                          <SunIcon />
+                          <span>View Jataka</span>
+                        </button>
 
-                  {/* Astro Badge (Moon Rashi & Nakshatra) */}
-                  {astro && (
-                    <div className="profile-astro-card-badge" title="Moon Sign & Nakshatra">
-                      <span className="astro-badge-moon">
-                        <span>🌙</span>
-                        <span>{astro.rashiName}</span>
-                      </span>
-                      <span className="astro-badge-nak">
-                        {astro.nakshatraName} - {astro.pada}
-                      </span>
-                    </div>
-                  )}
-
-                  {/* Personal notes if present */}
-                  {profile.notes && (
-                    <div className="profile-notes-box" title={profile.notes}>
-                      "{profile.notes}"
-                    </div>
-                  )}
-
-                  {/* Actions Footer */}
-                  <footer className="profile-card-footer">
-                    <button
-                      type="button"
-                      className="btn-open-jataka"
-                      onClick={() => handleOpenJataka(profile)}
-                      title="Open full horoscope chart for this person"
-                    >
-                      <SunIcon />
-                      <span>View Jataka</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      className="btn-use-matchmaking"
-                      onClick={() => handleMatchDirect(profile)}
-                      title={`Match as ${isFemale ? "Bride" : "Groom"} in Marriage Matching`}
-                    >
-                      <MarriageIcon />
-                      <span>Match ({isFemale ? "Bride" : "Groom"})</span>
-                    </button>
-                  </footer>
-                </article>
-              );
-            })}
-          </div>
+                        <button
+                          type="button"
+                          className="btn-use-matchmaking"
+                          onClick={() => handleMatchDirect(profile)}
+                          title={`Match as ${isFemale ? "Bride" : "Groom"} in Marriage Matching`}
+                        >
+                          <MarriageIcon />
+                          <span>Match ({isFemale ? "Bride" : "Groom"})</span>
+                        </button>
+                      </footer>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </>
         )}
       </main>
 

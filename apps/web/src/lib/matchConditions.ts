@@ -172,7 +172,7 @@ export function readActiveMatchTopicId(topics: MatchTopic[]): string {
     const saved = localStorage.getItem(MATCH_ACTIVE_TOPIC_STORAGE_KEY);
     if (saved && topics.some((t) => t.id === saved)) return saved;
   } catch { /* ignore storage errors */ }
-  return topics[0]?.id ?? "general";
+  return topics.find((t) => t.id === "preset")?.id ?? topics[0]?.id ?? "general";
 }
 
 export function writeActiveMatchTopicId(id: string) {
@@ -188,6 +188,10 @@ export interface MatchProfile {
   classicalSource?: string;
   description?: string;
   isBuiltIn?: boolean;
+  sourceUrl?: string;
+  sourceKind?: "github" | "gdrive" | "shared";
+  author?: string;
+  updatedAt?: string;
   rules: MatchMarriageRules;
   brideBhavaRules?: BhavaSelections;
   groomBhavaRules?: BhavaSelections;

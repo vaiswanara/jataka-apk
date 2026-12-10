@@ -35,6 +35,7 @@ import {
   mergeAnalyzerRulesForProfile,
   previewJatakaCustomRule,
   readAnalyzerActiveProfileId,
+  readAnalyzerActiveTopicId,
   readAnalyzerCustomRules,
   readAnalyzerOverrides,
   readAnalyzerProfiles,
@@ -44,6 +45,7 @@ import {
   saveAnalyzerOverrides,
   SUTRA_PRESET_TEMPLATES,
   writeAnalyzerActiveProfileId,
+  writeAnalyzerActiveTopicId,
   writeAnalyzerCustomRules,
   writeAnalyzerProfiles,
   writeAnalyzerTopics,
@@ -145,7 +147,7 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
   const [topics, setTopics] = useState<AnalyzerTopic[]>(readAnalyzerTopics);
   const [topicId, setTopicId] = useState<string>(() => {
     const initial = readAnalyzerTopics();
-    return initial.find((t) => t.id === "preset")?.id ?? initial[0].id;
+    return readAnalyzerActiveTopicId(initial);
   });
   const [profiles, setProfiles] = useState<FinderProfile[]>(() => readAnalyzerProfiles(topicId));
   const [activeProfileId, setActiveProfileId] = useState<string>(() => readAnalyzerActiveProfileId(topicId));
@@ -288,6 +290,7 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
     setImportSharedError("");
     try {
       const res = await importJatakaProfileFromUrl(pendingImportUrl, targetId);
+      writeAnalyzerActiveTopicId(res.topicId);
       writeAnalyzerActiveProfileId(res.topicId, res.profileId);
       setTopicId(res.topicId);
       setProfiles(readAnalyzerProfiles(res.topicId));
@@ -353,6 +356,7 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
 
   function selectTopic(id: string) {
     setTopicId(id);
+    writeAnalyzerActiveTopicId(id);
     const nextProfiles = readAnalyzerProfiles(id);
     setProfiles(nextProfiles);
     const storedActive = readAnalyzerActiveProfileId(id);
@@ -2260,6 +2264,27 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
         onSyncAll={async () => {
           const { updatedCount } = await syncAllGithubProfiles();
           return updatedCount;
+        }}
+        copyTargetTopics={topics.filter((t) => t.id !== "preset" && t.id !== topicId)}
+        onCopyToTopic={(sourceProfile, targetTopicId) => {
+          const sourceConditions = readAnalyzerOverrides(topicId, sourceProfile.id);
+          const targetProfiles = readAnalyzerProfiles(targetTopicId);
+          const baseLabel = sourceProfile.label.trim() || "Copied Profile";
+          const hasSameLabel = targetProfiles.some((p) => p.label.toLowerCase() === baseLabel.toLowerCase());
+          const nextLabel = hasSameLabel ? `${baseLabel} (Copy)` : baseLabel;
+          const newId = `profile-${Date.now()}`;
+          const nextProfile: FinderProfile = {
+            id: newId,
+            label: nextLabel,
+            ...(sourceProfile.author ? { author: sourceProfile.author } : {}),
+            ...(sourceProfile.description ? { description: sourceProfile.description } : {}),
+          };
+          saveAnalyzerOverrides(targetTopicId, sourceConditions, newId);
+          writeAnalyzerProfiles(targetTopicId, [...targetProfiles, nextProfile]);
+          setTopicOverrides((prev) => ({
+            ...prev,
+            [`${targetTopicId}:${newId}`]: sourceConditions,
+          }));
         }}
       />
 

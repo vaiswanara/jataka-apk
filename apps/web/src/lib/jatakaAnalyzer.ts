@@ -95,6 +95,7 @@ export interface AnalyzerTopic {
 }
 
 const TOPICS_STORAGE_KEY = "ejataka-jataka-analyzer-topics";
+const ACTIVE_TOPIC_STORAGE_KEY = "ejataka-jataka-analyzer-active-topic";
 const PROFILES_KEY_PREFIX = "ejataka-jataka-analyzer-profiles:";
 const ACTIVE_PROFILE_KEY_PREFIX = "ejataka-jataka-analyzer-active-profile:";
 const CONDITIONS_KEY_PREFIX = "ejataka-jataka-analyzer-conditions:";
@@ -360,6 +361,20 @@ export function readAnalyzerTopics(): AnalyzerTopic[] {
 
 export function writeAnalyzerTopics(topics: AnalyzerTopic[]) {
   localStorage.setItem(TOPICS_STORAGE_KEY, JSON.stringify(topics));
+}
+
+export function readAnalyzerActiveTopicId(topics: AnalyzerTopic[]): string {
+  try {
+    const saved = localStorage.getItem(ACTIVE_TOPIC_STORAGE_KEY);
+    if (saved && topics.some((t) => t.id === saved)) return saved;
+  } catch { /* ignore storage errors */ }
+  return topics.find((t) => t.id === "preset")?.id ?? topics[0]?.id ?? "preset";
+}
+
+export function writeAnalyzerActiveTopicId(id: string) {
+  try {
+    localStorage.setItem(ACTIVE_TOPIC_STORAGE_KEY, id);
+  } catch { /* ignore storage errors */ }
 }
 
 export function addAnalyzerTopic(topics: AnalyzerTopic[], label: string): { topic: AnalyzerTopic; topics: AnalyzerTopic[]; conditions: FinderConditionOverrides } {

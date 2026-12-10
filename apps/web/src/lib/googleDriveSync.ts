@@ -516,7 +516,7 @@ export async function syncWithGoogleDrive(options?: { interactive?: boolean }): 
 
       return {
         ok: true,
-        message: `Synced ${profilesCount} profile(s) with Google Drive.`,
+        message: `Synced ${profilesCount} birth profile(s) & all research profiles with Google Drive.`,
         profilesCount,
         lastSyncedAt: syncedAt,
       };

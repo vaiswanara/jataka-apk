@@ -59,6 +59,40 @@ export default defineConfig({
       },
     },
     {
+      name: "google-drive-profile-proxy",
+      configureServer(server) {
+        server.middlewares.use(async (req, res, next) => {
+          if (!req.url || !req.url.startsWith("/api/fetch-profile")) return next();
+          const reqUrl = new URL(req.url, "http://localhost");
+          const fileId = (reqUrl.searchParams.get("id") || "").trim();
+          res.setHeader("Content-Type", "application/json; charset=utf-8");
+          if (!/^[a-zA-Z0-9_-]{10,120}$/.test(fileId)) {
+            res.statusCode = 400;
+            res.end(JSON.stringify({ error: "Invalid or missing Google Drive file ID." }));
+            return;
+          }
+          try {
+            const upstream = await fetch(`https://drive.google.com/uc?export=download&id=${encodeURIComponent(fileId)}`, {
+              redirect: "follow",
+              headers: { "User-Agent": "e-Jataka-Profile-Importer/1.0" },
+            });
+            if (!upstream.ok) {
+              res.statusCode = upstream.status === 404 ? 404 : 502;
+              res.end(JSON.stringify({ error: `Google Drive returned ${upstream.status} ${upstream.statusText}.` }));
+              return;
+            }
+            const text = await upstream.text();
+            const parsed = JSON.parse(text);
+            res.statusCode = 200;
+            res.end(JSON.stringify(parsed));
+          } catch (err) {
+            res.statusCode = 502;
+            res.end(JSON.stringify({ error: err instanceof Error ? err.message : "Failed to fetch from Google Drive." }));
+          }
+        });
+      },
+    },
+    {
       name: "generate-version-json",
       configureServer(server) {
         server.middlewares.use((req, res, next) => {

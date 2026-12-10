@@ -1,6 +1,7 @@
-import { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useMemo, useEffect, useRef, type FormEvent } from "react";
 import {
   Code2,
+  Download,
   Settings,
   Search,
   Users,
@@ -8,6 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
+import { importMatchProfileFromUrl, syncAllMatchProfiles } from "../lib/remotePresets";
 import { cityByKey, getAllCities, type City } from "../engine/cities";
 import { calculateJataka, type DetailedPlanetPosition, type MahadashaPeriod } from "../lib/jataka";
 import { readAppSettings, formatRashiName } from "../lib/settings";
@@ -515,6 +517,93 @@ export default function MatchFinderPage({
     }
   };
 
+  const mfSharedImportDialog = useRef<HTMLDialogElement>(null);
+  const [mfPendingImportUrl, setMfPendingImportUrl] = useState<string | null>(null);
+  const [mfImportTargetTopicId, setMfImportTargetTopicId] = useState<string>("general");
+  const [mfImportNewTopicName, setMfImportNewTopicName] = useState("");
+  const [mfImportingSharedUrl, setMfImportingSharedUrl] = useState(false);
+  const [mfImportSharedError, setMfImportSharedError] = useState("");
+  const [mfSyncStatusMsg, setMfSyncStatusMsg] = useState("");
+
+  function clearMfSharedUrlParam() {
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has("profileUrl")) return;
+    params.delete("profileUrl");
+    const nextQuery = params.toString();
+    const nextUrl = `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ""}${window.location.hash}`;
+    window.history.replaceState(null, "", nextUrl);
+  }
+
+  function closeMfSharedImportDialog() {
+    mfSharedImportDialog.current?.close();
+    setMfPendingImportUrl(null);
+    setMfImportNewTopicName("");
+    setMfImportSharedError("");
+    clearMfSharedUrlParam();
+  }
+
+  async function confirmMfSharedUrlImport(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!mfPendingImportUrl || mfImportingSharedUrl) return;
+    let targetId = mfImportTargetTopicId;
+    let targetLabel = topics.find((t) => t.id === targetId)?.label ?? "General";
+
+    if (targetId === "__new__") {
+      const trimmedName = mfImportNewTopicName.trim();
+      if (!trimmedName) {
+        setMfImportSharedError("Enter a name for the new topic.");
+        return;
+      }
+      if (topics.some((t) => t.label.toLowerCase() === trimmedName.toLowerCase())) {
+        setMfImportSharedError("A topic with that name already exists.");
+        return;
+      }
+      const created = addMatchTopic(topics, trimmedName);
+      setTopics(created.topics);
+      targetId = created.topic.id;
+      targetLabel = created.topic.label;
+    }
+
+    setMfImportingSharedUrl(true);
+    setMfImportSharedError("");
+    try {
+      const res = await importMatchProfileFromUrl(mfPendingImportUrl, targetId);
+      const nextList = readMatchProfiles(res.topicId);
+      setActiveTopicId(res.topicId);
+      writeActiveMatchTopicId(res.topicId);
+      setProfiles(nextList);
+      setActiveProfileId(res.profileId);
+      writeActiveMatchProfileId(res.profileId, res.topicId);
+      const found = nextList.find((p) => p.id === res.profileId);
+      if (found) {
+        setMarriageRules(JSON.parse(JSON.stringify(found.rules)));
+        setBrideBhavaRules(JSON.parse(JSON.stringify(found.brideBhavaRules || {})));
+        setGroomBhavaRules(JSON.parse(JSON.stringify(found.groomBhavaRules || {})));
+        setBothBhavaRules(JSON.parse(JSON.stringify(found.bothBhavaRules || {})));
+        if (found.customRules) setCustomRules(JSON.parse(JSON.stringify(found.customRules)));
+      }
+      setMfSyncStatusMsg(`✓ Imported "${res.label}" into ${targetLabel}`);
+      setTimeout(() => setMfSyncStatusMsg(""), 4000);
+      closeMfSharedImportDialog();
+    } catch (err) {
+      setMfImportSharedError(err instanceof Error ? err.message : "Failed to import profile URL.");
+    } finally {
+      setMfImportingSharedUrl(false);
+    }
+  }
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const sharedUrl = params.get("profileUrl");
+    if (!sharedUrl) return;
+    const nonPresetTopics = readMatchTopics().filter((t) => t.id !== "preset");
+    setMfPendingImportUrl(sharedUrl);
+    setMfImportTargetTopicId(nonPresetTopics.find((t) => t.id === "general")?.id ?? nonPresetTopics[0]?.id ?? "__new__");
+    setMfImportNewTopicName("");
+    setMfImportSharedError("");
+    mfSharedImportDialog.current?.showModal();
+  }, []);
+
   // Profile selection and management handlers (identical to Muhurtha Finder)
   const handleSelectProfile = (profileId: string) => {
     setActiveProfileId(profileId);
@@ -533,6 +622,7 @@ export default function MatchFinderPage({
   };
 
   const handleAddProfile = (name: string, copyFromId: string) => {
+    if (activeTopicId === "preset") return;
     const sourceProfile = profiles.find((p) => p.id === copyFromId) || profiles[0];
     const newProfile: MatchProfile = {
       id: `custom-profile-${Date.now()}`,
@@ -593,6 +683,7 @@ export default function MatchFinderPage({
   };
 
   const handleImportProfile = (importedProfile: MatchProfile) => {
+    if (activeTopicId === "preset") return;
     const updated = [...profiles, importedProfile];
     setProfiles(updated);
     writeMatchProfiles(updated, activeTopicId);
@@ -2304,8 +2395,129 @@ export default function MatchFinderPage({
             onUpdate={handleUpdateProfiles}
             onDelete={handleDeleteProfile}
             onImport={handleImportProfile}
+            copyTargetTopics={topics.filter((t) => t.id !== "preset" && t.id !== activeTopicId)}
+            onCopyToTopic={(sourceProfile, targetTopicId) => {
+              const targetProfiles = readMatchProfiles(targetTopicId);
+              const baseName = sourceProfile.name.trim() || "Copied Profile";
+              const hasSame = targetProfiles.some((p) => p.name.toLowerCase() === baseName.toLowerCase());
+              const nextName = hasSame ? `${baseName} (Copy)` : baseName;
+              const copied: MatchProfile = {
+                ...JSON.parse(JSON.stringify(sourceProfile)),
+                id: `custom-profile-${Date.now()}`,
+                name: nextName,
+                isBuiltIn: false,
+                sourceUrl: undefined,
+                sourceKind: undefined,
+              };
+              writeMatchProfiles([...targetProfiles, copied], targetTopicId);
+              if (typeof window !== "undefined") {
+                window.dispatchEvent(new Event("ejataka-match-profiles-changed"));
+              }
+            }}
+            onImportFromUrl={async (url, existingProfileId) => {
+              const res = await importMatchProfileFromUrl(url, activeTopicId, existingProfileId);
+              const nextProfiles = readMatchProfiles(res.topicId);
+              setProfiles(nextProfiles);
+              if (!existingProfileId) {
+                handleSelectProfile(res.profileId);
+              } else if (res.profileId === activeProfileId) {
+                const updated = nextProfiles.find((p) => p.id === res.profileId);
+                if (updated) {
+                  setMarriageRules(updated.rules);
+                  setBrideBhavaRules(updated.brideBhavaRules || {});
+                  setGroomBhavaRules(updated.groomBhavaRules || {});
+                  setBothBhavaRules(updated.bothBhavaRules || {});
+                  if (updated.customRules) setCustomRules(updated.customRules);
+                }
+              }
+            }}
+            onSyncAll={async () => {
+              const { updatedCount } = await syncAllMatchProfiles(topics.map((t) => t.id));
+              setProfiles(readMatchProfiles(activeTopicId));
+              return updatedCount;
+            }}
           />
         )}
+
+        {mfSyncStatusMsg && (
+          <div className="ja-toast" role="status" aria-live="polite">
+            {mfSyncStatusMsg}
+          </div>
+        )}
+
+        <dialog
+          ref={mfSharedImportDialog}
+          className="finder-condition-dialog ja-shared-import-dialog"
+          aria-labelledby="mf-shared-import-title"
+          onCancel={(e) => {
+            e.preventDefault();
+            if (!mfImportingSharedUrl) closeMfSharedImportDialog();
+          }}
+        >
+          <form className="ja-shared-import-body" onSubmit={confirmMfSharedUrlImport}>
+            <div className="ja-shared-import-header">
+              <Download size={20} aria-hidden="true" />
+              <h2 id="mf-shared-import-title">Import Shared Profile</h2>
+            </div>
+            <p className="ja-shared-import-subtitle">
+              Choose which topic you want to save this shared Match Finder profile into:
+            </p>
+            {mfPendingImportUrl && (
+              <p className="ja-shared-import-url">{mfPendingImportUrl}</p>
+            )}
+            <div className="ja-shared-import-fields">
+              <label className="ja-shared-import-field">
+                <span>Target Topic</span>
+                <select
+                  value={mfImportTargetTopicId}
+                  onChange={(e) => {
+                    setMfImportTargetTopicId(e.target.value);
+                    setMfImportSharedError("");
+                  }}
+                  disabled={mfImportingSharedUrl}
+                >
+                  {topics
+                    .filter((t) => t.id !== "preset")
+                    .map((t) => (
+                      <option key={t.id} value={t.id}>{t.label}</option>
+                    ))}
+                  <option value="__new__">+ Create New Topic...</option>
+                </select>
+              </label>
+              {mfImportTargetTopicId === "__new__" && (
+                <label className="ja-shared-import-field">
+                  <span>New Topic Name</span>
+                  <input
+                    value={mfImportNewTopicName}
+                    onChange={(e) => setMfImportNewTopicName(e.target.value)}
+                    maxLength={80}
+                    placeholder="e.g. Custom Matching Rules..."
+                    disabled={mfImportingSharedUrl}
+                    required
+                  />
+                </label>
+              )}
+            </div>
+            {mfImportSharedError && <p role="alert" className="finder-error">{mfImportSharedError}</p>}
+            <div className="ja-shared-import-actions">
+              <button
+                type="button"
+                className="ja-shared-import-btn-secondary"
+                onClick={closeMfSharedImportDialog}
+                disabled={mfImportingSharedUrl}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="ja-shared-import-btn-primary"
+                disabled={mfImportingSharedUrl}
+              >
+                {mfImportingSharedUrl ? "Importing..." : "Import Profile"}
+              </button>
+            </div>
+          </form>
+        </dialog>
 
         <AnalyzerTopicManager
           dialog={topicManagerRef}

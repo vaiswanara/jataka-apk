@@ -2566,3 +2566,87 @@
   opacity: 0.6;
   cursor: not-allowed;
 }
+
+.finder-profile-url-tip {
+  margin: 0.15rem 0 0;
+  font-size: 0.8rem;
+  color: #475569;
+  line-height: 1.4;
+}
+
+.finder-profile-meta {
+  margin-top: 0.2rem;
+  font-size: 0.78rem;
+  color: #64748b;
+  line-height: 1.35;
+}
+
+.finder-saved-list li.finder-profile-row-copying {
+  flex-wrap: wrap;
+}
+
+.finder-profile-copy-inline {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.45rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+
+.finder-profile-copy-label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #334155;
+  white-space: nowrap;
+}
+
+.finder-profile-copy-inline select {
+  flex: 1 1 auto;
+  min-width: 8rem;
+  max-width: 16rem;
+  height: 2.1rem;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 0.85rem;
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.finder-profile-copy-save,
+.finder-profile-copy-cancel {
+  height: 2.1rem;
+  padding: 0 0.85rem;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.finder-profile-copy-save {
+  border: 1px solid #1d4ed8;
+  background: #1d4ed8;
+  color: #ffffff;
+}
+
+.finder-profile-copy-save:hover {
+  background: #1e40af;
+}
+
+.finder-profile-copy-cancel {
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+}
+
+.finder-profile-copy-cancel:hover {
+  background: #f1f5f9;
+}

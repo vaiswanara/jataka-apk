@@ -447,13 +447,91 @@ export async function syncRemotePresets(force = false): Promise<{ updatedCount: 
   }
 }
 
+export function extractGoogleDriveFileId(rawUrl: string): string | null {
+  const trimmed = rawUrl.trim();
+  if (!/^https?:\/\/(drive|docs)\.google\.com\//i.test(trimmed)) return null;
+  const pathMatch = /\/(?:file\/)?d\/([a-zA-Z0-9_-]{10,120})/i.exec(trimmed);
+  if (pathMatch) return pathMatch[1];
+  try {
+    const u = new URL(trimmed);
+    const idParam = u.searchParams.get("id");
+    if (idParam && /^[a-zA-Z0-9_-]{10,120}$/.test(idParam)) return idParam;
+  } catch {}
+  return null;
+}
+
 export function normalizeGithubRawUrl(rawUrl: string): string {
   const trimmed = rawUrl.trim();
   const ghBlob = /^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/(.+)$/i.exec(trimmed);
   if (ghBlob) {
     return `https://raw.githubusercontent.com/${ghBlob[1]}/${ghBlob[2]}/${ghBlob[3]}`;
   }
+  const driveId = extractGoogleDriveFileId(trimmed);
+  if (driveId) {
+    return `https://drive.google.com/file/d/${driveId}/view`;
+  }
   return trimmed;
+}
+
+async function fetchProfileJsonFromUrl(
+  rawUrl: string,
+): Promise<{ data: unknown; url: string; driveId: string | null }> {
+  const driveId = extractGoogleDriveFileId(rawUrl);
+  const url = normalizeGithubRawUrl(rawUrl);
+  if (!/^https?:\/\//i.test(url)) {
+    throw new Error("Please enter a valid http(s), GitHub, or Google Drive URL.");
+  }
+
+  const fetchTarget = driveId
+    ? `/api/fetch-profile?id=${encodeURIComponent(driveId)}`
+    : url;
+
+  const res = await fetch(fetchTarget, { cache: "no-store" });
+  if (!res.ok) {
+    if (driveId) {
+      let errMsg = `Failed to fetch Google Drive profile (${res.status}).`;
+      try {
+        const errBody = await res.json();
+        if (isRecord(errBody) && typeof errBody.error === "string") errMsg = errBody.error;
+      } catch {
+        if (res.status === 404) {
+          errMsg = "Google Drive proxy (/api/fetch-profile) is not available on this host.";
+        }
+      }
+      throw new Error(errMsg);
+    }
+    throw new Error(`Failed to fetch profile (${res.status} ${res.statusText}).`);
+  }
+  const data: unknown = await res.json();
+  return { data, url, driveId };
+}
+
+function detectProfileModuleName(data: unknown): string | null {
+  if (!isRecord(data)) return null;
+  if (data.type === "jataka-analyzer-single-profile" || data.type === "jataka-analyzer-profile") {
+    return "Jataka Analyzer";
+  }
+  if (data.type === "muhurtha-single-profile") {
+    return "Muhurtha Finder";
+  }
+  if (
+    data.type === "match-finder-profile"
+    || (isRecord(data.profile) && isRecord(data.profile.rules))
+    || isRecord(data.rules)
+  ) {
+    return "Match Finder";
+  }
+  return null;
+}
+
+function profileMismatchError(data: unknown, expectedModule: string, fallback: string): Error {
+  const actualModule = detectProfileModuleName(data);
+  if (actualModule && actualModule !== expectedModule) {
+    return new Error(
+      `This profile is for ${actualModule}, not ${expectedModule}. Please import it in ${actualModule}.`,
+    );
+  }
+  return new Error(fallback);
 }
 
 export async function importJatakaProfileFromUrl(
@@ -461,16 +539,7 @@ export async function importJatakaProfileFromUrl(
   targetTopicId = "preset",
   existingProfileId?: string,
 ): Promise<{ topicId: string; profileId: string; label: string }> {
-  const url = normalizeGithubRawUrl(rawUrl);
-  if (!/^https?:\/\//i.test(url)) {
-    throw new Error("Please enter a valid http(s) or GitHub raw JSON URL.");
-  }
-
-  const res = await fetch(url, { cache: "no-store" });
-  if (!res.ok) {
-    throw new Error(`Failed to fetch profile (${res.status} ${res.statusText}).`);
-  }
-  const data: unknown = await res.json();
+  const { data, url, driveId } = await fetchProfileJsonFromUrl(rawUrl);
   if (
     !isRecord(data)
     || (data.type !== "jataka-analyzer-single-profile" && data.type !== "jataka-analyzer-profile")
@@ -479,7 +548,7 @@ export async function importJatakaProfileFromUrl(
     || !data.profile.label.trim()
     || !isRecord(data.conditions)
   ) {
-    throw new Error("Invalid Jataka Analyzer profile JSON at that URL.");
+    throw profileMismatchError(data, "Jataka Analyzer", "Invalid Jataka Analyzer profile JSON at that URL.");
   }
 
   const incomingRules = Array.isArray(data.customRules)
@@ -505,11 +574,22 @@ export async function importJatakaProfileFromUrl(
       ? `gh-${data.profile.id.trim()}`
       : `gh-${Date.now()}`);
 
+  const author = typeof data.profile.author === "string" && data.profile.author.trim() ? data.profile.author.trim() : undefined;
+  const description = typeof data.profile.description === "string" && data.profile.description.trim() ? data.profile.description.trim() : undefined;
+  const updatedAt = typeof data.profile.updatedAt === "string" && data.profile.updatedAt.trim()
+    ? data.profile.updatedAt.trim()
+    : typeof data.updatedAt === "string" && data.updatedAt.trim()
+      ? data.updatedAt.trim()
+      : undefined;
+
   const nextProfile = {
     id: profileId,
     label: rawLabel,
     sourceUrl: url,
-    sourceKind: "github" as const,
+    sourceKind: driveId ? ("gdrive" as const) : ("github" as const),
+    ...(author ? { author } : {}),
+    ...(description ? { description } : {}),
+    ...(updatedAt ? { updatedAt } : {}),
   };
 
   const updatedProfiles = existingProfiles.some((p) => p.id === profileId)
@@ -545,12 +625,13 @@ export async function importJatakaProfileFromUrl(
   return { topicId, profileId, label: rawLabel };
 }
 
-export async function syncAllGithubProfiles(topicIds: string[] = ["preset", "general"]): Promise<{ updatedCount: number }> {
+export async function syncAllGithubProfiles(topicIds?: string[]): Promise<{ updatedCount: number }> {
   let updatedCount = 0;
   const remoteRes = await syncRemotePresets(true);
   updatedCount += remoteRes.updatedCount;
 
-  for (const tid of topicIds) {
+  const targetTopics = topicIds ?? readAnalyzerTopics().map((t) => t.id);
+  for (const tid of targetTopics) {
     const profiles = readAnalyzerProfiles(tid);
     for (const p of profiles) {
       if (!p.sourceUrl) continue;
@@ -563,4 +644,305 @@ export async function syncAllGithubProfiles(topicIds: string[] = ["preset", "gen
     }
   }
   return { updatedCount };
+}
+
+export async function importMuhurthaProfileFromUrl(
+  rawUrl: string,
+  targetEventId = "general",
+  existingProfileId?: string,
+): Promise<{ eventId: SunriseEvent; profileId: string; label: string }> {
+  const { data, url, driveId } = await fetchProfileJsonFromUrl(rawUrl);
+  if (
+    !isRecord(data)
+    || data.type !== "muhurtha-single-profile"
+    || !isRecord(data.profile)
+    || typeof data.profile.label !== "string"
+    || !data.profile.label.trim()
+    || !isRecord(data.conditions)
+  ) {
+    throw profileMismatchError(data, "Muhurtha Finder", "Invalid Muhurtha Finder Single Profile JSON at that URL.");
+  }
+
+  const eventId = (targetEventId || "general") as SunriseEvent;
+  const existingProfiles = readEventProfiles(eventId);
+  const byUrl = existingProfiles.find((p) => p.sourceUrl === url);
+  const rawLabel = data.profile.label.trim();
+  const profileId =
+    existingProfileId
+    ?? byUrl?.id
+    ?? (typeof data.profile.id === "string" && data.profile.id.trim()
+      ? `gh-${data.profile.id.trim()}`
+      : `gh-${Date.now()}`);
+
+  const author = typeof data.profile.author === "string" && data.profile.author.trim() ? data.profile.author.trim() : undefined;
+  const description = typeof data.profile.description === "string" && data.profile.description.trim() ? data.profile.description.trim() : undefined;
+  const updatedAt = typeof data.profile.updatedAt === "string" && data.profile.updatedAt.trim()
+    ? data.profile.updatedAt.trim()
+    : typeof data.updatedAt === "string" && data.updatedAt.trim()
+      ? data.updatedAt.trim()
+      : undefined;
+
+  const nextProfile = {
+    id: profileId,
+    label: rawLabel,
+    sourceUrl: url,
+    sourceKind: driveId ? ("gdrive" as const) : ("github" as const),
+    ...(author ? { author } : {}),
+    ...(description ? { description } : {}),
+    ...(updatedAt ? { updatedAt } : {}),
+  };
+
+  const updatedProfiles = existingProfiles.some((p) => p.id === profileId)
+    ? existingProfiles.map((p) => (p.id === profileId ? { ...p, ...nextProfile } : p))
+    : [...existingProfiles, nextProfile];
+  writeEventProfiles(eventId, updatedProfiles);
+
+  const normalized = normalizeFinderOverrides(
+    eventId,
+    data.conditions as FinderConditionOverrides,
+    typeof data.bhavaRuleVersion === "number" ? data.bhavaRuleVersion : undefined,
+  );
+  saveFinderOverrides(eventId, normalized, profileId);
+  window.dispatchEvent(new CustomEvent(REMOTE_PRESETS_UPDATED_EVENT));
+  return { eventId, profileId, label: rawLabel };
+}
+
+export async function syncAllMuhurthaProfiles(eventIds: SunriseEvent[]): Promise<{ updatedCount: number }> {
+  let updatedCount = 0;
+  const remoteRes = await syncRemotePresets(true);
+  updatedCount += remoteRes.updatedCount;
+
+  for (const eid of eventIds) {
+    const profiles = readEventProfiles(eid);
+    for (const p of profiles) {
+      if (!p.sourceUrl) continue;
+      try {
+        await importMuhurthaProfileFromUrl(p.sourceUrl, eid, p.id);
+        updatedCount += 1;
+      } catch {
+        // Keep existing cached profile if offline or one URL fails
+      }
+    }
+  }
+  return { updatedCount };
+}
+
+export async function importMatchProfileFromUrl(
+  rawUrl: string,
+  targetTopicId = "general",
+  existingProfileId?: string,
+): Promise<{ topicId: string; profileId: string; label: string }> {
+  const { data, url, driveId } = await fetchProfileJsonFromUrl(rawUrl);
+  const rawObj = isRecord(data) && isRecord(data.profile) ? data.profile : data;
+  if (
+    !isRecord(rawObj)
+    || typeof rawObj.name !== "string"
+    || !rawObj.name.trim()
+    || !isRecord(rawObj.rules)
+  ) {
+    throw profileMismatchError(data, "Match Finder", "Invalid Match Finder Profile JSON at that URL.");
+  }
+
+  const topicId = targetTopicId || "general";
+  const existingTopics = readMatchTopics();
+  if (!existingTopics.some((t) => t.id === topicId)) {
+    writeMatchTopics([...existingTopics, { id: topicId, label: topicId === "preset" ? "Preset" : topicId, scope: "both" }]);
+  }
+
+  const existingProfiles = readMatchProfiles(topicId);
+  const byUrl = existingProfiles.find((p) => p.sourceUrl === url);
+  const rawName = rawObj.name.trim();
+  const profileId =
+    existingProfileId
+    ?? byUrl?.id
+    ?? (typeof rawObj.id === "string" && rawObj.id.trim()
+      ? `gh-${rawObj.id.trim()}`
+      : `gh-${Date.now()}`);
+
+  const importedProf = rawObj as unknown as MatchProfile;
+  const author = typeof importedProf.author === "string" && importedProf.author.trim() ? importedProf.author.trim() : undefined;
+  const updatedAt = typeof importedProf.updatedAt === "string" && importedProf.updatedAt.trim()
+    ? importedProf.updatedAt.trim()
+    : isRecord(data) && typeof data.updatedAt === "string" && data.updatedAt.trim()
+      ? data.updatedAt.trim()
+      : undefined;
+
+  const nextProfile: MatchProfile = {
+    ...importedProf,
+    id: profileId,
+    name: rawName,
+    isBuiltIn: false,
+    sourceUrl: url,
+    sourceKind: driveId ? "gdrive" : "github",
+    ...(author ? { author } : {}),
+    ...(updatedAt ? { updatedAt } : {}),
+  };
+
+  const updatedProfiles = existingProfiles.some((p) => p.id === profileId)
+    ? existingProfiles.map((p) => (p.id === profileId ? { ...p, ...nextProfile } : p))
+    : [...existingProfiles, nextProfile];
+  writeMatchProfiles(updatedProfiles, topicId);
+  window.dispatchEvent(new CustomEvent(REMOTE_PRESETS_UPDATED_EVENT));
+  return { topicId, profileId, label: rawName };
+}
+
+export async function syncAllMatchProfiles(topicIds?: string[]): Promise<{ updatedCount: number }> {
+  let updatedCount = 0;
+  const remoteRes = await syncRemotePresets(true);
+  updatedCount += remoteRes.updatedCount;
+
+  const targetTopics = topicIds ?? readMatchTopics().map((t) => t.id);
+  for (const tid of targetTopics) {
+    const profiles = readMatchProfiles(tid);
+    for (const p of profiles) {
+      if (!p.sourceUrl) continue;
+      try {
+        await importMatchProfileFromUrl(p.sourceUrl, tid, p.id);
+        updatedCount += 1;
+      } catch {
+        // Keep existing cached profile if offline or one URL fails
+      }
+    }
+  }
+  return { updatedCount };
+}
+
+export function importUniversalProfileFromData(
+  data: unknown,
+  targetTopicId = "general",
+): { module: "jataka-analyzer" | "muhurtha-finder" | "match-finder"; moduleLabel: string; topicId: string; profileId: string; label: string } {
+  const detected = detectProfileModuleName(data);
+  const topicId = targetTopicId || "general";
+
+  if (detected === "Jataka Analyzer" && isRecord(data) && isRecord(data.profile) && typeof data.profile.label === "string" && data.profile.label.trim() && isRecord(data.conditions)) {
+    const existingTopics = readAnalyzerTopics();
+    if (!existingTopics.some((t) => t.id === topicId)) {
+      writeAnalyzerTopics([...existingTopics, { id: topicId, label: topicId }]);
+    }
+    const existingProfiles = readAnalyzerProfiles(topicId);
+    const baseLabel = data.profile.label.trim();
+    const uniqueLabel = existingProfiles.some((p) => p.label.toLowerCase() === baseLabel.toLowerCase())
+      ? `${baseLabel} (Shared)`
+      : baseLabel;
+    const profileId = `shared-${Date.now()}`;
+    const author = typeof data.profile.author === "string" && data.profile.author.trim() ? data.profile.author.trim() : undefined;
+    const description = typeof data.profile.description === "string" && data.profile.description.trim() ? data.profile.description.trim() : undefined;
+    const updatedAt = typeof data.profile.updatedAt === "string" && data.profile.updatedAt.trim() ? data.profile.updatedAt.trim() : undefined;
+
+    writeAnalyzerProfiles(topicId, [
+      ...existingProfiles,
+      {
+        id: profileId,
+        label: uniqueLabel,
+        sourceKind: "shared",
+        ...(author ? { author } : {}),
+        ...(description ? { description } : {}),
+        ...(updatedAt ? { updatedAt } : {}),
+      },
+    ]);
+    const cond = data.conditions as AnalyzerConditionOverrides;
+    saveAnalyzerOverrides(topicId, { ...cond, bhavaRules: cond.bhavaRules ? normalizeBhavaSelections(cond.bhavaRules) : {} }, profileId);
+    if (Array.isArray(data.customRules) && isCustomRuleList(data.customRules)) {
+      const ruleMap = new Map(readAnalyzerCustomRules().map((r) => [r.id, r]));
+      for (const r of data.customRules as FinderCustomRule[]) {
+        const events = Array.isArray(r.events) && r.events.length > 0 && !r.events.includes(topicId as SunriseEvent)
+          ? [...r.events, topicId as SunriseEvent]
+          : r.events.length === 0
+            ? [topicId as SunriseEvent]
+            : r.events;
+        ruleMap.set(r.id, { ...r, events });
+      }
+      writeAnalyzerCustomRules(Array.from(ruleMap.values()));
+    }
+    window.dispatchEvent(new CustomEvent(REMOTE_PRESETS_UPDATED_EVENT));
+    return { module: "jataka-analyzer", moduleLabel: detected, topicId, profileId, label: uniqueLabel };
+  }
+
+  if (detected === "Muhurtha Finder" && isRecord(data) && isRecord(data.profile) && typeof data.profile.label === "string" && data.profile.label.trim() && isRecord(data.conditions)) {
+    const eventId = topicId as SunriseEvent;
+    const existingProfiles = readEventProfiles(eventId);
+    const baseLabel = data.profile.label.trim();
+    const uniqueLabel = existingProfiles.some((p) => p.label.toLowerCase() === baseLabel.toLowerCase())
+      ? `${baseLabel} (Shared)`
+      : baseLabel;
+    const profileId = `shared-${Date.now()}`;
+    const author = typeof data.profile.author === "string" && data.profile.author.trim() ? data.profile.author.trim() : undefined;
+    const description = typeof data.profile.description === "string" && data.profile.description.trim() ? data.profile.description.trim() : undefined;
+    const updatedAt = typeof data.profile.updatedAt === "string" && data.profile.updatedAt.trim() ? data.profile.updatedAt.trim() : undefined;
+
+    writeEventProfiles(eventId, [
+      ...existingProfiles,
+      {
+        id: profileId,
+        label: uniqueLabel,
+        sourceKind: "shared",
+        ...(author ? { author } : {}),
+        ...(description ? { description } : {}),
+        ...(updatedAt ? { updatedAt } : {}),
+      },
+    ]);
+    const normalized = normalizeFinderOverrides(
+      eventId,
+      data.conditions as FinderConditionOverrides,
+      typeof data.bhavaRuleVersion === "number" ? data.bhavaRuleVersion : undefined,
+    );
+    saveFinderOverrides(eventId, normalized, profileId);
+    window.dispatchEvent(new CustomEvent(REMOTE_PRESETS_UPDATED_EVENT));
+    return { module: "muhurtha-finder", moduleLabel: detected, topicId: eventId, profileId, label: uniqueLabel };
+  }
+
+  if (detected === "Match Finder") {
+    const rawObj = isRecord(data) && isRecord(data.profile) ? data.profile : data;
+    if (isRecord(rawObj) && typeof rawObj.name === "string" && rawObj.name.trim() && isRecord(rawObj.rules)) {
+      const existingTopics = readMatchTopics();
+      if (!existingTopics.some((t) => t.id === topicId)) {
+        writeMatchTopics([...existingTopics, { id: topicId, label: topicId, scope: "both" }]);
+      }
+      const existingProfiles = readMatchProfiles(topicId);
+      const baseName = rawObj.name.trim();
+      const uniqueName = existingProfiles.some((p) => p.name.toLowerCase() === baseName.toLowerCase())
+        ? `${baseName} (Shared)`
+        : baseName;
+      const profileId = `shared-${Date.now()}`;
+      const importedProf = rawObj as unknown as MatchProfile;
+      writeMatchProfiles(
+        [
+          ...existingProfiles,
+          {
+            ...importedProf,
+            id: profileId,
+            name: uniqueName,
+            isBuiltIn: false,
+            sourceKind: "shared",
+          },
+        ],
+        topicId,
+      );
+      window.dispatchEvent(new CustomEvent(REMOTE_PRESETS_UPDATED_EVENT));
+      return { module: "match-finder", moduleLabel: detected, topicId, profileId, label: uniqueName };
+    }
+  }
+
+  throw new Error("Unrecognized profile JSON or Share Code. Expected a Jataka Analyzer, Muhurtha Finder, or Match Finder profile.");
+}
+
+export async function importUniversalProfileFromUrl(
+  rawUrl: string,
+  targetTopicId = "general",
+): Promise<{ module: "jataka-analyzer" | "muhurtha-finder" | "match-finder"; moduleLabel: string; topicId: string; profileId: string; label: string }> {
+  const { data } = await fetchProfileJsonFromUrl(rawUrl);
+  const detected = detectProfileModuleName(data);
+  if (detected === "Jataka Analyzer") {
+    const res = await importJatakaProfileFromUrl(rawUrl, targetTopicId);
+    return { module: "jataka-analyzer", moduleLabel: detected, ...res };
+  }
+  if (detected === "Muhurtha Finder") {
+    const res = await importMuhurthaProfileFromUrl(rawUrl, targetTopicId);
+    return { module: "muhurtha-finder", moduleLabel: detected, topicId: res.eventId, profileId: res.profileId, label: res.label };
+  }
+  if (detected === "Match Finder") {
+    const res = await importMatchProfileFromUrl(rawUrl, targetTopicId);
+    return { module: "match-finder", moduleLabel: detected, ...res };
+  }
+  throw new Error("Unrecognized profile JSON. Expected a Jataka Analyzer, Muhurtha Finder, or Match Finder profile.");
 }

@@ -6,6 +6,39 @@
 
 ## 2026-12-10
 
+### 08:28 IST — [Modified] Persist User-Selected Topic Across Sessions (First-Time Default = `Preset`)
+- **Files:** `apps/web/src/lib/jatakaAnalyzer.ts`, `apps/web/src/components/JatakaAnalyzerPage.tsx`, `apps/web/src/lib/matchConditions.ts`, `apps/web/src/components/SunriseMuhurthaFinder.tsx`, `apps/web/src/components/ResearchProfilesTab.tsx`
+- **Change:** Added `readAnalyzerActiveTopicId` / `writeAnalyzerActiveTopicId` for Jataka Analyzer and `ejataka-muhurtha-active-event` persistence for Muhurtha Finder, and set first-visit defaults to `"preset"` (falling back to `"general"` if unavailable) across Jataka Analyzer, Muhurtha Finder, and Match Finder so user-selected topics stay active across reloads.
+
+
+### 08:20 IST — [Added] Copy Profile Code & Import Profile Code in Profile Book (`ResearchProfilesTab`)
+- **Files:** `apps/web/src/lib/remotePresets.ts`, `apps/web/src/components/ResearchProfilesTab.tsx`
+- **Change:** Added `importUniversalProfileFromData` to auto-detect and import pasted Jataka Analyzer, Muhurtha Finder, or Match Finder Share Codes/JSONs, and added `Import Profile Code` (with `Validate & Download .json`) + per-card `Copy Code` buttons in `ResearchProfilesTab.tsx`.
+
+### 08:15 IST — [Added] Research Profiles Tab in Profile Book (`Jataka Analyzer`, `Muhurtha Finder`, `Match Finder`)
+- **Files:** `apps/web/src/lib/remotePresets.ts`, `apps/web/src/components/ResearchProfilesTab.tsx`, `apps/web/src/components/ProfilesPage.tsx`, `apps/web/src/styles/profiles.css`
+- **Change:** Added `importUniversalProfileFromUrl` (auto-detecting Jataka Analyzer, Muhurtha Finder, and Match Finder JSONs), created `ResearchProfilesTab.tsx` with module filters, search, universal URL import, cross-module `Sync All`, `Open` in tool, `Share`, `Sync`, `Copy to`, `Export`, and `Delete`, and integrated `Birth Profiles` / `Research Profiles` tabs into `ProfilesPage.tsx`.
+
+### 08:00 IST — [Modified] Helpful Cross-Module Error Messages on Profile URL Import
+- **Files:** `apps/web/src/lib/remotePresets.ts`
+- **Change:** Added `detectProfileModuleName` and `profileMismatchError` so importing a Jataka Analyzer, Muhurtha Finder, or Match Finder profile URL into the wrong module tells the user exactly which module the profile belongs to.
+
+### 07:56 IST — [Added] Bring Full Profile Management Parity to Match Finder & Muhurtha Finder
+- **Files:** `apps/web/src/lib/matchConditions.ts`, `apps/web/src/lib/remotePresets.ts`, `apps/web/src/components/FinderProfileManager.tsx`, `apps/web/src/components/SunriseMuhurthaFinder.tsx`, `apps/web/src/components/MatchFinderProfileManager.tsx`, `apps/web/src/components/MatchFinderPage.tsx`
+- **Change:** Added `importMuhurthaProfileFromUrl`, `syncAllMuhurthaProfiles`, `importMatchProfileFromUrl`, and `syncAllMatchProfiles` (supporting both GitHub and Google Drive URLs), wired `Copy to`, `Import URL (GitHub / GDrive)`, `Sync All`, `Share` link, `GDrive`/`GitHub` badges, `Author`/`Notes` metadata editing, Preset lock, and `?profileUrl=` Topic/Event Picker modals across both Muhurtha Finder and Match Finder.
+
+### 07:38 IST — [Added] Student-Friendly Profile Management Enhancements (All-Topic Sync, Copy to Topic, Metadata & GDrive Tip)
+- **Files:** `apps/web/src/lib/sunriseFinderConditions.ts`, `apps/web/src/lib/remotePresets.ts`, `apps/web/src/components/FinderProfileManager.tsx`, `apps/web/src/components/JatakaAnalyzerPage.tsx`, `apps/web/src/styles/jatakaAnalyzer.css`
+- **Change:** Expanded `syncAllGithubProfiles` to sync linked GitHub/Google Drive profiles across all topics (including custom topics), updated `FinderProfileManager` labels to `Import URL (GitHub / GDrive)` and `Sync All` with a Google Drive sharing tip, added optional `author`/`description`/`updatedAt` metadata display on profiles, and added an inline `Copy` to another topic action (allowing students to copy locked `Preset` profiles into `General` or custom topics).
+
+### 07:32 IST — [Modified] Show `GDrive` Badge for Google Drive Imported Profiles
+- **Files:** `apps/web/src/lib/sunriseFinderConditions.ts`, `apps/web/src/lib/remotePresets.ts`, `apps/web/src/components/FinderProfileManager.tsx`
+- **Change:** Added `"gdrive"` to `FinderProfile.sourceKind` and updated `FinderProfileManager` to display a `GDrive` badge and Google Drive sync labels for Drive-imported profiles.
+
+### 07:28 IST — [Added] Google Drive Public Profile URL Import via Cloudflare Pages Function
+- **Files:** `functions/api/fetch-profile.js`, `apps/web/functions/api/fetch-profile.js`, `apps/web/vite.config.ts`, `apps/web/src/lib/remotePresets.ts`
+- **Change:** Added a `/api/fetch-profile?id=<driveFileId>` Cloudflare Pages Function (and matching Vite dev middleware) to proxy public Google Drive `"Anyone with the link"` `.json` profile URLs without browser CORS errors, and updated `remotePresets.ts` (`extractGoogleDriveFileId`, `normalizeGithubRawUrl`, `importJatakaProfileFromUrl`) to support Google Drive links seamlessly.
+
 ### 06:24 IST — [Added] Topic Picker Dialog for Shared `?profileUrl=` Links & Share Link Button
 - **Files:** `apps/web/src/App.tsx`, `apps/web/src/components/JatakaAnalyzerPage.tsx`, `apps/web/src/components/FinderProfileManager.tsx`
 - **Change:** Routed `?profileUrl=` URLs directly to `jataka-analyzer` in `App.tsx`, replaced silent `"preset"` import on `?profileUrl=` with an interactive Topic Picker modal (supporting existing non-preset topics or creating a new topic), and added a `Share` link button for GitHub-linked profiles in `FinderProfileManager.tsx`.
