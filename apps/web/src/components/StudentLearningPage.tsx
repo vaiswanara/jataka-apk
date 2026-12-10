@@ -228,6 +228,27 @@ function ChartExplorers({
   const selectedRasi = evidence?.house.rasiIndex ?? (lagna + selectedBhava - 1) % 12;
   const [selectedPlanet, setSelectedPlanet] = useState("Jupiter");
   const [explorer, setExplorer] = useState<"bhava" | "graha">("bhava");
+  const [revisedBhavas, setRevisedBhavas] = useState<number[]>(() => {
+    try {
+      const raw = localStorage.getItem("ejataka-bhava-revised-v1");
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const toggleBhavaRevised = (bhavaNum: number) => {
+    setRevisedBhavas((prev) => {
+      const next = prev.includes(bhavaNum) ? prev.filter((b) => b !== bhavaNum) : [...prev, bhavaNum];
+      try {
+        localStorage.setItem("ejataka-bhava-revised-v1", JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
   const detailsHeading = useRef<HTMLHeadingElement>(null);
   const details = evidence?.house ?? getBhavaDetails(chart, selectedRasi);
   const planet = chart.planets.find((position) => position.name === selectedPlanet) ?? chart.planets[0];
@@ -289,6 +310,16 @@ function ChartExplorers({
         <button type="button" aria-pressed={showingGraha} onClick={() => showGraha(planet?.name ?? selectedPlanet)}>
           <Compass size={18} aria-hidden="true" /> Graha Explorer
         </button>
+        {!evidence && !showingGraha && (
+          <button
+            type="button"
+            aria-pressed={revisedBhavas.includes(details.bhava)}
+            onClick={() => toggleBhavaRevised(details.bhava)}
+            title="Track your self-study revision across all 12 Bhavas"
+          >
+            {revisedBhavas.includes(details.bhava) ? "✓ Revised" : "Mark Revised"} ({revisedBhavas.length}/12)
+          </button>
+        )}
       </div>
       <div className="student-learning-intro">
         <div>

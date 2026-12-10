@@ -19,6 +19,13 @@ import {
 import { getAllCities, cityByKey, type City } from "../engine/cities";
 import { readAppSettings } from "../lib/settings";
 import { CLOUD_SYNC_CHANGE_EVENT, getCloudSyncStatus, syncWithGoogleDrive, type CloudSyncStatus } from "../lib/googleDriveSync";
+import {
+  getConsultationCountMap,
+  PRIVACY_MODE_EVENT,
+  readPrivacyMode,
+  writePrivacyMode,
+} from "../lib/consultationNotes";
+import ConsultationLogModal from "./ConsultationLogModal";
 import MapLocationModal from "./MapLocationModal";
 import BirthDetailsModal from "./BirthDetailsModal";
 import ResearchProfilesTab from "./ResearchProfilesTab";
@@ -44,16 +51,30 @@ export default function ProfilesPage({
   const [formGotram, setFormGotram] = useState("");
   const [formGotraId, setFormGotraId] = useState<string | undefined>(undefined);
   const [cloudSync, setCloudSync] = useState<CloudSyncStatus>(() => getCloudSyncStatus());
+  const [consultationCounts, setConsultationCounts] = useState<Record<string, number>>(getConsultationCountMap);
+  const [logModalProfile, setLogModalProfile] = useState<BirthProfile | null>(null);
+  const [privacyMode, setPrivacyMode] = useState<boolean>(readPrivacyMode);
 
   useEffect(() => {
     const refresh = () => setCloudSync(getCloudSyncStatus());
     window.addEventListener(CLOUD_SYNC_CHANGE_EVENT, refresh);
     return () => window.removeEventListener(CLOUD_SYNC_CHANGE_EVENT, refresh);
   }, []);
+
+  useEffect(() => {
+    const syncPrivacy = () => setPrivacyMode(readPrivacyMode());
+    window.addEventListener(PRIVACY_MODE_EVENT, syncPrivacy);
+    return () => window.removeEventListener(PRIVACY_MODE_EVENT, syncPrivacy);
+  }, []);
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<ProfileCategory | "all">("all");
   const [genderFilter, setGenderFilter] = useState<string>("all");
   const [sortBy, setSortBy] = useState<"recent" | "name" | "birth_asc" | "birth_desc">("recent");
+  const [visibleCount, setVisibleCount] = useState(60);
+
+  useEffect(() => {
+    setVisibleCount(60);
+  }, [searchQuery, categoryFilter, genderFilter, sortBy]);
 
   // Add / Edit Modal state
   const [isAddEditModalOpen, setIsAddEditModalOpen] = useState(false);
@@ -451,6 +472,21 @@ export default function ProfilesPage({
           )}
           <button
             type="button"
+            className="profiles-stat-chip"
+            onClick={() => writePrivacyMode(!privacyMode)}
+            title="Blur client names, birth details, and notes during screen-sharing (hover to reveal)"
+            style={{
+              cursor: "pointer",
+              border: privacyMode ? "1px solid rgba(245, 158, 11, 0.55)" : "1px solid rgba(148, 163, 184, 0.4)",
+              background: privacyMode ? "rgba(245, 158, 11, 0.14)" : undefined,
+              color: privacyMode ? "#b45309" : undefined,
+            }}
+          >
+            <span>{privacyMode ? "🔒" : "👁️"}</span>
+            <strong>{privacyMode ? "Privacy: ON" : "Privacy"}</strong>
+          </button>
+          <button
+            type="button"
             onClick={() => setIsSyncInfoModalOpen(true)}
             aria-label="How Google Drive Sync works"
             title="How Google Drive Sync works"
@@ -665,8 +701,9 @@ export default function ProfilesPage({
                 )}
               </div>
             ) : (
+              <>
               <div className="profiles-grid">
-                {filteredProfiles.map((profile) => {
+                {filteredProfiles.slice(0, visibleCount).map((profile) => {
                   const age = calculateAge(profile.date);
                   const astro = computeProfileAstroSummary(profile);
                   const catInfo = getProfileCategoryMeta(profile.category, profileCategories);
@@ -705,7 +742,20 @@ export default function ProfilesPage({
                           </div>
                         </div>
 
-                        <div style={{ display: "flex", gap: "0.25rem" }}>
+                        <div style={{ display: "flex", gap: "0.25rem", alignItems: "center" }}>
+                          <button
+                            type="button"
+                            className="btn-card-icon-action"
+                            onClick={() => setLogModalProfile(profile)}
+                            title="Consultation Log & Prediction Notes"
+                            aria-label={`Consultation Log for ${profile.name}`}
+                            style={{ width: "auto", padding: "0 7px", fontSize: "0.78rem", gap: "3px" }}
+                          >
+                            <span>📝</span>
+                            {(consultationCounts[profile.id] ?? 0) > 0 && (
+                              <strong>{consultationCounts[profile.id]}</strong>
+                            )}
+                          </button>
                           <button
                             type="button"
                             className="btn-card-icon-action"
@@ -727,7 +777,7 @@ export default function ProfilesPage({
                         </div>
                       </header>
 
-                      <div className="profile-card-details">
+                      <div className="profile-card-details privacy-blur-target">
                         <div className="profile-detail-line">
                           <span className="profile-detail-icon">📅</span>
                           <span>
@@ -757,7 +807,7 @@ export default function ProfilesPage({
 
                       {/* Personal notes if present */}
                       {profile.notes && (
-                        <div className="profile-notes-box" title={profile.notes}>
+                        <div className="profile-notes-box privacy-blur-target" title={profile.notes}>
                           "{profile.notes}"
                         </div>
                       )}
@@ -788,6 +838,35 @@ export default function ProfilesPage({
                   );
                 })}
               </div>
+              {filteredProfiles.length > visibleCount && (
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "center",
+                    gap: "10px",
+                    marginTop: "16px",
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <button
+                    type="button"
+                    className="profiles-stat-chip"
+                    style={{ cursor: "pointer", padding: "8px 16px" }}
+                    onClick={() => setVisibleCount((c) => c + 60)}
+                  >
+                    <strong>Show 60 More ({filteredProfiles.length - visibleCount} remaining)</strong>
+                  </button>
+                  <button
+                    type="button"
+                    className="profiles-stat-chip"
+                    style={{ cursor: "pointer", padding: "8px 16px" }}
+                    onClick={() => setVisibleCount(filteredProfiles.length)}
+                  >
+                    <span>Show All ({filteredProfiles.length})</span>
+                  </button>
+                </div>
+              )}
+              </>
             )}
           </>
         )}
@@ -1038,6 +1117,11 @@ export default function ProfilesPage({
         </div>
       )}
 
+      <ConsultationLogModal
+        profile={logModalProfile}
+        onClose={() => setLogModalProfile(null)}
+        onNotesChanged={() => setConsultationCounts(getConsultationCountMap())}
+      />
       {/* Toast Notification */}
       {toastMessage && (
         <div className="profiles-toast" role="status">

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState, useMemo, useEffect } from "react";
 import { cityByKey, getAllCities, saveCustomCity, type City } from "../engine/cities";
 import { calculateJataka, type DetailedPlanetPosition } from "../lib/jataka";
+import type { BirthProfile } from "../lib/profiles";
 import {
   evaluateDashaSandhi,
   evaluatePaapaSamyam,
@@ -333,6 +334,36 @@ export default function MarriageMatchingPage({
     const timer = setTimeout(() => setCopySuccess(false), 2500);
     return () => clearTimeout(timer);
   }, [copySuccess]);
+
+  useEffect(() => {
+    const onMatchProfileSelect = (e: Event) => {
+      const detail = (e as CustomEvent<{ role: "bride" | "groom"; profile: BirthProfile }>).detail;
+      if (!detail?.profile) return;
+      const { role, profile } = detail;
+      const resolvedCity = cityByKey(profile.cityKey);
+      const usesManual = Boolean(profile.manualCoords);
+      const person: PersonMatchData = {
+        id: role === "bride" ? "bride-initial" : "groom-initial",
+        name: profile.name,
+        gender: role === "bride" ? "Female" : "Male",
+        date: profile.date,
+        time: profile.time || "12:00:00",
+        cityKey: profile.cityKey || resolvedCity.key,
+        manualCoords: usesManual,
+        placeName: usesManual ? profile.placeName || resolvedCity.name : resolvedCity.name,
+        latitude: usesManual ? profile.latitude ?? resolvedCity.latitude : resolvedCity.latitude,
+        longitude: usesManual ? profile.longitude ?? resolvedCity.longitude : resolvedCity.longitude,
+        timezoneOffset: usesManual ? profile.timezoneOffset ?? 5.5 : 5.5,
+      };
+      if (role === "bride") {
+        setBride(person);
+      } else {
+        setGroom(person);
+      }
+    };
+    window.addEventListener("ejataka-match-profile-select", onMatchProfileSelect);
+    return () => window.removeEventListener("ejataka-match-profile-select", onMatchProfileSelect);
+  }, []);
 
   // Default Bride (From Match Finder pair, URL, or default)
   const [bride, setBride] = useState<PersonMatchData>(() => {

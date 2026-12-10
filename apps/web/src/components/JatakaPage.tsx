@@ -336,6 +336,29 @@ export default function JatakaPage({
     return () => window.removeEventListener("ejataka-profiles-changed", handleProfilesChange);
   }, []);
 
+  useEffect(() => {
+    const onJatakaProfileSelect = (e: Event) => {
+      const profile = (e as CustomEvent<BirthProfile>).detail;
+      if (!profile) return;
+      setPersonName(profile.name || "");
+      setGender(profile.gender || "Male");
+      setDateStr(profile.date);
+      setTimeStr(profile.time || "12:00:00");
+      setSelectedCityKey(profile.cityKey || "bengaluru");
+      const usesManual = Boolean(profile.manualCoords);
+      setShowManualCoords(usesManual);
+      if (usesManual) {
+        const c = cityByKey(profile.cityKey);
+        setManualPlaceName(profile.placeName || c.name);
+        setManualLatitude(profile.latitude ?? c.latitude);
+        setManualLongitude(profile.longitude ?? c.longitude);
+        setManualTzOffset(profile.timezoneOffset ?? 5.5);
+      }
+    };
+    window.addEventListener("ejataka-jataka-profile-select", onJatakaProfileSelect);
+    return () => window.removeEventListener("ejataka-jataka-profile-select", onJatakaProfileSelect);
+  }, []);
+
   const [profileMessage, setProfileMessage] = useState("");
   const [editingProfileId, setEditingProfileId] = useState<string | null>(null);
 

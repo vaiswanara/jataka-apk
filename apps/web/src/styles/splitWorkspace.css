@@ -1,0 +1,111 @@
+.split-fab-btn {
+  display: none;
+}
+
+.split-pane-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--jk-bg-card, #ffffff);
+  border-bottom: 1px solid var(--jk-border, #cbd5e1);
+}
+
+.split-pane-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--jk-text-muted, #64748b);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.split-pane-select {
+  flex: 1;
+  min-width: 0;
+  max-width: 240px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--jk-border, #cbd5e1);
+  background: var(--jk-bg-card, #ffffff);
+  color: var(--jk-text-primary, #0f172a);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.split-pane-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--jk-border, #cbd5e1);
+  background: transparent;
+  color: var(--jk-text-primary, #0f172a);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.split-pane-btn:hover {
+  border-color: #6366f1;
+  color: #6366f1;
+}
+
+.split-pane-close {
+  margin-left: auto;
+}
+
+.split-pane-right {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .split-fab-btn {
+    position: fixed;
+    top: 12px;
+    right: 14px;
+    z-index: 900;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--jk-border, #cbd5e1);
+    background: var(--jk-bg-card, #ffffff);
+    color: var(--jk-text-primary, #0f172a);
+    font-size: 0.78rem;
+    font-weight: 600;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+    cursor: pointer;
+    opacity: 0.86;
+    transition: opacity 0.15s ease, border-color 0.15s ease;
+  }
+
+  .split-fab-btn:hover {
+    opacity: 1;
+    border-color: #6366f1;
+    color: #6366f1;
+  }
+
+  .app-split-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px;
+    align-items: start;
+    padding: 0 8px;
+  }
+
+  .split-pane-left,
+  .split-pane-right {
+    display: block;
+    min-width: 0;
+    max-height: calc(100vh - 16px);
+    overflow-y: auto;
+    border: 1px solid var(--jk-border, #e2e8f0);
+    border-radius: 12px;
+    background: var(--jk-bg-page, transparent);
+  }
+}

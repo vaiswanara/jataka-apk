@@ -8,7 +8,8 @@
     "dev": "vite --host",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node -e \"Promise.all([import('esbuild'), import('node:path')]).then(async ([e, p]) => { await e.build({ entryPoints: ['tests/coreEngine.test.ts'], bundle: true, platform: 'node', format: 'esm', alias: { '@engine': p.resolve('../../engine/lib/browser/panchangam.js') }, outfile: 'tests/.coreEngine.bundle.mjs' }); })\" && node --test tests/.coreEngine.bundle.mjs"
   },
   "dependencies": {
     "@photostructure/tz-lookup": "^11.8.0",

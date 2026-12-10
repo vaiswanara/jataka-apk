@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type { ResultCardPolarity } from "../lib/jatakaExtendedConditions";
-import { CheckCircle2, ChevronDown, ChevronUp, Code2, Copy, Download, HelpCircle, ListChecks, Pencil, Plus, Printer, RefreshCw, Search, Settings, Users, X, XCircle } from "lucide-react";
+import { CheckCircle2, ChevronDown, ChevronUp, Code2, Copy, Download, HelpCircle, ListChecks, MessageSquare, Pencil, Plus, Printer, RefreshCw, Search, Settings, Sparkles, Users, X, XCircle } from "lucide-react";
+import { buildAiContextMarkdown, buildClientBriefText } from "../lib/analyzerExportHelpers";
+import {
+  consumePendingWorkspacePreset,
+  WORKSPACE_PRESET_EVENT,
+  type WorkspacePreset,
+} from "../lib/workspacePresets";
+import DashaLifeTimeline from "./DashaLifeTimeline";
 import { cityByKey, getAllCities } from "../engine/cities";
 import { birthUtcOffsetHours } from "../lib/format";
 import { displayBirthDate } from "../lib/profiles";
@@ -135,11 +142,22 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
   const [birthProfiles] = useState<BirthProfile[]>(readBirthProfiles);
   const [cities] = useState(getAllCities);
 
-  // Horoscope input state
-  const [selectedBirthProfileId, setSelectedBirthProfileId] = useState<string>(() => birthProfiles[0]?.id ?? "");
-  const [date, setDate] = useState<string>(() => birthProfiles[0]?.date ?? DEFAULT_SAMPLE.date);
-  const [time, setTime] = useState<string>(() => birthProfiles[0]?.time ?? DEFAULT_SAMPLE.time);
-  const [cityKey, setCityKey] = useState<string>(() => birthProfiles[0]?.cityKey || settings.defaultCityKey || DEFAULT_SAMPLE.cityKey);
+  // Horoscope input state (supports ?birthProfileId= from Quick Jump)
+  const initialBirthProfile = useMemo(() => {
+    try {
+      const requestedId = new URLSearchParams(window.location.search).get("birthProfileId");
+      if (requestedId) {
+        const match = birthProfiles.find((bp) => bp.id === requestedId);
+        if (match) return match;
+      }
+    } catch { /* ignore URL errors */ }
+    return birthProfiles[0];
+  }, [birthProfiles]);
+
+  const [selectedBirthProfileId, setSelectedBirthProfileId] = useState<string>(() => initialBirthProfile?.id ?? "");
+  const [date, setDate] = useState<string>(() => initialBirthProfile?.date ?? DEFAULT_SAMPLE.date);
+  const [time, setTime] = useState<string>(() => initialBirthProfile?.time ?? DEFAULT_SAMPLE.time);
+  const [cityKey, setCityKey] = useState<string>(() => initialBirthProfile?.cityKey || settings.defaultCityKey || DEFAULT_SAMPLE.cityKey);
   const [targetDate, setTargetDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
   const [chartSelection, setChartSelection] = useState<number | "transit">(1);
 
@@ -200,6 +218,8 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
   const [showInlineConditions, setShowInlineConditions] = useState(false);
   const [birthBarCompact, setBirthBarCompact] = useState(false);
   const [summaryCopied, setSummaryCopied] = useState(false);
+  const [briefCopied, setBriefCopied] = useState(false);
+  const [aiCopied, setAiCopied] = useState(false);
   const [metaEditor, setMetaEditor] = useState<
     | { kind: "new-header"; level: 1 | 2 | 3 | 4; title: string; reference: string }
     | { kind: "edit-header"; id: string; level: 1 | 2 | 3 | 4; title: string; reference: string }
@@ -378,6 +398,55 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
     }));
     setActivePresetId("");
   }
+
+  // Apply Workspace Presets & Topic Jumps (from Ctrl+K Command Palette)
+  useEffect(() => {
+    const applyPreset = (preset: WorkspacePreset | null) => {
+      if (!preset) return;
+      if (preset.analyzerChart !== undefined) {
+        setChartSelection(preset.analyzerChart);
+      }
+      if (preset.analyzerTopicHint) {
+        const hint = preset.analyzerTopicHint.toLowerCase();
+        const match = topics.find(
+          (t) => t.id.toLowerCase().includes(hint) || t.label.toLowerCase().includes(hint),
+        );
+        if (match) {
+          selectTopic(match.id);
+        }
+      }
+    };
+
+    applyPreset(consumePendingWorkspacePreset());
+    const onPreset = (e: Event) => {
+      const detail = (e as CustomEvent<WorkspacePreset>).detail;
+      if (detail) {
+        consumePendingWorkspacePreset();
+        applyPreset(detail);
+      }
+    };
+    const onTopicSelect = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail;
+      if (id && topics.some((t) => t.id === id)) {
+        selectTopic(id);
+      }
+    };
+    const onProfileSelect = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail;
+      if (id) {
+        handleSelectBirthProfile(id);
+      }
+    };
+    window.addEventListener(WORKSPACE_PRESET_EVENT, onPreset);
+    window.addEventListener("ejataka-analyzer-topic-select", onTopicSelect);
+    window.addEventListener("ejataka-analyzer-profile-select", onProfileSelect);
+    return () => {
+      window.removeEventListener(WORKSPACE_PRESET_EVENT, onPreset);
+      window.removeEventListener("ejataka-analyzer-topic-select", onTopicSelect);
+      window.removeEventListener("ejataka-analyzer-profile-select", onProfileSelect);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function addTopic(label: string) {
     const created = addAnalyzerTopic(topics, label);
@@ -1742,6 +1811,14 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
           </div>
         )}
 
+        {effectiveChart && (
+          <DashaLifeTimeline
+            mahadashas={effectiveChart.mahadashas}
+            targetDate={targetDate}
+            onSelectDate={setTargetDate}
+          />
+        )}
+
         {/* Main Workspace: Chart (Left), Pass/Fail Results (Middle/Right), and optional Inline Conditions */}
         <div className={`ja-grid${showInlineConditions ? " ja-grid-split" : ""}`}>
           <div className="ja-col">
@@ -1925,39 +2002,117 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
                     </button>
                   )}
                   {analysis && analysis.totalCount > 0 && (
-                    <button
-                      type="button"
-                      className={`ja-mode-btn${summaryCopied ? " active" : ""}`}
-                      onClick={async () => {
-                        const lines = [
-                          `${selectedBirthProfile?.name || "Custom Entry"} (${displayBirthDate(date)} ${time}, ${chartState.placeLabel})`,
-                          `${topicLabel} · ${profileLabel} — ${analysis.passedCount} Passed, ${analysis.failedCount} Failed (${passRate}%)`,
-                          "",
-                          ...filteredEntries.map((entry) => {
-                            if (entry.kind === "header") {
-                              return `\n[${entry.title}]${entry.reference ? ` (${entry.reference})` : ""}`;
-                            }
-                            const cardMeta = overrides?.resultCardMeta?.[entry.item.id];
-                            const displayTitle = cardMeta?.customTitle || entry.item.title;
-                            const refNote = cardMeta?.reference ? ` [Ref: ${cardMeta.reference}]` : "";
-                            const expNote = cardMeta?.explanation ? ` [Effect: ${cardMeta.explanation}]` : "";
-                            return `${entry.item.status === "pass" ? "PASS" : "FAIL"}: ${displayTitle}${entry.item.detail ? ` — ${entry.item.detail}` : ""}${refNote}${expNote}`;
-                          }),
-                        ];
-                        const text = lines.join("\n").trim();
-                        try {
-                          await navigator.clipboard.writeText(text);
-                          setSummaryCopied(true);
-                          window.setTimeout(() => setSummaryCopied(false), 2000);
-                        } catch {
-                          window.prompt("Copy Analysis Summary:", text);
-                        }
-                      }}
-                      title="Copy filtered Pass/Fail results as plain text"
-                    >
-                      <Copy size={13} aria-hidden="true" />
-                      <span>{summaryCopied ? "Copied!" : "Copy Summary"}</span>
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        className={`ja-mode-btn${summaryCopied ? " active" : ""}`}
+                        onClick={async () => {
+                          const lines = [
+                            `${selectedBirthProfile?.name || "Custom Entry"} (${displayBirthDate(date)} ${time}, ${chartState.placeLabel})`,
+                            `${topicLabel} · ${profileLabel} — ${analysis.passedCount} Passed, ${analysis.failedCount} Failed (${passRate}%)`,
+                            "",
+                            ...filteredEntries.map((entry) => {
+                              if (entry.kind === "header") {
+                                return `\n[${entry.title}]${entry.reference ? ` (${entry.reference})` : ""}`;
+                              }
+                              const cardMeta = overrides?.resultCardMeta?.[entry.item.id];
+                              const displayTitle = cardMeta?.customTitle || entry.item.title;
+                              const refNote = cardMeta?.reference ? ` [Ref: ${cardMeta.reference}]` : "";
+                              const expNote = cardMeta?.explanation ? ` [Effect: ${cardMeta.explanation}]` : "";
+                              return `${entry.item.status === "pass" ? "PASS" : "FAIL"}: ${displayTitle}${entry.item.detail ? ` — ${entry.item.detail}` : ""}${refNote}${expNote}`;
+                            }),
+                          ];
+                          const text = lines.join("\n").trim();
+                          try {
+                            await navigator.clipboard.writeText(text);
+                            setSummaryCopied(true);
+                            window.setTimeout(() => setSummaryCopied(false), 2000);
+                          } catch {
+                            window.prompt("Copy Analysis Summary:", text);
+                          }
+                        }}
+                        title="Copy filtered Pass/Fail results as plain text"
+                      >
+                        <Copy size={13} aria-hidden="true" />
+                        <span>{summaryCopied ? "Copied!" : "Copy Summary"}</span>
+                      </button>
+
+                      {effectiveChart && (
+                        <>
+                          <button
+                            type="button"
+                            className={`ja-mode-btn${briefCopied ? " active" : ""}`}
+                            onClick={async () => {
+                              const text = buildClientBriefText({
+                                personName: selectedBirthProfile?.name || "Custom Entry",
+                                birthDateDisplay: displayBirthDate(date),
+                                birthTime: time,
+                                placeLabel: chartState.placeLabel || "",
+                                topicLabel,
+                                profileLabel,
+                                targetDate,
+                                targetDateObj,
+                                chart: effectiveChart,
+                                customRules,
+                                planetNaming: settings.planetNaming,
+                                entries: filteredEntries,
+                                overrides,
+                                passedCount: analysis.passedCount,
+                                failedCount: analysis.failedCount,
+                                totalCount: analysis.totalCount,
+                              });
+                              try {
+                                await navigator.clipboard.writeText(text);
+                                setBriefCopied(true);
+                                window.setTimeout(() => setBriefCopied(false), 2000);
+                              } catch {
+                                window.prompt("Copy WhatsApp Client Brief:", text);
+                              }
+                            }}
+                            title="Copy WhatsApp-ready client consultation brief"
+                          >
+                            <MessageSquare size={13} aria-hidden="true" />
+                            <span>{briefCopied ? "Brief Copied!" : "Client Brief"}</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            className={`ja-mode-btn${aiCopied ? " active" : ""}`}
+                            onClick={async () => {
+                              const text = buildAiContextMarkdown({
+                                personName: selectedBirthProfile?.name || "Custom Entry",
+                                birthDateDisplay: displayBirthDate(date),
+                                birthTime: time,
+                                placeLabel: chartState.placeLabel || "",
+                                topicLabel,
+                                profileLabel,
+                                targetDate,
+                                targetDateObj,
+                                chart: effectiveChart,
+                                customRules,
+                                planetNaming: settings.planetNaming,
+                                entries: filteredEntries,
+                                overrides,
+                                passedCount: analysis.passedCount,
+                                failedCount: analysis.failedCount,
+                                totalCount: analysis.totalCount,
+                              });
+                              try {
+                                await navigator.clipboard.writeText(text);
+                                setAiCopied(true);
+                                window.setTimeout(() => setAiCopied(false), 2000);
+                              } catch {
+                                window.prompt("Copy AI Context (Markdown):", text);
+                              }
+                            }}
+                            title="Copy structured Markdown context for ChatGPT, Claude, or NotebookLM"
+                          >
+                            <Sparkles size={13} aria-hidden="true" />
+                            <span>{aiCopied ? "AI Copied!" : "AI Context"}</span>
+                          </button>
+                        </>
+                      )}
+                    </>
                   )}
                 </div>
               </div>

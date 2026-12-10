@@ -1,4 +1,4 @@
-import { Calculator, ClipboardCheck, GraduationCap, House, Menu, ScrollText, Heart, X, Sun } from "lucide-react";
+import { GraduationCap, House, Menu, ScrollText, Search, X, Sun } from "lucide-react";
 import type { NavigationSection } from "../lib/navigationSections";
 import { isPageEnabled, usePageVisibility } from "../lib/pageVisibility";
 import type { AppPageId } from "./Sidebar";
@@ -9,6 +9,7 @@ interface BottomStatusBarProps {
   onSelectPage: (id: AppPageId) => void;
   onToggleSidebar: () => void;
   isSidebarOpen: boolean;
+  onOpenCommandPalette?: () => void;
 }
 
 const HOME_SHORTCUT = { id: "home", label: "Home", icon: House } as const;
@@ -18,13 +19,10 @@ const SHORTCUTS = {
     HOME_SHORTCUT,
     { id: "sankalpa", label: "Sankalpa", icon: Sun },
     { id: "jataka", label: "Jataka", icon: ScrollText },
-    { id: "matching", label: "Match", icon: Heart },
   ],
   epata: [
     HOME_SHORTCUT,
     { id: "epata", label: "Lessons", icon: GraduationCap },
-    { id: "chart-practice", label: "Practice", icon: ClipboardCheck },
-    { id: "tools", label: "Tools", icon: Calculator },
   ],
 } as const;
 
@@ -34,6 +32,7 @@ export default function BottomStatusBar({
   onSelectPage,
   onToggleSidebar,
   isSidebarOpen,
+  onOpenCommandPalette,
 }: BottomStatusBarProps) {
   const pageVisibility = usePageVisibility();
   const visibleShortcuts = SHORTCUTS[navigationSection].filter(({ id }) =>
@@ -64,6 +63,18 @@ export default function BottomStatusBar({
             <span className="bottom-bar-label">{label}</span>
           </button>
         ))}
+        {onOpenCommandPalette && (
+          <button
+            type="button"
+            className="bottom-bar-btn"
+            onClick={onOpenCommandPalette}
+            aria-label="Quick Jump (Ctrl+K)"
+            title="Quick Jump (Ctrl+K)"
+          >
+            <span className="bottom-bar-glyph" aria-hidden="true"><Search /></span>
+            <span className="bottom-bar-label">Jump</span>
+          </button>
+        )}
       </div>
     </nav>
   );

@@ -14,6 +14,8 @@ const MIRRORED_KEYS = [
   "ejataka-matrimony-books",
   "ejataka-matrimony-books-tombstones",
   "ejataka-settings",
+  "ejataka-consultation-notes-v1",
+  "ejataka-workspace-presets-v1",
 ] as const;
 
 let dbPromise: Promise<IDBDatabase> | null = null;

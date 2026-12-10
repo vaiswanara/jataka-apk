@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState, type ReactNode } from "react";
-import { BookOpen, Calculator, CalendarDays, ClipboardCheck, Grid2X2, HeartHandshake, Hourglass, ListChecks, Orbit, Sparkles, Telescope } from "lucide-react";
+import { BookOpen, Calculator, CalendarDays, ClipboardCheck, Columns2, Grid2X2, HeartHandshake, Hourglass, ListChecks, Orbit, Sparkles, Telescope } from "lucide-react";
 import { BUILD_INFO } from "../lib/buildInfo";
 import { APP_DISPLAY_NAME } from "../lib/appVersion";
 import { getUnreadMessagesCount, MESSAGES_CHANGED_EVENT } from "../lib/messages";
@@ -28,6 +28,8 @@ interface SidebarProps extends NavigationSectionProps {
   onToggleTheme: () => void;
   onOpenWhatsNew?: () => void;
   hasUnreadUpdates?: boolean;
+  isSplitOpen?: boolean;
+  onToggleSplitView?: () => void;
 }
 
 // Uniform Emoji Icons (Matching Home Screen & Status Bar)
@@ -399,6 +401,8 @@ export default function Sidebar({
   onSelectSection,
   onOpenWhatsNew,
   hasUnreadUpdates = false,
+  isSplitOpen = false,
+  onToggleSplitView,
 }: SidebarProps) {
   const [unreadCount, setUnreadCount] = useState(getUnreadMessagesCount);
   const pageVisibility = usePageVisibility();
@@ -471,7 +475,11 @@ export default function Sidebar({
         href={page.href}
         aria-current={isActive ? "page" : undefined}
         className={`sidebar-page-item ${isActive ? "active" : ""} ${id === "support" ? "sidebar-support-item" : ""}`}
-        onClick={page.href ? undefined : () => {
+        onClick={(e) => {
+          if (page.href) {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+            e.preventDefault();
+          }
           onSelectPage(id);
           if (window.innerWidth < 1024) handleClose();
         }}
@@ -620,14 +628,28 @@ export default function Sidebar({
           >
             {APP_DISPLAY_NAME} ({BUILD_INFO.commit})
           </span>
-          <button
-            type="button"
-            className="sidebar-footer-theme-btn"
-            onClick={onToggleTheme}
-            title={`Switch to ${theme === "light" ? "Dark" : "Light"} mode`}
-          >
-            <span>{theme === "light" ? "🌙 Dark" : "☀️ Light"}</span>
-          </button>
+          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+            {onToggleSplitView && (
+              <button
+                type="button"
+                className={`sidebar-footer-theme-btn${isSplitOpen ? " active" : ""}`}
+                onClick={onToggleSplitView}
+                title={isSplitOpen ? "Close Split Workspace" : "Open Side-by-Side Split Workspace"}
+                aria-pressed={isSplitOpen}
+              >
+                <Columns2 size={14} aria-hidden="true" />
+                <span>{isSplitOpen ? "Split On" : "Split"}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              className="sidebar-footer-theme-btn"
+              onClick={onToggleTheme}
+              title={`Switch to ${theme === "light" ? "Dark" : "Light"} mode`}
+            >
+              <span>{theme === "light" ? "🌙 Dark" : "☀️ Light"}</span>
+            </button>
+          </div>
         </div>
       </aside>
     </>

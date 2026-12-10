@@ -3,6 +3,7 @@
 // Shared by Settings (Manual Master Backup/Restore) and Google Drive Cloud Sync
 // ---------------------------------------------------------------------------
 
+import { writeMirroredStorage } from "./indexedDbStore";
 import {
   mergeBirthProfilesWithSync,
   readBirthProfiles,
@@ -71,6 +72,8 @@ export interface MasterBackupPayload {
     jatakaAnalyzer: unknown;
     matrimonyBooks: string | null;
     matrimonyBookTombstones?: Record<string, number>;
+    consultationNotes?: string | null;
+    workspacePresets?: string | null;
   };
 }
 
@@ -276,6 +279,8 @@ export function buildMasterBackupPayload(): MasterBackupPayload {
     jatakaAnalyzer: createJatakaAnalyzerBackup(),
     matrimonyBooks: localStorage.getItem(MATRIMONY_BOOKS_STORAGE_KEY),
     matrimonyBookTombstones: readMatrimonyBookTombstones(),
+    consultationNotes: localStorage.getItem("ejataka-consultation-notes-v1"),
+    workspacePresets: localStorage.getItem("ejataka-workspace-presets-v1"),
   };
 
   const moduleTimestamps = refreshAndGetModuleTimestamps({
@@ -293,6 +298,8 @@ export function buildMasterBackupPayload(): MasterBackupPayload {
     epataLastLessonId: data.epataLastLessonId,
     matchFinder: JSON.stringify(data.matchFinder ?? null),
     jatakaAnalyzer: JSON.stringify(data.jatakaAnalyzer ?? null),
+    consultationNotes: data.consultationNotes ?? null,
+    workspacePresets: data.workspacePresets ?? null,
   });
 
   return {
@@ -389,6 +396,12 @@ export function applyMasterBackupPayload(
       localStorage.setItem(MATRIMONY_BOOKS_STORAGE_KEY, data.matrimonyBooks);
       window.dispatchEvent(new CustomEvent(MATRIMONY_BOOKS_CHANGE_EVENT));
     }
+    if (typeof data.consultationNotes === "string") {
+      writeMirroredStorage("ejataka-consultation-notes-v1", data.consultationNotes);
+    }
+    if (typeof data.workspacePresets === "string") {
+      writeMirroredStorage("ejataka-workspace-presets-v1", data.workspacePresets);
+    }
     changedLocal = true;
     return { changedLocal, profilesCount: readBirthProfiles().length };
   }
@@ -457,6 +470,18 @@ export function applyMasterBackupPayload(
   if (setKeyIfMergeWins("epata_bookmarks", data.epataBookmarks, isRemoteModuleNewer("epataBookmarks"))) changedLocal = true;
   if (setKeyIfMergeWins("epata_last_playlist", data.epataLastPlaylist, isRemoteModuleNewer("epataLastPlaylist"))) changedLocal = true;
   if (setKeyIfMergeWins("epata_last_lesson_id", data.epataLastLessonId, isRemoteModuleNewer("epataLastLessonId"))) changedLocal = true;
+  if (setKeyIfMergeWins("ejataka-consultation-notes-v1", data.consultationNotes ?? null, isRemoteModuleNewer("consultationNotes"))) {
+    if (typeof data.consultationNotes === "string") {
+      writeMirroredStorage("ejataka-consultation-notes-v1", data.consultationNotes);
+    }
+    changedLocal = true;
+  }
+  if (setKeyIfMergeWins("ejataka-workspace-presets-v1", data.workspacePresets ?? null, isRemoteModuleNewer("workspacePresets"))) {
+    if (typeof data.workspacePresets === "string") {
+      writeMirroredStorage("ejataka-workspace-presets-v1", data.workspacePresets);
+    }
+    changedLocal = true;
+  }
 
   if (isRemoteModuleNewer("muhurthaFinder") && Object.hasOwn(data, "muhurthaFinder") && data.muhurthaFinder) {
     try {

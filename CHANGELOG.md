@@ -7,9 +7,41 @@
 ## 2026-12-10
 
 
-### 09:05 IST — [Fixed] Mobile Full-Width Result Cards & Tighter Screen Margins in Jataka Analyzer
-- **Files:** `apps/web/src/styles/jatakaAnalyzer.css`
-- **Change:** Updated `@media (max-width: 768px)` styles so `.jataka-analyzer-page` uses minimal `4px` side padding, `.ja-card` / `.ja-result-item` stack vertically instead of splitting into a narrow left column, and `.ja-result-meta` renders as a compact top bar so result text, Dasha badges, and shloka references use 100% of the card width.
+### 13:02 IST — [Added] Drive/JSON Backup for Notes & Presets, `?` Shortcuts Modal, Bhava Revision Tracker & Engine Tests
+- **Files:** `apps/web/src/lib/masterBackup.ts`, `apps/web/src/components/KeyboardShortcutsModal.tsx`, `apps/web/src/styles/keyboardShortcuts.css`, `apps/web/src/App.tsx`, `apps/web/src/components/CommandPalette.tsx`, `apps/web/src/components/StudentLearningPage.tsx`, `apps/web/tests/coreEngine.test.ts`, `apps/web/package.json`
+- **Change:** Included `consultationNotes` and `workspacePresets` in `masterBackup.ts` (covering both Google Drive Sync and JSON backup/restore), added a `?` Keyboard Shortcuts Cheat Sheet modal (also in `Ctrl+K`), added a persisted `Mark Revised (N/12)` tracker in Bhava Explorer (`StudentLearningPage`), and added `npm --prefix apps/web test` core engine unit tests (`calculateJataka`, `calculateAshtakuta`, and `analyzerExportHelpers`).
+
+### 12:44 IST — [Added] Analyzer Topics, Match Quick Action, Matrimony Book Search & Utilities in `Ctrl+K`
+- **Files:** `apps/web/src/components/CommandPalette.tsx`, `apps/web/src/components/JatakaAnalyzerPage.tsx`
+- **Change:** Expanded the `Ctrl+K` Command Palette to search Jataka Analyzer Topics (opening the chosen topic directly), Matrimony Book alliance entries, a `Match` quick button on Birth Profiles, and utility actions (`Print / Save PDF` and `Sync Now with Google Drive` / Backup Settings).
+
+### 12:36 IST — [Modified] Performance & Storage Hardening (IndexedDB Mirroring, Profile Pagination & Static Imports)
+- **Files:** `apps/web/src/lib/indexedDbStore.ts`, `apps/web/src/lib/consultationNotes.ts`, `apps/web/src/lib/workspacePresets.ts`, `apps/web/src/components/ProfilesPage.tsx`, `apps/web/src/lib/sunriseSavedSearches.ts`
+- **Change:** Mirrored `ejataka-consultation-notes-v1` and `ejataka-workspace-presets-v1` to IndexedDB via `writeMirroredStorage` to avoid the ~5 MB `localStorage` cap, added 60-item pagination (`Show 60 More` / `Show All`) in `ProfilesPage.tsx` for smooth mobile scrolling on large client lists, and replaced mixed dynamic/static imports in `sunriseSavedSearches.ts` with static imports.
+
+### 12:30 IST — [Fixed] Instant SPA Navigation in Sidebar (Eliminate Full-Page Reloads)
+- **Files:** `apps/web/src/components/Sidebar.tsx`
+- **Change:** Intercepted normal left-clicks on `href`-backed Sidebar menu items (`Jataka Analyzer`, `Muhurtha Finder`, `Match Finder`, `Dasha Gochara Lab`, `Tools`, `Lessons`, etc.) with `e.preventDefault()` + `onSelectPage(id)` so switching pages happens instantaneously in-memory without triggering a full-page reload and `Loading e-Jataka…` splash screen (while preserving `Ctrl`/`Cmd`/middle-click new-tab behavior).
+
+### 12:18 IST — [Added] Workspace Presets (1-Click Context Switch)
+- **Files:** `apps/web/src/lib/workspacePresets.ts`, `apps/web/src/App.tsx`, `apps/web/src/components/CommandPalette.tsx`, `apps/web/src/components/JatakaAnalyzerPage.tsx`
+- **Change:** Added built-in Consultation Workspace Presets (`Career Consultation`, `Marriage Consultation`, `Gochara / Transit Review`, `Prashna + Daily Panchanga`, `Full Kundali + Analyzer`) plus custom user-saved presets inside `Ctrl+K` Command Palette that switch primary page, split pane, Analyzer divisional/transit chart, and matching topic in one click.
+
+### 12:10 IST — [Added] Side-by-Side Split Workspace (Dual View) & `Others` Topic in Consultation Log
+- **Files:** `apps/web/src/styles/splitWorkspace.css`, `apps/web/src/App.tsx`, `apps/web/src/components/CommandPalette.tsx`, `apps/web/src/components/ConsultationLogModal.tsx`
+- **Change:** Added a desktop Side-by-Side Split Workspace (`Split View` button and `Ctrl+K` action) with an independently scrollable right pane, tool switcher (`Jataka`, `Jataka Analyzer`, `Prashna`, `Daily Panchanga`, `Profiles`, `Dasha Gochara Lab`, `AstroTerminal`, `Match Finder`, `Muhurtha Finder`), and `Swap` panes button; also added `Others` to Consultation Log topics.
+
+### 12:02 IST — [Added] Client Log, Screen-Share Privacy Mode & Interactive Dasha Life Timeline
+- **Files:** `apps/web/src/lib/consultationNotes.ts`, `apps/web/src/components/ConsultationLogModal.tsx`, `apps/web/src/styles/consultationLog.css`, `apps/web/src/components/ProfilesPage.tsx`, `apps/web/src/App.tsx`, `apps/web/src/components/CommandPalette.tsx`, `apps/web/src/components/DashaLifeTimeline.tsx`, `apps/web/src/styles/dashaTimeline.css`, `apps/web/src/components/JatakaAnalyzerPage.tsx`
+- **Change:** Added per-profile  Log & Prediction Outcome Tracker (`Pending`/`Accurate`/`Partial`/`Missed`) and a Screen-Share Privacy Mode toggle (blurring birth details & notes until hovered, also available in `Ctrl+K`), plus a collapsible interactive `Life Timeline (Dasha Track)` in Jataka Analyzer to inspect Mahadashas/Antardashas and snap the Analysis Date in one click.
+
+### 11:54 IST — [Fixed] Single-Row Bottom Navigation Bar & Streamlined Home Shortcuts
+- **Files:** `apps/web/src/styles/navigation.css`, `apps/web/src/components/BottomStatusBar.tsx`
+- **Change:** Replaced the fixed 5-column grid on `.bottom-bar-inner` with `grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr)` so any number of icons always renders in a single row, and removed `Match` (from `jataka` section) plus `Practice` and `Tools` (from `epata` section) in `BottomStatusBar.tsx`.
+
+### 11:45 IST — [Added] Global Command Palette (`Ctrl+K` / `⌘K`), WhatsApp Client Brief & AI Context Export
+- **Files:** `apps/web/src/components/CommandPalette.tsx`, `apps/web/src/styles/commandPalette.css`, `apps/web/src/App.tsx`, `apps/web/src/components/BottomStatusBar.tsx`, `apps/web/src/lib/analyzerExportHelpers.ts`, `apps/web/src/components/JatakaAnalyzerPage.tsx`
+- **Change:** Added a keyboard-driven `Ctrl+K` / `Cmd+K` Command Palette (plus a `Jump` button on the bottom bar) to search and open any page, action, or saved Birth Profile directly in Jataka or Jataka Analyzer (`?birthProfileId=`), and added one-click `Client Brief` (WhatsApp-ready summary) and `AI Context` (structured Markdown for ChatGPT/Claude/NotebookLM) buttons in Jataka Analyzer.
 
 ### 08:28 IST — [Modified] Persist User-Selected Topic Across Sessions (First-Time Default = `Preset`)
 - **Files:** `apps/web/src/lib/jatakaAnalyzer.ts`, `apps/web/src/components/JatakaAnalyzerPage.tsx`, `apps/web/src/lib/matchConditions.ts`, `apps/web/src/components/SunriseMuhurthaFinder.tsx`, `apps/web/src/components/ResearchProfilesTab.tsx`

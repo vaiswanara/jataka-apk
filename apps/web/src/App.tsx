@@ -2,9 +2,15 @@ import { lazy, Suspense, useState, useEffect } from "react";
 import HomePage from "./components/HomePage";
 import AnnouncementModal from "./components/AnnouncementModal";
 import Sidebar, { HamburgerIcon, type AppPageId } from "./components/Sidebar";
+import { ArrowLeftRight, X } from "lucide-react";
 import BottomStatusBar from "./components/BottomStatusBar";
+import CommandPalette from "./components/CommandPalette";
+import KeyboardShortcutsModal from "./components/KeyboardShortcutsModal";
 import PWAInstallPrompt from "./components/PWAInstallPrompt";
+import "./styles/splitWorkspace.css";
 import { readAppSettings } from "./lib/settings";
+import { PRIVACY_MODE_EVENT, readPrivacyMode } from "./lib/consultationNotes";
+import { stashPendingWorkspacePreset, type WorkspacePreset } from "./lib/workspacePresets";
 import { syncBroadcastMessages, markPopupDismissed, type BroadcastMessage } from "./lib/messages";
 import { syncRemotePresets } from "./lib/remotePresets";
 import { initGoogleDriveAutoSync } from "./lib/googleDriveSync";
@@ -45,6 +51,18 @@ const AboutMePage = lazy(() => import("./components/AboutMePage"));
 const SupportPage = lazy(() => import("./components/SupportPage"));
 const PrivacyPolicyPage = lazy(() => import("./components/PrivacyPolicyPage"));
 const MessagesPage = lazy(() => import("./components/MessagesPage"));
+const SPLIT_PANE_OPTIONS: Array<{ id: AppPageId; label: string }> = [
+  { id: "jataka-analyzer", label: "Jataka Analyzer" },
+  { id: "jataka", label: "Jataka" },
+  { id: "prashna", label: "Prashna" },
+  { id: "panchanga", label: "Daily Panchanga" },
+  { id: "profiles", label: "Profiles" },
+  { id: "dasha-gochara-lab", label: "Dasha Gochara Lab" },
+  { id: "terminal", label: "AstroTerminal (CLI)" },
+  { id: "match-finder", label: "Match Finder" },
+  { id: "muhurtha-finder", label: "Muhurtha Finder" },
+];
+
 const NAVIGATION_SECTION_KEY = "ejataka-navigation-section";
 
 function getHomeLinkSection(page: string | null): NavigationSection | undefined {
@@ -161,6 +179,53 @@ export default function App() {
     }
   });
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
+  const [splitPage, setSplitPage] = useState<AppPageId | null>(null);
+  const [isDesktopViewport, setIsDesktopViewport] = useState<boolean>(() =>
+    typeof window !== "undefined" ? window.matchMedia("(min-width: 1024px)").matches : true,
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const update = () => {
+      setIsDesktopViewport(mq.matches);
+      if (!mq.matches) {
+        setSplitPage(null);
+      }
+    };
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+  const [isPrivacyMode, setIsPrivacyMode] = useState<boolean>(readPrivacyMode);
+
+  useEffect(() => {
+    const syncPrivacy = () => setIsPrivacyMode(readPrivacyMode());
+    window.addEventListener(PRIVACY_MODE_EVENT, syncPrivacy);
+    const handleToggleSplitView = () => {
+    if (!isDesktopViewport) return;
+    setSplitPage((prev) => {
+      if (prev) return null;
+      return activePage === "jataka-analyzer" ? "jataka" : "jataka-analyzer";
+    });
+  };
+
+  const handleSwapSplitPanes = () => {
+    if (!splitPage || !isDesktopViewport) return;
+    const prevMain = activePage;
+    setActivePage(splitPage);
+    setSplitPage(prevMain);
+  };
+
+  const handleApplyWorkspacePreset = (preset: WorkspacePreset) => {
+    handleSelectPage(preset.page);
+    setSplitPage(isDesktopViewport ? (preset.splitPage ?? null) : null);
+    stashPendingWorkspacePreset(preset);
+  };
+
+  return () => window.removeEventListener(PRIVACY_MODE_EVENT, syncPrivacy);
+  }, []);
   const [isDesktopSidebarHidden, setIsDesktopSidebarHidden] = useState<boolean>(() => {
     try {
       return localStorage.getItem("ejataka_desktop_sidebar_hidden") === "1";
@@ -209,12 +274,51 @@ export default function App() {
     };
 
     window.addEventListener("online", handleOnline);
-    return () => window.removeEventListener("online", handleOnline);
+    const handleToggleSplitView = () => {
+    if (!isDesktopViewport) return;
+    setSplitPage((prev) => {
+      if (prev) return null;
+      return activePage === "jataka-analyzer" ? "jataka" : "jataka-analyzer";
+    });
+  };
+
+  const handleSwapSplitPanes = () => {
+    if (!splitPage || !isDesktopViewport) return;
+    const prevMain = activePage;
+    setActivePage(splitPage);
+    setSplitPage(prevMain);
+  };
+
+  const handleApplyWorkspacePreset = (preset: WorkspacePreset) => {
+    handleSelectPage(preset.page);
+    setSplitPage(isDesktopViewport ? (preset.splitPage ?? null) : null);
+    stashPendingWorkspacePreset(preset);
+  };
+
+  return () => window.removeEventListener("online", handleOnline);
   }, []);
 
-  // Global keyboard shortcut to toggle Terminal: Ctrl + ` or F2
+  // Global keyboard shortcuts: Ctrl+K / Cmd+K (Command Palette), Ctrl+` or F2 (Terminal)
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setIsCommandPaletteOpen((prev) => !prev);
+        return;
+      }
+      if (e.key === "?" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const target = e.target as HTMLElement | null;
+        const tag = target?.tagName;
+        if (tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT" && !target?.isContentEditable) {
+          e.preventDefault();
+          setIsShortcutsOpen((prev) => !prev);
+          return;
+        }
+      }
+      if (e.key === "Escape" && isShortcutsOpen) {
+        setIsShortcutsOpen(false);
+        return;
+      }
       if ((e.ctrlKey && e.key === "`") || e.key === "F2") {
         e.preventDefault();
         if (activePage === "terminal") {
@@ -226,8 +330,29 @@ export default function App() {
       }
     };
     window.addEventListener("keydown", handleGlobalKeyDown);
-    return () => window.removeEventListener("keydown", handleGlobalKeyDown);
-  }, [activePage]);
+    const handleToggleSplitView = () => {
+    if (!isDesktopViewport) return;
+    setSplitPage((prev) => {
+      if (prev) return null;
+      return activePage === "jataka-analyzer" ? "jataka" : "jataka-analyzer";
+    });
+  };
+
+  const handleSwapSplitPanes = () => {
+    if (!splitPage || !isDesktopViewport) return;
+    const prevMain = activePage;
+    setActivePage(splitPage);
+    setSplitPage(prevMain);
+  };
+
+  const handleApplyWorkspacePreset = (preset: WorkspacePreset) => {
+    handleSelectPage(preset.page);
+    setSplitPage(isDesktopViewport ? (preset.splitPage ?? null) : null);
+    stashPendingWorkspacePreset(preset);
+  };
+
+  return () => window.removeEventListener("keydown", handleGlobalKeyDown);
+  }, [activePage, isShortcutsOpen]);
 
   const handleDismissAnnouncement = () => {
     if (activeAnnouncement) {
@@ -298,8 +423,29 @@ export default function App() {
     setHasUnreadUpdates(false);
   };
 
+  const handleToggleSplitView = () => {
+    if (!isDesktopViewport) return;
+    setSplitPage((prev) => {
+      if (prev) return null;
+      return activePage === "jataka-analyzer" ? "jataka" : "jataka-analyzer";
+    });
+  };
+
+  const handleSwapSplitPanes = () => {
+    if (!splitPage || !isDesktopViewport) return;
+    const prevMain = activePage;
+    setActivePage(splitPage);
+    setSplitPage(prevMain);
+  };
+
+  const handleApplyWorkspacePreset = (preset: WorkspacePreset) => {
+    handleSelectPage(preset.page);
+    setSplitPage(isDesktopViewport ? (preset.splitPage ?? null) : null);
+    stashPendingWorkspacePreset(preset);
+  };
+
   return (
-    <div className={`app-root ${theme}${isDesktopSidebarHidden ? " desktop-sidebar-hidden" : ""}`}>
+    <div className={`app-root ${theme}${isDesktopSidebarHidden ? " desktop-sidebar-hidden" : ""}${isPrivacyMode ? " ejataka-privacy-mode" : ""}`}>
       {/* Sidebar Drawer Navigation */}
       <Sidebar
         isOpen={isSidebarOpen}
@@ -313,6 +459,8 @@ export default function App() {
         onToggleTheme={toggleTheme}
         hasUnreadUpdates={hasUnreadUpdates}
         onOpenWhatsNew={handleOpenWhatsNew}
+        isSplitOpen={Boolean(splitPage)}
+        onToggleSplitView={isDesktopViewport ? handleToggleSplitView : undefined}
       />
 
       {isDesktopSidebarHidden && (
@@ -329,6 +477,8 @@ export default function App() {
 
       {/* Main Page Content with clearance for Bottom Status Bar */}
       <div className={`app-content-wrapper${activePage === "muhurtha-finder" ? " finder-app-content" : ""}`}>
+        <div className={isDesktopViewport && splitPage ? "app-split-layout" : undefined}>
+          <div className={isDesktopViewport && splitPage ? "split-pane-left" : undefined}>
         <Suspense fallback={<PageLoading />}>
           {activePage === "home" && (
             <HomePage
@@ -543,6 +693,87 @@ export default function App() {
           )}
 
         </Suspense>
+          </div>
+
+          {isDesktopViewport && splitPage && (
+            <aside className="split-pane-right" aria-label="Secondary Split Workspace">
+              <div className="split-pane-toolbar">
+                <span className="split-pane-label">Split</span>
+                <select
+                  className="split-pane-select"
+                  aria-label="Select right pane tool"
+                  value={splitPage}
+                  onChange={(e) => setSplitPage(e.target.value as AppPageId)}
+                >
+                  {SPLIT_PANE_OPTIONS.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  className="split-pane-btn"
+                  onClick={handleSwapSplitPanes}
+                  title="Swap Left & Right Panes"
+                >
+                  <ArrowLeftRight size={13} aria-hidden="true" />
+                  <span>Swap</span>
+                </button>
+                <button
+                  type="button"
+                  className="split-pane-btn split-pane-close"
+                  onClick={() => setSplitPage(null)}
+                  title="Close Split Workspace"
+                  aria-label="Close Split Workspace"
+                >
+                  <X size={14} aria-hidden="true" />
+                </button>
+              </div>
+              <Suspense fallback={<PageLoading />}>
+                {splitPage === "jataka" && (
+                  <JatakaPage theme={theme} onToggleTheme={toggleTheme} onOpenSidebar={handleOpenSidebar} />
+                )}
+                {splitPage === "jataka-analyzer" && (
+                  <JatakaAnalyzerPage
+                    onOpenRuleStudio={() => {
+                      setRuleStudioPage("jataka-analyzer");
+                      handleSelectPage("rule-studio");
+                    }}
+                  />
+                )}
+                {splitPage === "prashna" && <PrashnaPage theme={theme} />}
+                {splitPage === "panchanga" && (
+                  <DailyPanchangaPage theme={theme} onToggleTheme={toggleTheme} onOpenSidebar={handleOpenSidebar} />
+                )}
+                {splitPage === "profiles" && (
+                  <ProfilesPage theme={theme} onToggleTheme={toggleTheme} onOpenSidebar={handleOpenSidebar} onNavigatePage={handleSelectPage} />
+                )}
+                {splitPage === "dasha-gochara-lab" && <DashaGocharaLab />}
+                {splitPage === "terminal" && (
+                  <AstroTerminal onNavigatePage={handleSelectPage} onOpenSidebar={handleOpenSidebar} />
+                )}
+                {splitPage === "match-finder" && (
+                  <MatchFinderPage
+                    onOpenRuleStudio={() => {
+                      setRuleStudioPage("match-finder");
+                      handleSelectPage("rule-studio");
+                    }}
+                  />
+                )}
+                {splitPage === "muhurtha-finder" && (
+                  <SunriseMuhurthaFinder
+                    embedded
+                    onOpenRuleStudio={() => {
+                      setRuleStudioPage("muhurtha-finder");
+                      handleSelectPage("rule-studio");
+                    }}
+                  />
+                )}
+              </Suspense>
+            </aside>
+          )}
+        </div>
 
         {/* Global Footer placed at bottom of page content */}
         <footer className="app-global-footer">
@@ -595,6 +826,29 @@ export default function App() {
         onSelectPage={handleSelectPage}
         onToggleSidebar={handleToggleSidebar}
         isSidebarOpen={isSidebarOpen}
+        onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
+      />
+
+      <CommandPalette
+        isOpen={isCommandPaletteOpen}
+        onClose={() => setIsCommandPaletteOpen(false)}
+        onSelectPage={handleSelectPage}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onToggleDesktopSidebar={handleToggleDesktopSidebar}
+        onOpenWhatsNew={handleOpenWhatsNew}
+        activePage={activePage}
+        splitPage={splitPage}
+        isDesktopViewport={isDesktopViewport}
+        isSplitOpen={Boolean(splitPage)}
+        onToggleSplitView={isDesktopViewport ? handleToggleSplitView : undefined}
+        onApplyWorkspacePreset={handleApplyWorkspacePreset}
+        onOpenShortcuts={() => setIsShortcutsOpen(true)}
+      />
+
+      <KeyboardShortcutsModal
+        isOpen={isShortcutsOpen}
+        onClose={() => setIsShortcutsOpen(false)}
       />
 
       {/* PWA Install Prompt for Android & iOS */}

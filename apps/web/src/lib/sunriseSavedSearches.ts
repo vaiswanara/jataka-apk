@@ -1,5 +1,7 @@
 import type { City } from "../engine/cities";
+import { computePanchang } from "../engine/panchangam";
 import { NAKSHATRAS, PADAS, type BalaPerson } from "./bala";
+import { calculateLunarMasa } from "./muhurthaFinder";
 import { isFinderEventList, isSunriseEvent, MAX_SUNRISE_SEARCH_DAYS, readFinderEvents, writeFinderEvents,
   type FinderEvent, type SunriseEvent } from "./sunriseEventRules";
 import { FINDER_MASA_LABEL, FINDER_OPTIONS, getFinderConditionGroups, normalizeFinderOverrides, readActiveProfileId,
@@ -185,9 +187,6 @@ export function groupFinderDatesByMasa(dates: SunriseResult[]) {
 export async function withFinderDateMasa(dates: SunriseResult[], place: City) {
   if (dates.every(getDateMasa)) return dates;
   // Older saved searches omitted the lunar month when its filter was off.
-  const [{ computePanchang }, { calculateLunarMasa }] = await Promise.all([
-    import("../engine/panchangam"), import("./muhurthaFinder"),
-  ]);
   return dates.map((date) => {
     if (getDateMasa(date)) return date;
     const [year, month, day] = date.dateKey.split("-").map(Number);
