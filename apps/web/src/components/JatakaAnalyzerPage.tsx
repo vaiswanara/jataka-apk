@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type { ResultCardPolarity } from "../lib/jatakaExtendedConditions";
-import { CheckCircle2, ChevronDown, ChevronUp, Code2, Copy, HelpCircle, ListChecks, Pencil, Plus, Printer, RefreshCw, Search, Settings, Users, X, XCircle } from "lucide-react";
+import { CheckCircle2, ChevronDown, ChevronUp, Code2, Copy, Download, HelpCircle, ListChecks, Pencil, Plus, Printer, RefreshCw, Search, Settings, Users, X, XCircle } from "lucide-react";
 import { cityByKey, getAllCities } from "../engine/cities";
 import { birthUtcOffsetHours } from "../lib/format";
 import { displayBirthDate } from "../lib/profiles";
@@ -145,7 +145,7 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
   const [topics, setTopics] = useState<AnalyzerTopic[]>(readAnalyzerTopics);
   const [topicId, setTopicId] = useState<string>(() => {
     const initial = readAnalyzerTopics();
-    return initial.find((t) => t.id === "general")?.id ?? initial[0].id;
+    return initial.find((t) => t.id === "preset")?.id ?? initial[0].id;
   });
   const [profiles, setProfiles] = useState<FinderProfile[]>(() => readAnalyzerProfiles(topicId));
   const [activeProfileId, setActiveProfileId] = useState<string>(() => readAnalyzerActiveProfileId(topicId));
@@ -160,7 +160,7 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
       setTopics(nextTopics);
       const nextTopicId = nextTopics.some((t) => t.id === topicId)
         ? topicId
-        : nextTopics[0]?.id ?? "general";
+        : nextTopics.find((t) => t.id === "preset")?.id ?? nextTopics[0]?.id ?? "preset";
       if (nextTopicId !== topicId) setTopicId(nextTopicId);
       const nextProfiles = readAnalyzerProfiles(nextTopicId);
       setProfiles(nextProfiles);
@@ -238,40 +238,85 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
   const [whatIfOverrides, setWhatIfOverrides] = useState<Record<string, number>>({});
   const [syncingProfiles, setSyncingProfiles] = useState(false);
   const [syncStatusMsg, setSyncStatusMsg] = useState("");
+  const sharedImportDialog = useRef<HTMLDialogElement>(null);
+  const [pendingImportUrl, setPendingImportUrl] = useState<string | null>(null);
+  const [importTargetTopicId, setImportTargetTopicId] = useState<string>("general");
+  const [importNewTopicName, setImportNewTopicName] = useState("");
+  const [importingSharedUrl, setImportingSharedUrl] = useState(false);
+  const [importSharedError, setImportSharedError] = useState("");
+
+  function clearSharedUrlParam() {
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has("profileUrl")) return;
+    params.delete("profileUrl");
+    const nextQuery = params.toString();
+    const nextUrl = `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ""}${window.location.hash}`;
+    window.history.replaceState(null, "", nextUrl);
+  }
+
+  function closeSharedImportDialog() {
+    sharedImportDialog.current?.close();
+    setPendingImportUrl(null);
+    setImportNewTopicName("");
+    setImportSharedError("");
+    clearSharedUrlParam();
+  }
+
+  async function confirmSharedUrlImport(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!pendingImportUrl || importingSharedUrl) return;
+    let targetId = importTargetTopicId;
+    let targetLabel = topics.find((t) => t.id === targetId)?.label ?? "General";
+
+    if (targetId === "__new__") {
+      const name = importNewTopicName.trim();
+      if (!name) {
+        setImportSharedError("Enter a name for the new topic.");
+        return;
+      }
+      if (topics.some((t) => t.label.toLowerCase() === name.toLowerCase())) {
+        setImportSharedError("A topic with that name already exists.");
+        return;
+      }
+      const created = addAnalyzerTopic(topics, name);
+      setTopics(created.topics);
+      targetId = created.topic.id;
+      targetLabel = created.topic.label;
+    }
+
+    setImportingSharedUrl(true);
+    setImportSharedError("");
+    try {
+      const res = await importJatakaProfileFromUrl(pendingImportUrl, targetId);
+      writeAnalyzerActiveProfileId(res.topicId, res.profileId);
+      setTopicId(res.topicId);
+      setProfiles(readAnalyzerProfiles(res.topicId));
+      setActiveProfileId(res.profileId);
+      setCustomRules(readAnalyzerCustomRules());
+      setTopicOverrides((prev) => ({
+        ...prev,
+        [`${res.topicId}:${res.profileId}`]: readAnalyzerOverrides(res.topicId, res.profileId),
+      }));
+      setSyncStatusMsg(`✓ Imported "${res.label}" into ${targetLabel}`);
+      setTimeout(() => setSyncStatusMsg(""), 4000);
+      closeSharedImportDialog();
+    } catch (err) {
+      setImportSharedError(err instanceof Error ? err.message : "Failed to import profile URL.");
+    } finally {
+      setImportingSharedUrl(false);
+    }
+  }
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const sharedUrl = params.get("profileUrl");
     if (!sharedUrl) return;
-    let cancelled = false;
-    void (async () => {
-      try {
-        const res = await importJatakaProfileFromUrl(sharedUrl, "preset");
-        if (cancelled) return;
-        writeAnalyzerActiveProfileId(res.topicId, res.profileId);
-        setTopicId(res.topicId);
-        setProfiles(readAnalyzerProfiles(res.topicId));
-        setActiveProfileId(res.profileId);
-        setCustomRules(readAnalyzerCustomRules());
-        setTopicOverrides((prev) => ({
-          ...prev,
-          [`${res.topicId}:${res.profileId}`]: readAnalyzerOverrides(res.topicId, res.profileId),
-        }));
-        setSyncStatusMsg(`✓ Imported "${res.label}"`);
-        params.delete("profileUrl");
-        const nextQuery = params.toString();
-        const nextUrl = `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ""}${window.location.hash}`;
-        window.history.replaceState(null, "", nextUrl);
-        setTimeout(() => setSyncStatusMsg(""), 4000);
-      } catch (err) {
-        if (!cancelled) {
-          setSyncStatusMsg(err instanceof Error ? err.message : "Failed to import profile URL.");
-        }
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
+    const nonPresetTopics = readAnalyzerTopics().filter((t) => t.id !== "preset");
+    setPendingImportUrl(sharedUrl);
+    setImportTargetTopicId(nonPresetTopics.find((t) => t.id === "general")?.id ?? nonPresetTopics[0]?.id ?? "__new__");
+    setImportNewTopicName("");
+    setImportSharedError("");
+    sharedImportDialog.current?.showModal();
   }, []);
   const [batchOpen, setBatchOpen] = useState(false);
   const [batchVarga, setBatchVarga] = useState<number>(9);
@@ -346,6 +391,7 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
   }
 
   function addProfile(label: string, copyFromId: string) {
+    if (topicId === "preset") return;
     const newId = `profile-${Date.now()}`;
     const newProfile: FinderProfile = { id: newId, label };
     const nextProfiles = [...profiles, newProfile];
@@ -373,6 +419,7 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
   }
 
   function importProfile(imported: FinderProfile) {
+    if (topicId === "preset") return;
     const exists = profiles.some((p) => p.id === imported.id);
     const next = exists ? profiles.map((p) => (p.id === imported.id ? imported : p)) : [...profiles, imported];
     writeAnalyzerProfiles(topicId, next);
@@ -2221,6 +2268,81 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
           {syncStatusMsg}
         </div>
       )}
+
+      {/* Shared Profile URL Topic Picker Dialog */}
+      <dialog
+        ref={sharedImportDialog}
+        className="finder-condition-dialog ja-shared-import-dialog"
+        aria-labelledby="ja-shared-import-title"
+        onCancel={(e) => {
+          e.preventDefault();
+          if (!importingSharedUrl) closeSharedImportDialog();
+        }}
+      >
+        <form className="ja-shared-import-body" onSubmit={confirmSharedUrlImport}>
+          <div className="ja-shared-import-header">
+            <Download size={20} aria-hidden="true" />
+            <h2 id="ja-shared-import-title">Import Shared Profile</h2>
+          </div>
+          <p className="ja-shared-import-subtitle">
+            Choose which topic you want to save this shared profile into:
+          </p>
+          {pendingImportUrl && (
+            <p className="ja-shared-import-url">{pendingImportUrl}</p>
+          )}
+          <div className="ja-shared-import-fields">
+            <label className="ja-shared-import-field">
+              <span>Target Topic</span>
+              <select
+                value={importTargetTopicId}
+                onChange={(e) => {
+                  setImportTargetTopicId(e.target.value);
+                  setImportSharedError("");
+                }}
+                disabled={importingSharedUrl}
+              >
+                {topics
+                  .filter((t) => t.id !== "preset")
+                  .map((t) => (
+                    <option key={t.id} value={t.id}>{t.label}</option>
+                  ))}
+                <option value="__new__">+ Create New Topic...</option>
+              </select>
+            </label>
+            {importTargetTopicId === "__new__" && (
+              <label className="ja-shared-import-field">
+                <span>New Topic Name</span>
+                <input
+                  value={importNewTopicName}
+                  onChange={(e) => setImportNewTopicName(e.target.value)}
+                  maxLength={80}
+                  placeholder="e.g. Marriage Yogas, Career..."
+                  disabled={importingSharedUrl}
+                  required
+                />
+              </label>
+            )}
+          </div>
+          {importSharedError && <p role="alert" className="finder-error">{importSharedError}</p>}
+          <div className="ja-shared-import-actions">
+            <button
+              type="button"
+              className="ja-shared-import-btn-secondary"
+              onClick={closeSharedImportDialog}
+              disabled={importingSharedUrl}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="ja-shared-import-btn-primary"
+              disabled={importingSharedUrl}
+            >
+              {importingSharedUrl ? "Importing..." : "Import Profile"}
+            </button>
+          </div>
+        </form>
+      </dialog>
 
       {/* Conditions Dialog (opened by Settings Gear icon) */}
       <dialog

@@ -4,6 +4,16 @@
 
 ---
 
+## 2026-12-10
+
+### 06:24 IST — [Added] Topic Picker Dialog for Shared `?profileUrl=` Links & Share Link Button
+- **Files:** `apps/web/src/App.tsx`, `apps/web/src/components/JatakaAnalyzerPage.tsx`, `apps/web/src/components/FinderProfileManager.tsx`
+- **Change:** Routed `?profileUrl=` URLs directly to `jataka-analyzer` in `App.tsx`, replaced silent `"preset"` import on `?profileUrl=` with an interactive Topic Picker modal (supporting existing non-preset topics or creating a new topic), and added a `Share` link button for GitHub-linked profiles in `FinderProfileManager.tsx`.
+
+### 06:02 IST — [Modified] Default Jataka Analyzer Topic to Preset
+- **Files:** `apps/web/src/components/JatakaAnalyzerPage.tsx`
+- **Change:** Changed the initial and fallback topic on `JatakaAnalyzerPage` from `"general"` to `"preset"`, so opening the Jataka Analyzer page opens the Preset topic by default.
+
 ## 2026-12-09
 
 ### 21:35 IST — [Modified] Practical Dasha Timing Badges (Age 12–60, Active/Next MD–AD–PD, Skip Transit Cards)

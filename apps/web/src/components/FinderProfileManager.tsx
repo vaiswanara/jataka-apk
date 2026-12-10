@@ -1,5 +1,5 @@
 import { useState, useRef, type ChangeEvent, type FormEvent, type RefObject } from "react";
-import { ChevronDown, ChevronUp, Download, Pencil, RefreshCw, Trash2, Upload } from "lucide-react";
+import { ChevronDown, ChevronUp, Download, Link2, Pencil, RefreshCw, Trash2, Upload } from "lucide-react";
 import type { SunriseEvent } from "../lib/sunriseEventRules";
 import { downloadProfileJsonFile, parseProfileImportText } from "../lib/profileImportParser";
 import {
@@ -53,6 +53,7 @@ export default function FinderProfileManager({
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasteText, setPasteText] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const isPresetTopic = event === "preset";
 
   function reset() {
     setLabel("");
@@ -193,41 +194,49 @@ export default function FinderProfileManager({
     <dialog ref={dialog} className="finder-condition-dialog finder-saved-dialog" aria-labelledby="finder-profiles-title" onClose={reset}>
       <div className="finder-condition-content">
         <h2 id="finder-profiles-title">Manage Profiles · {eventLabel}</h2>
-        <form className="finder-save-current" onSubmit={submit}>
-          <label>
-            {editing ? "Edit profile name" : "New profile name"}
-            <input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={80} required placeholder="e.g. Muhurtha Chintamani, BPHS..." />
-          </label>
-          <button type="submit">{editing ? "Save Changes" : "Add Profile"}</button>
-          {editing && <button type="button" onClick={reset}>Cancel</button>}
-
-          {!editing && (
-            <label className="finder-profile-copy-field">
-              <span>Copy conditions from:</span>
-              <select value={copyFromId} onChange={(e) => setCopyFromId(e.target.value)}>
-                {profiles.map((p) => (
-                  <option key={p.id} value={p.id}>{p.label}</option>
-                ))}
-              </select>
+        {isPresetTopic ? (
+          <p>Preset profiles are managed by the administrator. Creating, renaming, importing, or deleting profiles is disabled here.</p>
+        ) : (
+          <form className="finder-save-current" onSubmit={submit}>
+            <label>
+              {editing ? "Edit profile name" : "New profile name"}
+              <input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={80} required placeholder="e.g. Muhurtha Chintamani, BPHS..." />
             </label>
-          )}
-        </form>
+            <button type="submit">{editing ? "Save Changes" : "Add Profile"}</button>
+            {editing && <button type="button" onClick={reset}>Cancel</button>}
+
+            {!editing && (
+              <label className="finder-profile-copy-field">
+                <span>Copy conditions from:</span>
+                <select value={copyFromId} onChange={(e) => setCopyFromId(e.target.value)}>
+                  {profiles.map((p) => (
+                    <option key={p.id} value={p.id}>{p.label}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </form>
+        )}
 
         <div className="finder-profile-top-actions">
-          <button
-            type="button"
-            className="finder-profile-import-btn"
-            onClick={() => fileInputRef.current?.click()}
-          >
-            <Upload size={14} aria-hidden="true" /> Import Profile (JSON)
-          </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".json,application/json"
-            hidden
-            onChange={handleFile}
-          />
+          {!isPresetTopic && (
+            <>
+              <button
+                type="button"
+                className="finder-profile-import-btn"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Upload size={14} aria-hidden="true" /> Import Profile (JSON)
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json,application/json"
+                hidden
+                onChange={handleFile}
+              />
+            </>
+          )}
           <button
             type="button"
             className="finder-profile-import-btn"
@@ -236,20 +245,22 @@ export default function FinderProfileManager({
           >
             📋 Copy Profile Code
           </button>
-          <button
-            type="button"
-            className="finder-profile-import-btn"
-            onClick={() => {
-              setPasteOpen((prev) => !prev);
-              setUrlOpen(false);
-              setError("");
-              setStatus("");
-            }}
-            title="Import a profile from JSON or share code text"
-          >
-            📥 Import Profile Code
-          </button>
-          {onImportFromUrl && (
+          {!isPresetTopic && (
+            <button
+              type="button"
+              className="finder-profile-import-btn"
+              onClick={() => {
+                setPasteOpen((prev) => !prev);
+                setUrlOpen(false);
+                setError("");
+                setStatus("");
+              }}
+              title="Import a profile from JSON or share code text"
+            >
+              📥 Import Profile Code
+            </button>
+          )}
+          {!isPresetTopic && onImportFromUrl && (
             <button
               type="button"
               className="finder-profile-import-btn"
@@ -289,7 +300,7 @@ export default function FinderProfileManager({
           )}
         </div>
 
-        {urlOpen && onImportFromUrl && (
+        {!isPresetTopic && urlOpen && onImportFromUrl && (
           <div className="finder-save-current" style={{ flexDirection: "column", alignItems: "stretch", gap: "0.5rem" }}>
             <label>
               GitHub JSON / Raw URL
@@ -330,7 +341,7 @@ export default function FinderProfileManager({
           </div>
         )}
 
-        {pasteOpen && (
+        {!isPresetTopic && pasteOpen && (
           <div className="finder-save-current" style={{ flexDirection: "column", alignItems: "stretch", gap: "0.5rem" }}>
             <label>
               Paste Profile JSON or Share Code
@@ -365,7 +376,7 @@ export default function FinderProfileManager({
             const { id, label: profileLabel, isBuiltIn, sourceUrl, sourceKind } = profile;
             const isActive = id === activeProfileId;
             const isDefault = id === "default" || Boolean(isBuiltIn);
-            const isProtected = isDefault || event === "preset";
+            const isProtected = isDefault || isPresetTopic;
             return (
               <li key={id}>
                 <div>
@@ -378,6 +389,26 @@ export default function FinderProfileManager({
                   {!isActive && (
                     <button type="button" onClick={() => onSelect(id)}>
                       Use
+                    </button>
+                  )}
+                  {sourceUrl && (
+                    <button
+                      type="button"
+                      aria-label={`Copy share link for "${profileLabel}"`}
+                      title={`Copy share link for "${profileLabel}"`}
+                      onClick={async () => {
+                        const shareLink = `${window.location.origin}${window.location.pathname}?page=jataka-analyzer&profileUrl=${encodeURIComponent(sourceUrl)}`;
+                        try {
+                          await navigator.clipboard.writeText(shareLink);
+                          setStatus(`Copied share link for "${profileLabel}"!`);
+                        } catch {
+                          window.prompt(`Copy share link for "${profileLabel}":`, shareLink);
+                          setStatus(`Share link ready for "${profileLabel}".`);
+                        }
+                        setError("");
+                      }}
+                    >
+                      <Link2 size={14} aria-hidden="true" /> <span className="finder-btn-label">Share</span>
                     </button>
                   )}
                   {sourceUrl && onImportFromUrl && (
@@ -417,19 +448,21 @@ export default function FinderProfileManager({
                   >
                     <Download size={14} aria-hidden="true" /> <span className="finder-btn-label">Export</span>
                   </button>
-                  <button
-                    type="button"
-                    aria-label={`Edit "${profileLabel}"`}
-                    title={`Edit "${profileLabel}"`}
-                    onClick={() => {
-                      setEditing(id);
-                      setLabel(profileLabel);
-                      setError("");
-                      setStatus("");
-                    }}
-                  >
-                    <Pencil size={14} aria-hidden="true" /> <span className="finder-btn-label">Edit</span>
-                  </button>
+                  {!isPresetTopic && (
+                    <button
+                      type="button"
+                      aria-label={`Edit "${profileLabel}"`}
+                      title={`Edit "${profileLabel}"`}
+                      onClick={() => {
+                        setEditing(id);
+                        setLabel(profileLabel);
+                        setError("");
+                        setStatus("");
+                      }}
+                    >
+                      <Pencil size={14} aria-hidden="true" /> <span className="finder-btn-label">Edit</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     disabled={isProtected || profiles.length === 1}

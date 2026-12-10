@@ -118,6 +118,9 @@ function getInitialActivePage(): AppPageId {
     ) {
       return "matching";
     }
+    if (params.get("profileUrl")) {
+      return "jataka-analyzer";
+    }
     if (params.get("dob") || params.get("name")) {
       return "jataka";
     }

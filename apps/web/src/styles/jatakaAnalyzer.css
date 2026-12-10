@@ -2441,3 +2441,128 @@
   background: #dbeafe;
   color: #1e40af;
 }
+
+.ja-shared-import-dialog {
+  width: min(100% - 2rem, 31rem);
+  max-width: 31rem;
+  border-radius: 14px;
+  padding: 0;
+}
+
+.ja-shared-import-body {
+  padding: 1.35rem 1.45rem 1.25rem;
+}
+
+.ja-shared-import-header {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.35rem;
+}
+
+.ja-shared-import-header h2 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.ja-shared-import-subtitle {
+  margin: 0 0 0.85rem;
+  font-size: 0.9rem;
+  color: #475569;
+  line-height: 1.4;
+}
+
+.ja-shared-import-url {
+  margin: 0 0 1rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #334155;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  word-break: break-all;
+}
+
+.ja-shared-import-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.ja-shared-import-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.ja-shared-import-field select,
+.ja-shared-import-field input {
+  width: 100%;
+  height: 2.5rem;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #0f172a;
+  font: inherit;
+  font-weight: 500;
+  box-sizing: border-box;
+}
+
+.ja-shared-import-field select:focus,
+.ja-shared-import-field input:focus {
+  outline: 2px solid #2563eb;
+  outline-offset: 1px;
+  border-color: #2563eb;
+}
+
+.ja-shared-import-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 1.25rem;
+  padding-top: 0.95rem;
+  border-top: 1px solid #e2e8f0;
+}
+
+.ja-shared-import-btn-secondary,
+.ja-shared-import-btn-primary {
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ja-shared-import-btn-secondary {
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+}
+
+.ja-shared-import-btn-secondary:hover:not(:disabled) {
+  background: #f8fafc;
+}
+
+.ja-shared-import-btn-primary {
+  border: 1px solid #1d4ed8;
+  background: #1d4ed8;
+  color: #ffffff;
+}
+
+.ja-shared-import-btn-primary:hover:not(:disabled) {
+  background: #1e40af;
+}
+
+.ja-shared-import-btn-secondary:disabled,
+.ja-shared-import-btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
