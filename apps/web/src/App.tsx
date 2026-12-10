@@ -1,18 +1,15 @@
-import { lazy, Suspense, useState, useEffect } from "react";
+import { lazy, Suspense, useState, useEffect, useRef, type CSSProperties } from "react";
 import HomePage from "./components/HomePage";
 import AnnouncementModal from "./components/AnnouncementModal";
 import Sidebar, { HamburgerIcon, type AppPageId } from "./components/Sidebar";
 import { ArrowLeftRight, X } from "lucide-react";
 import BottomStatusBar from "./components/BottomStatusBar";
-import CommandPalette from "./components/CommandPalette";
-import KeyboardShortcutsModal from "./components/KeyboardShortcutsModal";
 import PWAInstallPrompt from "./components/PWAInstallPrompt";
 import "./styles/splitWorkspace.css";
 import { readAppSettings } from "./lib/settings";
 import { PRIVACY_MODE_EVENT, readPrivacyMode } from "./lib/consultationNotes";
 import { stashPendingWorkspacePreset, type WorkspacePreset } from "./lib/workspacePresets";
 import { syncBroadcastMessages, markPopupDismissed, type BroadcastMessage } from "./lib/messages";
-import { syncRemotePresets } from "./lib/remotePresets";
 import { initGoogleDriveAutoSync } from "./lib/googleDriveSync";
 import { hydrateStorageFromIndexedDb } from "./lib/indexedDbStore";
 import { logger } from "./lib/logger";
@@ -43,6 +40,8 @@ const AstroTerminal = lazy(() => import("./components/AstroTerminal"));
 const AstrologyFundamentalsPage = lazy(() => import("./components/AstrologyFundamentalsPage"));
 const StudentLearningPage = lazy(() => import("./components/StudentLearningPage"));
 const WhatsNewModal = lazy(() => import("./components/WhatsNewModal"));
+const CommandPalette = lazy(() => import("./components/CommandPalette"));
+const KeyboardShortcutsModal = lazy(() => import("./components/KeyboardShortcutsModal"));
 const DashaGocharaLab = lazy(() => import("./components/DashaGocharaLab"));
 const JatakaAnalyzerPage = lazy(() => import("./components/JatakaAnalyzerPage"));
 const RuleStudioPage = lazy(() => import("./components/RuleStudioPage"));
@@ -182,6 +181,44 @@ export default function App() {
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const [splitPage, setSplitPage] = useState<AppPageId | null>(null);
+  const [splitRatio, setSplitRatio] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem("ejataka-split-ratio"));
+      return Number.isFinite(saved) && saved >= 25 && saved <= 75 ? saved : 50;
+    } catch {
+      return 50;
+    }
+  });
+  const [isDraggingSplit, setIsDraggingSplit] = useState(false);
+  const splitLayoutRef = useRef<HTMLDivElement>(null);
+
+  const updateSplitRatio = (pct: number) => {
+    const clamped = Math.min(75, Math.max(25, Math.round(pct * 10) / 10));
+    setSplitRatio(clamped);
+    try {
+      localStorage.setItem("ejataka-split-ratio", String(clamped));
+    } catch { /* ignore */ }
+  };
+
+  useEffect(() => {
+    if (!isDraggingSplit) return;
+    const onPointerMove = (e: PointerEvent) => {
+      const el = splitLayoutRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      updateSplitRatio(((e.clientX - rect.left) / rect.width) * 100);
+    };
+    const onPointerUp = () => setIsDraggingSplit(false);
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerUp);
+    return () => {
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerUp);
+    };
+  }, [isDraggingSplit]);
   const [isDesktopViewport, setIsDesktopViewport] = useState<boolean>(() =>
     typeof window !== "undefined" ? window.matchMedia("(min-width: 1024px)").matches : true,
   );
@@ -263,14 +300,15 @@ export default function App() {
     };
 
     void checkAnnouncements();
-    void syncRemotePresets();
+    const runRemoteSync = () => void import("./lib/remotePresets").then((m) => m.syncRemotePresets());
+    runRemoteSync();
     void hydrateStorageFromIndexedDb().finally(() => {
       initGoogleDriveAutoSync();
     });
 
     const handleOnline = () => {
       void checkAnnouncements();
-      void syncRemotePresets();
+      runRemoteSync();
     };
 
     window.addEventListener("online", handleOnline);
@@ -477,7 +515,15 @@ export default function App() {
 
       {/* Main Page Content with clearance for Bottom Status Bar */}
       <div className={`app-content-wrapper${activePage === "muhurtha-finder" ? " finder-app-content" : ""}`}>
-        <div className={isDesktopViewport && splitPage ? "app-split-layout" : undefined}>
+        <div
+          ref={splitLayoutRef}
+          className={isDesktopViewport && splitPage ? "app-split-layout" : undefined}
+          style={
+            isDesktopViewport && splitPage
+              ? ({ ["--split-left-pct" as string]: `${splitRatio}%` } as CSSProperties)
+              : undefined
+          }
+        >
           <div className={isDesktopViewport && splitPage ? "split-pane-left" : undefined}>
         <Suspense fallback={<PageLoading />}>
           {activePage === "home" && (
@@ -696,7 +742,20 @@ export default function App() {
           </div>
 
           {isDesktopViewport && splitPage && (
-            <aside className="split-pane-right" aria-label="Secondary Split Workspace">
+            <>
+              <div
+                className={`split-resizer${isDraggingSplit ? " dragging" : ""}`}
+                role="separator"
+                aria-orientation="vertical"
+                aria-label="Resize split panes (double-click to reset 50/50)"
+                title="Drag to resize panes • Double-click to reset 50/50"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  setIsDraggingSplit(true);
+                }}
+                onDoubleClick={() => updateSplitRatio(50)}
+              />
+              <aside className="split-pane-right" aria-label="Secondary Split Workspace">
               <div className="split-pane-toolbar">
                 <span className="split-pane-label">Split</span>
                 <select
@@ -719,6 +778,14 @@ export default function App() {
                 >
                   <ArrowLeftRight size={13} aria-hidden="true" />
                   <span>Swap</span>
+                </button>
+                <button
+                  type="button"
+                  className="split-pane-btn"
+                  onClick={() => updateSplitRatio(50)}
+                  title="Reset pane widths to 50% / 50%"
+                >
+                  <span>{Math.round(splitRatio)}/{Math.round(100 - splitRatio)}</span>
                 </button>
                 <button
                   type="button"
@@ -772,6 +839,7 @@ export default function App() {
                 )}
               </Suspense>
             </aside>
+            </>
           )}
         </div>
 
@@ -829,27 +897,35 @@ export default function App() {
         onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
       />
 
-      <CommandPalette
-        isOpen={isCommandPaletteOpen}
-        onClose={() => setIsCommandPaletteOpen(false)}
-        onSelectPage={handleSelectPage}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        onToggleDesktopSidebar={handleToggleDesktopSidebar}
-        onOpenWhatsNew={handleOpenWhatsNew}
-        activePage={activePage}
-        splitPage={splitPage}
-        isDesktopViewport={isDesktopViewport}
-        isSplitOpen={Boolean(splitPage)}
-        onToggleSplitView={isDesktopViewport ? handleToggleSplitView : undefined}
-        onApplyWorkspacePreset={handleApplyWorkspacePreset}
-        onOpenShortcuts={() => setIsShortcutsOpen(true)}
-      />
+      {isCommandPaletteOpen && (
+        <Suspense fallback={null}>
+          <CommandPalette
+            isOpen={isCommandPaletteOpen}
+            onClose={() => setIsCommandPaletteOpen(false)}
+            onSelectPage={handleSelectPage}
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            onToggleDesktopSidebar={handleToggleDesktopSidebar}
+            onOpenWhatsNew={handleOpenWhatsNew}
+            activePage={activePage}
+            splitPage={splitPage}
+            isDesktopViewport={isDesktopViewport}
+            isSplitOpen={Boolean(splitPage)}
+            onToggleSplitView={isDesktopViewport ? handleToggleSplitView : undefined}
+            onApplyWorkspacePreset={handleApplyWorkspacePreset}
+            onOpenShortcuts={() => setIsShortcutsOpen(true)}
+          />
+        </Suspense>
+      )}
 
-      <KeyboardShortcutsModal
-        isOpen={isShortcutsOpen}
-        onClose={() => setIsShortcutsOpen(false)}
-      />
+      {isShortcutsOpen && (
+        <Suspense fallback={null}>
+          <KeyboardShortcutsModal
+            isOpen={isShortcutsOpen}
+            onClose={() => setIsShortcutsOpen(false)}
+          />
+        </Suspense>
+      )}
 
       {/* PWA Install Prompt for Android & iOS */}
       <PWAInstallPrompt />

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type { ResultCardPolarity } from "../lib/jatakaExtendedConditions";
-import { CheckCircle2, ChevronDown, ChevronUp, Code2, Copy, Download, HelpCircle, ListChecks, MessageSquare, Pencil, Plus, Printer, RefreshCw, Search, Settings, Sparkles, Users, X, XCircle } from "lucide-react";
-import { buildAiContextMarkdown, buildClientBriefText } from "../lib/analyzerExportHelpers";
+import { CheckCircle2, ChevronDown, ChevronUp, Code2, Download, HelpCircle, ListChecks, Pencil, Plus, Printer, RefreshCw, Search, Settings, Sparkles, Users, X, XCircle } from "lucide-react";
+import { buildAiContextMarkdown } from "../lib/analyzerExportHelpers";
 import {
   consumePendingWorkspacePreset,
   WORKSPACE_PRESET_EVENT,
@@ -217,8 +217,6 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
   };
   const [showInlineConditions, setShowInlineConditions] = useState(false);
   const [birthBarCompact, setBirthBarCompact] = useState(false);
-  const [summaryCopied, setSummaryCopied] = useState(false);
-  const [briefCopied, setBriefCopied] = useState(false);
   const [aiCopied, setAiCopied] = useState(false);
   const [metaEditor, setMetaEditor] = useState<
     | { kind: "new-header"; level: 1 | 2 | 3 | 4; title: string; reference: string }
@@ -2001,80 +1999,7 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
                       <span>Organize</span>
                     </button>
                   )}
-                  {analysis && analysis.totalCount > 0 && (
-                    <>
-                      <button
-                        type="button"
-                        className={`ja-mode-btn${summaryCopied ? " active" : ""}`}
-                        onClick={async () => {
-                          const lines = [
-                            `${selectedBirthProfile?.name || "Custom Entry"} (${displayBirthDate(date)} ${time}, ${chartState.placeLabel})`,
-                            `${topicLabel} · ${profileLabel} — ${analysis.passedCount} Passed, ${analysis.failedCount} Failed (${passRate}%)`,
-                            "",
-                            ...filteredEntries.map((entry) => {
-                              if (entry.kind === "header") {
-                                return `\n[${entry.title}]${entry.reference ? ` (${entry.reference})` : ""}`;
-                              }
-                              const cardMeta = overrides?.resultCardMeta?.[entry.item.id];
-                              const displayTitle = cardMeta?.customTitle || entry.item.title;
-                              const refNote = cardMeta?.reference ? ` [Ref: ${cardMeta.reference}]` : "";
-                              const expNote = cardMeta?.explanation ? ` [Effect: ${cardMeta.explanation}]` : "";
-                              return `${entry.item.status === "pass" ? "PASS" : "FAIL"}: ${displayTitle}${entry.item.detail ? ` — ${entry.item.detail}` : ""}${refNote}${expNote}`;
-                            }),
-                          ];
-                          const text = lines.join("\n").trim();
-                          try {
-                            await navigator.clipboard.writeText(text);
-                            setSummaryCopied(true);
-                            window.setTimeout(() => setSummaryCopied(false), 2000);
-                          } catch {
-                            window.prompt("Copy Analysis Summary:", text);
-                          }
-                        }}
-                        title="Copy filtered Pass/Fail results as plain text"
-                      >
-                        <Copy size={13} aria-hidden="true" />
-                        <span>{summaryCopied ? "Copied!" : "Copy Summary"}</span>
-                      </button>
-
-                      {effectiveChart && (
-                        <>
-                          <button
-                            type="button"
-                            className={`ja-mode-btn${briefCopied ? " active" : ""}`}
-                            onClick={async () => {
-                              const text = buildClientBriefText({
-                                personName: selectedBirthProfile?.name || "Custom Entry",
-                                birthDateDisplay: displayBirthDate(date),
-                                birthTime: time,
-                                placeLabel: chartState.placeLabel || "",
-                                topicLabel,
-                                profileLabel,
-                                targetDate,
-                                targetDateObj,
-                                chart: effectiveChart,
-                                customRules,
-                                planetNaming: settings.planetNaming,
-                                entries: filteredEntries,
-                                overrides,
-                                passedCount: analysis.passedCount,
-                                failedCount: analysis.failedCount,
-                                totalCount: analysis.totalCount,
-                              });
-                              try {
-                                await navigator.clipboard.writeText(text);
-                                setBriefCopied(true);
-                                window.setTimeout(() => setBriefCopied(false), 2000);
-                              } catch {
-                                window.prompt("Copy WhatsApp Client Brief:", text);
-                              }
-                            }}
-                            title="Copy WhatsApp-ready client consultation brief"
-                          >
-                            <MessageSquare size={13} aria-hidden="true" />
-                            <span>{briefCopied ? "Brief Copied!" : "Client Brief"}</span>
-                          </button>
-
+                  {analysis && analysis.totalCount > 0 && effectiveChart && (
                           <button
                             type="button"
                             className={`ja-mode-btn${aiCopied ? " active" : ""}`}
@@ -2110,9 +2035,6 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
                             <Sparkles size={13} aria-hidden="true" />
                             <span>{aiCopied ? "AI Copied!" : "AI Context"}</span>
                           </button>
-                        </>
-                      )}
-                    </>
                   )}
                 </div>
               </div>

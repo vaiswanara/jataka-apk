@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { calculateAshtakuta } from "../src/lib/ashtakuta.ts";
 import { calculateJataka } from "../src/lib/jataka.ts";
+import { getNaamaAkshara } from "../src/lib/naamaAkshara.ts";
 import { buildAiContextMarkdown, buildClientBriefText } from "../src/lib/analyzerExportHelpers.ts";
 
 describe("e-Jataka Core Jyotish Engine", () => {
@@ -77,5 +78,12 @@ describe("e-Jataka Core Jyotish Engine", () => {
     const ai = buildAiContextMarkdown(input);
     assert.match(ai, /# Vedic Horoscope Analysis Context/);
     assert.match(ai, /Lagna Lord Strong/);
+  });
+
+  it("maps 1-based Nakshatra & Pada to Naama Akshara syllables", () => {
+    assert.equal(getNaamaAkshara(1, 3)?.label, "Cho | चो");
+    assert.equal(getNaamaAkshara(17, 2)?.label, "Ni | नी");
+    assert.equal(getNaamaAkshara(19, 3)?.label, "Bha | भा");
+    assert.equal(getNaamaAkshara(27, 4)?.label, "Chi | ची");
   });
 });

@@ -7,6 +7,18 @@
 ## 2026-12-10
 
 
+### 16:33 IST — [Modified] Optimize Initial Bundle & Test Runner Cleanup
+- **Files:** `apps/web/src/App.tsx`, `apps/web/package.json`
+- **Change:** Lazy-loaded `CommandPalette`, `KeyboardShortcutsModal`, and `syncRemotePresets` in `App.tsx` so initial page paint does not eagerly bundle or parse them on startup, and updated `npm test` in `apps/web/package.json` to emit its temporary bundle to `os.tmpdir()` instead of the repo.
+
+### 16:15 IST — [Added] Naama Nakshatra Akshara (Starting Syllable) in Jataka Panchanga Section
+- **Files:** `apps/web/src/lib/naamaAkshara.ts`, `apps/web/src/components/BirthPanchangaCard.tsx`, `apps/web/tests/coreEngine.test.ts`
+- **Change:** Added a 27-Nakshatra × 4-Pada Naama Akshara lookup (`getNaamaAkshara`) and displayed the English & Devanagari starting syllable in brackets beside the Nakshatra in the Jataka Panchanga card (e.g., `Ashwini-3 (Cho | चो)`).
+
+### 13:58 IST — [Added] Resizable Split View Panes (Drag Divider & 50/50 Reset)
+- **Files:** `apps/web/src/styles/splitWorkspace.css`, `apps/web/src/App.tsx`
+- **Change:** Added a draggable vertical resizer bar between the left and right Split View panes (clamped 25%–75% and persisted in `ejataka-split-ratio`), double-click on the divider or click the `50/50` ratio pill in the toolbar to reset widths.
+
 ### 13:02 IST — [Added] Drive/JSON Backup for Notes & Presets, `?` Shortcuts Modal, Bhava Revision Tracker & Engine Tests
 - **Files:** `apps/web/src/lib/masterBackup.ts`, `apps/web/src/components/KeyboardShortcutsModal.tsx`, `apps/web/src/styles/keyboardShortcuts.css`, `apps/web/src/App.tsx`, `apps/web/src/components/CommandPalette.tsx`, `apps/web/src/components/StudentLearningPage.tsx`, `apps/web/tests/coreEngine.test.ts`, `apps/web/package.json`
 - **Change:** Included `consultationNotes` and `workspacePresets` in `masterBackup.ts` (covering both Google Drive Sync and JSON backup/restore), added a `?` Keyboard Shortcuts Cheat Sheet modal (also in `Ctrl+K`), added a persisted `Mark Revised (N/12)` tracker in Bhava Explorer (`StudentLearningPage`), and added `npm --prefix apps/web test` core engine unit tests (`calculateJataka`, `calculateAshtakuta`, and `analyzerExportHelpers`).

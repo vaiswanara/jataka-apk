@@ -6113,6 +6113,75 @@ function calculateJataka(params) {
   };
 }
 
+// src/lib/naamaAkshara.ts
+var NAKSHATRA_NAAMA_AKSHARAS = [
+  [["Chu", "\u091A\u0941"], ["Che", "\u091A\u0947"], ["Cho", "\u091A\u094B"], ["La", "\u0932\u093E"]],
+  // 0: Ashwini
+  [["Lee", "\u0932\u0940"], ["Lu", "\u0932\u0942"], ["Le", "\u0932\u0947"], ["Lo", "\u0932\u094B"]],
+  // 1: Bharani
+  [["A", "\u0905"], ["Ee", "\u0908"], ["U", "\u0909"], ["E", "\u090F"]],
+  // 2: Krittika
+  [["O", "\u0913"], ["Va", "\u0935\u093E"], ["Vi", "\u0935\u0940"], ["Vu", "\u0935\u0941"]],
+  // 3: Rohini
+  [["Ve", "\u0935\u0947"], ["Vo", "\u0935\u094B"], ["Ka", "\u0915\u093E"], ["Ki", "\u0915\u0940"]],
+  // 4: Mrigashira
+  [["Ku", "\u0915\u0941"], ["Gha", "\u0918"], ["Nga", "\u0919"], ["Chha", "\u091B"]],
+  // 5: Ardra
+  [["Ke", "\u0915\u0947"], ["Ko", "\u0915\u094B"], ["Ha", "\u0939\u093E"], ["Hi", "\u0939\u0940"]],
+  // 6: Punarvasu
+  [["Hu", "\u0939\u0941"], ["He", "\u0939\u0947"], ["Ho", "\u0939\u094B"], ["Da", "\u0921\u093E"]],
+  // 7: Pushya
+  [["Di", "\u0921\u0940"], ["Du", "\u0921\u0942"], ["De", "\u0921\u0947"], ["Do", "\u0921\u094B"]],
+  // 8: Ashlesha
+  [["Ma", "\u092E\u093E"], ["Mi", "\u092E\u0940"], ["Mu", "\u092E\u0942"], ["Me", "\u092E\u0947"]],
+  // 9: Magha
+  [["Mo", "\u092E\u094B"], ["Ta", "\u091F\u093E"], ["Ti", "\u091F\u0940"], ["Tu", "\u091F\u0942"]],
+  // 10: Purva Phalguni
+  [["Te", "\u091F\u0947"], ["To", "\u091F\u094B"], ["Pa", "\u092A\u093E"], ["Pi", "\u092A\u0940"]],
+  // 11: Uttara Phalguni
+  [["Pu", "\u092A\u0942"], ["Sha", "\u0937"], ["Na", "\u0923"], ["Tha", "\u0920"]],
+  // 12: Hasta
+  [["Pe", "\u092A\u0947"], ["Po", "\u092A\u094B"], ["Ra", "\u0930\u093E"], ["Ri", "\u0930\u0940"]],
+  // 13: Chitra
+  [["Ru", "\u0930\u0942"], ["Re", "\u0930\u0947"], ["Ro", "\u0930\u094B"], ["Ta", "\u0924\u093E"]],
+  // 14: Swati
+  [["Ti", "\u0924\u0940"], ["Tu", "\u0924\u0942"], ["Te", "\u0924\u0947"], ["To", "\u0924\u094B"]],
+  // 15: Vishakha
+  [["Na", "\u0928\u093E"], ["Ni", "\u0928\u0940"], ["Nu", "\u0928\u0942"], ["Ne", "\u0928\u0947"]],
+  // 16: Anuradha
+  [["No", "\u0928\u094B"], ["Ya", "\u092F\u093E"], ["Yi", "\u092F\u0940"], ["Yu", "\u092F\u0942"]],
+  // 17: Jyeshtha
+  [["Ye", "\u092F\u0947"], ["Yo", "\u092F\u094B"], ["Bha", "\u092D\u093E"], ["Bhi", "\u092D\u0940"]],
+  // 18: Mula
+  [["Bhu", "\u092D\u0942"], ["Dha", "\u0927\u093E"], ["Pha", "\u092B\u093E"], ["Dha", "\u0922\u093E"]],
+  // 19: Purva Ashadha
+  [["Bhe", "\u092D\u0947"], ["Bho", "\u092D\u094B"], ["Ja", "\u091C\u093E"], ["Ji", "\u091C\u0940"]],
+  // 20: Uttara Ashadha
+  [["Khi", "\u0916\u0940"], ["Khu", "\u0916\u0942"], ["Khe", "\u0916\u0947"], ["Kho", "\u0916\u094B"]],
+  // 21: Shravana
+  [["Ga", "\u0917\u093E"], ["Gi", "\u0917\u0940"], ["Gu", "\u0917\u0942"], ["Ge", "\u0917\u0947"]],
+  // 22: Dhanishta
+  [["Go", "\u0917\u094B"], ["Sa", "\u0938\u093E"], ["Si", "\u0938\u0940"], ["Su", "\u0938\u0942"]],
+  // 23: Shatabhisha
+  [["Se", "\u0938\u0947"], ["So", "\u0938\u094B"], ["Da", "\u0926\u093E"], ["Di", "\u0926\u0940"]],
+  // 24: Purva Bhadrapada
+  [["Du", "\u0926\u0942"], ["Tha", "\u0925"], ["Jha", "\u091D"], ["Nya", "\u091E"]],
+  // 25: Uttara Bhadrapada
+  [["De", "\u0926\u0947"], ["Do", "\u0926\u094B"], ["Cha", "\u091A\u093E"], ["Chi", "\u091A\u0940"]]
+  // 26: Revati
+];
+function getNaamaAkshara(nakshatraIndex, pada) {
+  const row = NAKSHATRA_NAAMA_AKSHARAS[nakshatraIndex - 1];
+  if (!row) return null;
+  const pair = row[pada - 1];
+  if (!pair) return null;
+  return {
+    en: pair[0],
+    dev: pair[1],
+    label: `${pair[0]} | ${pair[1]}`
+  };
+}
+
 // src/lib/bhavaExplorer.ts
 var FULL_ASPECTS = {
   Sun: [7],
@@ -8720,5 +8789,11 @@ describe("e-Jataka Core Jyotish Engine", () => {
     const ai = buildAiContextMarkdown(input);
     assert.match(ai, /# Vedic Horoscope Analysis Context/);
     assert.match(ai, /Lagna Lord Strong/);
+  });
+  it("maps 1-based Nakshatra & Pada to Naama Akshara syllables", () => {
+    assert.equal(getNaamaAkshara(1, 3)?.label, "Cho | \u091A\u094B");
+    assert.equal(getNaamaAkshara(17, 2)?.label, "Ni | \u0928\u0940");
+    assert.equal(getNaamaAkshara(19, 3)?.label, "Bha | \u092D\u093E");
+    assert.equal(getNaamaAkshara(27, 4)?.label, "Chi | \u091A\u0940");
   });
 });

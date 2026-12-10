@@ -10,7 +10,7 @@
 
 Copy and paste a prompt like this along with this file:
 
-> *"Using `Jataka_Analyzer_AI_Reference.md`, create a Jataka Analyzer Profile JSON (for Import Profile Code) for **[Topic Name, e.g., Rajayoga / Medical Career / Foreign Travel]** with 10–15 classical astrological rules. Use exact field keys, option values, and chart keys from the reference. Group the rules logically using topic-appropriate section headers in `conditions.resultHeaders` (with `level` 2 or 3) and order all headers and rule IDs (`"header:..."`, `"bhava-..."`, `"custom-..."`) in `conditions.resultOrder`. For each rule, include `conditions.resultCardMeta["custom-<ruleId>"]` (or `"bhava-<bhavaKey>"`) with `polarity` (`"favourable"`, `"challenging"`, or `"neutral"`), an optional `explanation` describing what astrological effect/result (Phala) this condition produces in the horoscope, and where a verified Classical Reference / Shloka exists (e.g., BPHS, Phaladeepika, Saravali, Jataka Parijata), include the grantha, chapter/shloka, and short Sanskrit/meaning in `reference` (and optionally a brief summary in `note`, max 160 chars). Only cite a shloka/verse if you are certain it is authentic; otherwise omit the verse number. Output ONLY valid JSON inside a single ` ```json ` code block with NO citation brackets (like `[1]` or `[3-10]`) inside the JSON."*
+> *"Using `Jataka_Analyzer_AI_Reference.md`, create a Jataka Analyzer Profile JSON (for Import Profile Code) for **[Topic Name, e.g., Rajayoga / Medical Career / Foreign Travel]** with 10–15 classical astrological rules. Use exact field keys, option values, and chart keys from the reference. Group the rules logically using topic-appropriate section headers in `conditions.resultHeaders` (with `level` 2 or 3) and order all headers and rule IDs (`"header:..."`, `"bhava-..."`, `"custom-..."`) in `conditions.resultOrder`. For each rule, include `conditions.resultCardMeta["custom-<ruleId>"]` (or `"bhava-<bhavaKey>"`) with `polarity` (`"favourable"`, `"challenging"`, or `"neutral"`), an optional `explanation` describing what astrological effect/result (Phala) this condition produces in the horoscope, and where a verified Classical Reference / Shloka exists (e.g., BPHS, Phaladeepika, Saravali, Jataka Parijata), include the grantha, chapter/shloka, and short Sanskrit/meaning in `reference` (and optionally a brief summary in `note`, max 160 chars). Do NOT set `customTitle` in `resultCardMeta` if it is identical to `customRule.name` (omit `customTitle` unless overriding with a different title, otherwise the title displays twice). Only cite a shloka/verse if you are certain it is authentic; otherwise omit the verse number. Output ONLY valid JSON inside a single ` ```json ` code block with NO citation brackets (like `[1]` or `[3-10]`) inside the JSON."*
 
 ---
 
@@ -188,11 +188,11 @@ Each Custom Rule has:
 | `classical:planet-aspect-rashi:<Planet>` | Planet aspects Rashi | Rashi (`0`–`11`) |
 | `classical:planet-house-assoc:<Planet>` | Planet influences House | House (`1`–`12`) |
 | `classical:planet-in-lord-sign:<Planet>` | Planet in own sign of Bhava Lord | Lord (`1`–`12`) |
-| `classical:planet-owns-rashi:<Planet>` | Planet owns Rashi | Rashi (`0`–`11`) |
+| `classical:planet-owns-rashi:<Planet>` | Planet owns Rashi | Rashi (`1`–`12`, Mesha=`1`..Meena=`12`) |
 | `classical:planet-owns-house:<Planet>` | Planet owns House | House (`1`–`12`) |
 | `classical:planet-conj-lord:<Planet>` | Planet conjoined with Bhava Lord | Lord (`1`–`12`) |
 | `classical:lord-aspect-planet:<H>` | Lord `<H>` aspects Planet | Planet |
-| `classical:lord-aspect-rashi:<H>` | Lord `<H>` aspects Rashi | Rashi (`0`–`11`) |
+| `classical:lord-aspect-rashi:<H>` | Lord `<H>` aspects Rashi | Rashi (`1`–`12`, Mesha=`1`..Meena=`12`) |
 | `classical:lord-house-assoc:<H>` | Lord `<H>` associated with House | House (`1`–`12`) |
 | `classical:lord-fav-assoc:<H>` / `classical:lord-adv-assoc:<H>` | Lord `<H>` favourably/adversely associated with Lord | Lord (`1`–`12`) |
 | `classical:lord-conj:<H>` | Lord `<H>` conjoined with Lord (excludes shared lordship) | Lord (`1`–`12`) |
@@ -201,12 +201,15 @@ Each Custom Rule has:
 | `classical:lord-aspect:<H>` | Lord `<H>` aspects Lord | Lord (`1`–`12`) |
 | `classical:lord-in-sign:<H>` | Lord `<H>` placed in own sign of Lord | Lord (`1`–`12`) |
 | `classical:lord-in-planet-sign:<H>` | Lord `<H>` placed in own sign of Planet | Planet |
-| `classical:lord-owns-rashi:<H>` | Lord `<H>` owns Rashi | Rashi (`0`–`11`) |
+| `classical:lord-owns-rashi:<H>` | Lord `<H>` owns Rashi | Rashi (`1`–`12`, Mesha=`1`..Meena=`12`) |
 | `classical:lord-owns-house:<H>` | Lord `<H>` owns House | House (`1`–`12`) |
 | `classical:lord-is-planet:<H>` | Lord `<H>` is Planet | Planet |
 
 ### D. Bhava Rule Fields inside Custom Rules (`bhava:*`)
-Prefix any valid `bhavaRules` key above with `bhava:` (e.g., `bhava:placement:Jupiter:require`, `bhava:lord_placement:1:require`, `bhava:empty`) with `value` = House number `1`–`12` (or Rashi `0`–`11` for `rashi` / `lord_rashi`). Note: `bhava:*` clauses only support `"negate": false`, and `bhava:aspect:*` only supports `Sun`..`Saturn` (use `classical:planet-house-assoc:Rahu` / `Ketu` or `classical:house-malefic-aspect` for Rahu/Ketu, and `classical:house-benefic-influence` for benefic influence on a house).
+Prefix a `bhavaRules` key with `bhava:` — **ONLY these kinds are supported in `customRules`**: `empty`, `placement`, `aspect`, `rashi`, `lord_placement`, `lord_rashi`, `avastha_lord`, `avastha_planet`, `conjunction`, `lord_conjunction`, `lord_aspect` (e.g., `bhava:placement:Jupiter:require`, `bhava:lord_placement:1:require`, `bhava:rashi:Saturn:require`, `bhava:empty`).
+- **IMPORTANT:** `bhava:shuddhi:*` is **NOT** supported in `customRules` (`shuddhi` is only for `conditions.bhavaRules`). Inside `customRules`, use `classical:house-benefic-influence` or `classical:house-malefic-aspect` instead.
+- **Values:** House number `1`–`12` (or Rashi `1`–`12`, where `1` = Mesha, `2` = Vrishabha, ..., `12` = Meena for `rashi` / `lord_rashi` — **never `0`**).
+- Note: `bhava:*` clauses only support `"negate": false`, and `bhava:aspect:*` only supports `Sun`..`Saturn` (use `classical:planet-house-assoc:Rahu` / `Ketu` or `classical:house-malefic-aspect` for Rahu/Ketu, and `classical:house-benefic-influence` for benefic influence on a house).
 
 ### E. Cross-Chart & Transit Fields (`xchart:*`, `classical:transit:*`)
 - `xchart:<LeftChart>:<RightChart>:<op>:<Subject>`: Compare a planet or lord (`"Mars"`, `"L6"`, etc.) in `<LeftChart>` (e.g., `"T1"` Transit) against `<RightChart>` (e.g., `"D1"` Natal). Supported ops: `in-house`, `from-lagna`, `from-ch`, `from-<Planet>` (`from-Sun`..`from-Ketu`), `from-L<1..12>`, `from-H<1..12>`, `aspects-house`, `conj-house`, `aspects-planet`, `aspects-lord`, `conj-planet`, `conj-lord`. Example: `{ "field": "xchart:D1:D1:from-Sun:Mercury", "value": 2, "negate": false }`.
@@ -263,7 +266,7 @@ You can organize the generated results into clean, topic-appropriate sections us
   - Bhava Rule ID: `"bhava-<bhavaKey>"` (e.g., `"bhava-lord_placement:1:require"`)
   *(Any items not listed in `resultOrder` will appear after the ordered items.)*
 - **`resultCardMeta`**: Optional per-card metadata keyed by `"custom-<rule.id>"` / `"bhava-<bhavaKey>"`:
-  - `customTitle`: Display title override
+  - `customTitle` (optional): Display title override. **IMPORTANT:** For `custom-*` rules, **omit `customTitle`** if it is the same as `customRule.name` — the UI already displays `customRule.name` as the card title, and repeating it in `customTitle` causes the title to appear twice on the card. Only set `customTitle` when overriding a `bhava-*` title or giving a different short heading.
   - `reference`: Classical source / Shloka reference
   - `explanation`: Astrological Phala / research note
   - `polarity`: `"favourable" | "challenging" | "neutral"` (controls outcome badge/border color: `favourable` → PASS Green / FAIL Red; `challenging` → PASS Red / FAIL Green; `neutral` → PASS/FAIL Yellow; omitted → Ash background).

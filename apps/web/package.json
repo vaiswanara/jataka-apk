@@ -9,7 +9,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "node -e \"Promise.all([import('esbuild'), import('node:path')]).then(async ([e, p]) => { await e.build({ entryPoints: ['tests/coreEngine.test.ts'], bundle: true, platform: 'node', format: 'esm', alias: { '@engine': p.resolve('../../engine/lib/browser/panchangam.js') }, outfile: 'tests/.coreEngine.bundle.mjs' }); })\" && node --test tests/.coreEngine.bundle.mjs"
+    "test": "node -e \"Promise.all([import('esbuild'), import('node:path'), import('node:os'), import('node:child_process')]).then(async ([e, p, os, cp]) => { const out = p.join(os.tmpdir(), 'ejataka-core-engine.test.mjs'); await e.build({ entryPoints: ['tests/coreEngine.test.ts'], bundle: true, platform: 'node', format: 'esm', alias: { '@engine': p.resolve('../../engine/lib/browser/panchangam.js') }, outfile: out }); cp.execFileSync(process.execPath, ['--test', out], { stdio: 'inherit' }); })\""
   },
   "dependencies": {
     "@photostructure/tz-lookup": "^11.8.0",

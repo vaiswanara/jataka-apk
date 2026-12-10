@@ -92,10 +92,44 @@
 
   .app-split-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 10px;
+    grid-template-columns: minmax(260px, var(--split-left-pct, 50%)) 10px minmax(260px, 1fr);
+    gap: 2px;
     align-items: start;
     padding: 0 8px;
+  }
+
+  .split-resizer {
+    position: sticky;
+    top: 0;
+    height: calc(100vh - 16px);
+    cursor: col-resize;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    touch-action: none;
+    border-radius: 6px;
+    transition: background 0.15s ease;
+  }
+
+  .split-resizer::after {
+    content: "";
+    width: 4px;
+    height: 44px;
+    border-radius: 999px;
+    background: var(--jk-border, #cbd5e1);
+    transition: background 0.15s ease, height 0.15s ease;
+  }
+
+  .split-resizer:hover,
+  .split-resizer.dragging {
+    background: rgba(99, 102, 241, 0.1);
+  }
+
+  .split-resizer:hover::after,
+  .split-resizer.dragging::after {
+    background: #6366f1;
+    height: 64px;
   }
 
   .split-pane-left,
