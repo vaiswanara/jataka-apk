@@ -2176,7 +2176,6 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
                             {item.status === "pass" ? <CheckCircle2 size={13} /> : <XCircle size={13} />}
                             {item.status === "pass" ? "PASS" : "FAIL"}
                           </span>
-                          <span className="ja-cat-tag">{item.categoryLabel}</span>
                         </div>
                       </div>
                     );

@@ -6,6 +6,11 @@
 
 ## 2026-12-10
 
+
+### 09:05 IST — [Fixed] Mobile Full-Width Result Cards & Tighter Screen Margins in Jataka Analyzer
+- **Files:** `apps/web/src/styles/jatakaAnalyzer.css`
+- **Change:** Updated `@media (max-width: 768px)` styles so `.jataka-analyzer-page` uses minimal `4px` side padding, `.ja-card` / `.ja-result-item` stack vertically instead of splitting into a narrow left column, and `.ja-result-meta` renders as a compact top bar so result text, Dasha badges, and shloka references use 100% of the card width.
+
 ### 08:28 IST — [Modified] Persist User-Selected Topic Across Sessions (First-Time Default = `Preset`)
 - **Files:** `apps/web/src/lib/jatakaAnalyzer.ts`, `apps/web/src/components/JatakaAnalyzerPage.tsx`, `apps/web/src/lib/matchConditions.ts`, `apps/web/src/components/SunriseMuhurthaFinder.tsx`, `apps/web/src/components/ResearchProfilesTab.tsx`
 - **Change:** Added `readAnalyzerActiveTopicId` / `writeAnalyzerActiveTopicId` for Jataka Analyzer and `ejataka-muhurtha-active-event` persistence for Muhurtha Finder, and set first-visit defaults to `"preset"` (falling back to `"general"` if unavailable) across Jataka Analyzer, Muhurtha Finder, and Match Finder so user-selected topics stay active across reloads.
