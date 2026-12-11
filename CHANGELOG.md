@@ -4,6 +4,16 @@
 
 ---
 
+## 2026-12-11
+
+### 15:32 IST — [Added] `markdownUrl` Field in `epata-admin.html` & `lessons.json` Catalogs
+- **Files:** `epata-admin.html`, `apps/web/src/data/lessons.json`, `apps/web/public/lessons.json`
+- **Change:** Added `markdownUrl` input, card badge, CSV/JSON import-export, and save handling in `epata-admin.html`, and added `"markdownUrl": ""` to lesson entries in both `apps/web/src/data/lessons.json` and `apps/web/public/lessons.json`.
+
+### 15:10 IST — [Added] Independent Markdown Book Reader for e-PATA Vedic Classroom
+- **Files:** `apps/web/src/components/reader/MarkdownReaderModal.tsx`, `apps/web/src/components/reader/markdownExtensions.ts`, `apps/web/src/components/reader/markdownReaderUtils.ts`, `apps/web/src/components/reader/markdown-reader.css`, `apps/web/src/components/EpataPage.tsx`, `apps/web/src/lib/epata.ts`, `apps/web/src/lib/epataBrowse.ts`, `apps/web/src/styles/epata.css`, `apps/web/package.json`, `apps/web/tests/markdownReader.test.mjs`, `apps/web/tests/epataBrowse.test.mjs`
+- **Change:** Added a lazy-loaded, independent Markdown Book Reader (`MarkdownReaderModal`) supporting GFM, YAML frontmatter stripping, multilingual typography (English, Kannada, Telugu, Sanskrit), Obsidian `==highlight==` foreground text, callouts (`note`, `shloka`, `commentary`, `warning`, `tip`), published `[[WikiLinks]]`, strict HTML sanitization, automatic TOC, in-document search, bookmarks, reading progress, and offline Cache API fallback, while leaving `DocxReaderModal.tsx` untouched.
+
 ## 2026-12-10
 
 

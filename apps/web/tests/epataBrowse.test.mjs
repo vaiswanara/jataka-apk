@@ -18,8 +18,9 @@ const basic = lesson("KA01", "Fundamentals", { title: "Introduction to Jyotisha"
 const advanced = lesson("KA02", "Chart Reading", { title: "Jyotisha Case Study", docxUrl: "notes.docx" });
 const practice = lesson("KA03", "Fundamentals");
 const worksheet = lesson("KA04", "Fundamentals", { videoId: undefined, docxUrl: "worksheet.docx" });
+const mdOnly = lesson("KA06", "Fundamentals", { videoId: undefined, markdownUrl: "https://example.test/notes/ka06.md" });
 const inactive = lesson("KA05", "Fundamentals", { status: "OFF", pdfLink: "old.pdf" });
-const lessons = [basic, advanced, practice, worksheet, inactive];
+const lessons = [basic, advanced, practice, worksheet, mdOnly, inactive];
 const selection = { playlist: "Fundamentals", scope: "course", filter: "all", query: "", progress: {}, bookmarks: {}, reverse: false };
 
 test("search matches lesson codes and titles within the requested course scope", () => {
@@ -28,8 +29,8 @@ test("search matches lesson codes and titles within the requested course scope",
   assert.deepEqual(selectLessons(lessons, { ...selection, filter: "favorites", bookmarks: { KA02: true, KA05: true } }), [advanced]);
 });
 
-test("notes include PDF and DOCX, and unwatched contains playable lessons", () => {
-  assert.deepEqual(selectLessons(lessons, { ...selection, scope: "all", filter: "notes" }), [basic, advanced, worksheet]);
+test("notes include PDF, DOCX, and Markdown, and unwatched contains playable lessons", () => {
+  assert.deepEqual(selectLessons(lessons, { ...selection, scope: "all", filter: "notes" }), [basic, advanced, worksheet, mdOnly]);
   assert.deepEqual(selectLessons(lessons, { ...selection, filter: "unwatched", progress: { KA01: entry(7200, true) } }), [practice]);
 });
 

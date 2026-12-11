@@ -781,7 +781,7 @@ export default function JatakaPage({
               {aiCopySuccess ? "✓" : "✨"}
             </span>
             <span className="top-action-label">
-              {aiCopySuccess ? "AI Copied" : "AI Copy"}
+              {aiCopySuccess ? "AI Copied" : "Copy"}
             </span>
           </button>
           <button

@@ -1,6 +1,11 @@
-import { useState, useEffect, useRef, useMemo } from "react";
-import { BookOpen, FileText, Globe, Share2, Download, Copy, Check, ExternalLink, Sparkles } from "lucide-react";
+import { useState, useEffect, useRef, useMemo, lazy, Suspense } from "react";
+import { BookOpen, BookText, FileText, Globe, Share2, Download, Copy, Check, ExternalLink, Sparkles } from "lucide-react";
 import { DocxReaderModal } from "./DocxReaderModal";
+import { downloadResourceSafely } from "./reader/markdownReaderUtils";
+
+const MarkdownReaderModal = lazy(() =>
+  import("./reader/MarkdownReaderModal").then((m) => ({ default: m.MarkdownReaderModal }))
+);
 import {
   loadLessons,
   readWatchProgress,
@@ -57,6 +62,9 @@ export default function EpataPage({
 
   // Active DOCX Book Reader Modal State
   const [activeDocxLesson, setActiveDocxLesson] = useState<Lesson | null>(null);
+
+  // Active Markdown Book Reader Modal State
+  const [activeMarkdownLesson, setActiveMarkdownLesson] = useState<Lesson | null>(null);
   const [copiedPromptKey, setCopiedPromptKey] = useState<string | null>(null);
 
   const handleCopyStudyPrompt = async (key: string, promptText: string) => {
@@ -166,8 +174,13 @@ export default function EpataPage({
         if (!matchTitle && !matchId) return false;
       }
 
-      // Tab filters
-      if (activeTab === "pdf" && !l.pdfLink) return false;
+      // Tab filters (With Notes includes PDF, DOCX including KA01 fallback, and Markdown)
+      if (activeTab === "pdf") {
+        const hasDocx = Boolean(
+          l.docxUrl || l.title?.includes("KA01") || l.id?.includes("QSoXOqu8Z8E")
+        );
+        if (!l.pdfLink && !hasDocx && !l.markdownUrl) return false;
+      }
       if (activeTab === "completed" && (!l.videoId || !progress[l.videoId]?.watched)) return false;
       if (activeTab === "unwatched" && l.videoId && progress[l.videoId]?.watched) return false;
 
@@ -739,6 +752,19 @@ export default function EpataPage({
                           </button>
                         )}
 
+                        {/* Markdown Book Reader Icon (Only shown if markdownUrl exists) */}
+                        {lesson.markdownUrl && (
+                          <button
+                            type="button"
+                            className="epata-card-icon-btn md-btn"
+                            onClick={() => setActiveMarkdownLesson(lesson)}
+                            title="Read Markdown Notes"
+                            aria-label="Read Markdown Notes"
+                          >
+                            <BookText size={17} />
+                          </button>
+                        )}
+
                         {/* PDF Viewer Icon (Only shown if pdfLink exists, icon only) */}
                         {lesson.pdfLink && (
                           <a
@@ -893,6 +919,17 @@ export default function EpataPage({
                   </button>
                 )}
 
+                {activeLesson.markdownUrl && (
+                  <button
+                    type="button"
+                    className="epata-player-btn"
+                    onClick={() => setActiveMarkdownLesson(activeLesson)}
+                    title="Read Markdown Notes in Book Reader"
+                  >
+                    📝 Read Markdown Notes
+                  </button>
+                )}
+
                 {activeLesson.pdfLink && (
                   <a
                     href={activeLesson.pdfLink}
@@ -1018,6 +1055,21 @@ export default function EpataPage({
         onClose={() => setActiveDocxLesson(null)}
       />
 
+      {/* In-App Markdown Book Reader Modal (Lazy-loaded) */}
+      {activeMarkdownLesson && (
+        <Suspense fallback={null}>
+          <MarkdownReaderModal
+            isOpen={!!activeMarkdownLesson}
+            markdownUrl={activeMarkdownLesson.markdownUrl || ""}
+            title={activeMarkdownLesson.title || "Lesson Notes"}
+            lesson={activeMarkdownLesson}
+            allLessons={lessons}
+            onOpenLesson={(nextLesson) => setActiveMarkdownLesson(nextLesson)}
+            onClose={() => setActiveMarkdownLesson(null)}
+          />
+        </Suspense>
+      )}
+
       {/* Download & Copy Resources Modal Popup */}
       {downloadModalLesson && (
         <div
@@ -1053,6 +1105,7 @@ export default function EpataPage({
                     downloadModalLesson.id?.includes("QSoXOqu8Z8E"))
                     ? "https://vaiswanara.github.io/epata-notes/kannada/astrology/2025/KA01.docx"
                     : "");
+                const md = downloadModalLesson.markdownUrl || "";
                 const pdf = downloadModalLesson.pdfLink || "";
                 const notebook = downloadModalLesson.notebookUrl || "";
                 const customUrl =
@@ -1073,6 +1126,13 @@ export default function EpataPage({
                     label: "DOCX",
                     icon: "📘",
                     url: docx,
+                    downloadable: true,
+                  },
+                  md && {
+                    key: "markdown",
+                    label: "Markdown",
+                    icon: "📝",
+                    url: md,
                     downloadable: true,
                   },
                   pdf && {
@@ -1143,17 +1203,29 @@ export default function EpataPage({
                             </button>
 
                             {/* Direct Open / Download Icon Button */}
-                            <a
-                              href={item.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="epata-resource-icon-btn open-btn"
-                              title={item.downloadable ? `Download ${item.label}` : `Open ${item.label}`}
-                              aria-label={item.downloadable ? `Download ${item.label}` : `Open ${item.label}`}
-                              download={item.downloadable}
-                            >
-                              {item.downloadable ? <Download size={17} /> : <ExternalLink size={17} />}
-                            </a>
+                            {item.key === "markdown" ? (
+                              <button
+                                type="button"
+                                className="epata-resource-icon-btn open-btn"
+                                title="Download Markdown"
+                                aria-label="Download Markdown"
+                                onClick={() => void downloadResourceSafely(item.url, `${downloadModalLesson.id || "notes"}.md`)}
+                              >
+                                <Download size={17} />
+                              </button>
+                            ) : (
+                              <a
+                                href={item.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="epata-resource-icon-btn open-btn"
+                                title={item.downloadable ? `Download ${item.label}` : `Open ${item.label}`}
+                                aria-label={item.downloadable ? `Download ${item.label}` : `Open ${item.label}`}
+                                download={item.downloadable}
+                              >
+                                {item.downloadable ? <Download size={17} /> : <ExternalLink size={17} />}
+                              </a>
+                            )}
                           </div>
                         </div>
                       );

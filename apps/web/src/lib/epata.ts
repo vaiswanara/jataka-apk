@@ -15,6 +15,7 @@ export interface Lesson {
   pdfLink?: string;
   notebookUrl?: string;
   docxUrl?: string;
+  markdownUrl?: string;
   url?: string;
   thumbnail?: string;
   status: "ON" | "OFF";
@@ -88,6 +89,8 @@ export function normalizeLesson(raw: Partial<Lesson>): Lesson {
     url = "https://vaiswanara.github.io/epata-notes";
   }
 
+  const markdownUrl = typeof raw.markdownUrl === "string" ? raw.markdownUrl.trim() : "";
+
   return {
     id: raw.id || `${raw.playlist || "general"}_${vid}`,
     playlist: raw.playlist || "Vedic Astrology",
@@ -97,6 +100,7 @@ export function normalizeLesson(raw: Partial<Lesson>): Lesson {
     pdfLink: raw.pdfLink || "",
     notebookUrl: sanitizeNotebookUrl(raw.notebookUrl),
     docxUrl,
+    markdownUrl,
     url,
     thumbnail,
     status: raw.status === "OFF" ? "OFF" : "ON",

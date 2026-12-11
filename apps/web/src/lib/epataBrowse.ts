@@ -20,10 +20,10 @@ export function selectLessons(lessons: Lesson[], selection: LessonSelection) {
     if (lesson.status !== "ON") return false;
     if (filter !== "favorites" && scope === "course" && lesson.playlist !== playlist) return false;
 
-    const { videoId, pdfLink, docxUrl } = lesson;
+    const { videoId, pdfLink, docxUrl, markdownUrl } = lesson;
     const watched = videoId ? Boolean(progress[videoId]?.watched) : false;
     if (filter === "favorites" && (!videoId || !bookmarks[videoId])) return false;
-    if (filter === "notes" && !pdfLink?.trim() && !docxUrl?.trim()) return false;
+    if (filter === "notes" && !pdfLink?.trim() && !docxUrl?.trim() && !markdownUrl?.trim()) return false;
     if (filter === "completed" && !watched) return false;
     if (filter === "unwatched" && (!videoId || watched)) return false;
 
