@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo, lazy, Suspense } from "react";
-import { BookOpen, BookText, FileText, Globe, Share2, Download, Copy, Check, ExternalLink, Sparkles } from "lucide-react";
+import { BookOpen, FolderOpen, Share2, Download, Copy, Check, ExternalLink } from "lucide-react";
 import { DocxReaderModal } from "./DocxReaderModal";
 import { downloadResourceSafely } from "./reader/markdownReaderUtils";
 
@@ -8,6 +8,7 @@ const MarkdownReaderModal = lazy(() =>
 );
 import {
   loadLessons,
+  getLessonResources,
   readWatchProgress,
   readBookmarks,
   toggleLessonBookmark,
@@ -174,12 +175,15 @@ export default function EpataPage({
         if (!matchTitle && !matchId) return false;
       }
 
-      // Tab filters (With Notes includes PDF, DOCX including KA01 fallback, and Markdown)
+      // Tab filters (With Notes includes PDF, DOCX including KA01 fallback, Markdown, or resources)
       if (activeTab === "pdf") {
         const hasDocx = Boolean(
           l.docxUrl || l.title?.includes("KA01") || l.id?.includes("QSoXOqu8Z8E")
         );
-        if (!l.pdfLink && !hasDocx && !l.markdownUrl) return false;
+        const hasNotesRes = getLessonResources(l).some(
+          (r) => r.type === "pdf" || r.type === "docx" || r.type === "markdown"
+        );
+        if (!l.pdfLink && !hasDocx && !l.markdownUrl && !hasNotesRes) return false;
       }
       if (activeTab === "completed" && (!l.videoId || !progress[l.videoId]?.watched)) return false;
       if (activeTab === "unwatched" && l.videoId && progress[l.videoId]?.watched) return false;
@@ -736,87 +740,25 @@ export default function EpataPage({
 
                     <div className="epata-card-footer">
                       <div className="epata-card-doc-actions">
-                        {/* DOCX Book Reader Icon (Only shown if docxUrl exists, icon only) */}
-                        {(lesson.docxUrl || ((lesson.title?.includes("KA01") || lesson.id?.includes("QSoXOqu8Z8E")) ? "https://vaiswanara.github.io/epata-notes/kannada/astrology/2025/KA01.docx" : "")) && (
-                          <button
-                            type="button"
-                            className="epata-card-icon-btn docx-btn"
-                            onClick={() => setActiveDocxLesson({
-                              ...lesson,
-                              docxUrl: lesson.docxUrl || "https://vaiswanara.github.io/epata-notes/kannada/astrology/2025/KA01.docx"
-                            })}
-                            title="Read Study Notes (DOCX)"
-                            aria-label="Read Study Notes in Book Reader"
-                          >
-                            <BookOpen size={17} />
-                          </button>
-                        )}
-
-                        {/* Markdown Book Reader Icon (Only shown if markdownUrl exists) */}
-                        {lesson.markdownUrl && (
-                          <button
-                            type="button"
-                            className="epata-card-icon-btn md-btn"
-                            onClick={() => setActiveMarkdownLesson(lesson)}
-                            title="Read Markdown Notes"
-                            aria-label="Read Markdown Notes"
-                          >
-                            <BookText size={17} />
-                          </button>
-                        )}
-
-                        {/* PDF Viewer Icon (Only shown if pdfLink exists, icon only) */}
-                        {lesson.pdfLink && (
-                          <a
-                            href={lesson.pdfLink}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="epata-card-icon-btn pdf-btn"
-                            title="Open PDF Notes"
-                            aria-label="Open PDF Notes"
-                          >
-                            <FileText size={17} />
-                          </a>
-                        )}
-
-                        {/* NotebookLM AI Study Link Icon (Only shown if notebookUrl exists) */}
-                        {lesson.notebookUrl && (
-                          <a
-                            href={lesson.notebookUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="epata-card-icon-btn notebook-btn"
-                            title="Open in NotebookLM (AI Study)"
-                            aria-label="Open in NotebookLM"
-                          >
-                            <Sparkles size={17} />
-                          </a>
-                        )}
-
-                        {/* External Web Resource Link Icon (Only shown if url exists, icon only) */}
-                        {(lesson.url || ((lesson.title?.includes("KA01") || lesson.id?.includes("QSoXOqu8Z8E")) ? "https://vaiswanara.github.io/epata-notes" : "")) && (
-                          <a
-                            href={lesson.url || "https://vaiswanara.github.io/epata-notes"}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="epata-card-icon-btn url-btn"
-                            title={`Open Web Resource: ${lesson.url || "https://vaiswanara.github.io/epata-notes"}`}
-                            aria-label="Open Web Resource"
-                          >
-                            <Globe size={17} />
-                          </a>
-                        )}
-
-                        {/* Share & Download Resources Popup Button */}
-                        <button
-                          type="button"
-                          className="epata-card-icon-btn share-btn"
-                          onClick={() => setDownloadModalLesson(lesson)}
-                          title="Share & Download Links (DOCX, PDF, YouTube)"
-                          aria-label="Share and download links"
-                        >
-                          <Share2 size={16} />
-                        </button>
+                        {(() => {
+                          const resourceList = getLessonResources(lesson);
+                          const hasYt = Boolean(lesson.videoUrl || lesson.videoId);
+                          const totalCount = resourceList.length + (hasYt ? 1 : 0);
+                          if (totalCount === 0) return null;
+                          return (
+                            <button
+                              type="button"
+                              className="epata-resources-pill-btn"
+                              onClick={() => setDownloadModalLesson(lesson)}
+                              title="Open Study Materials, Notes & Links"
+                              aria-label={`Resources (${totalCount})`}
+                            >
+                              <FolderOpen size={15} />
+                              <span>Resources</span>
+                              <span className="epata-resources-count">{totalCount}</span>
+                            </button>
+                          );
+                        })()}
                       </div>
 
                       <button
@@ -1099,77 +1041,57 @@ export default function EpataPage({
 
             <div className="epata-resource-modal-body">
               {(() => {
-                const docx =
-                  downloadModalLesson.docxUrl ||
-                  ((downloadModalLesson.title?.includes("KA01") ||
-                    downloadModalLesson.id?.includes("QSoXOqu8Z8E"))
-                    ? "https://vaiswanara.github.io/epata-notes/kannada/astrology/2025/KA01.docx"
-                    : "");
-                const md = downloadModalLesson.markdownUrl || "";
-                const pdf = downloadModalLesson.pdfLink || "";
-                const notebook = downloadModalLesson.notebookUrl || "";
-                const customUrl =
-                  downloadModalLesson.url ||
-                  ((downloadModalLesson.title?.includes("KA01") ||
-                    downloadModalLesson.id?.includes("QSoXOqu8Z8E"))
-                    ? "https://vaiswanara.github.io/epata-notes"
-                    : "");
+                const typeMeta: Record<string, { label: string; icon: string; downloadable: boolean }> = {
+                  docx: { label: "Docx", icon: "📘", downloadable: true },
+                  markdown: { label: "MarkDown", icon: "📝", downloadable: true },
+                  pdf: { label: "PDF", icon: "📄", downloadable: true },
+                  notebook: { label: "NotebookLM", icon: "✨", downloadable: false },
+                  url: { label: "Web Resources", icon: "🌐", downloadable: false },
+                };
+
+                const lessonResources = getLessonResources(downloadModalLesson);
                 const youtube =
                   downloadModalLesson.videoUrl ||
                   (downloadModalLesson.videoId
                     ? `https://www.youtube.com/watch?v=${downloadModalLesson.videoId}`
                     : "");
 
+                const RESOURCE_ORDER: Record<string, number> = {
+                  docx: 0,
+                  markdown: 1,
+                  pdf: 2,
+                  notebook: 3,
+                  url: 4,
+                  youtube: 5,
+                };
+
                 const items = [
-                  docx && {
-                    key: "docx",
-                    label: "DOCX",
-                    icon: "📘",
-                    url: docx,
-                    downloadable: true,
-                  },
-                  md && {
-                    key: "markdown",
-                    label: "Markdown",
-                    icon: "📝",
-                    url: md,
-                    downloadable: true,
-                  },
-                  pdf && {
-                    key: "pdf",
-                    label: "PDF",
-                    icon: "📄",
-                    url: pdf,
-                    downloadable: true,
-                  },
-                  notebook && {
-                    key: "notebook",
-                    label: "NotebookLM",
-                    icon: "✨",
-                    url: notebook,
-                    downloadable: false,
-                  },
-                  customUrl && {
-                    key: "custom",
-                    label: "Web Resource",
-                    icon: "🌐",
-                    url: customUrl,
-                    downloadable: false,
-                  },
-                  youtube && {
-                    key: "youtube",
-                    label: "YouTube",
-                    icon: "📺",
-                    url: youtube,
-                    downloadable: false,
-                  },
-                ].filter(Boolean) as Array<{
-                  key: string;
-                  label: string;
-                  icon: string;
-                  url: string;
-                  downloadable: boolean;
-                }>;
+                  ...lessonResources.map((r, idx) => {
+                    const meta = typeMeta[r.type] || typeMeta.url;
+                    return {
+                      key: `${r.type}_${idx}`,
+                      type: r.type,
+                      typeLabel: meta.label,
+                      label: r.label || meta.label,
+                      icon: meta.icon,
+                      url: r.url,
+                      downloadable: meta.downloadable,
+                    };
+                  }),
+                  ...(youtube
+                    ? [
+                        {
+                          key: "youtube",
+                          type: "youtube",
+                          typeLabel: "YouTube",
+                          label: "YouTube",
+                          icon: "📺",
+                          url: youtube,
+                          downloadable: false,
+                        },
+                      ]
+                    : []),
+                ].sort((a, b) => (RESOURCE_ORDER[a.type] ?? 99) - (RESOURCE_ORDER[b.type] ?? 99));
 
                 if (items.length === 0) {
                   return (
@@ -1183,47 +1105,82 @@ export default function EpataPage({
                   <div className="epata-resource-list">
                     {items.map((item) => {
                       const isCopied = copiedResourceKey === item.key;
+                      const showTypeBadge = item.label !== item.typeLabel;
                       return (
                         <div key={item.key} className="epata-resource-item">
+                          {/* Row 1: Icon + Label (or Type) */}
                           <div className="epata-resource-item-info">
                             <span className="epata-resource-icon">{item.icon}</span>
                             <span className="epata-resource-name">{item.label}</span>
+                            {showTypeBadge && (
+                              <span className="epata-resource-type-tag">{item.typeLabel}</span>
+                            )}
                           </div>
 
+                          {/* Row 2: Action Buttons (Read, Copy, Download / Open) */}
                           <div className="epata-resource-actions">
-                            {/* Copy URL Icon Button */}
+                            {(item.type === "markdown" || item.type === "docx") && (
+                              <button
+                                type="button"
+                                className="epata-resource-read-btn"
+                                onClick={() => {
+                                  const targetLesson = downloadModalLesson;
+                                  setDownloadModalLesson(null);
+                                  if (item.type === "markdown") {
+                                    setActiveMarkdownLesson({
+                                      ...targetLesson,
+                                      markdownUrl: item.url,
+                                      title: showTypeBadge ? `${targetLesson.title} — ${item.label}` : targetLesson.title,
+                                    });
+                                  } else {
+                                    setActiveDocxLesson({
+                                      ...targetLesson,
+                                      docxUrl: item.url,
+                                      title: showTypeBadge ? `${targetLesson.title} — ${item.label}` : targetLesson.title,
+                                    });
+                                  }
+                                }}
+                                title={`Read ${item.label} in Book Reader`}
+                              >
+                                <BookOpen size={15} />
+                                <span>Read</span>
+                              </button>
+                            )}
+
                             <button
                               type="button"
-                              className={`epata-resource-icon-btn copy-btn ${isCopied ? "is-copied" : ""}`}
+                              className={`epata-resource-action-btn copy-btn ${isCopied ? "is-copied" : ""}`}
                               onClick={() => handleCopyResourceUrl(item.key, item.url, item.label)}
                               title={isCopied ? "Copied!" : `Copy ${item.label} Link`}
                               aria-label={`Copy ${item.label} Link`}
                             >
-                              {isCopied ? <Check size={17} /> : <Copy size={17} />}
+                              {isCopied ? <Check size={15} /> : <Copy size={15} />}
+                              <span>{isCopied ? "Copied" : "Copy"}</span>
                             </button>
 
-                            {/* Direct Open / Download Icon Button */}
-                            {item.key === "markdown" ? (
+                            {item.type === "markdown" ? (
                               <button
                                 type="button"
-                                className="epata-resource-icon-btn open-btn"
-                                title="Download Markdown"
-                                aria-label="Download Markdown"
+                                className="epata-resource-action-btn open-btn"
+                                title={`Download ${item.label}`}
+                                aria-label={`Download ${item.label}`}
                                 onClick={() => void downloadResourceSafely(item.url, `${downloadModalLesson.id || "notes"}.md`)}
                               >
-                                <Download size={17} />
+                                <Download size={15} />
+                                <span>Download</span>
                               </button>
                             ) : (
                               <a
                                 href={item.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="epata-resource-icon-btn open-btn"
+                                className="epata-resource-action-btn open-btn"
                                 title={item.downloadable ? `Download ${item.label}` : `Open ${item.label}`}
                                 aria-label={item.downloadable ? `Download ${item.label}` : `Open ${item.label}`}
                                 download={item.downloadable}
                               >
-                                {item.downloadable ? <Download size={17} /> : <ExternalLink size={17} />}
+                                {item.downloadable ? <Download size={15} /> : <ExternalLink size={15} />}
+                                <span>{item.downloadable ? "Download" : "Open"}</span>
                               </a>
                             )}
                           </div>

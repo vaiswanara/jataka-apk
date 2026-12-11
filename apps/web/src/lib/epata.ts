@@ -6,6 +6,14 @@
 import defaultLessonsData from "../data/lessons.json";
 import { loadServerConfig, getActiveLessonsFeedUrl } from "./config";
 
+export type LessonResourceType = "markdown" | "docx" | "pdf" | "notebook" | "url";
+
+export interface LessonResource {
+  type: LessonResourceType;
+  url: string;
+  label?: string;
+}
+
 export interface Lesson {
   id: string;
   playlist: string;
@@ -17,6 +25,7 @@ export interface Lesson {
   docxUrl?: string;
   markdownUrl?: string;
   url?: string;
+  resources?: LessonResource[];
   thumbnail?: string;
   status: "ON" | "OFF";
 }
@@ -78,18 +87,34 @@ export function normalizeLesson(raw: Partial<Lesson>): Lesson {
   const thumbnail =
     raw.thumbnail || (vid ? `https://img.youtube.com/vi/${vid}/mqdefault.jpg` : "");
 
-  // Support docxUrl from raw entry, with test URL fallback for KA01
-  let docxUrl = raw.docxUrl || "";
+  // Normalize optional multi-resource array
+  const VALID_TYPES = new Set<LessonResourceType>(["markdown", "docx", "pdf", "notebook", "url"]);
+  const rawResources = Array.isArray(raw.resources) ? raw.resources : [];
+  const resources: LessonResource[] = rawResources
+    .filter((r): r is LessonResource => Boolean(r && typeof r.url === "string" && r.url.trim() && VALID_TYPES.has(r.type)))
+    .map((r) => ({
+      type: r.type,
+      url: r.type === "notebook" ? sanitizeNotebookUrl(r.url) : r.url.trim(),
+      ...(r.label && r.label.trim() ? { label: r.label.trim() } : {}),
+    }))
+    .filter((r) => Boolean(r.url));
+
+  const firstOfType = (t: LessonResourceType) => resources.find((r) => r.type === t)?.url || "";
+
+  // Support docxUrl from raw entry or resources, with test URL fallback for KA01
+  let docxUrl = (raw.docxUrl || "").trim() || firstOfType("docx");
   if (!docxUrl && ((raw.title && raw.title.includes("KA01")) || (raw.id && raw.id.includes("QSoXOqu8Z8E")))) {
     docxUrl = "https://vaiswanara.github.io/epata-notes/kannada/astrology/2025/KA01.docx";
   }
 
-  let url = raw.url || (raw as any).linkUrl || "";
+  let url = (raw.url || (raw as any).linkUrl || "").trim() || firstOfType("url");
   if (!url && ((raw.title && raw.title.includes("KA01")) || (raw.id && raw.id.includes("QSoXOqu8Z8E")))) {
     url = "https://vaiswanara.github.io/epata-notes";
   }
 
-  const markdownUrl = typeof raw.markdownUrl === "string" ? raw.markdownUrl.trim() : "";
+  const markdownUrl = (typeof raw.markdownUrl === "string" ? raw.markdownUrl.trim() : "") || firstOfType("markdown");
+  const pdfLink = (raw.pdfLink || "").trim() || firstOfType("pdf");
+  const notebookUrl = sanitizeNotebookUrl(raw.notebookUrl) || firstOfType("notebook");
 
   return {
     id: raw.id || `${raw.playlist || "general"}_${vid}`,
@@ -97,14 +122,45 @@ export function normalizeLesson(raw: Partial<Lesson>): Lesson {
     title: raw.title || "Untitled Lesson",
     videoId: vid,
     videoUrl,
-    pdfLink: raw.pdfLink || "",
-    notebookUrl: sanitizeNotebookUrl(raw.notebookUrl),
+    pdfLink,
+    notebookUrl,
     docxUrl,
     markdownUrl,
     url,
+    ...(resources.length > 0 ? { resources } : {}),
     thumbnail,
     status: raw.status === "OFF" ? "OFF" : "ON",
   };
+}
+
+/**
+ * Returns the unified, deduplicated list of resources for a lesson,
+ * merging legacy single-URL fields and the multi-resource `resources` array.
+ */
+export function getLessonResources(lesson: Lesson): LessonResource[] {
+  const list: LessonResource[] = [];
+  const seen = new Set<string>();
+  const pushUnique = (type: LessonResourceType, url?: string, label?: string) => {
+    const clean = (url || "").trim();
+    if (!clean) return;
+    const key = `${type}::${clean}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    list.push({ type, url: clean, ...(label ? { label } : {}) });
+  };
+
+  if (Array.isArray(lesson.resources)) {
+    for (const r of lesson.resources) {
+      pushUnique(r.type, r.url, r.label);
+    }
+  }
+  pushUnique("docx", lesson.docxUrl);
+  pushUnique("markdown", lesson.markdownUrl);
+  pushUnique("pdf", lesson.pdfLink);
+  pushUnique("notebook", lesson.notebookUrl);
+  pushUnique("url", lesson.url);
+
+  return list;
 }
 
 /**

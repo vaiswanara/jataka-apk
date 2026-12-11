@@ -8,6 +8,7 @@ export type MarkdownWidth = "narrow" | "normal" | "wide";
 export type MarkdownLineHeight = "compact" | "normal" | "relaxed";
 export type MarkdownFontOption = "auto" | "serif" | "sans" | "kannada" | "telugu" | "sanskrit";
 export type MarkdownHighlightColor = "red" | "blue" | "green" | "orange" | "purple";
+export type MarkdownReadingMode = "scroll" | "page";
 
 export interface MarkdownReaderPrefs {
   theme: MarkdownTheme;
@@ -16,6 +17,7 @@ export interface MarkdownReaderPrefs {
   lineHeight: MarkdownLineHeight;
   pageWidth: MarkdownWidth;
   highlightColor: MarkdownHighlightColor;
+  readingMode: MarkdownReadingMode;
 }
 
 export interface MarkdownReadingProgress {
@@ -51,6 +53,7 @@ export const DEFAULT_MD_PREFS: MarkdownReaderPrefs = {
   lineHeight: "normal",
   pageWidth: "normal",
   highlightColor: "red",
+  readingMode: "scroll",
 };
 
 const APPROVED_PROTOCOLS = new Set(["http:", "https:"]);
@@ -273,6 +276,9 @@ export function readMarkdownPrefs(): MarkdownReaderPrefs {
       highlightColor: ["red", "blue", "green", "orange", "purple"].includes(parsed.highlightColor)
         ? parsed.highlightColor
         : DEFAULT_MD_PREFS.highlightColor,
+      readingMode: ["scroll", "page"].includes(parsed.readingMode)
+        ? parsed.readingMode
+        : DEFAULT_MD_PREFS.readingMode,
     };
   } catch {
     return { ...DEFAULT_MD_PREFS };

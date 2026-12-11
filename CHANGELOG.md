@@ -6,6 +6,34 @@
 
 ## 2026-12-11
 
+### 16:46 IST — [Fixed] Deterministic Resource Type Ordering in e-PATA Resources Modal
+- **Files:** `apps/web/src/components/EpataPage.tsx`
+- **Change:** Sorted Resources modal items by fixed type order (`Docx` → `MarkDown` → `PDF` → `NotebookLM` → `Web Resources` → `YouTube`) while preserving relative order for multiple entries of the same type.
+
+### 16:37 IST — [Modified] Resource Type Display Labels in e-PATA Resources Popup
+- **Files:** `apps/web/src/components/EpataPage.tsx`
+- **Change:** Updated resource type display labels in the Resources modal to `Docx`, `MarkDown`, `PDF`, `NotebookLM`, `Web Resources`, and `YouTube`.
+
+### 16:33 IST — [Modified] Desktop-Friendly Colorful Sectioned Add/Edit Lesson Modal in `epata-admin.html`
+- **Files:** `epata-admin.html`
+- **Change:** Widened the Add/Edit modal for desktop (`860px`), grouped all Lesson & YouTube fields (Playlist, Status, Title, YouTube URL, Thumbnail URL, Lesson ID) into a warm-tinted top section card, and styled the Study Materials & Links section into a cool-tinted card with color-coded resource rows, wider label inputs, and a quick `↗` test-link button.
+
+### 16:22 IST — [Modified] Two-Row Resource Card Layout in e-PATA Resources Modal
+- **Files:** `apps/web/src/components/EpataPage.tsx`, `apps/web/src/styles/epata.css`
+- **Change:** Updated the Resources modal items to a two-row layout: Row 1 displays the icon, custom label (or resource type), and an optional type badge; Row 2 displays full labeled action buttons (`Read`, `Copy`, `Download` / `Open`) without text clipping.
+
+### 16:15 IST — [Modified] Single `Resources (N)` Card Button, Multi-Resource Popup & Dynamic Admin Repeater
+- **Files:** `apps/web/src/lib/epata.ts`, `apps/web/src/lib/epataBrowse.ts`, `apps/web/src/components/EpataPage.tsx`, `apps/web/src/styles/epata.css`, `epata-admin.html`, `apps/web/tests/markdownReader.test.mjs`
+- **Change:** Replaced multiple lesson card icon buttons with a single `Resources (N)` button opening the unified popup (with direct `Read` buttons for DOCX/Markdown and full multi-resource support via `LessonResource[]`), and upgraded `epata-admin.html` Add/Edit modal to a dynamic dropdown-based resource repeater supporting multiple URLs per type.
+
+### 15:56 IST — [Added] 3D Page Turn & Scroll Reading Modes in Markdown Reader
+- **Files:** `apps/web/src/components/reader/MarkdownReaderModal.tsx`, `apps/web/src/components/reader/markdownReaderUtils.ts`, `apps/web/src/components/reader/markdown-reader.css`
+- **Change:** Added a `Reading Mode` toggle (`Scroll` / `Turn Page`) in the Markdown Reader settings with multi-column pagination, 3D paper-turn curl animation, swipe/tap-zone/keyboard arrow navigation, and a footer page scrubber (`Page X / N`).
+
+### 15:46 IST — [Modified] Full-Screen Tap-to-Toggle Chrome & Responsive Reading Width in Markdown Reader
+- **Files:** `apps/web/src/components/reader/MarkdownReaderModal.tsx`, `apps/web/src/components/reader/markdown-reader.css`
+- **Change:** Hid top and bottom bars by default (tap anywhere on the reading page to toggle visibility), removed outer card borders/margins for a full-bleed edge-to-edge reading surface, and tuned Narrow/Normal/Wide `max-width` and `padding-inline` so width changes are clearly visible on both mobile and desktop.
+
 ### 15:32 IST — [Added] `markdownUrl` Field in `epata-admin.html` & `lessons.json` Catalogs
 - **Files:** `epata-admin.html`, `apps/web/src/data/lessons.json`, `apps/web/public/lessons.json`
 - **Change:** Added `markdownUrl` input, card badge, CSV/JSON import-export, and save handling in `epata-admin.html`, and added `"markdownUrl": ""` to lesson entries in both `apps/web/src/data/lessons.json` and `apps/web/public/lessons.json`.

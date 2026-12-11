@@ -8,6 +8,8 @@ import {
   AlertCircle,
   Bookmark,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
   List,
   Maximize,
@@ -49,6 +51,7 @@ import {
   type MarkdownHighlightColor,
   type MarkdownLineHeight,
   type MarkdownReaderPrefs,
+  type MarkdownReadingMode,
   type MarkdownTheme,
   type MarkdownWidth,
 } from "./markdownReaderUtils";
@@ -215,9 +218,8 @@ export function MarkdownReaderModal({
   const [fromCache, setFromCache] = useState<boolean>(false);
   const [reloadNonce, setReloadNonce] = useState<number>(0);
 
-  const [tocOpen, setTocOpen] = useState<boolean>(() =>
-    typeof window !== "undefined" ? window.innerWidth >= 1024 : false
-  );
+  const [controlsVisible, setControlsVisible] = useState<boolean>(false);
+  const [tocOpen, setTocOpen] = useState<boolean>(false);
   const [tocTab, setTocTab] = useState<"toc" | "bookmarks">("toc");
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
@@ -231,8 +233,17 @@ export function MarkdownReaderModal({
   const [activeHeadingId, setActiveHeadingId] = useState<string>("");
   const [bookmarks, setBookmarks] = useState<MarkdownBookmark[]>([]);
 
+  // Page Turn mode state
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [totalPages, setTotalPages] = useState<number>(1);
+  const [pageStageWidth, setPageStageWidth] = useState<number>(800);
+  const [turnAnim, setTurnAnim] = useState<"next" | "prev" | null>(null);
+
   const rootRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
+  const pageStageRef = useRef<HTMLDivElement>(null);
+  const pageColumnsRef = useRef<HTMLDivElement>(null);
+  const pointerStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
   const proseRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const hasRestoredScrollRef = useRef<boolean>(false);
@@ -280,6 +291,8 @@ export function MarkdownReaderModal({
     hasRestoredScrollRef.current = false;
     setLoading(true);
     setError("");
+    setControlsVisible(false);
+    setSettingsOpen(false);
     setSearchOpen(false);
     setSearchQuery("");
 
@@ -330,25 +343,80 @@ export function MarkdownReaderModal({
     });
   }, [isOpen, loading, error, content, docKey]);
 
-  // Escape key handling
+  // Measure page stage width & total pages in Page Turn mode
+  useEffect(() => {
+    if (!isOpen || prefs.readingMode !== "page" || loading || error || !content) return;
+    const stage = pageStageRef.current;
+    const cols = pageColumnsRef.current;
+    if (!stage || !cols) return;
+
+    const measure = () => {
+      const w = stage.clientWidth;
+      if (w > 0) {
+        setPageStageWidth(w);
+        requestAnimationFrame(() => {
+          const pages = Math.max(1, Math.round(cols.scrollWidth / w));
+          setTotalPages(pages);
+          setCurrentPage((prev) => Math.min(prev, pages));
+        });
+      }
+    };
+
+    measure();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    ro?.observe(stage);
+    return () => ro?.disconnect();
+  }, [isOpen, prefs.readingMode, prefs.fontSize, prefs.lineHeight, prefs.pageWidth, prefs.fontFamily, loading, error, content]);
+
+  const goToPage = useCallback(
+    (nextPage: number) => {
+      const clamped = Math.max(1, Math.min(totalPages, nextPage));
+      if (clamped === currentPage) return;
+      setTurnAnim(clamped > currentPage ? "next" : "prev");
+      setCurrentPage(clamped);
+      const pct = totalPages > 1 ? Math.round(((clamped - 1) / (totalPages - 1)) * 100) : 100;
+      setProgressPercent(pct);
+      saveMarkdownProgress(docKey, {
+        percent: pct,
+        headingId: activeHeadingId || undefined,
+        scrollTop: 0,
+        updatedAt: Date.now(),
+      });
+      setTimeout(() => setTurnAnim(null), 380);
+    },
+    [currentPage, totalPages, docKey, activeHeadingId]
+  );
+
+  // Keyboard navigation (Escape + ArrowLeft/ArrowRight in Page Turn mode)
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      if (searchOpen) {
-        setSearchOpen(false);
-        setSearchQuery("");
+      if (e.key === "Escape") {
+        if (searchOpen) {
+          setSearchOpen(false);
+          setSearchQuery("");
+          return;
+        }
+        if (settingsOpen) {
+          setSettingsOpen(false);
+          return;
+        }
+        onClose();
         return;
       }
-      if (settingsOpen) {
-        setSettingsOpen(false);
-        return;
+      if (prefs.readingMode === "page" && !searchOpen) {
+        if (e.key === "ArrowRight") {
+          e.preventDefault();
+          goToPage(currentPage + 1);
+        } else if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          goToPage(currentPage - 1);
+        }
       }
-      onClose();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isOpen, searchOpen, settingsOpen, onClose]);
+  }, [isOpen, searchOpen, settingsOpen, onClose, prefs.readingMode, currentPage, goToPage]);
 
   // Focus search input when opened
   useEffect(() => {
@@ -378,22 +446,41 @@ export function MarkdownReaderModal({
       setActiveMatchIdx(0);
     }
     if (activeElement) {
-      activeElement.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
-  }, [searchOpen, searchQuery, activeMatchIdx, content]);
-
-  const navigateToHeading = useCallback((headingId: string) => {
-    const container = proseRef.current;
-    if (!container) return;
-    const el = container.querySelector(`#${CSS.escape(headingId)}`);
-    if (el instanceof HTMLElement) {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
-      setActiveHeadingId(headingId);
-      if (typeof window !== "undefined" && window.innerWidth <= 860) {
-        setTocOpen(false);
+      if (prefs.readingMode === "page" && pageColumnsRef.current && pageStageWidth > 0) {
+        const colRect = pageColumnsRef.current.getBoundingClientRect();
+        const elRect = activeElement.getBoundingClientRect();
+        const offsetX = elRect.left - colRect.left;
+        const targetPg = Math.max(1, Math.min(totalPages, Math.floor(offsetX / pageStageWidth) + 1));
+        goToPage(targetPg);
+      } else {
+        activeElement.scrollIntoView({ behavior: "smooth", block: "center" });
       }
     }
-  }, []);
+  }, [searchOpen, searchQuery, activeMatchIdx, content, prefs.readingMode, pageStageWidth, totalPages, goToPage]);
+
+  const navigateToHeading = useCallback(
+    (headingId: string) => {
+      const container = proseRef.current;
+      if (!container) return;
+      const el = container.querySelector(`#${CSS.escape(headingId)}`);
+      if (el instanceof HTMLElement) {
+        if (prefs.readingMode === "page" && pageColumnsRef.current && pageStageWidth > 0) {
+          const colRect = pageColumnsRef.current.getBoundingClientRect();
+          const elRect = el.getBoundingClientRect();
+          const offsetX = elRect.left - colRect.left;
+          const targetPg = Math.max(1, Math.min(totalPages, Math.floor(offsetX / pageStageWidth) + 1));
+          goToPage(targetPg);
+        } else {
+          el.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+        setActiveHeadingId(headingId);
+        if (typeof window !== "undefined" && window.innerWidth <= 860) {
+          setTocOpen(false);
+        }
+      }
+    },
+    [prefs.readingMode, pageStageWidth, totalPages, goToPage]
+  );
 
   // Track scroll progress & active heading
   const handleScroll = useCallback(() => {
@@ -469,6 +556,20 @@ export function MarkdownReaderModal({
     setActiveMatchIdx((prev) => (prev <= 1 ? totalMatches : prev - 1));
   };
 
+  const handlePageTap = useCallback((e: React.MouseEvent<HTMLElement>) => {
+    const selection = window.getSelection?.()?.toString();
+    if (selection && selection.trim().length > 0) return;
+
+    const target = e.target as HTMLElement | null;
+    if (target?.closest("a, button, input, summary, details, [role='button']")) return;
+
+    if (settingsOpen) {
+      setSettingsOpen(false);
+      return;
+    }
+    setControlsVisible((v) => !v);
+  }, [settingsOpen]);
+
   if (!isOpen) return null;
 
   return (
@@ -482,8 +583,8 @@ export function MarkdownReaderModal({
       aria-label={`Markdown Book Reader: ${title}`}
       tabIndex={-1}
     >
-      {/* Header Toolbar */}
-      <header className="md-header">
+      {/* Header Toolbar (Hidden by default, tap page to toggle) */}
+      <header className={`md-header ${controlsVisible ? "visible" : ""}`}>
         <div className="md-header-left">
           <button
             type="button"
@@ -619,6 +720,29 @@ export function MarkdownReaderModal({
                   onClick={() => setPrefs((p) => ({ ...p, lineHeight: lh }))}
                 >
                   {lh[0].toUpperCase() + lh.slice(1)}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="md-setting-group">
+            <div className="md-setting-label-row">
+              <span>Reading Mode</span>
+            </div>
+            <div className="md-pill-row">
+              {(
+                [
+                  { id: "scroll", label: "Scroll" },
+                  { id: "page", label: "Turn Page" },
+                ] as Array<{ id: MarkdownReadingMode; label: string }>
+              ).map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  className={`md-pill-btn ${prefs.readingMode === m.id ? "active" : ""}`}
+                  onClick={() => setPrefs((p) => ({ ...p, readingMode: m.id }))}
+                >
+                  {m.label}
                 </button>
               ))}
             </div>
@@ -891,6 +1015,14 @@ export function MarkdownReaderModal({
                 <RefreshCw size={15} />
                 <span>Retry Loading</span>
               </button>
+              <button
+                type="button"
+                className="md-reset-btn"
+                onClick={onClose}
+              >
+                <X size={15} />
+                <span>Close</span>
+              </button>
               {isSafeLinkUrl(markdownUrl) && (
                 <a
                   href={markdownUrl}
@@ -907,11 +1039,12 @@ export function MarkdownReaderModal({
         )}
 
         {/* Book Reading Viewport */}
-        {!loading && !error && content && (
+        {!loading && !error && content && prefs.readingMode === "scroll" && (
           <main
             ref={viewportRef}
             className="md-scroll-viewport"
             onScroll={handleScroll}
+            onClick={handlePageTap}
           >
             <article className={`md-book-paper width-${prefs.pageWidth}`}>
               <div
@@ -935,15 +1068,132 @@ export function MarkdownReaderModal({
             </article>
           </main>
         )}
+
+        {/* Book Reading Viewport (Page Turn Mode) */}
+        {!loading && !error && content && prefs.readingMode === "page" && (
+          <main
+            className="md-page-viewport"
+            onPointerDown={(e) => {
+              pointerStartRef.current = { x: e.clientX, y: e.clientY, time: Date.now() };
+            }}
+            onPointerUp={(e) => {
+              const start = pointerStartRef.current;
+              pointerStartRef.current = null;
+              if (!start) return;
+
+              const selection = window.getSelection?.()?.toString();
+              if (selection && selection.trim().length > 0) return;
+
+              const target = e.target as HTMLElement | null;
+              if (target?.closest("a, button, input, summary, details, [role='button']")) return;
+
+              const dx = e.clientX - start.x;
+              const dy = e.clientY - start.y;
+              if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+                if (dx < 0) goToPage(currentPage + 1);
+                else goToPage(currentPage - 1);
+                return;
+              }
+
+              // Tap zones: left 22% = prev, right 22% = next, center = toggle bars
+              const rect = e.currentTarget.getBoundingClientRect();
+              const relX = (e.clientX - rect.left) / Math.max(1, rect.width);
+              if (relX < 0.22) {
+                goToPage(currentPage - 1);
+              } else if (relX > 0.78) {
+                goToPage(currentPage + 1);
+              } else {
+                if (settingsOpen) setSettingsOpen(false);
+                else setControlsVisible((v) => !v);
+              }
+            }}
+          >
+            <div className={`md-page-curl-shadow left ${turnAnim === "prev" ? "active" : ""}`} />
+            <div className={`md-page-curl-shadow right ${turnAnim === "next" ? "active" : ""}`} />
+            <div
+              ref={pageStageRef}
+              className={`md-page-stage ${
+                turnAnim === "next" ? "turning-next" : turnAnim === "prev" ? "turning-prev" : ""
+              }`}
+            >
+              <div
+                ref={pageColumnsRef}
+                className={`md-page-columns width-${prefs.pageWidth}`}
+                style={{
+                  columnWidth: `${pageStageWidth}px`,
+                  transform: `translateX(-${(currentPage - 1) * pageStageWidth}px)`,
+                }}
+              >
+                <div
+                  ref={proseRef}
+                  className={`md-prose font-${prefs.fontFamily}`}
+                  style={
+                    {
+                      "--md-font-size": `${prefs.fontSize}px`,
+                      "--md-line-height": LINE_HEIGHT_MAP[prefs.lineHeight],
+                    } as React.CSSProperties
+                  }
+                >
+                  <MarkdownProseView
+                    content={content}
+                    markdownUrl={markdownUrl}
+                    allLessons={allLessons}
+                    onNavigateHeading={navigateToHeading}
+                    onOpenLesson={onOpenLesson}
+                  />
+                </div>
+              </div>
+            </div>
+          </main>
+        )}
       </div>
 
-      {/* Footer Reading Progress */}
-      <footer className="md-footer">
-        <span>{progressPercent}% read</span>
-        <div className="md-progress-track" aria-hidden="true">
-          <div className="md-progress-fill" style={{ width: `${progressPercent}%` }} />
-        </div>
-        <span>{headings.length > 0 ? `${headings.length} sections` : "Continuous"}</span>
+      {/* Footer Reading Progress (Hidden by default, tap page to toggle) */}
+      <footer className={`md-footer ${controlsVisible ? "visible" : ""}`}>
+        {prefs.readingMode === "page" ? (
+          <>
+            <button
+              type="button"
+              className="md-icon-btn"
+              onClick={() => goToPage(currentPage - 1)}
+              disabled={currentPage <= 1}
+              title="Previous Page"
+              aria-label="Previous Page"
+            >
+              <ChevronLeft size={18} />
+            </button>
+            <input
+              type="range"
+              className="md-page-scrubber"
+              min={1}
+              max={totalPages}
+              value={currentPage}
+              onChange={(e) => goToPage(parseInt(e.target.value, 10))}
+              aria-label="Page Scrubber"
+            />
+            <button
+              type="button"
+              className="md-icon-btn"
+              onClick={() => goToPage(currentPage + 1)}
+              disabled={currentPage >= totalPages}
+              title="Next Page"
+              aria-label="Next Page"
+            >
+              <ChevronRight size={18} />
+            </button>
+            <span>
+              Page {currentPage} / {totalPages}
+            </span>
+          </>
+        ) : (
+          <>
+            <span>{progressPercent}% read</span>
+            <div className="md-progress-track" aria-hidden="true">
+              <div className="md-progress-fill" style={{ width: `${progressPercent}%` }} />
+            </div>
+            <span>{headings.length > 0 ? `${headings.length} sections` : "Continuous"}</span>
+          </>
+        )}
       </footer>
     </div>
   );

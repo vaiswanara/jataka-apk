@@ -17,7 +17,7 @@ const server = await createServer({
 });
 after(() => server.close());
 
-const { normalizeLesson } = await server.ssrLoadModule("/src/lib/epata.ts");
+const { normalizeLesson, getLessonResources } = await server.ssrLoadModule("/src/lib/epata.ts");
 const {
   extractTocHeadings,
   obsidianSanitizeSchema,
@@ -123,6 +123,20 @@ test("normalizeLesson preserves DOCX/PDF/NotebookLM and handles optional markdow
   assert.equal(both.markdownUrl, "https://example.test/L3.md");
   assert.equal(both.pdfLink, "https://example.test/L3.pdf");
   assert.equal(both.notebookUrl, "https://notebooklm.google.com/notebook/abc");
+
+  const multi = normalizeLesson({
+    id: "L4",
+    playlist: "Course A",
+    title: "Lesson 4",
+    resources: [
+      { type: "markdown", label: "Part 1", url: "https://example.test/p1.md" },
+      { type: "markdown", label: "Part 2", url: "https://example.test/p2.md" },
+      { type: "pdf", url: "https://example.test/slides.pdf" },
+    ],
+  });
+  assert.equal(multi.markdownUrl, "https://example.test/p1.md");
+  assert.equal(multi.pdfLink, "https://example.test/slides.pdf");
+  assert.equal(getLessonResources(multi).length, 3);
 });
 
 test("Markdown pipeline strips YAML frontmatter, preserves verse line breaks, and renders multilingual text", () => {
