@@ -1,7 +1,7 @@
 import { FAVORABLE_CHANDRA_POSITIONS, FAVORABLE_TARAS, NAIDHANA_TARA, TARA_NAMES } from "./bala";
 import { DEFAULT_MUHURTHA_PREFERENCES, DEFAULT_SETTINGS, MUHURTHA_CONDITIONS, PANCHANGA_OPTIONS, type MuhurthaConditionKey, type MuhurthaPreferences } from "./settings";
 import { getSunriseEventPreset, type SunriseEvent } from "./sunriseEventRules";
-import { KENDRAS, MALEFIC_PLACEMENT_EXCLUSION, normalizeBhavaSelections, type BhavaSelections } from "./sunriseBhavaRules";
+import { BHAVA_RULE_GROUPS, KENDRAS, MALEFIC_PLACEMENT_EXCLUSION, normalizeBhavaSelections, type BhavaSelections } from "./sunriseBhavaRules";
 import { isCustomRuleList, type FinderCustomRule } from "./sunriseCustomRules";
 
 export const FINDER_MASA_LABEL = "Maasa";
@@ -426,5 +426,110 @@ export function removeFinderOverrides(event: SunriseEvent, storage?: Pick<Storag
     store?.removeItem(eventProfilesStorageKey(event));
     store?.removeItem(activeProfileStorageKey(event));
   } catch { /* ignore */ }
+}
+
+export type ConditionDiffItem =
+  | { kind: "added" | "removed"; label: string; target: "condition"; key: FinderConditionKey }
+  | { kind: "modified"; label: string; target: "options"; key: FinderOptionKey }
+  | { kind: "added" | "removed" | "modified"; label: string; target: "bhava"; key: string }
+  | { kind: "added" | "removed"; label: string; target: "custom"; id: string };
+
+export function summarizeConditionDiff(base: FinderConditions, current: FinderConditions): ConditionDiffItem[] {
+  const items: ConditionDiffItem[] = [];
+
+  for (const group of getFinderConditionGroups()) {
+    for (const { key, label } of group.conditions) {
+      const was = Boolean(base[key]);
+      const now = Boolean(current[key]);
+      if (!was && now) {
+        items.push({ kind: "added", label, target: "condition", key });
+      } else if (was && !now) {
+        items.push({ kind: "removed", label, target: "condition", key });
+      } else if (was && now && hasFinderOptions(key)) {
+        const baseOpts = [...(base.options[key] ?? [])].map(String).sort();
+        const curOpts = [...(current.options[key] ?? [])].map(String).sort();
+        if (baseOpts.length !== curOpts.length || baseOpts.some((val, idx) => val !== curOpts[idx])) {
+          items.push({ kind: "modified", label: `${label} options`, target: "options", key });
+        }
+      }
+    }
+  }
+
+  const bhavaLabelMap = new Map<string, string>();
+  for (const group of BHAVA_RULE_GROUPS) {
+    for (const rule of group.rules) {
+      bhavaLabelMap.set(rule.key, rule.label);
+    }
+  }
+  const allBhavaKeys = new Set([...Object.keys(base.bhavaRules ?? {}), ...Object.keys(current.bhavaRules ?? {})]);
+  for (const key of allBhavaKeys) {
+    const label = bhavaLabelMap.get(key) ?? key;
+    const baseSel = base.bhavaRules?.[key];
+    const curSel = current.bhavaRules?.[key];
+    const was = Boolean(baseSel?.enabled);
+    const now = Boolean(curSel?.enabled);
+    if (!was && now) {
+      items.push({ kind: "added", label, target: "bhava", key });
+    } else if (was && !now) {
+      items.push({ kind: "removed", label, target: "bhava", key });
+    } else if (was && now) {
+      const baseHouses = [...(baseSel?.houses ?? [])].sort((a, b) => a - b);
+      const curHouses = [...(curSel?.houses ?? [])].sort((a, b) => a - b);
+      if (baseHouses.length !== curHouses.length || baseHouses.some((h, idx) => h !== curHouses[idx])) {
+        items.push({ kind: "modified", label: `${label} houses`, target: "bhava", key });
+      }
+    }
+  }
+
+  const baseCustomIds = new Set((base.customRules ?? []).map((rule) => rule.id));
+  const curCustomIds = new Set((current.customRules ?? []).map((rule) => rule.id));
+  for (const rule of current.customRules ?? []) {
+    if (!baseCustomIds.has(rule.id)) {
+      items.push({ kind: "added", label: `Custom: ${rule.name}`, target: "custom", id: rule.id });
+    }
+  }
+  for (const rule of base.customRules ?? []) {
+    if (!curCustomIds.has(rule.id)) {
+      items.push({ kind: "removed", label: `Custom: ${rule.name}`, target: "custom", id: rule.id });
+    }
+  }
+
+  return items;
+}
+
+export function revertConditionDiffItem(
+  base: FinderConditions,
+  current: FinderConditions,
+  item: ConditionDiffItem,
+): FinderConditions {
+  if (item.target === "condition") {
+    return { ...current, [item.key]: base[item.key] };
+  }
+  if (item.target === "options") {
+    return {
+      ...current,
+      options: { ...current.options, [item.key]: [...(base.options[item.key] ?? [])] },
+    };
+  }
+  if (item.target === "bhava") {
+    const nextBhavaRules = { ...current.bhavaRules };
+    const baseSel = base.bhavaRules?.[item.key];
+    if (baseSel) {
+      nextBhavaRules[item.key] = { ...baseSel, houses: [...baseSel.houses] };
+    } else {
+      delete nextBhavaRules[item.key];
+    }
+    return { ...current, bhavaRules: nextBhavaRules };
+  }
+  const existingCustom = current.customRules ?? [];
+  if (item.kind === "added") {
+    return { ...current, customRules: existingCustom.filter((r) => r.id !== item.id) };
+  }
+  const baseRule = (base.customRules ?? []).find((r) => r.id === item.id);
+  if (!baseRule) return current;
+  return {
+    ...current,
+    customRules: existingCustom.some((r) => r.id === item.id) ? existingCustom : [...existingCustom, { ...baseRule }],
+  };
 }
 

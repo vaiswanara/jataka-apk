@@ -260,10 +260,27 @@
   position: relative;
 }
 
-/* Indic Script Font Adjustments */
-.print-page[data-lang="te"],
+/* Indic Script Font & Conjunct Shaping Adjustments */
+.print-page[data-lang="te"] {
+  line-height: 1.38;
+  font-family: "Suravaram", "Noto Serif Telugu", "Nirmala UI", "Gautami", "Kohinoor Telugu", Georgia, serif;
+}
+
 .print-page[data-lang="kn"] {
-  line-height: 1.35;
+  line-height: 1.38;
+  font-family: "Noto Serif Kannada", "Noto Sans Kannada", "Nirmala UI", "Tunga", "Kohinoor Kannada", Georgia, serif;
+}
+
+/* Non-zero letter-spacing forces html2canvas to render character-by-character, breaking Kannada/Telugu conjuncts */
+.print-page[data-lang="te"] *,
+.print-page[data-lang="kn"] * {
+  letter-spacing: 0 !important;
+  font-variant-ligatures: normal;
+}
+
+.print-page[data-lang="te"] .print-sloka,
+.print-page[data-lang="kn"] .print-sloka {
+  font-style: normal;
 }
 
 .print-page[data-lang="te"] .print-matching-planet-tag,

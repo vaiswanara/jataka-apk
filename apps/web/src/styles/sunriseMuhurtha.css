@@ -767,6 +767,89 @@
   cursor: pointer;
 }
 .finder-applied-clear-btn:hover { background: var(--mf-hover); }
+.finder-banner-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .4rem;
+}
+.finder-temp-diff {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  margin-block-start: .3rem;
+}
+.finder-diff-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  padding: .12rem .45rem;
+  border-radius: .35rem;
+  font-size: .78rem;
+  background: var(--mf-card);
+  border: 1px solid var(--mf-border);
+}
+.finder-diff-revert-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 .2rem;
+  border: none;
+  border-radius: .25rem;
+  background: transparent;
+  color: inherit;
+  font-size: .95rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  opacity: .75;
+}
+.finder-diff-revert-btn:hover:not(:disabled) {
+  opacity: 1;
+  background: rgba(0, 0, 0, .06);
+}
+.finder-diff-tag.is-removed { color: #b42318; border-color: #f3c4bf; }
+.finder-diff-tag.is-added { color: #067647; border-color: #b7e4c7; }
+.finder-diff-tag.is-modified { color: #b54708; border-color: #f7d9a8; }
+.finder-save-profile-inline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .35rem;
+}
+.finder-save-profile-inline input {
+  padding: .2rem .45rem;
+  font-size: .8rem;
+  border-radius: .35rem;
+  border: 1px solid var(--mf-border);
+  background: var(--mf-card);
+  color: var(--mf-ink);
+  min-width: 11rem;
+}
+.finder-blocking-strip {
+  display: flex;
+  flex-direction: column;
+  gap: .4rem;
+  padding: .6rem .75rem;
+  margin-block: .5rem;
+  border-radius: .5rem;
+  background: var(--mf-subtle);
+  border: 1px solid var(--mf-divider);
+}
+.finder-blocking-title {
+  font-size: .82rem;
+  font-weight: 600;
+  color: var(--mf-ink);
+}
+.finder-blocking-strip .finder-quick-chips {
+  flex-wrap: wrap;
+  overflow-x: visible;
+  white-space: normal;
+}
+.finder-blocking-chip.is-relaxed {
+  text-decoration: line-through;
+  opacity: .65;
+}
 
 @media (max-width: 58rem) {
   .finder-date-row { grid-template-columns: 1fr; }

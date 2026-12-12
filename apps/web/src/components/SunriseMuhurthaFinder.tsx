@@ -11,8 +11,8 @@ import {
 } from "../lib/sunriseEventRules";
 import {
   getFinderConditionGroups, readActiveProfileId, readDefaultFinderOverrides, readEventProfiles,
-  removeFinderProfileOverrides, resolveFinderConditions, resolveProfileEvent, saveFinderOverrides, writeActiveProfileId,
-  writeEventProfiles, type FinderConditionOverrides, type FinderProfile,
+  removeFinderProfileOverrides, resolveFinderConditions, resolveProfileEvent, revertConditionDiffItem, saveFinderOverrides, summarizeConditionDiff, writeActiveProfileId,
+  writeEventProfiles, type ConditionDiffItem, type FinderConditionKey, type FinderConditionOverrides, type FinderConditions, type FinderProfile,
 } from "../lib/sunriseFinderConditions";
 import { readAppSettings } from "../lib/settings";
 import {
@@ -75,7 +75,9 @@ function BirthFields({ person, prefix = "", onChange }: {
   </>;
 }
 
-function RejectionDetails({ dates }: { dates: FinderReport["dates"] }) {
+type BlockingSummary = { label: string; days: number; slots: number };
+
+function getBlockingConditionSummaries(dates: FinderReport["dates"]): BlockingSummary[] {
   const counts = new Map<string, { days: number; slots: number }>();
   function add(label: string, unit: "days" | "slots") {
     const count = counts.get(label) ?? { days: 0, slots: 0 };
@@ -90,11 +92,18 @@ function RejectionDetails({ dates }: { dates: FinderReport["dates"] }) {
       for (const label of new Set(issues.map((issue) => issue.split(":")[0]))) add(label, "slots");
     }
   }
-  if (!counts.size) return null;
+  return [...counts]
+    .sort(([, a], [, b]) => b.days - a.days || b.slots - a.slots)
+    .map(([label, { days, slots }]) => ({ label, days, slots }));
+}
+
+function RejectionDetails({ dates }: { dates: FinderReport["dates"] }) {
+  const summaries = getBlockingConditionSummaries(dates);
+  if (!summaries.length) return null;
   return <details className="finder-condition-group">
     <summary>Why dates or times did not match</summary>
     <p>Several rules can reject the same date or time. Time rules are checked only after the sunrise checks pass.</p>
-    <ul>{[...counts].sort(([, a], [, b]) => b.days - a.days || b.slots - a.slots).map(([label, { days, slots }]) => (
+    <ul>{summaries.map(({ label, days, slots }) => (
       <li key={label}>{label} · {days ? `${days} ${days === 1 ? "date" : "dates"}` : `${slots} ${slots === 1 ? "time slot" : "time slots"}`}</li>
     ))}</ul>
   </details>;
@@ -204,6 +213,7 @@ export default function SunriseMuhurthaFinder({
   const [progress, setProgress] = useState("");
   const [error, setError] = useState("");
   const settingsDialog = useRef<HTMLDialogElement>(null);
+  const tempConditionsDialog = useRef<HTMLDialogElement>(null);
   const eventManager = useRef<HTMLDialogElement>(null);
   const profileManager = useRef<HTMLDialogElement>(null);
   const savedDialog = useRef<HTMLDialogElement>(null);
@@ -212,6 +222,10 @@ export default function SunriseMuhurthaFinder({
   const chartDialog = useRef<HTMLDialogElement>(null);
   const [baseDates, setBaseDates] = useState<SunriseResult[]>();
   const [appliedBala, setAppliedBala] = useState<AppliedBalaInfo>();
+  const [tempConditions, setTempConditions] = useState<FinderConditions>();
+  const [baseReportConditions, setBaseReportConditions] = useState<FinderConditions>();
+  const [hasTempConditions, setHasTempConditions] = useState(false);
+  const [newProfileNameInput, setNewProfileNameInput] = useState<string>();
   const [chartPreview, setChartPreview] = useState<{ place: City; time: number }>();
   const [finderDefaults, setFinderDefaults] = useState(readAppSettings);
   const [customRules, setCustomRules] = useState(readCustomRules);
@@ -356,6 +370,8 @@ export default function SunriseMuhurthaFinder({
     setShowAll(false);
     setReport({ ...saved, dates });
     setBaseDates(dates);
+    setBaseReportConditions(saved.conditions);
+    setHasTempConditions(false);
     setAppliedBala(undefined);
   }
 
@@ -427,10 +443,131 @@ export default function SunriseMuhurthaFinder({
     setSecondPerson(emptyBalaPerson());
     setReport(undefined);
     setBaseDates(undefined);
+    setBaseReportConditions(undefined);
+    setHasTempConditions(false);
+    setNewProfileNameInput(undefined);
     setAppliedBala(undefined);
     setShowAll(false);
     setError("");
     searchForm.current?.querySelector("select")?.focus();
+  }
+
+  function openTempConditionsDialog() {
+    if (!report) return;
+    const cloned = JSON.parse(JSON.stringify(report.conditions)) as FinderConditions;
+    const activeCustomRules = (cloned.customRules ?? customRules.filter(({ events: ruleEvents }) => ruleEvents.includes(report.eventType)))
+      .map((rule) => ({ ...rule }));
+    setTempConditions({ ...cloned, customRules: activeCustomRules });
+    setConditionSearchQuery("");
+    setConditionActiveOnly(false);
+    setNewProfileNameInput(undefined);
+    tempConditionsDialog.current?.showModal();
+  }
+
+  function resolveBlockingConditionKey(label: string): FinderConditionKey | undefined {
+    const normalized = label.trim().toLowerCase();
+    for (const group of conditionGroups) {
+      for (const item of group.conditions) {
+        if (item.label.toLowerCase() === normalized) return item.key;
+      }
+    }
+    if (normalized.startsWith("guru bala")) return "guruBala";
+    if (normalized.startsWith("tara bala")) return "taraBala";
+    if (normalized.startsWith("chandra bala")) return "chandraBala";
+    return undefined;
+  }
+
+  function saveTempAsNewProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!report || !newProfileNameInput) return;
+    const trimmed = newProfileNameInput.trim();
+    if (!trimmed) return;
+    const targetEvent = report.eventType;
+    const newId = `profile-${Date.now()}`;
+    const existingProfiles = readEventProfiles(targetEvent);
+    const baseProfile = existingProfiles.find((p) => p.id === report.profileId);
+    const newProfile: FinderProfile = {
+      id: newId,
+      label: trimmed,
+      ...(baseProfile?.subCategory ? { subCategory: baseProfile.subCategory } : {}),
+      ...(baseProfile?.sourceEvent ? { sourceEvent: baseProfile.sourceEvent } : {}),
+    };
+    const nextProfiles = [...existingProfiles, newProfile];
+    const { customRules: _customRules, ...storedOverrides } = report.conditions;
+    saveFinderOverrides(targetEvent, storedOverrides, newId);
+    writeEventProfiles(targetEvent, nextProfiles);
+    writeActiveProfileId(targetEvent, newId);
+    if (targetEvent === eventType) {
+      setProfiles(nextProfiles);
+      setActiveProfileId(newId);
+    }
+    setEventOverrides((current) => ({ ...current, [`${targetEvent}:${newId}`]: storedOverrides }));
+    setReport((current) => current ? { ...current, profileId: newId, profileLabel: trimmed } : undefined);
+    setBaseReportConditions(report.conditions);
+    setHasTempConditions(false);
+    setNewProfileNameInput(undefined);
+  }
+
+  function changeTempConditions(changes: FinderConditionOverrides) {
+    setTempConditions((current) => current ? {
+      ...current,
+      ...changes,
+      options: { ...current.options, ...changes.options },
+      bhavaRules: changes.bhavaRules ? { ...current.bhavaRules, ...changes.bhavaRules } : current.bhavaRules,
+    } : current);
+  }
+
+  async function rerunReportWithConditions(nextConditions: FinderConditions, isTemp: boolean) {
+    if (!report || busy) return;
+    const ruleConflict = bhavaRuleConflict(nextConditions.bhavaRules);
+    if (ruleConflict) {
+      setError(ruleConflict);
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setProgress("Recalculating dates with updated conditions...");
+    try {
+      const { searchSunriseDates } = await import("../lib/sunriseMuhurtha");
+      const secondBirth = includeSecondPerson ? report.secondPerson : emptyBalaPerson();
+      const dates = await searchSunriseDates(
+        report.from, report.to, report.place, report.person,
+        (completed, total) => setProgress(`Checked ${completed} of ${total} days.`),
+        report.eventType, secondBirth, nextConditions, includeSecondPerson,
+        report.fromTime, report.toTime,
+      );
+      setReport((current) => current ? {
+        ...current,
+        conditions: nextConditions,
+        dates,
+      } : undefined);
+      setBaseDates(dates);
+      setHasTempConditions(isTemp);
+    } catch (problem) {
+      console.error(problem);
+      setError(problem instanceof Error ? problem.message : "Could not recalculate dates. Please try again.");
+    } finally {
+      setBusy(false);
+      setProgress("");
+    }
+  }
+
+  function applyTempConditions() {
+    if (!tempConditions) return;
+    tempConditionsDialog.current?.close();
+    void rerunReportWithConditions(tempConditions, true);
+  }
+
+  function handleResetTempConditions() {
+    if (!baseReportConditions) return;
+    void rerunReportWithConditions(baseReportConditions, false);
+  }
+
+  function handleRevertDiffItem(item: ConditionDiffItem) {
+    if (!baseReportConditions || !report || busy) return;
+    const next = revertConditionDiffItem(baseReportConditions, report.conditions, item);
+    const remaining = summarizeConditionDiff(baseReportConditions, next);
+    void rerunReportWithConditions(next, remaining.length > 0);
   }
 
   function handleApplyInline() {
@@ -502,6 +639,9 @@ export default function SunriseMuhurthaFinder({
     setProgress("Loading calculations...");
     setReport(undefined);
     setBaseDates(undefined);
+    setBaseReportConditions(undefined);
+    setHasTempConditions(false);
+    setNewProfileNameInput(undefined);
     setAppliedBala(undefined);
     setShowAll(false);
     try {
@@ -516,6 +656,8 @@ export default function SunriseMuhurthaFinder({
         person, secondPerson: secondBirth, includeSecondPerson, conditions, dates,
       });
       setBaseDates(dates);
+      setBaseReportConditions(conditions);
+      setHasTempConditions(false);
       setAppliedBala(undefined);
     } catch (problem) {
       console.error(problem);
@@ -529,6 +671,21 @@ export default function SunriseMuhurthaFinder({
   const matchingDates = report?.dates.filter(({ passed }) => passed) ?? [];
   const visibleDates = showAll && report ? report.dates : matchingDates;
   const masaGroups = groupFinderDatesByMasa(visibleDates);
+  const blockingSummaries = report ? getBlockingConditionSummaries(report.dates).slice(0, 6) : [];
+  const availableTempCustomRules = (() => {
+    const targetEvent = report?.eventType ?? eventType;
+    const byId = new Map<string, FinderCustomRule>();
+    for (const rule of customRules.filter(({ events: ruleEvents }) => ruleEvents.includes(targetEvent))) {
+      byId.set(rule.id, rule);
+    }
+    for (const rule of report?.conditions.customRules ?? []) {
+      if (!byId.has(rule.id)) byId.set(rule.id, rule);
+    }
+    return [...byId.values()];
+  })();
+  const tempDiff = hasTempConditions && baseReportConditions && report
+    ? summarizeConditionDiff(baseReportConditions, report.conditions)
+    : undefined;
 
   async function downloadDates() {
     if (!report || !visibleDates.length) return;
@@ -831,6 +988,191 @@ export default function SunriseMuhurthaFinder({
         </div>
       </dialog>
 
+      <dialog ref={tempConditionsDialog} className="finder-condition-dialog" aria-labelledby="finder-temp-conditions-title">
+        <div className="finder-condition-content">
+          <h2 id="finder-temp-conditions-title">Temporary Search Conditions</h2>
+          <p>{reportEventLabel}{report?.profileLabel && report.profileLabel !== "Default" ? ` · ${report.profileLabel}` : ""}</p>
+          <p>Temporarily add or remove conditions for these search results. Changes are <strong>not saved</strong> to your profile.</p>
+          {tempConditions && bhavaRuleConflict(tempConditions.bhavaRules) && (
+            <p className="finder-error" role="alert">{bhavaRuleConflict(tempConditions.bhavaRules)}</p>
+          )}
+          {tempConditions && blockingSummaries.length > 0 && (
+            <div className="finder-blocking-strip">
+              <span className="finder-blocking-title">Blocking this search (click to toggle/locate):</span>
+              <div className="finder-quick-chips" role="group" aria-label="Top blocking conditions">
+                {blockingSummaries.map(({ label, days, slots }) => {
+                  const matchedKey = resolveBlockingConditionKey(label);
+                  const customName = label.startsWith("Custom · ") ? label.slice("Custom · ".length) : undefined;
+                  const customRule = customName
+                    ? availableTempCustomRules.find((r) => r.name === customName)
+                    : undefined;
+                  const isEnabled = matchedKey
+                    ? Boolean(tempConditions[matchedKey])
+                    : customRule
+                      ? (tempConditions.customRules ?? []).some((r) => r.id === customRule.id)
+                      : true;
+                  const countText = days ? `${days}d` : `${slots}s`;
+                  return (
+                    <button
+                      key={label}
+                      type="button"
+                      className={`finder-chip finder-blocking-chip${!isEnabled ? " is-relaxed" : ""}`}
+                      onClick={() => {
+                        if (matchedKey) {
+                          changeTempConditions({ [matchedKey]: !isEnabled });
+                        } else if (customRule) {
+                          setTempConditions((current) => {
+                            if (!current) return current;
+                            const existing = current.customRules ?? [];
+                            const nextRules = isEnabled
+                              ? existing.filter((r) => r.id !== customRule.id)
+                              : [...existing, customRule];
+                            return { ...current, customRules: nextRules };
+                          });
+                        } else {
+                          setConditionActiveOnly(false);
+                          setConditionSearchQuery(label);
+                        }
+                      }}
+                      title={matchedKey || customRule
+                        ? `Click to ${isEnabled ? "turn off" : "turn back on"} ${label}`
+                        : `Filter conditions by ${label}`}
+                    >
+                      {label} ({countText})
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+          <div className="finder-filter-toolbar">
+            <div className="finder-search-input-wrapper">
+              <Search size={16} className="finder-search-icon" aria-hidden="true" />
+              <input
+                type="search"
+                className="finder-condition-search-input"
+                placeholder="Search conditions, planets, bhavas, doshas..."
+                value={conditionSearchQuery}
+                onChange={(e) => setConditionSearchQuery(e.target.value)}
+                aria-label="Search temporary conditions"
+              />
+              {conditionSearchQuery && (
+                <button
+                  type="button"
+                  className="finder-search-clear-btn"
+                  onClick={() => setConditionSearchQuery("")}
+                  title="Clear search"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+            <div className="finder-quick-chips" role="group" aria-label="Quick filters">
+              <button
+                type="button"
+                className={`finder-chip ${!conditionSearchQuery && !conditionActiveOnly ? "active" : ""}`}
+                onClick={() => { setConditionSearchQuery(""); setConditionActiveOnly(false); }}
+              >
+                All
+              </button>
+              <button
+                type="button"
+                className={`finder-chip ${conditionActiveOnly ? "active" : ""}`}
+                onClick={() => setConditionActiveOnly((prev) => !prev)}
+              >
+                Active
+              </button>
+              {["Lagna", "Chandra", "Guru", "Aspect", "Conjunction", "Dosha"].map((chip) => (
+                <button
+                  key={chip}
+                  type="button"
+                  className={`finder-chip ${conditionSearchQuery.toLowerCase() === chip.toLowerCase() ? "active" : ""}`}
+                  onClick={() => {
+                    setConditionActiveOnly(false);
+                    setConditionSearchQuery((current) => current.toLowerCase() === chip.toLowerCase() ? "" : chip);
+                  }}
+                >
+                  {chip}
+                </button>
+              ))}
+            </div>
+          </div>
+          {tempConditions && <>
+            <FinderConditionGroups
+              key={`temp-groups-${report?.eventType ?? eventType}`}
+              groups={conditionGroups}
+              conditions={tempConditions}
+              onChange={changeTempConditions}
+              searchQuery={conditionSearchQuery}
+              activeOnly={conditionActiveOnly}
+            />
+            <FinderBhavaSettings
+              key={`temp-bhava-${report?.eventType ?? eventType}`}
+              selections={tempConditions.bhavaRules}
+              onChange={(key, selection) => changeTempConditions({ bhavaRules: { ...tempConditions.bhavaRules, [key]: selection } })}
+              searchQuery={conditionSearchQuery}
+              activeOnly={conditionActiveOnly}
+            />
+            {availableTempCustomRules.length > 0 && (() => {
+              const activeIds = new Set((tempConditions.customRules ?? []).map((r) => r.id));
+              const q = conditionSearchQuery.trim().toLowerCase();
+              const visibleCustom = availableTempCustomRules.filter((rule) => {
+                if (conditionActiveOnly && !activeIds.has(rule.id)) return false;
+                if (!q) return true;
+                return rule.name.toLowerCase().includes(q) || "custom".includes(q);
+              });
+              if (visibleCustom.length === 0) return null;
+              return (
+                <details
+                  className="finder-condition-group"
+                  open={Boolean(conditionSearchQuery || conditionActiveOnly) ? true : undefined}
+                >
+                  <summary>
+                    Custom Rules{" "}
+                    <span>
+                      {availableTempCustomRules.filter((r) => activeIds.has(r.id)).length} / {availableTempCustomRules.length} enabled
+                    </span>
+                  </summary>
+                  {visibleCustom.map((rule) => (
+                    <label key={rule.id}>
+                      <input
+                        type="checkbox"
+                        checked={activeIds.has(rule.id)}
+                        onChange={(event) => {
+                          const checked = event.target.checked;
+                          setTempConditions((current) => {
+                            if (!current) return current;
+                            const existing = current.customRules ?? [];
+                            const nextRules = checked
+                              ? (existing.some((r) => r.id === rule.id) ? existing : [...existing, rule])
+                              : existing.filter((r) => r.id !== rule.id);
+                            return { ...current, customRules: nextRules };
+                          });
+                        }}
+                      />
+                      {rule.name}
+                    </label>
+                  ))}
+                </details>
+              );
+            })()}
+          </>}
+        </div>
+        <div className="finder-condition-footer">
+          <button type="button" className="finder-cancel-btn" onClick={() => tempConditionsDialog.current?.close()}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="finder-done-btn"
+            disabled={busy || Boolean(tempConditions && bhavaRuleConflict(tempConditions.bhavaRules))}
+            onClick={applyTempConditions}
+          >
+            Apply to Results
+          </button>
+        </div>
+      </dialog>
+
       <dialog ref={chartDialog} className="finder-chart-dialog" aria-labelledby="finder-chart-title"
         onClose={() => setChartPreview(undefined)}>
         {chartPreview && <Suspense fallback={<header className="finder-chart-header">
@@ -931,6 +1273,12 @@ export default function SunriseMuhurthaFinder({
               title="Apply selected Nakshatra and Pada to current results without re-scanning">
               <Sparkles size={15} aria-hidden="true" /> Apply Bala
             </button>
+            <button type="button" className="finder-save-button" aria-haspopup="dialog"
+              disabled={busy}
+              onClick={openTempConditionsDialog}
+              title="Temporarily add or remove conditions for these results without saving to the profile">
+              <SlidersHorizontal size={15} aria-hidden="true" /> Conditions
+            </button>
             <button type="button" className="finder-save-button" disabled={!visibleDates.length}
               onClick={() => void downloadDates()}>CSV</button>
             <label className="all-dates">
@@ -953,6 +1301,93 @@ export default function SunriseMuhurthaFinder({
             >
               Clear
             </button>
+          </div>
+        )}
+        {hasTempConditions && (
+          <div className="finder-applied-bala-banner finder-temp-conditions-banner">
+            <div className="finder-applied-label">
+              <strong>Temporary Conditions Active:</strong> Results updated temporarily (profile unchanged).
+              {tempDiff && tempDiff.length > 0 && (
+                <div className="finder-temp-diff">
+                  {tempDiff.map((item) => {
+                    const prefix = item.kind === "removed" ? "Removed" : item.kind === "added" ? "Added" : "Modified";
+                    const itemKey = `${item.kind}-${item.target}-${"key" in item ? item.key : item.id}`;
+                    return (
+                      <span key={itemKey} className={`finder-diff-tag is-${item.kind}`}>
+                        <span>{prefix}: {item.label}</span>
+                        <button
+                          type="button"
+                          className="finder-diff-revert-btn"
+                          disabled={busy}
+                          onClick={() => handleRevertDiffItem(item)}
+                          aria-label={`Restore ${item.label} to profile setting`}
+                          title={`Restore ${item.label} to profile setting`}
+                        >
+                          ×
+                        </button>
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+            <div className="finder-banner-actions">
+              {newProfileNameInput === undefined ? (
+                <>
+                  <button
+                    type="button"
+                    className="finder-applied-clear-btn"
+                    onClick={openTempConditionsDialog}
+                    disabled={busy}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    className="finder-applied-clear-btn"
+                    onClick={() => {
+                      const baseName = report?.profileLabel && report.profileLabel !== "Default"
+                        ? report.profileLabel
+                        : reportEventLabel;
+                      setNewProfileNameInput(`${baseName} (Relaxed)`);
+                    }}
+                    disabled={busy}
+                    title="Save these temporary conditions as a new profile without altering the original"
+                  >
+                    Save as New Profile
+                  </button>
+                  <button
+                    type="button"
+                    className="finder-applied-clear-btn"
+                    onClick={handleResetTempConditions}
+                    disabled={busy}
+                    title="Restore original profile conditions and re-scan results"
+                  >
+                    Reset to Profile
+                  </button>
+                </>
+              ) : (
+                <form className="finder-save-profile-inline" onSubmit={saveTempAsNewProfile}>
+                  <input
+                    type="text"
+                    value={newProfileNameInput}
+                    onChange={(event) => setNewProfileNameInput(event.target.value)}
+                    placeholder="New profile name"
+                    aria-label="New profile name"
+                    required
+                    autoFocus
+                  />
+                  <button type="submit" className="finder-applied-clear-btn">Save</button>
+                  <button
+                    type="button"
+                    className="finder-applied-clear-btn"
+                    onClick={() => setNewProfileNameInput(undefined)}
+                  >
+                    Cancel
+                  </button>
+                </form>
+              )}
+            </div>
           </div>
         )}
         {matchingDates.length === 0 && <>
