@@ -6,9 +6,9 @@
 
 ## 2026-12-12
 
-### 09:49 IST — [Modified] Wrap Blocking Condition Chips & Add Per-Condition `×` Restore Button
-- **Files:** `apps/web/src/lib/sunriseFinderConditions.ts`, `apps/web/src/components/SunriseMuhurthaFinder.tsx`, `apps/web/src/styles/sunriseMuhurtha.css`
-- **Change:** Enabled wrapping on `.finder-blocking-strip .finder-quick-chips` so all blocking condition chips are visible without clipping, and added `revertConditionDiffItem` with an inline `×` button on each `Removed` / `Added` / `Modified` tag in the `Temporary Conditions Active` banner to restore individual conditions back to the profile setting.
+### 10:59 IST — [Modified] Professional Desktop Layout for e-Jataka & e-PATA Home Page
+- **Files:** `apps/web/src/styles/homePage.css`
+- **Change:** Added a `@container home (inline-size >= 760px)` desktop layout with a horizontal hero banner card, multi-column responsive module cards (`auto-fill, minmax(220px, 1fr)`), and a compact shared-tools utility grid with full light/dark theme support, while leaving the existing mobile view (`<= 640px`) untouched.
 
 ### 09:42 IST — [Added] Blocking Conditions Strip, Diff Summary, Custom Rules Toggle & Save as New Profile in Temporary Conditions
 - **Files:** `apps/web/src/lib/sunriseFinderConditions.ts`, `apps/web/src/components/SunriseMuhurthaFinder.tsx`, `apps/web/src/styles/sunriseMuhurtha.css`

@@ -9,6 +9,7 @@ const MarkdownReaderModal = lazy(() =>
 import {
   loadLessons,
   getLessonResources,
+  isJsonResourceUrl,
   readWatchProgress,
   readBookmarks,
   toggleLessonBookmark,
@@ -175,15 +176,12 @@ export default function EpataPage({
         if (!matchTitle && !matchId) return false;
       }
 
-      // Tab filters (With Notes includes PDF, DOCX including KA01 fallback, Markdown, or resources)
+      // Tab filters (With Notes includes PDF, DOCX, Markdown, or resources)
       if (activeTab === "pdf") {
-        const hasDocx = Boolean(
-          l.docxUrl || l.title?.includes("KA01") || l.id?.includes("QSoXOqu8Z8E")
-        );
         const hasNotesRes = getLessonResources(l).some(
           (r) => r.type === "pdf" || r.type === "docx" || r.type === "markdown"
         );
-        if (!l.pdfLink && !hasDocx && !l.markdownUrl && !hasNotesRes) return false;
+        if (!l.pdfLink && !l.docxUrl && !l.markdownUrl && !hasNotesRes) return false;
       }
       if (activeTab === "completed" && (!l.videoId || !progress[l.videoId]?.watched)) return false;
       if (activeTab === "unwatched" && l.videoId && progress[l.videoId]?.watched) return false;
@@ -847,14 +845,11 @@ export default function EpataPage({
 
               {/* Study Notes, YouTube Link, and Watched Toggle */}
               <div className="epata-player-nav-group">
-                {(activeLesson.docxUrl || ((activeLesson.title?.includes("KA01") || activeLesson.id?.includes("QSoXOqu8Z8E")) ? "https://vaiswanara.github.io/epata-notes/kannada/astrology/2025/KA01.docx" : "")) && (
+                {activeLesson.docxUrl && (
                   <button
                     type="button"
                     className="epata-player-btn"
-                    onClick={() => setActiveDocxLesson({
-                      ...activeLesson,
-                      docxUrl: activeLesson.docxUrl || "https://vaiswanara.github.io/epata-notes/kannada/astrology/2025/KA01.docx"
-                    })}
+                    onClick={() => setActiveDocxLesson(activeLesson)}
                     title="Read Study Notes in Book Reader"
                   >
                     📘 Read DOCX Notes
@@ -897,15 +892,27 @@ export default function EpataPage({
                 )}
 
                 {activeLesson.url && (
-                  <a
-                    href={activeLesson.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="epata-player-btn"
-                    title="Open Web Tool / External Resource Link"
-                  >
-                    🌐 Web Resource ↗
-                  </a>
+                  <>
+                    <a
+                      href={activeLesson.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="epata-player-btn"
+                      title="Open Web Tool / External Resource Link"
+                    >
+                      🌐 Web Resource ↗
+                    </a>
+                    {isJsonResourceUrl(activeLesson.url) && (
+                      <button
+                        type="button"
+                        className="epata-player-btn"
+                        title="Download JSON file"
+                        onClick={() => void downloadResourceSafely(activeLesson.url!, `${activeLesson.id || "resource"}.json`)}
+                      >
+                        <Download size={15} /> Download JSON
+                      </button>
+                    )}
+                  </>
                 )}
 
                 {activeLesson.videoUrl && (
@@ -1157,6 +1164,19 @@ export default function EpataPage({
                               {isCopied ? <Check size={15} /> : <Copy size={15} />}
                               <span>{isCopied ? "Copied" : "Copy"}</span>
                             </button>
+
+                            {item.type === "url" && isJsonResourceUrl(item.url) && (
+                              <button
+                                type="button"
+                                className="epata-resource-action-btn"
+                                title={`Download ${item.label} (.json)`}
+                                aria-label={`Download ${item.label}`}
+                                onClick={() => void downloadResourceSafely(item.url, `${downloadModalLesson.id || "resource"}.json`)}
+                              >
+                                <Download size={15} />
+                                <span>Download</span>
+                              </button>
+                            )}
 
                             {item.type === "markdown" ? (
                               <button

@@ -165,14 +165,14 @@ export default function HomePage({
               ? "Video lessons and hands-on practice in Vedic Astrology."
               : "A toolkit for Vedic Astrology Students."}
           </p>
-        </section>
 
-        <div className="home-section-switch">
-          <NavigationSectionSwitch
-            navigationSection={navigationSection}
-            onSelectSection={onSelectSection}
-          />
-        </div>
+          <div className="home-section-switch">
+            <NavigationSectionSwitch
+              navigationSection={navigationSection}
+              onSelectSection={onSelectSection}
+            />
+          </div>
+        </section>
 
         <section
           className={`home-icons-grid ${isLearningSection ? "home-learning-grid" : ""}`}

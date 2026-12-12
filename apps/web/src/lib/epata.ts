@@ -101,16 +101,8 @@ export function normalizeLesson(raw: Partial<Lesson>): Lesson {
 
   const firstOfType = (t: LessonResourceType) => resources.find((r) => r.type === t)?.url || "";
 
-  // Support docxUrl from raw entry or resources, with test URL fallback for KA01
-  let docxUrl = (raw.docxUrl || "").trim() || firstOfType("docx");
-  if (!docxUrl && ((raw.title && raw.title.includes("KA01")) || (raw.id && raw.id.includes("QSoXOqu8Z8E")))) {
-    docxUrl = "https://vaiswanara.github.io/epata-notes/kannada/astrology/2025/KA01.docx";
-  }
-
-  let url = (raw.url || (raw as any).linkUrl || "").trim() || firstOfType("url");
-  if (!url && ((raw.title && raw.title.includes("KA01")) || (raw.id && raw.id.includes("QSoXOqu8Z8E")))) {
-    url = "https://vaiswanara.github.io/epata-notes";
-  }
+  const docxUrl = (raw.docxUrl || "").trim() || firstOfType("docx");
+  const url = (raw.url || (raw as any).linkUrl || "").trim() || firstOfType("url");
 
   const markdownUrl = (typeof raw.markdownUrl === "string" ? raw.markdownUrl.trim() : "") || firstOfType("markdown");
   const pdfLink = (raw.pdfLink || "").trim() || firstOfType("pdf");
@@ -161,6 +153,20 @@ export function getLessonResources(lesson: Lesson): LessonResource[] {
   pushUnique("url", lesson.url);
 
   return list;
+}
+
+/**
+ * Checks whether a resource URL points to a `.json` file (ignoring query strings or hashes).
+ */
+export function isJsonResourceUrl(rawUrl?: string): boolean {
+  const clean = (rawUrl || "").trim();
+  if (!clean) return false;
+  try {
+    const parsed = new URL(clean);
+    return parsed.pathname.toLowerCase().endsWith(".json");
+  } catch {
+    return clean.split(/[?#]/)[0].toLowerCase().endsWith(".json");
+  }
 }
 
 /**
