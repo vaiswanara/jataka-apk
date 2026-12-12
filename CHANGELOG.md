@@ -4,7 +4,33 @@
 
 ---
 
+## 2026-12-13
+
+### 05:22 IST — [Modified] Redesigned e-PATA Resources Modal Popup UI
+- **Files:** `apps/web/src/components/EpataPage.tsx`, `apps/web/src/styles/epata.css`
+- **Change:** Separated the resource source type badge onto its own top row, removed ellipsis truncation so full resource names wrap cleanly across the card width, tightened modal/card spacing to reduce empty space, and hid button text on mobile (`<= 640px`) so action buttons render as compact icon-only controls on one row.
+
 ## 2026-12-12
+
+### 21:31 IST — [Added] Full Course PDF Banner Link, Running Headers/Footers, Font-Ready Print, Tips & PDF Size Check
+- **Files:** `apps/web/src/components/reader/markdownPdfExport.tsx`, `apps/web/src/lib/epata.ts`, `apps/web/src/components/EpataPage.tsx`, `epata-admin.html`
+- **Change:** Added textbook-style running header (`@top-right`), `e-PATA · Vaiswanara` footer (`@bottom-left`), `document.fonts.ready` wait before printing, and a Print Checklist Tip in both PDF previews; added PDF file size check/warning (`> 10 MB`) and `coursePdfs` attach/publish flow in `epata-admin.html` `Compile Book` tab; and wired `getCoursePdfUrl()` to render a `Full Course PDF` button in the `EpataPage` course banner.
+
+### 21:27 IST — [Added] Page Numbers (`Page X of Y`) in Markdown & Compile Book PDF Exports
+- **Files:** `apps/web/src/components/reader/markdownPdfExport.tsx`, `epata-admin.html`
+- **Change:** Added CSS Paged Media `@page { @bottom-center { content: "Page " counter(page) " of " counter(pages); } }` page numbering (suppressed on the Cover Page via `@page :first` when Cover Page is enabled in `Compile Book`).
+
+### 21:26 IST — [Modified] Applied Custom Kannada, Telugu, and English Typography for Markdown PDF Exports
+- **Files:** `apps/web/src/components/reader/markdownPdfExport.tsx`, `epata-admin.html`
+- **Change:** Added automatic script detection (`kn` / `te` / `en`) and loaded Google Fonts (`Noto Serif Kannada`, `Tiro Kannada`, `Mallanna`, `Suravaram`, `NTR`) alongside `Cambria` for English text in both single-lesson PDF previews and the admin `Compile Book` PDF preview.
+
+### 21:23 IST — [Modified] Replaced Markdown Download Button with PDF Export in e-PATA Resources Popup
+- **Files:** `apps/web/src/components/reader/markdownPdfExport.tsx`, `apps/web/src/components/EpataPage.tsx`
+- **Change:** Added a lazy-loaded `openMarkdownPdfPreview()` helper that renders Markdown notes using the reader's remark/rehype plugins into a print-ready preview window with Kannada/Telugu/Sanskrit Indic font support for `Save as PDF`, and replaced the `Download` button with `PDF` for `markdown` entries only in the e-PATA Resources modal (`Read`, `Copy`, `PDF`).
+
+### 21:17 IST — [Fixed] Strictly Filter Compile Book Tab to `.md` / `.markdown` Files Only
+- **Files:** `epata-admin.html`
+- **Change:** Added `isMarkdownFileUrl()` check inside `collectLessonMarkdowns()` so `.json` and other non-Markdown URLs are excluded from the Compile Book list, count badge, PDF print preview, and combined `.md` download.
 
 ### 10:59 IST — [Modified] Professional Desktop Layout for e-Jataka & e-PATA Home Page
 - **Files:** `apps/web/src/styles/homePage.css`

@@ -41,7 +41,42 @@ export type WatchProgressMap = Record<string, WatchProgressItem>;
 export type BookmarksMap = Record<string, boolean>;
 
 export const EPATA_LESSONS_CACHE_KEY = "epata_lessons_cache";
+export const EPATA_COURSE_PDFS_CACHE_KEY = "epata_course_pdfs_cache";
 export const EPATA_PROGRESS_KEY = "epata_progress";
+
+let cachedCoursePdfs: Record<string, string> = {};
+
+function saveCoursePdfsCache(rawMap: unknown): void {
+  if (!rawMap || typeof rawMap !== "object" || Array.isArray(rawMap)) {
+    cachedCoursePdfs = {};
+    try { localStorage.removeItem(EPATA_COURSE_PDFS_CACHE_KEY); } catch {}
+    return;
+  }
+  const clean: Record<string, string> = {};
+  for (const [k, v] of Object.entries(rawMap as Record<string, unknown>)) {
+    if (typeof v === "string" && v.trim()) {
+      clean[k] = v.trim();
+    }
+  }
+  cachedCoursePdfs = clean;
+  try {
+    localStorage.setItem(EPATA_COURSE_PDFS_CACHE_KEY, JSON.stringify(clean));
+  } catch {}
+}
+
+export function getCoursePdfUrl(playlist?: string): string {
+  if (!playlist) return "";
+  if (cachedCoursePdfs[playlist]) return cachedCoursePdfs[playlist];
+  try {
+    const raw = localStorage.getItem(EPATA_COURSE_PDFS_CACHE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Record<string, string>;
+      cachedCoursePdfs = parsed || {};
+      return cachedCoursePdfs[playlist] || "";
+    }
+  } catch {}
+  return "";
+}
 export const EPATA_BOOKMARKS_KEY = "epata_bookmarks";
 export const EPATA_LAST_PLAYLIST_KEY = "epata_last_playlist";
 export const EPATA_LAST_LESSON_KEY = "epata_last_lesson_id";
@@ -194,6 +229,7 @@ export async function loadLessons(): Promise<Lesson[]> {
       const data = await res.json();
       const list = Array.isArray(data) ? data : data?.lessons;
       if (Array.isArray(list) && list.length > 0) {
+        if (!Array.isArray(data)) saveCoursePdfsCache(data?.coursePdfs);
         const normalized = list.map((l) => normalizeLesson(l as Partial<Lesson>));
         try {
           localStorage.setItem(EPATA_LESSONS_CACHE_KEY, JSON.stringify(normalized));

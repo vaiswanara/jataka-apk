@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo, lazy, Suspense } from "react";
-import { BookOpen, FolderOpen, Share2, Download, Copy, Check, ExternalLink } from "lucide-react";
+import { BookOpen, FolderOpen, Share2, Download, Copy, Check, ExternalLink, FileText } from "lucide-react";
 import { DocxReaderModal } from "./DocxReaderModal";
 import { downloadResourceSafely } from "./reader/markdownReaderUtils";
 
@@ -9,6 +9,7 @@ const MarkdownReaderModal = lazy(() =>
 import {
   loadLessons,
   getLessonResources,
+  getCoursePdfUrl,
   isJsonResourceUrl,
   readWatchProgress,
   readBookmarks,
@@ -80,6 +81,24 @@ export default function EpataPage({
   // Active Download & Copy Resources Modal State
   const [downloadModalLesson, setDownloadModalLesson] = useState<Lesson | null>(null);
   const [copiedResourceKey, setCopiedResourceKey] = useState<string | null>(null);
+  const [pdfLoadingKey, setPdfLoadingKey] = useState<string | null>(null);
+
+  const handleOpenMarkdownPdf = async (key: string, url: string, title: string) => {
+    if (pdfLoadingKey) return;
+    setPdfLoadingKey(key);
+    try {
+      const { openMarkdownPdfPreview } = await import("./reader/markdownPdfExport");
+      await openMarkdownPdfPreview(url, title);
+    } catch (err: any) {
+      const msg = err?.message || "Could not prepare PDF preview.";
+      setToastMessage(msg);
+      setTimeout(() => {
+        setToastMessage((prev) => (prev === msg ? null : prev));
+      }, 3000);
+    } finally {
+      setPdfLoadingKey((prev) => (prev === key ? null : prev));
+    }
+  };
 
   // Toast notification for user actions (e.g. copied share link)
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -512,16 +531,31 @@ export default function EpataPage({
                 />
               </div>
 
-              {resumeCandidate && (
-                <button
-                  type="button"
-                  className="epata-resume-btn"
-                  onClick={() => handleOpenVideo(resumeCandidate)}
-                  title={`Continue: ${resumeCandidate.title}`}
-                >
-                  ▶ Resume Learning ({resumeCandidate.title.slice(0, 32)}...)
-                </button>
-              )}
+              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px", marginTop: "8px" }}>
+                {resumeCandidate && (
+                  <button
+                    type="button"
+                    className="epata-resume-btn"
+                    style={{ marginTop: 0 }}
+                    onClick={() => handleOpenVideo(resumeCandidate)}
+                    title={`Continue: ${resumeCandidate.title}`}
+                  >
+                    ▶ Resume Learning ({resumeCandidate.title.slice(0, 32)}...)
+                  </button>
+                )}
+                {getCoursePdfUrl(selectedPlaylist) && (
+                  <a
+                    href={getCoursePdfUrl(selectedPlaylist)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="epata-resume-btn"
+                    style={{ marginTop: 0, textDecoration: "none", display: "inline-flex", alignItems: "center", gap: "6px" }}
+                    title="Download compiled full course study notes PDF"
+                  >
+                    <Download size={15} /> Full Course PDF
+                  </a>
+                )}
+              </div>
             </div>
           )}
         </section>
@@ -1115,16 +1149,18 @@ export default function EpataPage({
                       const showTypeBadge = item.label !== item.typeLabel;
                       return (
                         <div key={item.key} className="epata-resource-item">
-                          {/* Row 1: Icon + Label (or Type) */}
-                          <div className="epata-resource-item-info">
-                            <span className="epata-resource-icon">{item.icon}</span>
-                            <span className="epata-resource-name">{item.label}</span>
-                            {showTypeBadge && (
-                              <span className="epata-resource-type-tag">{item.typeLabel}</span>
-                            )}
+                          {/* Row 1: Source Type (separate header row) */}
+                          <div className="epata-resource-source-row">
+                            <span className="epata-resource-icon" aria-hidden="true">{item.icon}</span>
+                            <span className="epata-resource-type-tag">{item.typeLabel}</span>
                           </div>
 
-                          {/* Row 2: Action Buttons (Read, Copy, Download / Open) */}
+                          {/* Row 2: Full Resource Name */}
+                          {showTypeBadge && (
+                            <div className="epata-resource-name">{item.label}</div>
+                          )}
+
+                          {/* Row 3: Action Buttons (Read, Copy, Download / Open) */}
                           <div className="epata-resource-actions">
                             {(item.type === "markdown" || item.type === "docx") && (
                               <button
@@ -1148,9 +1184,10 @@ export default function EpataPage({
                                   }
                                 }}
                                 title={`Read ${item.label} in Book Reader`}
+                                aria-label={`Read ${item.label} in Book Reader`}
                               >
-                                <BookOpen size={15} />
-                                <span>Read</span>
+                                <BookOpen size={16} />
+                                <span className="epata-resource-btn-label">Read</span>
                               </button>
                             )}
 
@@ -1159,10 +1196,10 @@ export default function EpataPage({
                               className={`epata-resource-action-btn copy-btn ${isCopied ? "is-copied" : ""}`}
                               onClick={() => handleCopyResourceUrl(item.key, item.url, item.label)}
                               title={isCopied ? "Copied!" : `Copy ${item.label} Link`}
-                              aria-label={`Copy ${item.label} Link`}
+                              aria-label={isCopied ? "Copied!" : `Copy ${item.label} Link`}
                             >
-                              {isCopied ? <Check size={15} /> : <Copy size={15} />}
-                              <span>{isCopied ? "Copied" : "Copy"}</span>
+                              {isCopied ? <Check size={16} /> : <Copy size={16} />}
+                              <span className="epata-resource-btn-label">{isCopied ? "Copied" : "Copy"}</span>
                             </button>
 
                             {item.type === "url" && isJsonResourceUrl(item.url) && (
@@ -1173,8 +1210,8 @@ export default function EpataPage({
                                 aria-label={`Download ${item.label}`}
                                 onClick={() => void downloadResourceSafely(item.url, `${downloadModalLesson.id || "resource"}.json`)}
                               >
-                                <Download size={15} />
-                                <span>Download</span>
+                                <Download size={16} />
+                                <span className="epata-resource-btn-label">Download</span>
                               </button>
                             )}
 
@@ -1182,12 +1219,18 @@ export default function EpataPage({
                               <button
                                 type="button"
                                 className="epata-resource-action-btn open-btn"
-                                title={`Download ${item.label}`}
-                                aria-label={`Download ${item.label}`}
-                                onClick={() => void downloadResourceSafely(item.url, `${downloadModalLesson.id || "notes"}.md`)}
+                                title={`Open ${item.label} as PDF`}
+                                aria-label={`PDF ${item.label}`}
+                                disabled={pdfLoadingKey === item.key}
+                                onClick={() => {
+                                  const pdfTitle = showTypeBadge
+                                    ? `${downloadModalLesson.title} — ${item.label}`
+                                    : downloadModalLesson.title;
+                                  void handleOpenMarkdownPdf(item.key, item.url, pdfTitle);
+                                }}
                               >
-                                <Download size={15} />
-                                <span>Download</span>
+                                <FileText size={16} />
+                                <span className="epata-resource-btn-label">{pdfLoadingKey === item.key ? "Preparing..." : "PDF"}</span>
                               </button>
                             ) : (
                               <a
@@ -1199,8 +1242,8 @@ export default function EpataPage({
                                 aria-label={item.downloadable ? `Download ${item.label}` : `Open ${item.label}`}
                                 download={item.downloadable}
                               >
-                                {item.downloadable ? <Download size={15} /> : <ExternalLink size={15} />}
-                                <span>{item.downloadable ? "Download" : "Open"}</span>
+                                {item.downloadable ? <Download size={16} /> : <ExternalLink size={16} />}
+                                <span className="epata-resource-btn-label">{item.downloadable ? "Download" : "Open"}</span>
                               </a>
                             )}
                           </div>

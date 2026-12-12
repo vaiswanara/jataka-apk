@@ -6,6 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Vaiswanara — e-PATA Data Admin</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@15.0.7/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
   <style>
     :root {
       --bg: #f6f7fb;
@@ -724,6 +726,179 @@
         justify-content: center;
       }
     }
+    /* Compile Book Tab */
+    .book-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .book-options-card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .book-options-card label {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .book-toggles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      grid-column: 1 / -1;
+      padding-top: 4px;
+    }
+
+    .book-toggles label {
+      flex-direction: row;
+      align-items: center;
+      gap: 6px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .book-toggles input[type="checkbox"] {
+      width: auto;
+      cursor: pointer;
+    }
+
+    .book-actions-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .book-progress {
+      background: var(--info-soft);
+      color: var(--info);
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      display: none;
+    }
+
+    .book-progress.show {
+      display: block;
+    }
+
+    .book-md-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .book-md-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--card);
+    }
+
+    .book-md-item.is-unchecked {
+      opacity: 0.6;
+    }
+
+    .book-md-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .book-md-left input[type="checkbox"] {
+      width: auto;
+      margin-top: 3px;
+      cursor: pointer;
+    }
+
+    .book-md-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .book-md-title {
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .book-md-url {
+      font-size: 0.78rem;
+      color: var(--muted);
+      word-break: break-all;
+      margin-top: 2px;
+    }
+
+    .book-md-controls {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .book-md-controls button {
+      padding: 4px 8px;
+      font-size: 0.8rem;
+    }
+
+    .book-upload-box {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .book-upload-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+      align-items: end;
+    }
+
+    .book-upload-grid label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .book-upload-result {
+      font-size: 0.85rem;
+      background: var(--success-soft);
+      color: #166534;
+      border: 1px solid #bbf7d0;
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
   </style>
 </head>
 
@@ -810,6 +985,9 @@
       </button>
       <button type="button" class="tab-btn" data-tab="presets" onclick="switchTab('presets')">
         🧩 Presets <span class="badge" id="count-presets">0</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="book" onclick="switchTab('book')">
+        📚 Compile Book <span class="badge" id="count-book">0 MD</span>
       </button>
     </div>
 
@@ -1008,12 +1186,26 @@
       dirHandle: null,
       shas: { broadcast: null, lessons: null, live: null, general: null },
       dirty: { broadcast: false, lessons: false, live: false, general: false },
-      data: { broadcast: [], lessons: [], live: [], general: getDefaultGeneralPages() },
+      data: { broadcast: [], lessons: [], live: [], general: getDefaultGeneralPages(), coursePdfs: {} },
       presets: [],
       editingPresetPath: null,
       filters: { search: "", playlist: "ALL", lessonOrder: "desc", generalSection: "ALL", presetModule: "jataka-analyzer" },
       selectedLessons: new Set(),
       editingIndex: null,
+      book: {
+        playlist: "",
+        items: [],
+        title: "",
+        subtitle: "e-PATA Vedic Astrology Study Notes",
+        author: "Vaiswanara",
+        includeCover: true,
+        includeToc: true,
+        pageBreakPerLesson: true,
+        includeMeta: true,
+        uploadRepo: "epata-notes",
+        uploadPath: "",
+        uploadResultUrl: "",
+      },
     };
 
     window.addEventListener("beforeunload", (e) => {
@@ -1156,6 +1348,9 @@
     function loadParsedData(key, parsed) {
       if (key === "lessons") {
         state.data.lessons = Array.isArray(parsed) ? parsed : (parsed.lessons || []);
+        state.data.coursePdfs = (!Array.isArray(parsed) && parsed && typeof parsed.coursePdfs === "object" && parsed.coursePdfs)
+          ? { ...parsed.coursePdfs }
+          : {};
       } else if (key === "general") {
         const rawPages = parsed && typeof parsed === "object" && parsed.pages ? parsed.pages : {};
         state.data.general = { ...getDefaultGeneralPages(), ...rawPages };
@@ -1166,7 +1361,16 @@
 
     function serializeTab(key) {
       if (key === "lessons") {
-        return JSON.stringify({ lessons: state.data.lessons }, null, 4) + "\n";
+        const cleanPdfs = {};
+        if (state.data.coursePdfs && typeof state.data.coursePdfs === "object") {
+          for (const [k, v] of Object.entries(state.data.coursePdfs)) {
+            if (typeof v === "string" && v.trim()) cleanPdfs[k] = v.trim();
+          }
+        }
+        const payload = Object.keys(cleanPdfs).length > 0
+          ? { lessons: state.data.lessons, coursePdfs: cleanPdfs }
+          : { lessons: state.data.lessons };
+        return JSON.stringify(payload, null, 4) + "\n";
       }
       if (key === "general") {
         return JSON.stringify({ pages: state.data.general, updatedAt: new Date().toISOString() }, null, 2) + "\n";
@@ -1488,15 +1692,36 @@
       }
       const presetsBadge = document.getElementById("count-presets");
       if (presetsBadge) presetsBadge.textContent = String(state.presets.length);
+      const bookBadge = document.getElementById("count-book");
+      if (bookBadge) {
+        const mdTotal = getAllMarkdownCount();
+        bookBadge.textContent = `${mdTotal} MD`;
+      }
     }
 
     function renderFilters() {
       const area = document.getElementById("filterArea");
       const toolbarRight = document.getElementById("toolbarRight");
       if (toolbarRight) {
-        toolbarRight.style.display = state.activeTab === "presets" ? "none" : "flex";
+        toolbarRight.style.display = (state.activeTab === "presets" || state.activeTab === "book") ? "none" : "flex";
         const addBtn = toolbarRight.querySelector('button[onclick="openEditor(null)"]');
         if (addBtn) addBtn.style.display = state.activeTab === "general" ? "none" : "";
+      }
+      if (state.activeTab === "book") {
+        const playlists = Array.from(new Set(state.data.lessons.map((l) => l.playlist).filter(Boolean)));
+        if (!state.book.playlist && playlists.length > 0) {
+          syncBookPlaylist(playlists[0]);
+        }
+        area.innerHTML = `
+          <select id="bookPlaylistFilter" onchange="syncBookPlaylist(this.value); renderList();" style="width:auto; min-width:220px;">
+            <option value="">-- Select Course Playlist --</option>
+            ${playlists.map((p) => `<option value="${esc(p)}" ${state.book.playlist === p ? "selected" : ""}>${esc(p)}</option>`).join("")}
+          </select>
+          <button type="button" onclick="syncBookPlaylist(state.book.playlist, true); renderList();">🔄 Reload MD List</button>
+          <button type="button" onclick="toggleAllBookItems(true)">☑ Select All</button>
+          <button type="button" onclick="toggleAllBookItems(false)">☐ Select None</button>
+        `;
+        return;
       }
       if (state.activeTab === "presets") {
         area.innerHTML = `
@@ -1599,6 +1824,11 @@
 
       if (key === "presets") {
         renderPresetsTab(container, q);
+        return;
+      }
+
+      if (key === "book") {
+        renderBookTab(container);
         return;
       }
 
@@ -2561,6 +2791,863 @@
       } catch (err) {
         showToast(err.message || "Failed to delete preset.", "err");
       }
+    }
+
+    // =========================================================================
+    // Compile Book (Course Markdown -> Combined PDF / MD + GitHub Upload)
+    // =========================================================================
+    function isMarkdownFileUrl(rawUrl) {
+      const clean = (rawUrl || "").trim();
+      if (!clean) return false;
+      try {
+        const pathname = new URL(clean).pathname.toLowerCase();
+        return pathname.endsWith(".md") || pathname.endsWith(".markdown");
+      } catch {
+        const base = clean.split(/[?#]/)[0].toLowerCase();
+        return base.endsWith(".md") || base.endsWith(".markdown");
+      }
+    }
+
+    function collectLessonMarkdowns(lesson) {
+      const results = [];
+      const seen = new Set();
+      const push = (url, label) => {
+        const clean = (url || "").trim();
+        if (!clean || !isMarkdownFileUrl(clean) || seen.has(clean)) return;
+        seen.add(clean);
+        results.push({ url: clean, label: (label || "").trim() });
+      };
+      if (Array.isArray(lesson.resources)) {
+        for (const r of lesson.resources) {
+          if (r && r.type === "markdown" && r.url) {
+            push(r.url, r.label);
+          }
+        }
+      }
+      if (lesson.markdownUrl) push(lesson.markdownUrl, "");
+      return results;
+    }
+
+    function getAllMarkdownCount() {
+      let total = 0;
+      for (const lesson of state.data.lessons) {
+        total += collectLessonMarkdowns(lesson).length;
+      }
+      return total;
+    }
+
+    function slugifyBookName(name) {
+      const cleaned = String(name || "course-notes")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+      return cleaned || "course-notes";
+    }
+
+    function syncBookPlaylist(playlist, forceReset = false) {
+      state.book.playlist = playlist || "";
+      if (!state.book.playlist) {
+        state.book.items = [];
+        return;
+      }
+      if (forceReset || !state.book.title) {
+        state.book.title = state.book.playlist;
+      } else if (state.book.title !== state.book.playlist) {
+        state.book.title = state.book.playlist;
+      }
+      const slug = slugifyBookName(state.book.playlist);
+      state.book.uploadPath = `books/${slug}.pdf`;
+      state.book.uploadResultUrl = "";
+
+      const items = [];
+      for (const lesson of state.data.lessons) {
+        if (lesson.status === "OFF") continue;
+        if (lesson.playlist !== state.book.playlist) continue;
+        const mds = collectLessonMarkdowns(lesson);
+        mds.forEach((md, idx) => {
+          items.push({
+            key: `${lesson.id}_${idx}_${md.url}`,
+            lessonId: lesson.id || "",
+            lessonTitle: lesson.title || "Untitled Lesson",
+            label: md.label || "",
+            url: md.url,
+            checked: true,
+          });
+        });
+      }
+      state.book.items = items;
+    }
+
+    function toggleAllBookItems(checked) {
+      state.book.items.forEach((it) => { it.checked = checked; });
+      renderList();
+    }
+
+    function moveBookItem(index, dir) {
+      const target = index + dir;
+      if (target < 0 || target >= state.book.items.length) return;
+      const arr = state.book.items;
+      const tmp = arr[index];
+      arr[index] = arr[target];
+      arr[target] = tmp;
+      renderList();
+    }
+
+    function setBookProgress(msg) {
+      const el = document.getElementById("bookProgress");
+      if (!el) return;
+      if (msg) {
+        el.textContent = msg;
+        el.classList.add("show");
+      } else {
+        el.textContent = "";
+        el.classList.remove("show");
+      }
+    }
+
+    function stripFrontmatter(md) {
+      return md.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "");
+    }
+
+    function resolveRelativeUrlsInHtml(html, baseUrl) {
+      try {
+        const doc = new DOMParser().parseFromString(html, "text/html");
+        doc.querySelectorAll("img[src]").forEach((img) => {
+          const src = img.getAttribute("src") || "";
+          if (src && !/^(https?:|data:|blob:)/i.test(src)) {
+            try { img.setAttribute("src", new URL(src, baseUrl).toString()); } catch {}
+          }
+        });
+        doc.querySelectorAll("a[href]").forEach((a) => {
+          const href = a.getAttribute("href") || "";
+          if (href && !/^(https?:|mailto:|tel:|#)/i.test(href)) {
+            try { a.setAttribute("href", new URL(href, baseUrl).toString()); } catch {}
+          }
+        });
+        return doc.body.innerHTML;
+      } catch {
+        return html;
+      }
+    }
+
+    function renderMarkdownToSafeHtml(rawMd, baseUrl) {
+      const body = stripFrontmatter(rawMd);
+      let html = "";
+      if (window.marked && typeof window.marked.parse === "function") {
+        window.marked.setOptions({ gfm: true, breaks: false });
+        html = window.marked.parse(body);
+      } else {
+        html = `<pre style="white-space:pre-wrap;">${esc(body)}</pre>`;
+      }
+      html = resolveRelativeUrlsInHtml(html, baseUrl);
+      if (window.DOMPurify && typeof window.DOMPurify.sanitize === "function") {
+        html = window.DOMPurify.sanitize(html, { ADD_ATTR: ["target", "rel"] });
+      }
+      return html;
+    }
+
+    async function fetchCheckedBookMarkdowns() {
+      const selected = state.book.items.filter((it) => it.checked);
+      if (selected.length === 0) {
+        showToast("Please select at least one Markdown note.", "err");
+        return null;
+      }
+      const fetched = [];
+      for (let i = 0; i < selected.length; i++) {
+        const item = selected[i];
+        setBookProgress(`Fetching notes ${i + 1} / ${selected.length}: ${item.lessonTitle}...`);
+        try {
+          const res = await fetch(item.url, { cache: "no-cache" });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const text = await res.text();
+          fetched.push({ ...item, markdown: text, error: "" });
+        } catch (err) {
+          fetched.push({ ...item, markdown: "", error: err.message || "Fetch failed" });
+        }
+      }
+      setBookProgress("");
+      return fetched;
+    }
+
+    function escapeCssString(str) {
+      return String(str ?? "")
+        .replace(/\\/g, "\\\\")
+        .replace(/"/g, '\\"')
+        .replace(/[\r\n]+/g, " ")
+        .trim()
+        .slice(0, 80);
+    }
+
+    function detectPrimaryScript(text) {
+      const knCount = (text.match(/[\u0C80-\u0CFF]/g) || []).length;
+      const teCount = (text.match(/[\u0C00-\u0C7F]/g) || []).length;
+      if (teCount > knCount && teCount > 10) return "te";
+      if (knCount > teCount && knCount > 10) return "kn";
+      if (teCount > 0 && teCount >= knCount) return "te";
+      if (knCount > 0) return "kn";
+      return "en";
+    }
+
+    async function compileBookPdf() {
+      const entries = await fetchCheckedBookMarkdowns();
+      if (!entries) return;
+
+      const failed = entries.filter((e) => e.error);
+      if (failed.length === entries.length) {
+        showToast("Could not fetch any Markdown files. Check URLs or CORS.", "err");
+        return;
+      }
+
+      const title = state.book.title.trim() || state.book.playlist || "Course Study Notes";
+      const subtitle = state.book.subtitle.trim();
+      const author = state.book.author.trim();
+      const today = new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "long", year: "numeric" });
+      const scriptLang = detectPrimaryScript(`${title}\n${subtitle}\n${entries.map((e) => e.lessonTitle + "\n" + e.markdown.slice(0, 600)).join("\n")}`);
+
+      const displayHeading = (entry) =>
+        entry.label ? `${entry.lessonTitle} — ${entry.label}` : entry.lessonTitle;
+
+      const coverHtml = state.book.includeCover ? `
+        <section class="book-cover">
+          <div class="book-cover-badge">e-PATA Study Book</div>
+          <h1>${esc(title)}</h1>
+          ${subtitle ? `<p class="book-cover-sub">${esc(subtitle)}</p>` : ""}
+          <div class="book-cover-meta">
+            ${author ? `<div><strong>Compiled by:</strong> ${esc(author)}</div>` : ""}
+            <div><strong>Total Notes:</strong> ${entries.length}</div>
+            <div><strong>Updated:</strong> ${esc(today)}</div>
+          </div>
+        </section>
+      ` : "";
+
+      const tocHtml = state.book.includeToc ? `
+        <section class="book-toc ${state.book.pageBreakPerLesson ? "page-break-after" : ""}">
+          <h2>Table of Contents</h2>
+          <ol>
+            ${entries.map((entry, idx) => `
+              <li>
+                <a href="#chapter-${idx + 1}">${esc(displayHeading(entry))}</a>
+                ${entry.error ? ` <span class="err-tag">(Failed to load)</span>` : ""}
+              </li>
+            `).join("")}
+          </ol>
+        </section>
+      ` : "";
+
+      const chaptersHtml = entries.map((entry, idx) => {
+        const heading = displayHeading(entry);
+        const contentHtml = entry.error
+          ? `<div class="fetch-error">Could not fetch this Markdown file: ${esc(entry.url)} (${esc(entry.error)})</div>`
+          : renderMarkdownToSafeHtml(entry.markdown, entry.url);
+        return `
+          <article id="chapter-${idx + 1}" class="book-chapter ${state.book.pageBreakPerLesson && idx > 0 ? "page-break-before" : ""}">
+            <header class="chapter-header">
+              <div class="chapter-num">Lesson ${idx + 1}</div>
+              <h2>${esc(heading)}</h2>
+              ${state.book.includeMeta && entry.lessonId ? `<div class="chapter-meta">ID: ${esc(entry.lessonId)}</div>` : ""}
+            </header>
+            <div class="chapter-body">${contentHtml}</div>
+          </article>
+        `;
+      }).join("");
+
+      const runningTitle = escapeCssString(title);
+
+      const printDoc = `<!DOCTYPE html>
+<html lang="${scriptLang}" data-script="${scriptLang}">
+<head>
+  <meta charset="UTF-8" />
+  <title>${esc(title)}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mallanna&family=NTR&family=Noto+Serif+Kannada:wght@400;600;700&family=Suravaram&family=Tiro+Kannada:ital@0;1&display=swap" />
+  <style>
+    @page {
+      size: A4;
+      margin: 18mm 14mm 18mm 14mm;
+      @top-right {
+        content: "${runningTitle}";
+        font-family: "Cambria", "Noto Serif Kannada", "Mallanna", Georgia, serif;
+        font-size: 8pt;
+        color: #64748b;
+      }
+      @bottom-left {
+        content: "e-PATA · Vaiswanara";
+        font-family: "Cambria", "Segoe UI", serif;
+        font-size: 8pt;
+        color: #64748b;
+      }
+      @bottom-center {
+        content: "Page " counter(page) " of " counter(pages);
+        font-family: "Cambria", "Segoe UI", serif;
+        font-size: 9pt;
+        color: #64748b;
+      }
+    }
+    ${state.book.includeCover ? `@page :first { @top-right { content: none; } @bottom-left { content: none; } @bottom-center { content: none; } }` : ""}
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Cambria", "Noto Serif Kannada", "Mallanna", "Nirmala UI", Georgia, serif;
+      color: #1e293b;
+      background: #f1f5f9;
+      line-height: 1.7;
+      font-size: 11pt;
+      letter-spacing: 0 !important;
+    }
+    html[data-script="te"] body {
+      font-family: "Cambria", "Mallanna", "Noto Serif Kannada", "Nirmala UI", Georgia, serif;
+    }
+    html[data-script="kn"] body {
+      font-family: "Cambria", "Noto Serif Kannada", "Mallanna", "Nirmala UI", Georgia, serif;
+    }
+    .book-cover h1 {
+      font-family: "Cambria", "Tiro Kannada", "Noto Serif Kannada", "NTR", Georgia, serif;
+    }
+    html[data-script="te"] .book-cover h1 {
+      font-family: "Cambria", "NTR", "Suravaram", Georgia, serif;
+      font-weight: 400;
+      font-size: 32pt;
+    }
+    .book-toc h2,
+    .chapter-header h2,
+    .chapter-body h1,
+    .chapter-body h2,
+    .chapter-body h3,
+    .chapter-body h4 {
+      font-family: "Cambria", "Tiro Kannada", "Noto Serif Kannada", "Suravaram", Georgia, serif;
+    }
+    html[data-script="te"] .book-toc h2,
+    html[data-script="te"] .chapter-header h2,
+    html[data-script="te"] .chapter-body h1,
+    html[data-script="te"] .chapter-body h2,
+    html[data-script="te"] .chapter-body h3,
+    html[data-script="te"] .chapter-body h4 {
+      font-family: "Cambria", "Suravaram", "Tiro Kannada", Georgia, serif;
+      font-weight: 400;
+    }
+    .print-toolbar {
+      font-family: "Segoe UI", system-ui, sans-serif;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.9rem;
+    }
+    .print-toolbar button {
+      background: #d97706;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 7px 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .print-toolbar button.secondary {
+      background: #334155;
+    }
+    .book-sheet {
+      max-width: 820px;
+      margin: 20px auto;
+      background: #ffffff;
+      padding: 32px 36px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    }
+    .book-cover {
+      min-height: 240mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      border: 2px solid #d97706;
+      border-radius: 10px;
+      padding: 40px;
+      page-break-after: always;
+      break-after: page;
+    }
+    .book-cover-badge {
+      display: inline-block;
+      background: #fef3c7;
+      color: #b45309;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 10pt;
+      margin-bottom: 18px;
+      letter-spacing: 0.04em;
+    }
+    .book-cover h1 {
+      font-size: 26pt;
+      margin: 0 0 12px;
+      color: #0f172a;
+      line-height: 1.3;
+    }
+    .book-cover-sub {
+      font-size: 13pt;
+      color: #475569;
+      margin: 0 0 36px;
+    }
+    .book-cover-meta {
+      margin-top: 24px;
+      font-size: 10.5pt;
+      color: #334155;
+      line-height: 1.9;
+      border-top: 1px solid #e2e8f0;
+      padding-top: 18px;
+    }
+    .book-toc h2 {
+      font-size: 17pt;
+      color: #0f172a;
+      border-bottom: 2px solid #d97706;
+      padding-bottom: 6px;
+      margin-top: 0;
+    }
+    .book-toc ol {
+      padding-left: 22px;
+      line-height: 2;
+    }
+    .book-toc a {
+      color: #1e293b;
+      text-decoration: none;
+    }
+    .err-tag {
+      color: #dc2626;
+      font-size: 0.85em;
+    }
+    .chapter-header {
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 8px;
+      margin-bottom: 16px;
+    }
+    .chapter-num {
+      font-size: 9pt;
+      font-weight: 700;
+      color: #d97706;
+      text-transform: uppercase;
+    }
+    .chapter-header h2 {
+      margin: 4px 0;
+      font-size: 16pt;
+      color: #0f172a;
+    }
+    .chapter-meta {
+      font-size: 8.5pt;
+      color: #64748b;
+    }
+    .chapter-body h1, .chapter-body h2, .chapter-body h3, .chapter-body h4 {
+      color: #0f172a;
+      margin-top: 1.2em;
+      margin-bottom: 0.45em;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+    .chapter-body p {
+      margin: 0.55em 0;
+    }
+    .chapter-body ul, .chapter-body ol {
+      padding-left: 22px;
+    }
+    .chapter-body table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0;
+      font-size: 9.5pt;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .chapter-body th, .chapter-body td {
+      border: 1px solid #cbd5e1;
+      padding: 6px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    .chapter-body th {
+      background: #f8fafc;
+      font-weight: 700;
+    }
+    .chapter-body blockquote {
+      margin: 12px 0;
+      padding: 8px 14px;
+      border-left: 4px solid #d97706;
+      background: #fffbeb;
+      color: #334155;
+    }
+    .chapter-body pre {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 10px 12px;
+      overflow-x: auto;
+      font-size: 9pt;
+    }
+    .chapter-body code {
+      background: #f1f5f9;
+      padding: 1px 4px;
+      border-radius: 4px;
+      font-size: 0.92em;
+    }
+    .chapter-body pre code {
+      background: transparent;
+      padding: 0;
+    }
+    .chapter-body img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 6px;
+      margin: 8px 0;
+    }
+    .fetch-error {
+      background: #fee2e2;
+      color: #991b1b;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 9.5pt;
+    }
+    .page-break-before {
+      page-break-before: always;
+      break-before: page;
+    }
+    .page-break-after {
+      page-break-after: always;
+      break-after: page;
+    }
+    @media print {
+      body { background: #fff; }
+      .print-toolbar { display: none !important; }
+      .book-sheet {
+        max-width: none;
+        margin: 0;
+        padding: 0;
+        box-shadow: none;
+      }
+      .book-cover {
+        min-height: 250mm;
+      }
+    }
+  \x3C/style>
+\x3C/head>
+\x3Cbody>
+  <div class="print-toolbar">
+    <div style="display:flex; flex-direction:column; gap:2px;">
+      <span><strong>${esc(title)}</strong> — ${entries.length} lesson note(s) compiled</span>
+      <span style="font-size:0.75rem; color:#cbd5e1;">Tip: In Print dialog, turn OFF "Headers &amp; footers" and turn ON "Background graphics" before clicking Save as PDF.</span>
+    </div>
+    <div style="display:flex; gap:8px; flex-shrink:0;">
+      <button type="button" onclick="(document.fonts ? document.fonts.ready : Promise.resolve()).then(function(){ window.print(); })">🖨 Print / Save as PDF</button>
+      <button type="button" class="secondary" onclick="window.close()">Close</button>
+    </div>
+  </div>
+  <main class="book-sheet">
+    ${coverHtml}
+    ${tocHtml}
+    ${chaptersHtml}
+  </main>
+\x3C/body>
+\x3C/html>`;
+
+      const win = window.open("", "_blank");
+      if (!win) {
+        showToast("Popup blocked! Please allow popups for this page and try again.", "err");
+        return;
+      }
+      win.document.open();
+      win.document.write(printDoc);
+      win.document.close();
+      win.focus();
+
+      if (failed.length > 0) {
+        showToast(`Compiled with ${failed.length} failed file(s). Review before saving as PDF.`, "info");
+      } else {
+        showToast(`Compiled ${entries.length} notes! Click "Print / Save as PDF" in the preview window.`, "ok");
+      }
+    }
+
+    async function downloadCombinedMd() {
+      const entries = await fetchCheckedBookMarkdowns();
+      if (!entries) return;
+
+      const title = state.book.title.trim() || state.book.playlist || "Course Study Notes";
+      const today = new Date().toISOString().slice(0, 10);
+      const parts = [];
+      parts.push(`# ${title}\n`);
+      if (state.book.subtitle.trim()) parts.push(`> ${state.book.subtitle.trim()}\n`);
+      parts.push(`*Compiled on: ${today} | Total Notes: ${entries.length}*\n`);
+      parts.push(`---\n`);
+
+      if (state.book.includeToc) {
+        parts.push(`## Table of Contents\n`);
+        entries.forEach((e, idx) => {
+          const h = e.label ? `${e.lessonTitle} — ${e.label}` : e.lessonTitle;
+          parts.push(`${idx + 1}. ${h}`);
+        });
+        parts.push(`\n---\n`);
+      }
+
+      entries.forEach((e, idx) => {
+        const h = e.label ? `${e.lessonTitle} — ${e.label}` : e.lessonTitle;
+        parts.push(`\n\x3C!-- Lesson ${idx + 1} --\x3E\n`);
+        parts.push(`# ${idx + 1}. ${h}\n`);
+        if (e.error) {
+          parts.push(`> ⚠️ Failed to fetch: ${e.url} (${e.error})\n`);
+        } else {
+          parts.push(stripFrontmatter(e.markdown).trim() + "\n");
+        }
+        parts.push(`\n---\n`);
+      });
+
+      const blob = new Blob([parts.join("\n")], { type: "text/markdown;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${slugifyBookName(title)}.md`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      showToast(`Downloaded ${slugifyBookName(title)}.md`, "ok");
+    }
+
+    function arrayBufferToBase64(buffer) {
+      const bytes = new Uint8Array(buffer);
+      let binary = "";
+      const chunkSize = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+      }
+      return btoa(binary);
+    }
+
+    async function uploadBookPdfToGithub() {
+      const owner = document.getElementById("ghOwner").value.trim();
+      const token = document.getElementById("ghToken").value.trim();
+      const branch = document.getElementById("ghBranch").value.trim() || "main";
+      const targetRepo = (state.book.uploadRepo || "").trim();
+      const targetPath = (state.book.uploadPath || "").trim().replace(/^\/+/, "");
+      const fileInput = document.getElementById("bookPdfFileInput");
+      const file = fileInput?.files?.[0];
+
+      if (!owner || !token) {
+        showToast("Please enter GitHub Owner and Token in the top connection panel first.", "err");
+        return;
+      }
+      if (!targetRepo || !targetPath) {
+        showToast("Please enter target GitHub repository and file path (e.g. books/course.pdf).", "err");
+        return;
+      }
+      if (!file) {
+        showToast("Please choose the saved .pdf file first.", "err");
+        return;
+      }
+
+      const sizeMb = file.size / (1024 * 1024);
+      if (sizeMb > 10) {
+        const proceed = confirm(`Warning: "${file.name}" is ${sizeMb.toFixed(1)} MB (large for mobile students). Consider compressing it first. Upload anyway?`);
+        if (!proceed) return;
+      }
+
+      try {
+        setBookProgress(`Reading ${file.name} (${(file.size / 1024).toFixed(0)} KB)...`);
+        const buf = await file.arrayBuffer();
+        const contentB64 = arrayBufferToBase64(buf);
+
+        const apiUrl = `https://api.github.com/repos/${owner}/${targetRepo}/contents/${targetPath}`;
+        const headers = {
+          Accept: "application/vnd.github+json",
+          Authorization: `Bearer ${token}`,
+        };
+
+        let existingSha = undefined;
+        setBookProgress(`Checking existing file in ${owner}/${targetRepo}...`);
+        const checkRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}`, { headers });
+        if (checkRes.ok) {
+          const meta = await checkRes.json();
+          existingSha = meta.sha;
+        }
+
+        setBookProgress(`Uploading PDF to GitHub (${targetRepo}/${targetPath})...`);
+        const putRes = await fetch(apiUrl, {
+          method: "PUT",
+          headers: { ...headers, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: `chore: upload compiled course PDF ${targetPath} via epata-admin`,
+            content: contentB64,
+            branch,
+            ...(existingSha ? { sha: existingSha } : {}),
+          }),
+        });
+
+        if (!putRes.ok) {
+          const errText = await putRes.text();
+          throw new Error(`GitHub upload failed (${putRes.status}): ${errText.slice(0, 140)}`);
+        }
+
+        const publicUrl = `https://${owner}.github.io/${targetRepo}/${targetPath}`;
+        state.book.uploadResultUrl = publicUrl;
+        setBookProgress("");
+        renderList();
+        showToast("Course PDF uploaded to GitHub successfully!", "ok");
+      } catch (err) {
+        setBookProgress("");
+        showToast(err.message || "Failed to upload PDF to GitHub.", "err");
+      }
+    }
+
+    function attachCoursePdfToLessons(url) {
+      if (!state.book.playlist) return;
+      if (!state.data.coursePdfs || typeof state.data.coursePdfs !== "object") {
+        state.data.coursePdfs = {};
+      }
+      const clean = (url || "").trim();
+      if (clean) {
+        state.data.coursePdfs[state.book.playlist] = clean;
+      } else {
+        delete state.data.coursePdfs[state.book.playlist];
+      }
+      state.dirty.lessons = true;
+      updateCounts();
+      renderList();
+      showToast(clean ? `Attached PDF to "${state.book.playlist}"! Switch to Lessons tab & click "Save & Publish" to commit.` : `Removed course PDF link for "${state.book.playlist}". Click "Save & Publish" in Lessons tab.`, "ok");
+    }
+
+    function onBookPdfFileSelected(input) {
+      const infoEl = document.getElementById("bookPdfSizeInfo");
+      if (!infoEl) return;
+      const file = input?.files?.[0];
+      if (!file) {
+        infoEl.textContent = "";
+        return;
+      }
+      const mb = file.size / (1024 * 1024);
+      if (mb > 10) {
+        infoEl.innerHTML = `<span style="color:var(--danger); font-weight:600;">⚠️ Size: ${mb.toFixed(1)} MB — Large file! Consider compressing for faster mobile downloads.</span>`;
+      } else if (mb >= 1) {
+        infoEl.innerHTML = `<span style="color:var(--muted);">Size: ${mb.toFixed(2)} MB (Good)</span>`;
+      } else {
+        infoEl.innerHTML = `<span style="color:var(--success);">Size: ${(file.size / 1024).toFixed(0)} KB (Fast download!)</span>`;
+      }
+    }
+
+    async function copyBookUploadUrl() {
+      const url = state.book.uploadResultUrl;
+      if (!url) return;
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast("PDF URL copied to clipboard!", "ok");
+      } catch {
+        showToast("Could not copy automatically. Please copy the URL text.", "info");
+      }
+    }
+
+    function renderBookTab(container) {
+      if (!state.book.playlist) {
+        container.innerHTML = `<div class="empty">Please select a course playlist above to compile its Markdown study notes into a single PDF book.</div>`;
+        return;
+      }
+
+      const checkedCount = state.book.items.filter((it) => it.checked).length;
+
+      container.innerHTML = `
+        <div class="book-panel">
+          <div class="book-options-card">
+            <label>
+              Book Title
+              <input type="text" value="${esc(state.book.title)}" oninput="state.book.title=this.value" placeholder="Course Title" />
+            </label>
+            <label>
+              Subtitle
+              <input type="text" value="${esc(state.book.subtitle)}" oninput="state.book.subtitle=this.value" placeholder="e-PATA Study Notes" />
+            </label>
+            <label>
+              Author / Compiled By
+              <input type="text" value="${esc(state.book.author)}" oninput="state.book.author=this.value" placeholder="Vaiswanara" />
+            </label>
+            <div class="book-toggles">
+              <label><input type="checkbox" ${state.book.includeCover ? "checked" : ""} onchange="state.book.includeCover=this.checked" /> Cover Page</label>
+              <label><input type="checkbox" ${state.book.includeToc ? "checked" : ""} onchange="state.book.includeToc=this.checked" /> Table of Contents</label>
+              <label><input type="checkbox" ${state.book.pageBreakPerLesson ? "checked" : ""} onchange="state.book.pageBreakPerLesson=this.checked" /> Page break per lesson</label>
+              <label><input type="checkbox" ${state.book.includeMeta ? "checked" : ""} onchange="state.book.includeMeta=this.checked" /> Show Lesson ID</label>
+            </div>
+          </div>
+
+          <div class="book-actions-bar">
+            <button type="button" class="primary" onclick="compileBookPdf()" ${checkedCount === 0 ? "disabled" : ""}>
+              🖨 Compile &amp; Save as PDF (${checkedCount})
+            </button>
+            <button type="button" onclick="downloadCombinedMd()" ${checkedCount === 0 ? "disabled" : ""}>
+              ⬇ Download Combined .md
+            </button>
+          </div>
+
+          <div id="bookProgress" class="book-progress"></div>
+
+          ${state.book.items.length === 0 ? `
+            <div class="empty">No Markdown (.md) notes found in <strong>${esc(state.book.playlist)}</strong>.</div>
+          ` : `
+            <div class="book-md-list">
+              ${state.book.items.map((item, idx) => `
+                <div class="book-md-item ${item.checked ? "" : "is-unchecked"}">
+                  <div class="book-md-left">
+                    <input type="checkbox" ${item.checked ? "checked" : ""} onchange="state.book.items[${idx}].checked=this.checked; renderList();" />
+                    <div class="book-md-meta">
+                      <div class="book-md-title">${idx + 1}. ${esc(item.lessonTitle)}${item.label ? ` <span class="badge">${esc(item.label)}</span>` : ""}</div>
+                      <div class="book-md-url">${esc(item.url)}</div>
+                    </div>
+                  </div>
+                  <div class="book-md-controls">
+                    <button type="button" title="Move Up" onclick="moveBookItem(${idx}, -1)" ${idx === 0 ? "disabled" : ""}>↑</button>
+                    <button type="button" title="Move Down" onclick="moveBookItem(${idx}, 1)" ${idx === state.book.items.length - 1 ? "disabled" : ""}>↓</button>
+                    <a href="${esc(item.url)}" target="_blank" rel="noopener" style="font-size:0.8rem; padding:4px 6px;">↗</a>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          `}
+
+          <div class="book-upload-box">
+            <div style="font-weight:700; font-size:0.95rem;">☁ Upload Compiled PDF to GitHub</div>
+            <div style="font-size:0.82rem; color:var(--muted);">
+              After saving the PDF from the Print Preview window, select it here to push directly to your GitHub Pages repository.
+            </div>
+            <div class="book-upload-grid">
+              <label>
+                Target Repository
+                <input type="text" value="${esc(state.book.uploadRepo)}" oninput="state.book.uploadRepo=this.value" placeholder="epata-notes" />
+              </label>
+              <label>
+                File Path in Repo
+                <input type="text" value="${esc(state.book.uploadPath)}" oninput="state.book.uploadPath=this.value" placeholder="books/course-notes.pdf" />
+              </label>
+              <label>
+                Select Saved PDF File
+                <input type="file" id="bookPdfFileInput" accept="application/pdf,.pdf" onchange="onBookPdfFileSelected(this)" />
+              </label>
+              <button type="button" class="success" onclick="uploadBookPdfToGithub()">☁ Upload PDF</button>
+            </div>
+            <div id="bookPdfSizeInfo" style="font-size:0.8rem;"></div>
+            ${state.book.uploadResultUrl ? `
+              <div class="book-upload-result">
+                <span><strong>Published URL:</strong> <a href="${esc(state.book.uploadResultUrl)}" target="_blank" rel="noopener">${esc(state.book.uploadResultUrl)}</a></span>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <button type="button" onclick="copyBookUploadUrl()">📋 Copy URL</button>
+                  <button type="button" class="primary" onclick="attachCoursePdfToLessons(state.book.uploadResultUrl)">🔗 Attach to Course Banner</button>
+                </div>
+              </div>
+            ` : ""}
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding-top:6px; border-top:1px dashed #fcd34d;">
+              <span style="font-size:0.8rem; font-weight:600;">Current Course Banner PDF URL:</span>
+              <input type="text" style="flex:1; min-width:220px;" value="${esc((state.data.coursePdfs && state.data.coursePdfs[state.book.playlist]) || "")}" placeholder="https://vaiswanara.github.io/epata-notes/books/..." onchange="attachCoursePdfToLessons(this.value)" />
+            </div>
+          </div>
+        </div>
+      `;
     }
 
     function esc(str) {
