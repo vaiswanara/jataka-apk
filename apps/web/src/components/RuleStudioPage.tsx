@@ -37,6 +37,7 @@ import {
   type MatchProfile,
   type MatchTopic,
 } from "../lib/matchConditions";
+import type { ResultCardPolarity } from "../lib/jatakaExtendedConditions";
 import { readBirthProfiles, type BirthProfile } from "../lib/profiles";
 import { formatPlanetName, formatRashiName, readAppSettings } from "../lib/settings";
 import {
@@ -114,6 +115,7 @@ export default function RuleStudioPage({ initialPage = "jataka-analyzer", onBack
     const tId = readActiveMatchTopicId(readMatchTopics());
     return readActiveMatchProfileId(readMatchProfiles(tId), tId);
   });
+  const [matchTargetScope, setMatchTargetScope] = useState<"both" | "bride" | "groom">("both");
 
   // Horoscope & Date state
   const [selectedBirthId, setSelectedBirthId] = useState<string>(() => birthProfiles[0]?.id ?? "");
@@ -382,6 +384,52 @@ export default function RuleStudioPage({ initialPage = "jataka-analyzer", onBack
     saveAnalyzerOverrides(analyzerTopicId, nextOv, analyzerProfileId);
   }
 
+  function handleGetRulePolarity(ruleId: string): ResultCardPolarity | "" {
+    if (studioPage === "jataka-analyzer") {
+      return analyzerOverrides?.resultCardMeta?.[`custom-${ruleId}`]?.polarity ?? "";
+    }
+    if (studioPage === "match-finder") {
+      return matchProfiles.find((p) => p.id === matchProfileId)?.rulePolarity?.[ruleId] ?? "";
+    }
+    return "";
+  }
+
+  function handleChangeRulePolarity(ruleId: string, polarity: ResultCardPolarity | "") {
+    if (studioPage === "jataka-analyzer") {
+      const cardId = `custom-${ruleId}`;
+      const nextMeta = { ...(analyzerOverrides?.resultCardMeta ?? {}) };
+      const existing = nextMeta[cardId] ?? {};
+      if (!polarity) {
+        const { polarity: _removed, ...rest } = existing;
+        if (!rest.customTitle && !rest.reference && !rest.explanation) {
+          delete nextMeta[cardId];
+        } else {
+          nextMeta[cardId] = rest;
+        }
+      } else {
+        nextMeta[cardId] = { ...existing, polarity };
+      }
+      const nextOv = { ...analyzerOverrides, resultCardMeta: nextMeta };
+      setAnalyzerOverrides(nextOv);
+      saveAnalyzerOverrides(analyzerTopicId, nextOv, analyzerProfileId);
+      return;
+    }
+    if (studioPage === "match-finder") {
+      const updatedProfiles = matchProfiles.map((p) => {
+        if (p.id !== matchProfileId) return p;
+        const nextPolarity = { ...(p.rulePolarity ?? {}) };
+        if (polarity) nextPolarity[ruleId] = polarity;
+        else delete nextPolarity[ruleId];
+        return { ...p, rulePolarity: nextPolarity };
+      });
+      setMatchProfiles(updatedProfiles);
+      writeMatchProfiles(updatedProfiles, matchScopeId);
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("ejataka-match-profiles-changed"));
+      }
+    }
+  }
+
   function exportTopicRules() {
     const topicLabel = currentTopicOptions.find((t) => t.id === currentTopicId)?.label ?? currentTopicId;
     const payload = {
@@ -466,6 +514,21 @@ export default function RuleStudioPage({ initialPage = "jataka-analyzer", onBack
               </select>
             </div>
 
+            {studioPage === "match-finder" && (
+              <div className="rs-control-field rs-control-stacked">
+                <label htmlFor="rs-match-target-select">Target</label>
+                <select
+                  id="rs-match-target-select"
+                  value={matchTargetScope}
+                  onChange={(e) => setMatchTargetScope(e.target.value as "both" | "bride" | "groom")}
+                >
+                  <option value="both">Both (Bride &amp; Groom)</option>
+                  <option value="bride">👧 Bride Only</option>
+                  <option value="groom">👦 Groom Only</option>
+                </select>
+              </div>
+            )}
+
             <button
               type="button"
               className="ja-mode-btn rs-top-btn"
@@ -519,9 +582,26 @@ export default function RuleStudioPage({ initialPage = "jataka-analyzer", onBack
           <div className="rs-main-col">
             <section className="ja-card rs-studio-card">
               <FinderCustomRuleSettings
-                key={`${studioPage}-${currentTopicId}-${currentProfileId}`}
+                key={`${studioPage}-${currentTopicId}-${currentProfileId}-${studioPage === "match-finder" ? matchTargetScope : ""}`}
                 rules={activeRules}
-                event={currentTopicId as SunriseEvent}
+                event={
+                  (studioPage === "match-finder"
+                    ? matchTargetScope === "bride"
+                      ? "custom-match-bride"
+                      : matchTargetScope === "groom"
+                        ? "custom-match-groom"
+                        : "marriage"
+                    : currentTopicId) as SunriseEvent
+                }
+                titlePrefix={
+                  studioPage === "match-finder"
+                    ? matchTargetScope === "bride"
+                      ? "Bride "
+                      : matchTargetScope === "groom"
+                        ? "Groom "
+                        : "Both "
+                    : ""
+                }
                 date={targetDate}
                 placeLabel={chartState.placeLabel}
                 onSave={handleSaveRules}
@@ -537,6 +617,8 @@ export default function RuleStudioPage({ initialPage = "jataka-analyzer", onBack
                 ruleStatuses={liveSummary.statuses}
                 selectedRuleIds={studioPage === "jataka-analyzer" ? selectedAnalyzerRuleIds : undefined}
                 onChangeSelectedRuleIds={studioPage === "jataka-analyzer" ? handleChangeSelectedAnalyzerRules : undefined}
+                getRulePolarity={studioPage === "muhurtha-finder" ? undefined : handleGetRulePolarity}
+                onChangeRulePolarity={studioPage === "muhurtha-finder" ? undefined : handleChangeRulePolarity}
                 onPreview={async (rule, d, t) => {
                   if (studioPage === "jataka-analyzer") {
                     return previewJatakaCustomRule(rule, chartState.chart, transitChart, targetDateObj);

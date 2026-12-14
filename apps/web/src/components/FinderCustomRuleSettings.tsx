@@ -238,6 +238,15 @@ export default function FinderCustomRuleSettings({ rules, event, date, placeLabe
                   }} />
                   <span className="rs-rule-text">
                     <strong>{rule.name}</strong>
+                    {rule.events.includes("custom-match-bride" as any) && (
+                      <span className="rs-rule-target-chip is-bride">Bride</span>
+                    )}
+                    {rule.events.includes("custom-match-groom" as any) && (
+                      <span className="rs-rule-target-chip is-groom">Groom</span>
+                    )}
+                    {(rule.events.includes("marriage" as any) || rule.events.includes("custom-match-both" as any)) && (
+                      <span className="rs-rule-target-chip is-both">Both</span>
+                    )}
                     {rule.note && <span className="rs-rule-note"> ({rule.note})</span>}
                     {formulaText && formulaText !== rule.name && (
                       <code className="rs-rule-formula-chip">{formulaText}</code>

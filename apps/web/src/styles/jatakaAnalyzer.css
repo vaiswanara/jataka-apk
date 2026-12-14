@@ -1331,27 +1331,47 @@
 }
 
 .rs-clause-sentence {
+  position: relative;
   align-items: center !important;
   gap: 0.4rem !important;
 }
 
+.rs-studio-card .finder-custom-clause.rs-clause-sentence:has(.rs-connector-badge) {
+  margin-top: 0.55rem;
+  padding-top: 0.95rem !important;
+  border-top: 1px dashed #cbd5e1;
+}
+
 .rs-connector-badge {
-  font-size: 0.68rem;
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  min-width: 42px;
+  padding: 0 0.55rem;
+  font-size: 0.66rem;
   font-weight: 800;
-  padding: 0.14rem 0.42rem;
-  border-radius: 0.3rem;
+  border-radius: 999px;
   text-transform: uppercase;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.05em;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  z-index: 1;
 }
 
 .rs-connector-badge.all {
   background: #dbeafe;
   color: #1d4ed8;
+  border: 1px solid #bfdbfe;
 }
 
 .rs-connector-badge.any {
   background: #fef3c7;
   color: #b45309;
+  border: 1px solid #fde68a;
 }
 
 .rs-clause-cat-select,

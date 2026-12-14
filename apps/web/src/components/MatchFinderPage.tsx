@@ -61,6 +61,7 @@ import {
   type PersonCalculatedData,
 } from "../lib/matchConditions";
 import type { BhavaSelections } from "../lib/sunriseBhavaRules";
+import type { ResultCardPolarity } from "../lib/jatakaExtendedConditions";
 import {
   readCustomRules,
   writeCustomRules,
@@ -313,6 +314,7 @@ export default function MatchFinderPage({
         setGroomBhavaRules(found.groomBhavaRules || {});
         setBothBhavaRules(found.bothBhavaRules || {});
         if (found.customRules) setCustomRules(found.customRules);
+        setRulePolarity(found.rulePolarity || {});
       }
     };
     window.addEventListener("ejataka-match-profiles-changed", handleProfilesChanged);
@@ -392,6 +394,9 @@ export default function MatchFinderPage({
   const [customRules, setCustomRules] = useState<FinderCustomRule[]>(
     () => initialActiveProfile.customRules || readCustomRules(),
   );
+  const [rulePolarity, setRulePolarity] = useState<Record<string, ResultCardPolarity>>(
+    () => initialActiveProfile.rulePolarity || {},
+  );
 
   // Snapshot of conditions to revert when Cancel is clicked
   const [conditionsSnapshot, setConditionsSnapshot] = useState<{
@@ -400,6 +405,7 @@ export default function MatchFinderPage({
     groomBhavaRules: BhavaSelections;
     bothBhavaRules: BhavaSelections;
     customRules: FinderCustomRule[];
+    rulePolarity: Record<string, ResultCardPolarity>;
     activeProfileId: string;
   } | null>(null);
 
@@ -440,6 +446,7 @@ export default function MatchFinderPage({
       groomBhavaRules: JSON.parse(JSON.stringify(groomBhavaRules)),
       bothBhavaRules: JSON.parse(JSON.stringify(bothBhavaRules)),
       customRules: JSON.parse(JSON.stringify(customRules)),
+      rulePolarity: JSON.parse(JSON.stringify(rulePolarity)),
       activeProfileId,
     });
     setDialogTargetTab(targetScope);
@@ -453,6 +460,7 @@ export default function MatchFinderPage({
       setGroomBhavaRules(conditionsSnapshot.groomBhavaRules);
       setBothBhavaRules(conditionsSnapshot.bothBhavaRules);
       setCustomRules(conditionsSnapshot.customRules);
+      setRulePolarity(conditionsSnapshot.rulePolarity);
       setActiveProfileId(conditionsSnapshot.activeProfileId);
     }
     setIsSettingsOpen(false);
@@ -479,6 +487,7 @@ export default function MatchFinderPage({
           groomBhavaRules,
           bothBhavaRules,
           customRules,
+          rulePolarity,
         }
         : p,
     );
@@ -514,6 +523,7 @@ export default function MatchFinderPage({
       setGroomBhavaRules(JSON.parse(JSON.stringify(found.groomBhavaRules || {})));
       setBothBhavaRules(JSON.parse(JSON.stringify(found.bothBhavaRules || {})));
       setCustomRules(JSON.parse(JSON.stringify(found.customRules || [])));
+      setRulePolarity(JSON.parse(JSON.stringify(found.rulePolarity || {})));
     }
   };
 
@@ -618,6 +628,7 @@ export default function MatchFinderPage({
       if (found.groomBhavaRules) setGroomBhavaRules(JSON.parse(JSON.stringify(found.groomBhavaRules)));
       if (found.bothBhavaRules) setBothBhavaRules(JSON.parse(JSON.stringify(found.bothBhavaRules)));
       if (found.customRules) setCustomRules(JSON.parse(JSON.stringify(found.customRules)));
+      setRulePolarity(JSON.parse(JSON.stringify(found.rulePolarity || {})));
     }
   };
 
@@ -634,6 +645,7 @@ export default function MatchFinderPage({
       groomBhavaRules: JSON.parse(JSON.stringify(sourceProfile?.groomBhavaRules || groomBhavaRules || {})),
       bothBhavaRules: JSON.parse(JSON.stringify(sourceProfile?.bothBhavaRules || bothBhavaRules || {})),
       customRules: JSON.parse(JSON.stringify(sourceProfile?.customRules || customRules || [])),
+      rulePolarity: JSON.parse(JSON.stringify(sourceProfile?.rulePolarity || rulePolarity || {})),
     };
     const updated = [...profiles, newProfile];
     setProfiles(updated);
@@ -648,6 +660,7 @@ export default function MatchFinderPage({
     setGroomBhavaRules(newProfile.groomBhavaRules || {});
     setBothBhavaRules(newProfile.bothBhavaRules || {});
     if (newProfile.customRules) setCustomRules(newProfile.customRules);
+    setRulePolarity(newProfile.rulePolarity || {});
   };
 
   const handleUpdateProfiles = (updatedProfiles: MatchProfile[]) => {
@@ -675,6 +688,7 @@ export default function MatchFinderPage({
         setGroomBhavaRules(fallback.groomBhavaRules || {});
         setBothBhavaRules(fallback.bothBhavaRules || {});
         if (fallback.customRules) setCustomRules(fallback.customRules);
+        setRulePolarity(fallback.rulePolarity || {});
       }
     }
     if (typeof window !== "undefined") {
@@ -697,6 +711,7 @@ export default function MatchFinderPage({
     setGroomBhavaRules(importedProfile.groomBhavaRules || {});
     setBothBhavaRules(importedProfile.bothBhavaRules || {});
     if (importedProfile.customRules) setCustomRules(importedProfile.customRules);
+    setRulePolarity(importedProfile.rulePolarity || {});
   };
 
   // Edit Person Details Modal State (Exact MarriageMatchingPage match)
@@ -736,7 +751,9 @@ export default function MatchFinderPage({
   const [draftManualTzOffset, setDraftManualTzOffset] = useState(5.5);
 
   const [savedProfiles, setSavedProfiles] = useState<BirthProfile[]>(readBirthProfiles);
-  const [resultFilter, setResultFilter] = useState<"all" | "pass" | "fail" | "ignored">("all");
+  const [resultFilter, setResultFilter] = useState<
+    "all" | "pass" | "fail" | "ignored" | "favourable" | "challenging" | "neutral"
+  >("all");
   const [copySuccess, setCopySuccess] = useState(false);
 
   // Sync saved profiles in real-time when changed in Profiles page or other views
@@ -906,6 +923,7 @@ export default function MatchFinderPage({
       targetScope,
       customRules,
       activeTopicId,
+      rulePolarity,
     );
   }, [
     hasValidCharts,
@@ -920,6 +938,7 @@ export default function MatchFinderPage({
     targetScope,
     customRules,
     activeTopicId,
+    rulePolarity,
   ]);
 
   // Modal handlers (exact implementation from MarriageMatchingPage)
@@ -1089,6 +1108,29 @@ export default function MatchFinderPage({
 
   const allCitiesList: City[] = useMemo(() => getAllCities(), []);
 
+  // Polarity tone helper matching Jataka Analyzer semantics
+  const resolveMatchToneKey = (
+    status: "pass" | "fail" | "warning" | "ignored",
+    polarity?: ResultCardPolarity,
+  ): "favourable" | "challenging" | "neutral" | null => {
+    if (!polarity || status === "ignored" || status === "warning") return null;
+    if (polarity === "favourable") return status === "pass" ? "favourable" : "neutral";
+    if (polarity === "challenging") return status === "pass" ? "challenging" : "favourable";
+    return "neutral";
+  };
+
+  const polarityCounts = useMemo(() => {
+    const counts = { favourable: 0, challenging: 0, neutral: 0 };
+    if (!evaluation) return counts;
+    for (const cat of evaluation.categories) {
+      for (const item of cat.items) {
+        const key = resolveMatchToneKey(item.status, item.polarity);
+        if (key) counts[key] += 1;
+      }
+    }
+    return counts;
+  }, [evaluation]);
+
   // Filtered categories
   const displayedCategories = useMemo(() => {
     if (!evaluation) return [];
@@ -1102,7 +1144,9 @@ export default function MatchFinderPage({
             ? cat.items.filter((i) => i.status === "pass")
             : resultFilter === "fail"
               ? cat.items.filter((i) => i.status === "fail" || i.status === "warning")
-              : cat.items.filter((i) => i.status === "ignored"),
+              : resultFilter === "ignored"
+                ? cat.items.filter((i) => i.status === "ignored")
+                : cat.items.filter((i) => resolveMatchToneKey(i.status, i.polarity) === resultFilter),
       }))
       .filter((cat) => cat.items.length > 0);
   }, [evaluation, resultFilter]);
@@ -1622,6 +1666,27 @@ export default function MatchFinderPage({
                     Ignored ({evaluation?.ignored ?? 0})
                   </button>
                 )}
+                <button
+                  type="button"
+                  className={`mf-filter-tab-btn is-tone-favourable ${resultFilter === "favourable" ? "active" : ""}`}
+                  onClick={() => setResultFilter("favourable")}
+                >
+                  Favourable ({polarityCounts.favourable})
+                </button>
+                <button
+                  type="button"
+                  className={`mf-filter-tab-btn is-tone-challenging ${resultFilter === "challenging" ? "active" : ""}`}
+                  onClick={() => setResultFilter("challenging")}
+                >
+                  Challenging ({polarityCounts.challenging})
+                </button>
+                <button
+                  type="button"
+                  className={`mf-filter-tab-btn is-tone-neutral ${resultFilter === "neutral" ? "active" : ""}`}
+                  onClick={() => setResultFilter("neutral")}
+                >
+                  Neutral ({polarityCounts.neutral})
+                </button>
               </div>
             </div>
 
@@ -1635,6 +1700,33 @@ export default function MatchFinderPage({
                       <span className="mf-category-name">{cat.label}</span>
                     </div>
                     <div className="mf-category-badges">
+                      {(() => {
+                        const catTone = { favourable: 0, challenging: 0, neutral: 0 };
+                        for (const item of cat.items) {
+                          const key = resolveMatchToneKey(item.status, item.polarity);
+                          if (key) catTone[key] += 1;
+                        }
+                        if (!catTone.favourable && !catTone.challenging && !catTone.neutral) return null;
+                        return (
+                          <div className="mf-cat-polarity-pills">
+                            {catTone.favourable > 0 && (
+                              <span className="mf-cat-mini-pill tone-favourable" title="Favourable">
+                                ● {catTone.favourable}
+                              </span>
+                            )}
+                            {catTone.challenging > 0 && (
+                              <span className="mf-cat-mini-pill tone-challenging" title="Challenging">
+                                ● {catTone.challenging}
+                              </span>
+                            )}
+                            {catTone.neutral > 0 && (
+                              <span className="mf-cat-mini-pill tone-neutral" title="Neutral">
+                                ● {catTone.neutral}
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })()}
                       <span
                         className={`mf-cat-count-badge ${cat.failed > 0 ? "has-concerns" : ""}`}
                       >
@@ -1644,25 +1736,211 @@ export default function MatchFinderPage({
                       </span>
                     </div>
                   </summary>
-                  <div className="mf-category-items-grid">
-                    {cat.items.map((item) => (
-                      <div key={item.id} className={`mf-result-card status-${item.status}`}>
-                        <div className="mf-status-icon-wrap" aria-hidden="true">
-                          {item.status === "pass" ? "✓" : item.status === "warning" ? "!" : item.status === "ignored" ? "⚪" : "✕"}
+                  {(() => {
+                    const stripPersonPrefix = (title: string) =>
+                      title.replace(/^(Bride|Groom)\s*:?\s+/i, "").trim();
+
+                    const resolveMatchTone = (
+                      status: (typeof cat.items)[number]["status"],
+                      polarity?: ResultCardPolarity,
+                    ): { toneClass: string; tooltip?: string } => {
+                      if (!polarity || status === "ignored" || status === "warning") {
+                        return { toneClass: "" };
+                      }
+                      if (polarity === "favourable") {
+                        return status === "pass"
+                          ? { toneClass: "tone-favourable", tooltip: "Favourable (Shubham)" }
+                          : { toneClass: "tone-neutral", tooltip: "Favourable Yoga Absent" };
+                      }
+                      if (polarity === "challenging") {
+                        return status === "pass"
+                          ? { toneClass: "tone-challenging", tooltip: "Challenging (Ashubham)" }
+                          : { toneClass: "tone-favourable", tooltip: "No Affliction (Shubham)" };
+                      }
+                      return { toneClass: "tone-neutral", tooltip: "Neutral (Contextual)" };
+                    };
+
+                    const renderStatusIcon = (status: (typeof cat.items)[number]["status"]) => (
+                      <div className="mf-status-icon-wrap" aria-hidden="true">
+                        {status === "pass" ? "✓" : status === "warning" ? "!" : status === "ignored" ? "⚪" : "✕"}
+                      </div>
+                    );
+
+                    const renderResultCard = (item: (typeof cat.items)[number]) => {
+                      const tone = resolveMatchTone(item.status, item.polarity);
+                      return (
+                        <div
+                          key={item.id}
+                          className={`mf-result-card status-${item.status}${tone.toneClass ? ` ${tone.toneClass}` : ""}`}
+                          title={tone.tooltip}
+                        >
+                          {renderStatusIcon(item.status)}
+                          <div className="mf-result-body">
+                            <div className="mf-result-meta-row">
+                              <span className={`mf-target-tag target-${item.target.toLowerCase()}`}>{item.target}</span>
+                              {item.status === "ignored" && (
+                                <span className="mf-status-badge is-ignored">Ignored</span>
+                              )}
+                              {tone.tooltip && (
+                                <span className={`mf-polarity-chip ${tone.toneClass}`}>{tone.tooltip}</span>
+                              )}
+                            </div>
+                            <h4 className="mf-result-title">{item.title}</h4>
+                            <p className="mf-result-detail">{item.detail}</p>
+                          </div>
                         </div>
-                        <div className="mf-result-body">
-                          <div className="mf-result-meta-row">
-                            <span className="mf-target-tag">{item.target}</span>
+                      );
+                    };
+
+                    const renderSideCell = (
+                      item: (typeof cat.items)[number] | undefined,
+                      side: "bride" | "groom",
+                      showTitle: boolean,
+                    ) => {
+                      if (!item) {
+                        return (
+                          <div className={`mf-bg-cell mf-bg-cell-${side} mf-bg-cell-empty`}>
+                            <span>—</span>
+                          </div>
+                        );
+                      }
+                      const tone = resolveMatchTone(item.status, item.polarity);
+                      return (
+                        <div
+                          className={`mf-result-card mf-bg-cell mf-bg-cell-${side} status-${item.status}${tone.toneClass ? ` ${tone.toneClass}` : ""}`}
+                          title={tone.tooltip}
+                        >
+                          {renderStatusIcon(item.status)}
+                          <div className="mf-result-body">
+                            {showTitle && (
+                              <h4 className="mf-result-title">
+                                {stripPersonPrefix(item.title)}
+                              </h4>
+                            )}
                             {item.status === "ignored" && (
                               <span className="mf-status-badge is-ignored">Ignored</span>
                             )}
+                            {tone.tooltip && (
+                              <span className={`mf-polarity-chip ${tone.toneClass}`}>{tone.tooltip}</span>
+                            )}
+                            <p className="mf-result-detail">{item.detail}</p>
                           </div>
-                          <h4 className="mf-result-title">{item.title}</h4>
-                          <p className="mf-result-detail">{item.detail}</p>
                         </div>
+                      );
+                    };
+
+                    const brideItems = cat.items.filter((item) => item.target === "Bride");
+                    const groomItems = cat.items.filter((item) => item.target === "Groom");
+                    const bothItems = cat.items.filter(
+                      (item) => item.target !== "Bride" && item.target !== "Groom",
+                    );
+                    const hasSplitColumns = brideItems.length > 0 || groomItems.length > 0;
+
+                    if (!hasSplitColumns) {
+                      if (cat.key === "ashtakuta" && cat.items.length > 1) {
+                        const scoreItem = cat.items.find((i) => i.id === "ashtakuta-score");
+                        const kutaItems = cat.items.filter((i) => i.id !== "ashtakuta-score");
+                        return (
+                          <div className="mf-category-items-grid">
+                            {scoreItem && renderResultCard(scoreItem)}
+                            <div className="mf-ashtakuta-grid">
+                              {kutaItems.map(renderResultCard)}
+                            </div>
+                          </div>
+                        );
+                      }
+                      return (
+                        <div className="mf-category-items-grid">
+                          {cat.items.map(renderResultCard)}
+                        </div>
+                      );
+                    }
+
+                    // Group matching Bride & Groom conditions so common titles render once
+                    const pairMap = new Map<
+                      string,
+                      { title: string; bride?: (typeof cat.items)[number]; groom?: (typeof cat.items)[number] }
+                    >();
+                    const rowOrder: string[] = [];
+
+                    for (const item of brideItems) {
+                      const baseTitle = stripPersonPrefix(item.title);
+                      const key = baseTitle.toLowerCase();
+                      if (!pairMap.has(key)) {
+                        pairMap.set(key, { title: baseTitle });
+                        rowOrder.push(key);
+                      }
+                      const entry = pairMap.get(key)!;
+                      if (!entry.bride) {
+                        entry.bride = item;
+                      } else {
+                        const dupKey = `${key}::b::${item.id}`;
+                        pairMap.set(dupKey, { title: baseTitle, bride: item });
+                        rowOrder.push(dupKey);
+                      }
+                    }
+
+                    for (const item of groomItems) {
+                      const baseTitle = stripPersonPrefix(item.title);
+                      const key = baseTitle.toLowerCase();
+                      if (!pairMap.has(key)) {
+                        pairMap.set(key, { title: baseTitle });
+                        rowOrder.push(key);
+                      }
+                      const entry = pairMap.get(key)!;
+                      if (!entry.groom) {
+                        entry.groom = item;
+                      } else {
+                        const dupKey = `${key}::g::${item.id}`;
+                        pairMap.set(dupKey, { title: baseTitle, groom: item });
+                        rowOrder.push(dupKey);
+                      }
+                    }
+
+                    const rows = rowOrder.map((k) => ({ key: k, ...pairMap.get(k)! }));
+
+                    return (
+                      <div className="mf-category-items-grid mf-has-split">
+                        <div className="mf-bg-col-headers">
+                          <div className="mf-bg-col-header mf-bg-col-header-bride">
+                            <span>👧 Bride</span>
+                            <span className="mf-bg-col-count">
+                              {brideItems.filter((i) => i.status === "pass").length} / {brideItems.filter((i) => i.status !== "ignored").length}
+                            </span>
+                          </div>
+                          <div className="mf-bg-col-header mf-bg-col-header-groom">
+                            <span>👦 Groom</span>
+                            <span className="mf-bg-col-count">
+                              {groomItems.filter((i) => i.status === "pass").length} / {groomItems.filter((i) => i.status !== "ignored").length}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="mf-bg-rows">
+                          {rows.map((row) => {
+                            const isPaired = Boolean(row.bride && row.groom);
+                            return (
+                              <div key={row.key} className={`mf-bg-row ${isPaired ? "is-paired" : "is-single"}`}>
+                                {isPaired && (
+                                  <h4 className="mf-bg-shared-title">{row.title}</h4>
+                                )}
+                                <div className="mf-bg-row-grid">
+                                  {renderSideCell(row.bride, "bride", !isPaired)}
+                                  {renderSideCell(row.groom, "groom", !isPaired)}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        {bothItems.length > 0 && (
+                          <div className="mf-category-both-list">
+                            {bothItems.map(renderResultCard)}
+                          </div>
+                        )}
                       </div>
-                    ))}
-                  </div>
+                    );
+                  })()}
                 </details>
               ))}
 
@@ -2273,6 +2551,15 @@ export default function MatchFinderPage({
                       event={"marriage" as any}
                       date={bride.date || "1998-07-20"}
                       placeLabel={cityByKey(draftCityKey).name}
+                      getRulePolarity={(ruleId) => rulePolarity[ruleId] ?? ""}
+                      onChangeRulePolarity={(ruleId, polarity) => {
+                        setRulePolarity((prev) => {
+                          const next = { ...prev };
+                          if (polarity) next[ruleId] = polarity;
+                          else delete next[ruleId];
+                          return next;
+                        });
+                      }}
                       onSave={(updated) => {
                         writeCustomRules(updated);
                         setCustomRules(updated);
@@ -2324,6 +2611,45 @@ export default function MatchFinderPage({
                     activeOnly={conditionActiveOnly}
                     excludedCategories={["shuddhi"]}
                   />
+                  <div style={{ marginTop: "1.25rem" }}>
+                    <FinderCustomRuleSettings
+                      rules={customRules}
+                      event={"custom-match-bride" as any}
+                      titlePrefix="Bride "
+                      date={bride.date || "1998-07-20"}
+                      placeLabel={cityByKey(bride.cityKey).name}
+                      getRulePolarity={(ruleId) => rulePolarity[ruleId] ?? ""}
+                      onChangeRulePolarity={(ruleId, polarity) => {
+                        setRulePolarity((prev) => {
+                          const next = { ...prev };
+                          if (polarity) next[ruleId] = polarity;
+                          else delete next[ruleId];
+                          return next;
+                        });
+                      }}
+                      onSave={(updated) => {
+                        writeCustomRules(updated);
+                        setCustomRules(updated);
+                      }}
+                      onPreview={async (rule, d, t) => {
+                        const bCity = cityByKey(bride.cityKey);
+                        return previewFinderCustomRule(
+                          rule,
+                          d,
+                          t,
+                          bCity,
+                          {
+                            nakshatra: NAKSHATRA_NAMES[brideCalc.nakshatraIndex ?? 0] || "Ashwini",
+                            pada: (brideCalc.pada ?? 1) as number | "",
+                          },
+                          {
+                            nakshatra: NAKSHATRA_NAMES[groomCalc.nakshatraIndex ?? 0] || "Ashwini",
+                            pada: (groomCalc.pada ?? 1) as number | "",
+                          },
+                        );
+                      }}
+                    />
+                  </div>
                 </div>
               )}
 
@@ -2352,6 +2678,45 @@ export default function MatchFinderPage({
                     activeOnly={conditionActiveOnly}
                     excludedCategories={["shuddhi"]}
                   />
+                  <div style={{ marginTop: "1.25rem" }}>
+                    <FinderCustomRuleSettings
+                      rules={customRules}
+                      event={"custom-match-groom" as any}
+                      titlePrefix="Groom "
+                      date={groom.date || "1995-03-15"}
+                      placeLabel={cityByKey(groom.cityKey).name}
+                      getRulePolarity={(ruleId) => rulePolarity[ruleId] ?? ""}
+                      onChangeRulePolarity={(ruleId, polarity) => {
+                        setRulePolarity((prev) => {
+                          const next = { ...prev };
+                          if (polarity) next[ruleId] = polarity;
+                          else delete next[ruleId];
+                          return next;
+                        });
+                      }}
+                      onSave={(updated) => {
+                        writeCustomRules(updated);
+                        setCustomRules(updated);
+                      }}
+                      onPreview={async (rule, d, t) => {
+                        const gCity = cityByKey(groom.cityKey);
+                        return previewFinderCustomRule(
+                          rule,
+                          d,
+                          t,
+                          gCity,
+                          {
+                            nakshatra: NAKSHATRA_NAMES[brideCalc.nakshatraIndex ?? 0] || "Ashwini",
+                            pada: (brideCalc.pada ?? 1) as number | "",
+                          },
+                          {
+                            nakshatra: NAKSHATRA_NAMES[groomCalc.nakshatraIndex ?? 0] || "Ashwini",
+                            pada: (groomCalc.pada ?? 1) as number | "",
+                          },
+                        );
+                      }}
+                    />
+                  </div>
                 </div>
               )}
             </div>
@@ -2428,6 +2793,7 @@ export default function MatchFinderPage({
                   setGroomBhavaRules(updated.groomBhavaRules || {});
                   setBothBhavaRules(updated.bothBhavaRules || {});
                   if (updated.customRules) setCustomRules(updated.customRules);
+                  setRulePolarity(updated.rulePolarity || {});
                 }
               }
             }}

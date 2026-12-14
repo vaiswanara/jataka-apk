@@ -29,6 +29,7 @@ import {
   evaluateCustomRule,
   type FinderCustomRule,
 } from "./sunriseCustomRules";
+import type { ResultCardPolarity } from "./jatakaExtendedConditions";
 
 export interface EnabledKutaMap {
   Nadi: boolean;
@@ -197,6 +198,7 @@ export interface MatchProfile {
   groomBhavaRules?: BhavaSelections;
   bothBhavaRules?: BhavaSelections;
   customRules?: FinderCustomRule[];
+  rulePolarity?: Record<string, ResultCardPolarity>;
 }
 
 export type ClassicalMatchProfile = MatchProfile;
@@ -352,6 +354,7 @@ export interface MatchConditionResult {
   detail: string;
   status: "pass" | "fail" | "warning" | "ignored";
   target: "Pair" | "Bride" | "Groom";
+  polarity?: ResultCardPolarity;
 }
 
 export interface MatchCategoryGroup {
@@ -563,6 +566,7 @@ export function evaluateAllMatchConditions(
   targetScope: ConditionTargetScope = "both",
   customRules: FinderCustomRule[] = [],
   activeTopicId?: string,
+  rulePolarity?: Record<string, ResultCardPolarity>,
 ): MatchEvaluationSummary {
   const items: MatchConditionResult[] = [];
   const enabledKutas = marriageRules.enabledKutas || DEFAULT_ENABLED_KUTAS;
@@ -741,18 +745,18 @@ export function evaluateAllMatchConditions(
       });
     }
 
-    const streeDeerghaKuta = ashtakuta.additionalKutas.find((k) => k.name === "Stree-Deergha");
+    const streeDeerghaKuta = ashtakuta.additionalKutas.find(
+      (k) => k.name === "Shree Deergha" || k.name === "Stree-Deergha",
+    );
     if (streeDeerghaKuta) {
       const isEnabled = enabledKutas.StreeDeergha !== false;
       items.push({
         id: "stree-deergha-kuta",
         category: "ashtakuta",
         categoryLabel: "Ashtakuta Guna Milan",
-        title: "Stree-Deergha Kuta (Bride Auspiciousness)",
+        title: "Shree Deergha Kuta (Bride Auspiciousness)",
         detail: isEnabled
-          ? streeDeerghaKuta.isFavorable
-            ? "Favorable: Groom's Nakshatra is beyond 9 distance from Bride."
-            : "Groom's Nakshatra within 9 distance of Bride."
+          ? `${streeDeerghaKuta.status}: ${streeDeerghaKuta.description}`
           : "Ignored in matching rules.",
         status: isEnabled ? (streeDeerghaKuta.isFavorable ? "pass" : "fail") : "ignored",
         target: "Pair",
@@ -1187,6 +1191,7 @@ export function evaluateAllMatchConditions(
             : `Custom rule "${rule.name}" not satisfied in ${targetLabel}'s chart.`,
           status: passed ? "pass" : "fail",
           target: targetLabel,
+          polarity: rulePolarity?.[rule.id],
         });
       }
     };

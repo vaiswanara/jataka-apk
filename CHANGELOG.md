@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-12-14
+
+### 11:09 IST — [Added] Custom Conditions Support for Bride & Groom Specific Rules Tabs in Match Finder
+- **Files:** `apps/web/src/components/MatchFinderPage.tsx`
+- **Change:** Added `FinderCustomRuleSettings` to both the **Bride Specific Rules** (`event="custom-match-bride"`) and **Groom Specific Rules** (`event="custom-match-groom"`) tabs inside the Match & Chart Conditions modal, wired to each person's birth date/place for live preview and matching the existing evaluation logic in `matchConditions.ts`.
+
 ## 2026-12-13
 
 ### 05:22 IST — [Modified] Redesigned e-PATA Resources Modal Popup UI
