@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, useMemo, useEffect } from "react";
+import { lazy, Suspense, useState, useMemo, useEffect, startTransition } from "react";
 import {
   cityByKey,
   getAllCities,
@@ -758,7 +758,7 @@ export default function JatakaPage({
           <button
             type="button"
             className="btn-share-action btn-mode-toggle"
-            onClick={() => setActiveTab((prev) => (prev === "natal" ? "transit" : "natal"))}
+            onClick={() => startTransition(() => setActiveTab((prev) => (prev === "natal" ? "transit" : "natal")))}
             title={activeTab === "natal" ? "Switch to Gochara (Transit)" : "Switch to Natal Horoscope"}
             aria-label={activeTab === "natal" ? "Switch to Gochara (Transit)" : "Switch to Natal Horoscope"}
           >
@@ -996,7 +996,7 @@ export default function JatakaPage({
                       showDegrees={showChartDegrees}
                       dropdownOptions={D1_DROPDOWN_OPTIONS}
                       selectedDropdownKey={d1ChartMode}
-                      onSelectDropdownOption={(key) => setD1ChartMode(key as "natal" | "transit")}
+                      onSelectDropdownOption={(key) => startTransition(() => setD1ChartMode(key as "natal" | "transit"))}
                       gearTitle="Switch Natal / Transit"
                     />
                   </div>

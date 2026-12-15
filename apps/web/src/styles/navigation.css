@@ -14,12 +14,15 @@
 }
 
 .app-content-wrapper {
+  display: flex;
+  flex-direction: column;
   padding-bottom: calc(var(--bottom-status-bar-height) + 19px + env(safe-area-inset-bottom, 0px));
   min-height: 100vh;
   box-sizing: border-box;
 }
 
 .app-content-wrapper > :not(.app-global-footer):not(.app-bottom-status-bar) {
+  flex: 1 0 auto;
   min-height: auto;
 }
 

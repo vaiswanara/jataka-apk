@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, useEffect, useRef, type CSSProperties } from "react";
+import { lazy, Suspense, useState, useEffect, useRef, startTransition, type CSSProperties } from "react";
 import HomePage from "./components/HomePage";
 import AnnouncementModal from "./components/AnnouncementModal";
 import Sidebar, { HamburgerIcon, type AppPageId } from "./components/Sidebar";
@@ -431,16 +431,24 @@ export default function App() {
     setTheme((prev) => (prev === "light" ? "dark" : "light"));
   };
 
+  const handleSelectSection = (section: NavigationSection) => {
+    startTransition(() => {
+      setNavigationSection(section);
+    });
+  };
+
   const handleSelectPage = (pageId: AppPageId) => {
     if (pageId !== "matching") {
       setMatchingReturnPage(null);
     }
     const pageSection = getPageSection(pageId);
-    if (pageSection !== "shared") setNavigationSection(pageSection);
     if (pageId === "sankalpa") {
       window.dispatchEvent(new CustomEvent("ejataka-open-sankalpa"));
     }
-    setActivePage(pageId);
+    startTransition(() => {
+      if (pageSection !== "shared") setNavigationSection(pageSection);
+      setActivePage(pageId);
+    });
     window.scrollTo({ top: 0, behavior: "smooth" });
     logger.activity("Navigation", `Navigated to ${pageId}`);
   };
@@ -494,7 +502,7 @@ export default function App() {
         activePage={activePage}
         onSelectPage={handleSelectPage}
         navigationSection={navigationSection}
-        onSelectSection={setNavigationSection}
+        onSelectSection={handleSelectSection}
         theme={theme}
         onToggleTheme={toggleTheme}
         hasUnreadUpdates={hasUnreadUpdates}
@@ -534,7 +542,7 @@ export default function App() {
               onNavigatePage={handleSelectPage}
               onOpenSidebar={handleOpenSidebar}
               navigationSection={navigationSection}
-              onSelectSection={setNavigationSection}
+              onSelectSection={handleSelectSection}
               onOpenWhatsNew={handleOpenWhatsNew}
               hasUnreadUpdates={hasUnreadUpdates}
             />

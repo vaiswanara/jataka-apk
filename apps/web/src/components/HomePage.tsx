@@ -152,6 +152,10 @@ export default function HomePage({
             <img
               src="./logo.png"
               alt="e-Jataka Emblem"
+              width={165}
+              height={165}
+              fetchPriority="high"
+              decoding="sync"
               className="home-logo-img"
             />
           </div>

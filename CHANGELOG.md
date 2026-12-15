@@ -6,6 +6,14 @@
 
 ## 2026-12-15
 
+### 14:06 IST — [Fixed] Core Web Vitals: Improved INP Responsiveness on Section Switch, Jataka Toggle & Muhurtha Apply
+- **Files:** `apps/web/src/App.tsx`, `apps/web/src/components/JatakaPage.tsx`, `apps/web/src/components/SunriseMuhurthaFinder.tsx`
+- **Change:** Wrapped `e-Jataka`/`e-PATA` section switches, page navigation, and Jataka Natal/Transit mode toggles in React `startTransition`, and deferred `rerunReportWithConditions` to after the next paint when closing the Muhurtha Finder temporary conditions dialog so click feedback renders immediately.
+
+### 14:03 IST — [Fixed] Core Web Vitals: Fixed Footer CLS Jump & Prioritized Home Hero Logo LCP
+- **Files:** `apps/web/src/styles/navigation.css`, `apps/web/src/components/HomePage.tsx`
+- **Change:** Converted `.app-content-wrapper` to a column flex container with `flex: 1 0 auto` on primary content so `footer.app-global-footer` stays anchored at the bottom while lazy pages load (eliminating the #1 CLS shift). Added `width={165}`, `height={165}`, `fetchPriority="high"`, and `decoding="sync"` to the Home hero logo image to improve LCP.
+
 ### 13:22 IST — [Added] Multilingual Help Guide Popup (English / Kannada / Telugu) in Advanced Jataka
 - **Files:** `apps/web/src/components/AdvancedJatakaHelpModal.tsx`, `apps/web/src/components/AdvancedSuitePage.tsx`, `apps/web/src/styles/advancedSuite.css`
 - **Change:** Added a compact `Help` button before the `Now` button in the Advanced Jataka header opening a responsive popup modal with `English`, `ಕನ್ನಡ (Kannada)`, and `తెలుగు (Telugu)` tabs covering every feature, tab, AI prompt builder option, and pro tips.

@@ -554,8 +554,14 @@ export default function SunriseMuhurthaFinder({
 
   function applyTempConditions() {
     if (!tempConditions) return;
+    const nextConditions = tempConditions;
     tempConditionsDialog.current?.close();
-    void rerunReportWithConditions(tempConditions, true);
+    // Let the browser paint the closed dialog immediately before running the heavy scan
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        void rerunReportWithConditions(nextConditions, true);
+      }, 0);
+    });
   }
 
   function handleResetTempConditions() {
