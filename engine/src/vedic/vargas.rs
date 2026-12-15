@@ -30,9 +30,13 @@ pub enum VargaType {
     D2 = 2,
     D3 = 3,
     D4 = 4,
+    D5 = 5,
+    D6 = 6,
     D7 = 7,
+    D8 = 8,
     D9 = 9,
     D10 = 10,
+    D11 = 11,
     D12 = 12,
     D16 = 16,
     D20 = 20,
@@ -175,9 +179,13 @@ pub fn calculate_varga_position(
         VargaType::D2 => calculate_d2(long_deg, to_d2(config.d2_method)),
         VargaType::D3 => calculate_d3(long_deg, to_d3(config.d3_method)),
         VargaType::D4 => calculate_d4(long_deg),
+        VargaType::D5 => calculate_d5(long_deg),
+        VargaType::D6 => calculate_d6(long_deg),
         VargaType::D7 => calculate_d7(long_deg),
+        VargaType::D8 => calculate_d8(long_deg),
         VargaType::D9 => calculate_d9(long_deg, to_d9(config.d9_method)),
         VargaType::D10 => calculate_d10(long_deg, to_d10(config.d10_method)),
+        VargaType::D11 => calculate_d11(long_deg),
         VargaType::D12 => calculate_d12(long_deg),
         VargaType::D16 => calculate_d16(long_deg),
         VargaType::D20 => calculate_d20(long_deg),
@@ -337,6 +345,36 @@ fn calculate_d4(long: f64) -> VargaPosition {
     create_pos(target_0 + 1, projected_deg)
 }
 
+// D-5 (Panchamsha) - Parashara
+fn calculate_d5(long: f64) -> VargaPosition {
+    let sign_0 = (long / 30.0).floor() as u8;
+    let deg = long % 30.0;
+    let part = (deg / 6.0).floor() as usize; // 0..4
+    let projected_deg = (deg % 6.0) * 5.0;
+
+    // Odd signs (0,2,4...): Aries, Aquarius, Sagittarius, Gemini, Libra
+    // Even signs (1,3,5...): Taurus, Virgo, Pisces, Capricorn, Scorpio
+    let target_0 = if sign_0 % 2 == 0 {
+        [0u8, 10, 8, 2, 6][part.min(4)]
+    } else {
+        [1u8, 5, 11, 9, 7][part.min(4)]
+    };
+    create_pos(target_0 + 1, projected_deg)
+}
+
+// D-6 (Shashthamsha) - Parashara
+fn calculate_d6(long: f64) -> VargaPosition {
+    let sign_0 = (long / 30.0).floor() as u8;
+    let deg = long % 30.0;
+    let part = (deg / 5.0).floor() as u8; // 0..5
+    let projected_deg = (deg % 5.0) * 6.0;
+
+    // Odd signs start from Aries (0), even signs start from Libra (6)
+    let start_0 = if sign_0 % 2 == 0 { 0 } else { 6 };
+    let target_0 = (start_0 + part) % 12;
+    create_pos(target_0 + 1, projected_deg)
+}
+
 // D-7 (Saptamsha)
 fn calculate_d7(long: f64) -> VargaPosition {
     let sign_0 = (long / 30.0).floor() as u8;
@@ -350,6 +388,25 @@ fn calculate_d7(long: f64) -> VargaPosition {
     
     // Just sequential count
     let target_0 = (start_sign_0 + part) % 12;
+    create_pos(target_0 + 1, projected_deg)
+}
+
+// D-8 (Ashtamsha) - Parashara
+fn calculate_d8(long: f64) -> VargaPosition {
+    let sign_0 = (long / 30.0).floor() as u8;
+    let deg = long % 30.0;
+    let part = (deg / 3.75).floor() as u8; // 0..7
+    let projected_deg = (deg % 3.75) * 8.0;
+
+    // Movable: Aries (0), Fixed: Sagittarius (8), Dual: Leo (4)
+    let start_0 = if is_movable(sign_0) {
+        0
+    } else if is_fixed(sign_0) {
+        8
+    } else {
+        4
+    };
+    let target_0 = (start_0 + part) % 12;
     create_pos(target_0 + 1, projected_deg)
 }
 
@@ -421,6 +478,20 @@ fn calculate_d10(long: f64, method: D10Variation) -> VargaPosition {
         },
         _ => calculate_d10(long, D10Variation::Parashara)
     }
+}
+
+// D-11 (Ekadashamsha / Rudramsha)
+fn calculate_d11(long: f64) -> VargaPosition {
+    let sign_0 = (long / 30.0).floor() as u8;
+    let deg = long % 30.0;
+    let span = 30.0 / 11.0;
+    let part = (deg / span).floor() as u8; // 0..10
+    let projected_deg = (deg % span) * 11.0;
+
+    // Reverse zodiac count from Aries for starting sign, then forward 0..10
+    let start_0 = (12 - sign_0) % 12;
+    let target_0 = (start_0 + part) % 12;
+    create_pos(target_0 + 1, projected_deg)
 }
 
 // D-12 (Dwadashamsha)

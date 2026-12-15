@@ -445,15 +445,6 @@ export class AshtakavargaResult {
     wasm.__wbg_ashtakavargaresult_free(ptr, 0);
   }
   /**
-   * @returns {Int32Array}
-   */
-  get bindus() {
-    const ret = wasm.ashtakavargaresult_bindus(this.__wbg_ptr);
-    var v1 = getArrayI32FromWasm0(ret[0], ret[1]).slice();
-    wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
-    return v1;
-  }
-  /**
    * Planet ID (0=Sun .. 6=Saturn)
    * @returns {number}
    */
@@ -467,6 +458,15 @@ export class AshtakavargaResult {
    */
   set planet_id(arg0) {
     wasm.__wbg_set_ashtakavargaresult_planet_id(this.__wbg_ptr, arg0);
+  }
+  /**
+   * @returns {Int32Array}
+   */
+  get bindus() {
+    const ret = wasm.ashtakavargaresult_bindus(this.__wbg_ptr);
+    var v1 = getArrayI32FromWasm0(ret[0], ret[1]).slice();
+    wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+    return v1;
   }
 }
 if (Symbol.dispose) {
@@ -540,23 +540,6 @@ export class CharaDashaPeriod {
     wasm.__wbg_charadashaperiod_free(ptr, 0);
   }
   /**
-   * @param {number} sign_id
-   * @param {number} duration_years
-   * @param {number} start_year
-   * @param {number} end_year
-   */
-  constructor(sign_id, duration_years, start_year, end_year) {
-    const ret = wasm.charadashaperiod_new(
-      sign_id,
-      duration_years,
-      start_year,
-      end_year,
-    );
-    this.__wbg_ptr = ret >>> 0;
-    CharaDashaPeriodFinalization.register(this, this.__wbg_ptr, this);
-    return this;
-  }
-  /**
    * @returns {number}
    */
   get sign_id() {
@@ -607,6 +590,23 @@ export class CharaDashaPeriod {
    */
   set end_year(arg0) {
     wasm.__wbg_set_charadashaperiod_end_year(this.__wbg_ptr, arg0);
+  }
+  /**
+   * @param {number} sign_id
+   * @param {number} duration_years
+   * @param {number} start_year
+   * @param {number} end_year
+   */
+  constructor(sign_id, duration_years, start_year, end_year) {
+    const ret = wasm.charadashaperiod_new(
+      sign_id,
+      duration_years,
+      start_year,
+      end_year,
+    );
+    this.__wbg_ptr = ret >>> 0;
+    CharaDashaPeriodFinalization.register(this, this.__wbg_ptr, this);
+    return this;
   }
 }
 if (Symbol.dispose) {
@@ -974,13 +974,6 @@ export class DailyPanchang {
   free() {
     const ptr = this.__destroy_into_raw();
     wasm.__wbg_dailypanchang_free(ptr, 0);
-  }
-  /**
-   * @returns {any}
-   */
-  get planets() {
-    const ret = wasm.dailypanchang_planets(this.__wbg_ptr);
-    return ret;
   }
   /**
    * Sunrise time in Unix milliseconds
@@ -1432,6 +1425,13 @@ export class DailyPanchang {
     _assertClass(arg0, DayMuhurats);
     var ptr0 = arg0.__destroy_into_raw();
     wasm.__wbg_set_dailypanchang_muhurats(this.__wbg_ptr, ptr0);
+  }
+  /**
+   * @returns {any}
+   */
+  get planets() {
+    const ret = wasm.dailypanchang_planets(this.__wbg_ptr);
+    return ret;
   }
 }
 if (Symbol.dispose) {
@@ -2744,15 +2744,6 @@ export class PrastaraResult {
     wasm.__wbg_prastararesult_free(ptr, 0);
   }
   /**
-   * @returns {Uint8Array}
-   */
-  get grid() {
-    const ret = wasm.prastararesult_grid(this.__wbg_ptr);
-    var v1 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
-    wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
-    return v1;
-  }
-  /**
    * Target Planet ID (0-6)
    * @returns {number}
    */
@@ -2766,6 +2757,15 @@ export class PrastaraResult {
    */
   set planet_id(arg0) {
     wasm.__wbg_set_ashtakavargaresult_planet_id(this.__wbg_ptr, arg0);
+  }
+  /**
+   * @returns {Uint8Array}
+   */
+  get grid() {
+    const ret = wasm.prastararesult_grid(this.__wbg_ptr);
+    var v1 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+    wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+    return v1;
   }
 }
 if (Symbol.dispose) {
@@ -2791,15 +2791,6 @@ export class ReducedAshtakavarga {
     wasm.__wbg_reducedashtakavarga_free(ptr, 0);
   }
   /**
-   * @returns {Int32Array}
-   */
-  get reduced_bindus() {
-    const ret = wasm.reducedashtakavarga_reduced_bindus(this.__wbg_ptr);
-    var v1 = getArrayI32FromWasm0(ret[0], ret[1]).slice();
-    wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
-    return v1;
-  }
-  /**
    * @returns {number}
    */
   get shodaya_pinda() {
@@ -2811,6 +2802,15 @@ export class ReducedAshtakavarga {
    */
   set shodaya_pinda(arg0) {
     wasm.__wbg_set_ashtakavargaresult_planet_id(this.__wbg_ptr, arg0);
+  }
+  /**
+   * @returns {Int32Array}
+   */
+  get reduced_bindus() {
+    const ret = wasm.reducedashtakavarga_reduced_bindus(this.__wbg_ptr);
+    var v1 = getArrayI32FromWasm0(ret[0], ret[1]).slice();
+    wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+    return v1;
   }
 }
 if (Symbol.dispose) {
@@ -3004,7 +3004,7 @@ export class ShadbalaResult {
    * @returns {number}
    */
   get total_rupas() {
-    const ret = wasm.__wbg_get_shadbalaresult_total_rupas(this.__wbg_ptr);
+    const ret = wasm.__wbg_get_muhurat_start(this.__wbg_ptr);
     return ret;
   }
   /**
@@ -3012,14 +3012,14 @@ export class ShadbalaResult {
    * @param {number} arg0
    */
   set total_rupas(arg0) {
-    wasm.__wbg_set_shadbalaresult_total_rupas(this.__wbg_ptr, arg0);
+    wasm.__wbg_set_muhurat_start(this.__wbg_ptr, arg0);
   }
   /**
    * Ishta Phala (0-60)
    * @returns {number}
    */
   get ishta_phala() {
-    const ret = wasm.__wbg_get_shadbalaresult_ishta_phala(this.__wbg_ptr);
+    const ret = wasm.__wbg_get_muhurat_end(this.__wbg_ptr);
     return ret;
   }
   /**
@@ -3027,7 +3027,7 @@ export class ShadbalaResult {
    * @param {number} arg0
    */
   set ishta_phala(arg0) {
-    wasm.__wbg_set_shadbalaresult_ishta_phala(this.__wbg_ptr, arg0);
+    wasm.__wbg_set_muhurat_end(this.__wbg_ptr, arg0);
   }
   /**
    * Kashta Phala (0-60)
@@ -3415,7 +3415,7 @@ export class TithiInfo {
    * @returns {number}
    */
   get completion() {
-    const ret = wasm.__wbg_get_speciallagnas_hora_lagna(this.__wbg_ptr);
+    const ret = wasm.__wbg_get_tithiinfo_completion(this.__wbg_ptr);
     return ret;
   }
   /**
@@ -3423,7 +3423,7 @@ export class TithiInfo {
    * @param {number} arg0
    */
   set completion(arg0) {
-    wasm.__wbg_set_speciallagnas_hora_lagna(this.__wbg_ptr, arg0);
+    wasm.__wbg_set_tithiinfo_completion(this.__wbg_ptr, arg0);
   }
   /**
    * @returns {string}
@@ -3585,7 +3585,7 @@ export class VargaPosition {
    * @returns {number}
    */
   get longitude() {
-    const ret = wasm.__wbg_get_speciallagnas_hora_lagna(this.__wbg_ptr);
+    const ret = wasm.__wbg_get_tithiinfo_completion(this.__wbg_ptr);
     return ret;
   }
   /**
@@ -3593,14 +3593,14 @@ export class VargaPosition {
    * @param {number} arg0
    */
   set longitude(arg0) {
-    wasm.__wbg_set_speciallagnas_hora_lagna(this.__wbg_ptr, arg0);
+    wasm.__wbg_set_tithiinfo_completion(this.__wbg_ptr, arg0);
   }
   /**
    * Absolute longitude in the Varga chart (0-360)
    * @returns {number}
    */
   get full_longitude() {
-    const ret = wasm.__wbg_get_speciallagnas_ghati_lagna(this.__wbg_ptr);
+    const ret = wasm.__wbg_get_vargaposition_full_longitude(this.__wbg_ptr);
     return ret;
   }
   /**
@@ -3608,7 +3608,7 @@ export class VargaPosition {
    * @param {number} arg0
    */
   set full_longitude(arg0) {
-    wasm.__wbg_set_speciallagnas_ghati_lagna(this.__wbg_ptr, arg0);
+    wasm.__wbg_set_vargaposition_full_longitude(this.__wbg_ptr, arg0);
   }
 }
 if (Symbol.dispose) {
@@ -3616,7 +3616,7 @@ if (Symbol.dispose) {
 }
 
 /**
- * @enum {1 | 2 | 3 | 4 | 7 | 9 | 10 | 12 | 16 | 20 | 24 | 27 | 30 | 40 | 45 | 60}
+ * @enum {1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 16 | 20 | 24 | 27 | 30 | 40 | 45 | 60}
  */
 export const VargaType = Object.freeze({
   D1: 1,
@@ -3627,12 +3627,20 @@ export const VargaType = Object.freeze({
   "3": "D3",
   D4: 4,
   "4": "D4",
+  D5: 5,
+  "5": "D5",
+  D6: 6,
+  "6": "D6",
   D7: 7,
   "7": "D7",
+  D8: 8,
+  "8": "D8",
   D9: 9,
   "9": "D9",
   D10: 10,
   "10": "D10",
+  D11: 11,
+  "11": "D11",
   D12: 12,
   "12": "D12",
   D16: 16,
@@ -3708,27 +3716,27 @@ export class WarDetails {
    * @returns {number}
    */
   get planet1_long() {
-    const ret = wasm.__wbg_get_dashainfo_mahadasha_end_date(this.__wbg_ptr);
+    const ret = wasm.__wbg_get_planetdata_longitude(this.__wbg_ptr);
     return ret;
   }
   /**
    * @param {number} arg0
    */
   set planet1_long(arg0) {
-    wasm.__wbg_set_dashainfo_mahadasha_end_date(this.__wbg_ptr, arg0);
+    wasm.__wbg_set_planetdata_longitude(this.__wbg_ptr, arg0);
   }
   /**
    * @returns {number}
    */
   get planet1_mag() {
-    const ret = wasm.__wbg_get_dashainfo_antardasha_end_date(this.__wbg_ptr);
+    const ret = wasm.__wbg_get_planetdata_latitude(this.__wbg_ptr);
     return ret;
   }
   /**
    * @param {number} arg0
    */
   set planet1_mag(arg0) {
-    wasm.__wbg_set_dashainfo_antardasha_end_date(this.__wbg_ptr, arg0);
+    wasm.__wbg_set_planetdata_latitude(this.__wbg_ptr, arg0);
   }
   /**
    * @returns {number}
@@ -3774,29 +3782,27 @@ export class WarDetails {
    * @returns {number}
    */
   get planet2_long() {
-    const ret = wasm.__wbg_get_dashainfo_pratyantardasha_end_date(
-      this.__wbg_ptr,
-    );
+    const ret = wasm.__wbg_get_planetdata_distance(this.__wbg_ptr);
     return ret;
   }
   /**
    * @param {number} arg0
    */
   set planet2_long(arg0) {
-    wasm.__wbg_set_dashainfo_pratyantardasha_end_date(this.__wbg_ptr, arg0);
+    wasm.__wbg_set_planetdata_distance(this.__wbg_ptr, arg0);
   }
   /**
    * @returns {number}
    */
   get planet2_mag() {
-    const ret = wasm.__wbg_get_wardetails_planet2_mag(this.__wbg_ptr);
+    const ret = wasm.__wbg_get_planetdata_speed(this.__wbg_ptr);
     return ret;
   }
   /**
    * @param {number} arg0
    */
   set planet2_mag(arg0) {
-    wasm.__wbg_set_wardetails_planet2_mag(this.__wbg_ptr, arg0);
+    wasm.__wbg_set_planetdata_speed(this.__wbg_ptr, arg0);
   }
   /**
    * @returns {number}
@@ -4104,6 +4110,38 @@ export function calc_ut(jd_ut, planet, flags) {
 }
 
 /**
+ * Calculate full `advancedPanchanga` object matching `horo_response.json` schema.
+ * @param {number} jd
+ * @param {number} lat
+ * @param {number} lon
+ * @param {number} altitude
+ * @param {number} tz_offset
+ * @param {number} ayan_mode
+ * @returns {any}
+ */
+export function calculate_advanced_panchanga(
+  jd,
+  lat,
+  lon,
+  altitude,
+  tz_offset,
+  ayan_mode,
+) {
+  const ret = wasm.calculate_advanced_panchanga(
+    jd,
+    lat,
+    lon,
+    altitude,
+    tz_offset,
+    ayan_mode,
+  );
+  if (ret[2]) {
+    throw takeFromExternrefTable0(ret[1]);
+  }
+  return takeFromExternrefTable0(ret[0]);
+}
+
+/**
  * Calculate Sarvashtakavarga (Ashtakavarga Totals)
  * Calculate Sarvashtakavarga (Ashtakavarga Totals)
  * @param {any} planet_longs
@@ -4116,6 +4154,23 @@ export function calculate_ashtakavarga(planet_longs, ascendant) {
     throw takeFromExternrefTable0(ret[1]);
   }
   return Sarvashtakavarga.__wrap(ret[0]);
+}
+
+/**
+ * Calculate full 20-varga `chakra` object matching `horo_response.json` schema.
+ * @param {number} jd
+ * @param {number} lat
+ * @param {number} lon
+ * @param {number} altitude
+ * @param {number} ayan_mode
+ * @returns {any}
+ */
+export function calculate_chakra(jd, lat, lon, altitude, ayan_mode) {
+  const ret = wasm.calculate_chakra(jd, lat, lon, altitude, ayan_mode);
+  if (ret[2]) {
+    throw takeFromExternrefTable0(ret[1]);
+  }
+  return takeFromExternrefTable0(ret[0]);
 }
 
 /**
@@ -4216,6 +4271,39 @@ export function calculate_full_shadbala(planet_longs, jd, ascendant) {
 export function calculate_gulika(sunrise_ms, sunset_ms, weekday) {
   const ret = wasm.calculate_gulika(sunrise_ms, sunset_ms, weekday);
   return TimeInterval.__wrap(ret);
+}
+
+/**
+ * Calculate full combined horoscope response (`{ chakra, advancedPanchanga }`)
+ * matching `horo_response.json`.
+ * @param {number} jd
+ * @param {number} lat
+ * @param {number} lon
+ * @param {number} altitude
+ * @param {number} tz_offset
+ * @param {number} ayan_mode
+ * @returns {any}
+ */
+export function calculate_horoscope_response(
+  jd,
+  lat,
+  lon,
+  altitude,
+  tz_offset,
+  ayan_mode,
+) {
+  const ret = wasm.calculate_horoscope_response(
+    jd,
+    lat,
+    lon,
+    altitude,
+    tz_offset,
+    ayan_mode,
+  );
+  if (ret[2]) {
+    throw takeFromExternrefTable0(ret[1]);
+  }
+  return takeFromExternrefTable0(ret[0]);
 }
 
 /**
@@ -4828,6 +4916,11 @@ export function __wbg___wbindgen_is_object_ce774f3490692386(arg0) {
   return ret;
 }
 
+export function __wbg___wbindgen_is_string_704ef9c8fc131030(arg0) {
+  const ret = typeof arg0 === "string";
+  return ret;
+}
+
 export function __wbg___wbindgen_is_undefined_f6b95eab589e0269(arg0) {
   const ret = arg0 === undefined;
   return ret;
@@ -4970,6 +5063,11 @@ export function __wbg_new_6421f6084cc5bc5a(arg0) {
   return ret;
 }
 
+export function __wbg_new_b546ae120718850e() {
+  const ret = new Map();
+  return ret;
+}
+
 export function __wbg_next_138a17bbf04e926c(arg0) {
   const ret = arg0.next;
   return ret;
@@ -4992,6 +5090,11 @@ export function __wbg_set_3f1d0b984ed272ed(arg0, arg1, arg2) {
 
 export function __wbg_set_7df433eea03a5c14(arg0, arg1, arg2) {
   arg0[arg1 >>> 0] = arg2;
+}
+
+export function __wbg_set_efaaf145b9377369(arg0, arg1, arg2) {
+  const ret = arg0.set(arg1, arg2);
+  return ret;
 }
 
 export function __wbg_swissepherror_new(arg0) {

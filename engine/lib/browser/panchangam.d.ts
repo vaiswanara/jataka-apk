@@ -6,11 +6,11 @@ export class AshtakavargaResult {
   private constructor();
   free(): void;
   [Symbol.dispose](): void;
-  readonly bindus: Int32Array;
   /**
    * Planet ID (0=Sun .. 6=Saturn)
    */
   planet_id: number;
+  readonly bindus: Int32Array;
 }
 
 /**
@@ -238,7 +238,6 @@ export class DailyPanchang {
   private constructor();
   free(): void;
   [Symbol.dispose](): void;
-  readonly planets: any;
   /**
    * Sunrise time in Unix milliseconds
    */
@@ -363,6 +362,7 @@ export class DailyPanchang {
    * Auspicious and Inauspicious time periods for the day
    */
   muhurats: DayMuhurats;
+  readonly planets: any;
 }
 
 export class DashaInfo {
@@ -642,19 +642,19 @@ export class PrastaraResult {
   private constructor();
   free(): void;
   [Symbol.dispose](): void;
-  readonly grid: Uint8Array;
   /**
    * Target Planet ID (0-6)
    */
   planet_id: number;
+  readonly grid: Uint8Array;
 }
 
 export class ReducedAshtakavarga {
   private constructor();
   free(): void;
   [Symbol.dispose](): void;
-  readonly reduced_bindus: Int32Array;
   shodaya_pinda: number;
+  readonly reduced_bindus: Int32Array;
 }
 
 export class Sarvashtakavarga {
@@ -806,9 +806,13 @@ export enum VargaType {
   D2 = 2,
   D3 = 3,
   D4 = 4,
+  D5 = 5,
+  D6 = 6,
   D7 = 7,
+  D8 = 8,
   D9 = 9,
   D10 = 10,
+  D11 = 11,
   D12 = 12,
   D16 = 16,
   D20 = 20,
@@ -886,6 +890,18 @@ export class YoginiInfo {
 export function calc_ut(jd_ut: number, planet: number, flags: number): Position;
 
 /**
+ * Calculate full `advancedPanchanga` object matching `horo_response.json` schema.
+ */
+export function calculate_advanced_panchanga(
+  jd: number,
+  lat: number,
+  lon: number,
+  altitude: number,
+  tz_offset: number,
+  ayan_mode: number,
+): any;
+
+/**
  * Calculate Sarvashtakavarga (Ashtakavarga Totals)
  * Calculate Sarvashtakavarga (Ashtakavarga Totals)
  */
@@ -893,6 +909,17 @@ export function calculate_ashtakavarga(
   planet_longs: any,
   ascendant: number,
 ): Sarvashtakavarga;
+
+/**
+ * Calculate full 20-varga `chakra` object matching `horo_response.json` schema.
+ */
+export function calculate_chakra(
+  jd: number,
+  lat: number,
+  lon: number,
+  altitude: number,
+  ayan_mode: number,
+): any;
 
 /**
  * Calculate Jaimini Chara Dasha Periods
@@ -949,6 +976,19 @@ export function calculate_gulika(
   sunset_ms: number,
   weekday: number,
 ): TimeInterval;
+
+/**
+ * Calculate full combined horoscope response (`{ chakra, advancedPanchanga }`)
+ * matching `horo_response.json`.
+ */
+export function calculate_horoscope_response(
+  jd: number,
+  lat: number,
+  lon: number,
+  altitude: number,
+  tz_offset: number,
+  ayan_mode: number,
+): any;
 
 /**
  * Calculate house system (Ascendant, MC, House Cusps)

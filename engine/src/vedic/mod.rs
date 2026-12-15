@@ -16,3 +16,6 @@ pub mod jaimini;
 pub mod ashtakavarga;
 pub mod yogas;
 pub mod special_lagnas;
+pub mod upagrahas;
+pub mod chakra;
+pub mod advanced_panchanga;

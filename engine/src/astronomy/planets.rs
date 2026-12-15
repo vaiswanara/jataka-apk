@@ -234,6 +234,60 @@ pub fn moon_longitude(jd: f64) -> f64 {
     calculate_planet(jd, swe_bindings::SE_MOON as i32)
 }
 
+/// Full 6-component ecliptic state matching `horo_response.json` body entries
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FullPosition {
+    pub longitude: f64,
+    pub latitude: f64,
+    pub distance: f64,
+    pub longitude_speed: f64,
+    pub latitude_speed: f64,
+    pub distance_speed: f64,
+}
+
+impl FullPosition {
+    pub fn zero_at_longitude(longitude: f64) -> Self {
+        Self {
+            longitude: normalize_deg(longitude),
+            latitude: 0.0,
+            distance: 0.0,
+            longitude_speed: 0.0,
+            latitude_speed: 0.0,
+            distance_speed: 0.0,
+        }
+    }
+}
+
+fn normalize_deg(deg: f64) -> f64 {
+    let mut d = deg % 360.0;
+    if d < 0.0 {
+        d += 360.0;
+    }
+    d
+}
+
+/// Calculate full sidereal 6-component position for a Swiss Ephemeris planet ID
+pub fn calc_sidereal_full_position(jd: f64, ipl: i32, ayanamsha_val: f64) -> FullPosition {
+    let mut xx = [0.0f64; 6];
+    let mut serr = [0i8; 256];
+    let iflag = (swe_bindings::SEFLG_SWIEPH | swe_bindings::SEFLG_SPEED) as i32;
+    let ret = unsafe {
+        swe_bindings::swe_calc_ut(jd, ipl, iflag, xx.as_mut_ptr(), serr.as_mut_ptr())
+    };
+    if ret < 0 {
+        ephemeris_failure();
+    }
+    FullPosition {
+        longitude: normalize_deg(xx[0] - ayanamsha_val),
+        latitude: xx[1],
+        distance: xx[2],
+        longitude_speed: xx[3],
+        latitude_speed: xx[4],
+        distance_speed: xx[5],
+    }
+}
+
 /// Calculate Moon's illumination fraction (0.0 to 1.0)
 pub fn moon_illumination(jd: f64) -> f64 {
     let flags = swiss_eph::safe::CalcFlags::new().with_swiss_ephemeris();

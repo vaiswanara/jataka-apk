@@ -4,7 +4,7 @@
 // deno-fmt-ignore-file
 // @ts-self-types="./panchangam.d.ts"
 
-// source-hash: 243e69a143d5b59e7673189193a709acd266f57a
+// source-hash: 11f1b2efd67723aec36fc8b6c7728e35d5ac66bb
 import * as wasm from "./panchangam.wasm";
 export * from "./panchangam.internal.js";
 import { __wbg_set_wasm } from "./panchangam.internal.js";

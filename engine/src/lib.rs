@@ -162,9 +162,13 @@ pub fn calculate_varga(long: f64, varga_val: i32, config: JsValue) -> Result<Var
         2 => VargaType::D2,
         3 => VargaType::D3,
         4 => VargaType::D4,
+        5 => VargaType::D5,
+        6 => VargaType::D6,
         7 => VargaType::D7,
+        8 => VargaType::D8,
         9 => VargaType::D9,
         10 => VargaType::D10,
+        11 => VargaType::D11,
         12 => VargaType::D12,
         16 => VargaType::D16,
         20 => VargaType::D20,
@@ -324,6 +328,72 @@ pub fn calculate_prastara_ashtakavarga(
         }
     }
     Ok(vedic::ashtakavarga::calculate_prastara_av(planet_id, &longs, ascendant))
+}
+
+/// Calculate full 20-varga `chakra` object matching `horo_response.json` schema.
+#[wasm_bindgen]
+pub fn calculate_chakra(
+    jd: f64,
+    lat: f64,
+    lon: f64,
+    altitude: f64,
+    ayan_mode: i32,
+) -> Result<JsValue, JsValue> {
+    let mode = astronomy::ayanamsha::AyanamshaMode::from_i32(ayan_mode);
+    let chakra = vedic::chakra::calculate_chakra_map(jd, lat, lon, altitude, mode)
+        .map_err(|e| JsValue::from_str(&e))?;
+    let serializer = serde_wasm_bindgen::Serializer::json_compatible();
+    Ok(chakra.serialize(&serializer)?)
+}
+
+/// Calculate full `advancedPanchanga` object matching `horo_response.json` schema.
+#[wasm_bindgen]
+pub fn calculate_advanced_panchanga(
+    jd: f64,
+    lat: f64,
+    lon: f64,
+    altitude: f64,
+    tz_offset: f64,
+    ayan_mode: i32,
+) -> Result<JsValue, JsValue> {
+    let mode = astronomy::ayanamsha::AyanamshaMode::from_i32(ayan_mode);
+    let data = vedic::advanced_panchanga::calculate_advanced_panchanga_data(
+        jd, lat, lon, altitude, tz_offset, mode,
+    );
+    let serializer = serde_wasm_bindgen::Serializer::json_compatible();
+    Ok(data.serialize(&serializer)?)
+}
+
+/// Calculate full combined horoscope response (`{ chakra, advancedPanchanga }`)
+/// matching `horo_response.json`.
+#[wasm_bindgen]
+pub fn calculate_horoscope_response(
+    jd: f64,
+    lat: f64,
+    lon: f64,
+    altitude: f64,
+    tz_offset: f64,
+    ayan_mode: i32,
+) -> Result<JsValue, JsValue> {
+    #[derive(Serialize)]
+    #[serde(rename_all = "camelCase")]
+    struct HoroscopeResponse {
+        chakra: alloc::collections::BTreeMap<String, vedic::chakra::VargaChartJson>,
+        advanced_panchanga: vedic::advanced_panchanga::AdvancedPanchangaJson,
+    }
+
+    let mode = astronomy::ayanamsha::AyanamshaMode::from_i32(ayan_mode);
+    let chakra = vedic::chakra::calculate_chakra_map(jd, lat, lon, altitude, mode)
+        .map_err(|e| JsValue::from_str(&e))?;
+    let advanced_panchanga = vedic::advanced_panchanga::calculate_advanced_panchanga_data(
+        jd, lat, lon, altitude, tz_offset, mode,
+    );
+    let serializer = serde_wasm_bindgen::Serializer::json_compatible();
+    Ok(HoroscopeResponse {
+        chakra,
+        advanced_panchanga,
+    }
+    .serialize(&serializer)?)
 }
 
 /// Calculate Special Lagnas (Hora, Ghati, Sree Lagna)

@@ -57,3 +57,31 @@ fn jd_to_unix_ms(jd: f64) -> f64 {
 pub fn unix_ms_to_jd(unix_ms: f64) -> f64 {
     unix_ms / 86400000.0 + 2440587.5
 }
+
+/// Calculate next sunrise JD starting from `jd_start`
+pub fn calculate_sunrise_jd(jd_start: f64, lat: f64, lon: f64, altitude: f64) -> Option<f64> {
+    let flags = RiseTransFlags::new().with_rise();
+    let geopos = GeoPos { longitude: lon, latitude: lat, altitude };
+    safe::rise_trans(jd_start, Planet::Sun, None, geopos, flags).ok()
+}
+
+/// Calculate next sunset JD starting from `jd_start`
+pub fn calculate_sunset_jd(jd_start: f64, lat: f64, lon: f64, altitude: f64) -> Option<f64> {
+    let flags = RiseTransFlags::new().with_set();
+    let geopos = GeoPos { longitude: lon, latitude: lat, altitude };
+    safe::rise_trans(jd_start, Planet::Sun, None, geopos, flags).ok()
+}
+
+/// Calculate next moonrise JD starting from `jd_start`
+pub fn calculate_moonrise_jd(jd_start: f64, lat: f64, lon: f64, altitude: f64) -> Option<f64> {
+    let flags = RiseTransFlags::new().with_rise();
+    let geopos = GeoPos { longitude: lon, latitude: lat, altitude };
+    safe::rise_trans(jd_start, Planet::Moon, None, geopos, flags).ok()
+}
+
+/// Calculate next moonset JD starting from `jd_start`
+pub fn calculate_moonset_jd(jd_start: f64, lat: f64, lon: f64, altitude: f64) -> Option<f64> {
+    let flags = RiseTransFlags::new().with_set();
+    let geopos = GeoPos { longitude: lon, latitude: lat, altitude };
+    safe::rise_trans(jd_start, Planet::Moon, None, geopos, flags).ok()
+}
