@@ -24,21 +24,21 @@ const SUPPORT_LANG_CONTENT: Record<SupportLanguage, LanguageContent> = {
   en: {
     title: "Support the Learning Journey",
     paragraphs: [
-      "In the traditional Bharatiya way of living, various modes of sustenance are described, each aligned with one's inner disposition and values.",
+      "In the Indian way of life, several paths have been prescribed for livelihood, each deeply connected to an individual’s nature and values.",
       <>
-        One among them is <strong>Amṛta Vṛtti</strong> — a way of living where one receives only what is willingly offered, without asking, expecting, or influencing others in any manner.
+        One among them is <strong>&apos;Amrutha Vruthi&apos;</strong> — a way of living where one neither expects, asks, nor compels, accepting only what is offered voluntarily. It is rooted in contentment, trust, and inner fulfillment.
       </>,
+      "Although I am not financially affluent, I have dedicated my entire time and life to teaching with the firm resolve that knowledge should never be restricted only to those who can afford it. Since 2009, I have been continuously teaching Astrology to students through Live Classes.",
+      "My primary goal is to protect people from being exploited in the name of astrology, while fostering genuine awareness, self-confidence, and courage within them. This is my main vocation and way of life.",
       <>
-        This approach is rooted in contentment (<em>santoṣa</em>), trust (<em>viśvāsa</em>), and inner sufficiency. It allows knowledge and service to flow freely, without being bound by transactions or obligations.
+        To complement this educational endeavor and make learning easier for students, I have created the <strong>e-PATA</strong> and <strong>e-JATAKA</strong> apps as a small supportive tool.
       </>,
-      <>
-        In this spirit, <strong>e-PATA and e-JYOTISHA App</strong> is created as a humble effort to make the learning of Vedic Astrology accessible to students. This platform is completely free to use, and no fee is required or expected at any stage.
-      </>,
-      "The intention is only to share knowledge, encourage reflection, and support sincere learners on their journey.",
-      "If you feel that this effort has been meaningful or beneficial to your learning, and if you wish to support it, you may do so as a voluntary offering, according to your own inner feeling.",
-      "Your contribution is not a payment, nor an obligation — it is simply an expression of goodwill.",
+      "No fee is fixed or expected here. The sole purpose of this initiative is to share true knowledge, inspire inquiry, and encourage genuine learners.",
+      "However, as a householder fulfilling my family responsibilities, your support remains the primary foundation for sustaining this flow of teaching and maintaining these technical platforms uninterruptedly. My livelihood and the continuity of this service depend entirely on the voluntary contributions of learners.",
+      "If you find this endeavor meaningful and helpful, you are welcome to contribute voluntarily in whatever way your heart permits.",
+      "It is neither a payment nor an obligation — merely a gesture of goodwill to help this lamp of knowledge illuminate many more lives.",
     ],
-    conclusion: "There is no expectation — only acceptance with gratitude.",
+    conclusion: "There is no expectation — only acceptance with deep gratitude.",
     author: "vaiswanara",
     tagline: "Offered in goodwill • Received with gratitude",
     copyUpiText: "Copy UPI Number",
@@ -46,21 +46,23 @@ const SUPPORT_LANG_CONTENT: Record<SupportLanguage, LanguageContent> = {
     copiedText: "Copied!",
   },
   kn: {
-    title: "Support the Learning Journey",
+    title: "ಜ್ಞಾನ ಯಜ್ಞದಲ್ಲಿ ಪಾಲ್ಗೊಳ್ಳಿ",
     paragraphs: [
-      "ಭಾರತೀಯ ಜೀವನ ಪದ್ಧತಿಯಲ್ಲಿ ಜೀವನೋಪಾಯಕ್ಕೆ ಹಲವು ಮಾರ್ಗಗಳನ್ನು ವಿವರಿಸಲಾಗಿದೆ. ಪ್ರತಿಯೊಂದು ಮಾರ್ಗವೂ ವ್ಯಕ್ತಿಯ ಸ್ವಭಾವ ಮತ್ತು ಮೌಲ್ಯಗಳೊಂದಿಗೆ ಸಂಬಂಧ ಹೊಂದಿದೆ.",
+      "ಭಾರತೀಯ ಜೀವನ ಪದ್ಧತಿಯಲ್ಲಿ ಜೀವನೋಪಾಯಕ್ಕಾಗಿ ಅನೇಕ ಮಾರ್ಗಗಳನ್ನು ಸೂಚಿಸಲಾಗಿದೆ. ಪ್ರತಿಯೊಂದು ಮಾರ್ಗವೂ ವ್ಯಕ್ತಿಯ ಸ್ವಭಾವ ಮತ್ತು ಮೌಲ್ಯಗಳೊಂದಿಗೆ ಬೆಸೆದುಕೊಂಡಿರುತ್ತದೆ.",
       <>
-        ಅವುಗಳಲ್ಲಿ ಒಂದು <strong>ಅಮೃತ ವೃತ್ತಿ</strong> — ಯಾವುದೇ ನಿರೀಕ್ಷೆಯಿಲ್ಲದೆ, ಕೇಳದೆ, ಒತ್ತಾಯಿಸದೆ, ಯಾರಾದರೂ ಸ್ವಯಂ ಇಚ್ಛೆಯಿಂದ ನೀಡಿದರೆ ಮಾತ್ರ ಸ್ವೀಕರಿಸುವ ಜೀವನ ವಿಧಾನ.
+        ಅವುಗಳಲ್ಲಿ ಒಂದು <strong>&apos;ಅಮೃತ ವೃತ್ತಿ&apos;</strong> — ಯಾವುದೇ ಆಸೆಯಿಲ್ಲದೆ, ಕೇಳದೆ, ಒತ್ತಾಯಿಸದೆ, ಯಾರಾದರೂ ಸ್ವಯಂಪ್ರೇರಣೆಯಿಂದ ನೀಡಿದರೆ ಮಾತ್ರ ಸ್ವೀಕರಿಸುವ ಜೀವನ ವಿಧಾನ. ಇದು ಸಂತೃಪ್ತಿ, ವಿಶ್ವಾಸ ಮತ್ತು ಆಂತರಿಕ ಪರಿಪೂರ್ಣತೆಯ ಮೇಲೆ ನಿಂತಿರುತ್ತದೆ.
       </>,
-      "ಇದು ಸಂತೃಪ್ತಿ, ವಿಶ್ವಾಸ ಮತ್ತು ಆಂತರಿಕ ಪೂರ್ಣತೆ ಮೇಲೆ ಆಧಾರಿತವಾಗಿದೆ. ಈ ವಿಧಾನದಲ್ಲಿ ಜ್ಞಾನ ಮತ್ತು ಸೇವೆ ವ್ಯವಹಾರಗಳಿಗಿಂತ ದೂರವಾಗಿ, ಸ್ವತಂತ್ರವಾಗಿ ಹರಿಯುತ್ತವೆ.",
+      "ಆರ್ಥಿಕವಾಗಿ ನಾನು ದೊಡ್ಡ ಸ್ಥಿತಿವಂತನಲ್ಲದಿದ್ದರೂ, ಜ್ಞಾನವು ಕೇವಲ ಹಣವುಳ್ಳವರಿಗೆ ಮಾತ್ರ ಸೀಮಿತವಾಗಬಾರದೆಂಬ ಸಂಕಲ್ಪದಿಂದ ನನ್ನ ಸಂಪೂರ್ಣ ಸಮಯ ಮತ್ತು ಜೀವನವನ್ನು ಈ ಬೋಧನೆಗೆ ಮುಡಿಪಾಗಿಟ್ಟಿದ್ದೇನೆ. 2009 ರಿಂದ ನಿರಂತರವಾಗಿ ಲೈವ್ ತರಗತಿಗಳ (Live Classes) ಮೂಲಕ ವಿದ್ಯಾರ್ಥಿಗಳಿಗೆ ಜ್ಯೋತಿಷ್ಯ ಶಾಸ್ತ್ರದ ಪಾಠಗಳನ್ನು ಬೋಧಿಸುತ್ತಿದ್ದೇನೆ.",
+      "ಜ್ಯೋತಿಷ್ಯ ಶಾಸ್ತ್ರದ ಹೆಸರಿನಲ್ಲಿ ವಂಚನೆಗೆ (exploitation) ಒಳಗಾಗದಂತೆ ಜನರಲ್ಲಿ ನಿಜವಾದ ಅರಿವು ಮೂಡಿಸುವುದು ಮತ್ತು ಆತ್ಮವಿಶ್ವಾಸ, ಧೈರ್ಯವನ್ನು ತುಂಬುವುದೇ ನನ್ನ ಮುಖ್ಯ ಗುರಿಯಾಗಿದೆ. ಇದೇ ನನ್ನ ಪ್ರಧಾನ ವೃತ್ತಿ ಮತ್ತು ಜೀವನ ಮಾರ್ಗ.",
       <>
-        ಈ ಭಾವದಿಂದ ಪ್ರೇರಿತವಾಗಿ <strong>e-PATA and e-JYOTISHA App</strong> ಅನ್ನು ವಿದ್ಯಾರ್ಥಿಗಳಿಗೆ ಪರಿಚಯಿಸುವ ವಿನಮ್ರ ಪ್ರಯತ್ನವಾಗಿ ರೂಪಿಸಲಾಗಿದೆ. ಈ ವೇದಿಕೆ ಸಂಪೂರ್ಣ ಉಚಿತವಾಗಿದೆ — ಯಾವುದೇ ಶುಲ್ಕವನ್ನು ನಿರೀಕ್ಷಿಸಲಾಗುವುದಿಲ್ಲ.
+        ಈ ಬೋಧನಾ ಯಜ್ಞಕ್ಕೆ ಪೂರಕವಾಗಿ, ವಿದ್ಯಾರ್ಥಿಗಳ ಕಲಿಕೆಯನ್ನು ಮತ್ತಷ್ಟು ಸುಲಭಗೊಳಿಸಲು <strong>e-PATA</strong> ಮತ್ತು <strong>e-JATAKA</strong> ಆ್ಯಪ್‌ಗಳನ್ನು ಒಂದು ಸಣ್ಣ ಸಹಾಯಕವಾಗಿ ರೂಪಿಸಿದ್ದೇನೆ.
       </>,
-      "ಮುಖ್ಯ ಉದ್ದೇಶ ಜ್ಞಾನ ಹಂಚುವುದು, ಚಿಂತನೆಗೆ ಪ್ರೇರೇಪಿಸುವುದು ಮತ್ತು ಸತ್ಯಸಂಧ ವಿದ್ಯಾರ್ಥಿಗಳನ್ನು ಉತ್ತೇಜಿಸುವುದು ಮಾತ್ರ.",
-      "ಈ ಪ್ರಯತ್ನವು ನಿಮಗೆ ಉಪಯುಕ್ತವಾಗಿದೆ ಎಂದು ನೀವು ಭಾವಿಸಿದರೆ, ಸ್ವಯಂ ಪ್ರೇರಣೆಯಿಂದ ವ್ಯಕ್ತವಾಗುವ ಸಹಾಯವನ್ನು ಕೇವಲ ಕೃತಜ್ಞತೆಯಿಂದ ಸ್ವೀಕರಿಸಲಾಗುತ್ತದೆ.",
-      "ಇದು ಪಾವತಿ ಅಲ್ಲ, ಬಾಧ್ಯತೆ ಅಲ್ಲ — ಕೇವಲ ಒಳ್ಳೆಯ ಮನಸ್ಸಿನಿಂದ ನೀಡುವ ಆದೇಶ ಮಾತ್ರ.",
+      "ಇಲ್ಲಿ ಯಾವುದೇ ಶುಲ್ಕವನ್ನು (ಫೀಸ್) ನಿಗದಿಪಡಿಸಲಾಗಿಲ್ಲ. ನಿಜವಾದ ಜ್ಞಾನವನ್ನು ಹಂಚುವುದು, ಆಲೋಚನೆಗೆ ಪ್ರೇರೇಪಿಸುವುದು ಮತ್ತು ಕಲಿಕಾರ್ಥಿಗಳನ್ನು ಪ್ರೋತ್ಸಾಹಿಸುವುದು ಮಾತ್ರ ಇದರ ಮುಖ್ಯ ಉದ್ದೇಶವಾಗಿದೆ.",
+      "ಆದರೆ, ಒಬ್ಬ ಗೃಹಸ್ಥನಾಗಿ ನನ್ನ ಕುಟುಂಬದ ಜವಾಬ್ದಾರಿಗಳನ್ನು ನಿರ್ವಹಿಸುತ್ತಲೇ, ಈ ಬೋಧನಾ ಪ್ರವಾಹವನ್ನು ಮತ್ತು ತಾಂತ್ರಿಕ ವೇದಿಕೆಗಳ ನಿರ್ವಹಣೆಯನ್ನು ನಿರಂತರವಾಗಿ ಮುಂದುವರಿಸಲು ನಿಮ್ಮ ಆದರವೇ ಮುಖ್ಯ ಆಧಾರವಾಗಿದೆ. ನನ್ನ ಜೀವನ ನಿರ್ವಹಣೆ ಮತ್ತು ಈ ಸೇವೆಯ ಮುಂದುವರಿಕೆ ಕಲಿಕಾರ್ಥಿಗಳ ಸ್ವಯಂಪ್ರೇರಿತ ಸಹಕಾರದ ಮೇಲೆಯೇ ಅವಲಂಬಿತವಾಗಿವೆ.",
+      "ಈ ಪ್ರಯತ್ನವು ನಿಮಗೆ ಉಪಯುಕ್ತವಾಗಿದೆ ಎಂದು ನೀವು ಭಾವಿಸಿದರೆ, ನಿಮ್ಮ ಹೃದಯ ಒಪ್ಪುವ ರೀತಿಯಲ್ಲಿ ಸ್ವಯಂಪ್ರೇರಿತವಾಗಿ ಸಹಕರಿಸಬಹುದು.",
+      "ಅದು ಪಾವತಿಯಲ್ಲ, ಜವಾಬ್ದಾರಿಯೂ ಅಲ್ಲ — ಈ ಜ್ಞಾನದ ದೀಪವು ಮತ್ತಷ್ಟು ಜನರಿಗೆ ಬೆಳಕು ನೀಡಲು ನೀವು ನೀಡುವ ಆಸರೆ ಮಾತ್ರ.",
     ],
-    conclusion: "ಯಾವುದೇ ನಿರೀಕ್ಷೆ ಇಲ್ಲ — ಕೇವಲ ಕೃತಜ್ಞತೆಯಿಂದ ಸ್ವೀಕಾರ ಮಾತ್ರ.",
+    conclusion: "ಯಾವುದೇ ನಿರೀಕ್ಷೆಯಿಲ್ಲ — ಕೇವಲ ಕೃತಜ್ಞತೆಯಿಂದ ಕೂಡಿದ ಸ್ವೀಕಾರ ಮಾತ್ರ.",
     author: "vaiswanara",
     tagline: "ಸದ್ಭಾವದಿಂದ ನೀಡಲಾಗಿದೆ • ಕೃತಜ್ಞತೆಯಿಂದ ಸ್ವೀಕರಿಸಲಾಗುತ್ತದೆ",
     copyUpiText: "Copy UPI Number",
@@ -68,21 +70,23 @@ const SUPPORT_LANG_CONTENT: Record<SupportLanguage, LanguageContent> = {
     copiedText: "Copied!",
   },
   te: {
-    title: "Support the Learning Journey",
+    title: "జ్ఞాన యజ్ఞంలో భాగస్వామ్యం",
     paragraphs: [
-      "భారతీయ జీవన విధానంలో జీవనోపాధికి అనేక విధానాలు చెప్పబడ్డాయి. ప్రతి విధానం వ్యక్తి స్వభావం, విలువలతో అనుసంధానమై ఉంటుంది.",
+      "భారతీయ జీవన విధానంలో జీవనోపాధికి అనేక మార్గాలు సూచించబడ్డాయి. ప్రతి మార్గం వ్యక్తి స్వభావం, విలువలతో ముడిపడి ఉంటుంది.",
       <>
-        వాటిలో ఒకటి <strong>అమృత వృత్తి</strong> — ఎటువంటి ఆశ లేకుండా, అడగకుండా, ఒత్తిడి చేయకుండా, ఎవరు స్వచ్ఛందంగా ఇస్తే మాత్రమే స్వీకరించే జీవన విధానం.
+        వాటిలో ఒకటి <strong>&apos;అమృత వృత్తి&apos;</strong> — ఎటువంటి ఆశ లేకుండా, అడగకుండా, ఒత్తిడి చేయకుండా, ఎవరైనా స్వచ్ఛందంగా ఇస్తే మాత్రమే స్వీకరించే జీవన విధానం. ఇది సంతృప్తి, విశ్వాసం మరియు అంతరపూర్ణత మీద ఆధారపడి ఉంటుంది.
       </>,
-      "ఇది సంతోషం (సంతృప్తి), విశ్వాసం, మరియు అంతరపూర్ణత మీద ఆధారపడింది. ఈ విధానంలో జ్ఞానం మరియు సేవ లావాదేవీలకు అతీతంగా, స్వేచ్ఛగా ప్రవహిస్తాయి.",
+      "ఆర్థికంగా నేను పెద్ద స్థితిమంతుడిని కాకపోయినా, జ్ఞానం కేవలం డబ్బున్న వారికే పరిమితం కాకూడదనే సంకల్పంతో నా పూర్తి సమయాన్ని, జీవనాన్ని ఈ బోధనకే అంకితం చేశాను. 2009 నుండి నిరంతరాయంగా లైవ్ తరగతుల (Live Classes) ద్వారా విద్యార్థులకు జ్యోతిష్య శాస్త్ర పాఠాలు బోధిస్తున్నాను.",
+      "జ్యోతిషశాస్త్రం పేరుతో వంచనకు (exploitation) గురికాకుండా వారిలో నిజమైన అవగాహన పెంచడం మరియు ఆత్మవిశ్వాసాన్ని, ధైర్యాన్ని నింపడమే నా ప్రధాన లక్ష్యం. ఇదే నా ప్రధాన వృత్తి మరియు జీవన మార్గం.",
       <>
-        ఈ భావంతో ప్రేరణ పొంది <strong>e-PATA and e-JYOTISHA App</strong> ను విద్యార్థులకు అందుబాటులోకి తీసుకురావడానికి ఒక వినమ్ర ప్రయత్నంగా రూపొందించాను. ఈ వేదిక పూర్తిగా ఉచితం — ఎటువంటి ఫీజు ఆశించబడదు.
+        ఈ బోధనా యజ్ఞానికి తోడ్పాటుగా, విద్యార్థుల అభ్యాసాన్ని మరింత సులభతరం చేయడానికి <strong>e-PATA</strong> మరియు <strong>e-JATAKA</strong> యాప్‌లను ఒక చిన్న సహాయకారిగా రూపొందించాను.
       </>,
-      "ప్రధాన ఉద్దేశ్యం జ్ఞానం పంచడం, ఆలోచనకు ప్రేరేపించడం, మరియు నిజమైన అభ్యాసకులను ప్రోత్సహించడం మాత్రమే.",
-      "ఈ ప్రయత్నం మీకు ఉపయుక్తమైందని మీరు భావిస్తే, మీ హృదయం అనుమతించిన విధంగా స్వచ్ఛందంగా సహకారం అందించవచ్చు.",
-      "అది చెల్లింపు కాదు, బాధ్యత కాదు — కేవలం సదుద్దేశంతో చేసే ఒక అర్పణ మాత్రమే.",
+      "ఇక్కడ ఎటువంటి రుసుము (ఫీజు) నిర్ణయించబడలేదు. నిజమైన జ్ఞానాన్ని పంచడం, ఆలోచనను ప్రేరేపించడం మరియు అభ్యాసకులను ప్రోత్సహించడం మాత్రమే దీని ప్రధాన ఉద్దేశ్యం.",
+      "అయితే, ఒక గృహస్థుడిగా నా కుటుంబ బాధ్యతలను నిర్వర్తిస్తూనే, ఈ బోధనా ప్రవాహాన్ని మరియు సాంకేతిక వేదికల నిర్వహణను నిరంతరాయంగా కొనసాగించడానికి మీ ఆదరణే ప్రధాన ఆధారం. నా జీవన గమనం, ఈ సేవా కొనసాగింపు అభ్యాసకుల స్వచ్ఛంద సహకారం మీదే ఆధారపడి ఉన్నాయి.",
+      "ఈ ప్రయత్నం మీకు ఉపయుక్తమైందని మీరు భావిస్తే, మీ హృదయం అనుమతించిన విధంగా స్వచ్ఛందంగా సహకరించవచ్చు.",
+      "అది చెల్లింపు కాదు, బాధ్యత అంతకన్నా కాదు — ఈ జ్ఞాన దీపం మరింత మందికి వెలుగునివ్వడానికి మీరు అందించే ఆసరా మాత్రమే.",
     ],
-    conclusion: "ఎటువంటి నిరీక్షణ లేదు — కేవలం కృతజ్ఞతతో స్వీకారం మాత్రమే.",
+    conclusion: "ఎటువంటి నిరీక్షణ లేదు — కేవలం కృతజ్ఞతతో కూడిన స్వీకారం మాత్రమే.",
     author: "vaiswanara",
     tagline: "సదుద్దేశంతో సమర్పణ • కృతజ్ఞతతో స్వీకారం",
     copyUpiText: "Copy UPI Number",
@@ -102,7 +106,7 @@ export default function SupportPage({
     try {
       const saved = localStorage.getItem("ejataka-support-lang");
       if (saved === "en" || saved === "kn" || saved === "te") return saved;
-    } catch {}
+    } catch { }
     return "en";
   });
 
@@ -112,7 +116,7 @@ export default function SupportPage({
     setLang(newLang);
     try {
       localStorage.setItem("ejataka-support-lang", newLang);
-    } catch {}
+    } catch { }
   };
 
   const handleCopy = async (text: string, field: "upi" | "acc") => {
