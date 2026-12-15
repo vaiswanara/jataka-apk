@@ -6,6 +6,10 @@
 
 ## 2026-12-15
 
+### 14:19 IST — [Added] Saved Profile Picker in Advanced Jataka Controls Bar
+- **Files:** `apps/web/src/components/AdvancedSuitePage.tsx`
+- **Change:** Added a `Saved Profile` dropdown to the primary controls bar in Advanced Jataka that loads Date, Time, Place, Latitude, Longitude, Altitude, and Timezone Offset (respecting manual coordinates/offset when saved), auto-syncs on `PROFILES_CHANGE_EVENT`, and includes the profile's name in generated AI prompts.
+
 ### 14:06 IST — [Fixed] Core Web Vitals: Improved INP Responsiveness on Section Switch, Jataka Toggle & Muhurtha Apply
 - **Files:** `apps/web/src/App.tsx`, `apps/web/src/components/JatakaPage.tsx`, `apps/web/src/components/SunriseMuhurthaFinder.tsx`
 - **Change:** Wrapped `e-Jataka`/`e-PATA` section switches, page navigation, and Jataka Natal/Transit mode toggles in React `startTransition`, and deferred `rerunReportWithConditions` to after the next paint when closing the Muhurtha Finder temporary conditions dialog so click feedback renders immediately.

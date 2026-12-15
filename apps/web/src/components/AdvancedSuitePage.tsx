@@ -3,7 +3,7 @@ import { Download, Copy, Check, RefreshCw, MapPin, ChevronDown, ChevronUp, Exter
 import { cityByKey } from "../engine/cities";
 import { birthUtcOffsetHours } from "../lib/format";
 import { readAppSettings, formatPlanetName, formatPlanetShortName } from "../lib/settings";
-import { readBirthProfiles, type BirthProfile } from "../lib/profiles";
+import { readBirthProfiles, PROFILES_CHANGE_EVENT, type BirthProfile } from "../lib/profiles";
 import type { RashiChartPosition } from "../lib/jataka";
 import MapLocationModal from "./MapLocationModal";
 import AdvancedJatakaHelpModal from "./AdvancedJatakaHelpModal";
@@ -173,17 +173,74 @@ export default function AdvancedSuitePage() {
     ephemeris: false,
     outerPlanets: false,
   });
-  const [savedProfiles] = useState<BirthProfile[]>(() => {
+  const [savedProfiles, setSavedProfiles] = useState<BirthProfile[]>(() => {
     try {
       return readBirthProfiles();
     } catch {
       return [];
     }
   });
+  const [activeProfileId, setActiveProfileId] = useState<string>("");
+  const [manualPlaceLabel, setManualPlaceLabel] = useState<string>("");
   const [partnerProfileId, setPartnerProfileId] = useState<string>("");
   const [copiedAi, setCopiedAi] = useState<boolean>(false);
   const [openedAiTarget, setOpenedAiTarget] = useState<string>("");
   const [copied, setCopied] = useState<boolean>(false);
+
+  useEffect(() => {
+    const syncProfiles = () => {
+      try {
+        setSavedProfiles(readBirthProfiles());
+      } catch {
+        // ignore storage errors
+      }
+    };
+    window.addEventListener(PROFILES_CHANGE_EVENT, syncProfiles);
+    return () => window.removeEventListener(PROFILES_CHANGE_EVENT, syncProfiles);
+  }, []);
+
+  const activeProfile = useMemo(
+    () => savedProfiles.find((pr) => pr.id === activeProfileId),
+    [savedProfiles, activeProfileId],
+  );
+
+  const displayPlaceName = manualPlaceLabel || currentCity.name;
+
+  const handleSelectSavedProfile = (profileId: string) => {
+    setActiveProfileId(profileId);
+    if (!profileId) {
+      setManualPlaceLabel("");
+      return;
+    }
+    const profile = savedProfiles.find((pr) => pr.id === profileId);
+    if (!profile) return;
+
+    const pCity = cityByKey(profile.cityKey || "hyderabad");
+    const pLat =
+      profile.manualCoords && typeof profile.latitude === "number"
+        ? profile.latitude
+        : pCity.latitude;
+    const pLon =
+      profile.manualCoords && typeof profile.longitude === "number"
+        ? profile.longitude
+        : pCity.longitude;
+    const pAlt = pCity.altitude ?? 0;
+    const pTime = profile.time || "12:00";
+    const useManualTz = profile.manualCoords && typeof profile.timezoneOffset === "number";
+    const pTz = useManualTz
+      ? (profile.timezoneOffset as number)
+      : resolveTzOffset(profile.date, pTime, pCity.timeZone || "Asia/Kolkata", 5.5);
+
+    setDate(profile.date);
+    setTime(pTime);
+    setSelectedCityKey(pCity.key);
+    setLat(pLat);
+    setLon(pLon);
+    setAltitude(pAlt);
+    setTzManuallyEdited(Boolean(useManualTz));
+    setTzOffset(pTz);
+    setManualPlaceLabel(profile.manualCoords && profile.placeName ? profile.placeName : "");
+  };
 
   useEffect(() => {
     if (tzManuallyEdited) return;
@@ -199,6 +256,8 @@ export default function AdvancedSuitePage() {
     setAltitude(city.altitude ?? 0);
     setTzManuallyEdited(false);
     setTzOffset(resolveTzOffset(date, time, city.timeZone || "Asia/Kolkata", tzOffset));
+    setManualPlaceLabel("");
+    setActiveProfileId("");
     setIsMapModalOpen(false);
   };
 
@@ -270,12 +329,13 @@ export default function AdvancedSuitePage() {
       {
         date,
         time,
-        place: currentCity.name,
+        place: displayPlaceName,
         lat,
         lon,
         altitude,
         tzOffset,
         ayanLabel,
+        label: activeProfile?.name,
       },
       aiMode,
       {
@@ -291,7 +351,8 @@ export default function AdvancedSuitePage() {
     data,
     date,
     time,
-    currentCity.name,
+    displayPlaceName,
+    activeProfile?.name,
     lat,
     lon,
     altitude,
@@ -378,6 +439,8 @@ export default function AdvancedSuitePage() {
             type="button"
             className="adv-btn"
             onClick={() => {
+              setActiveProfileId("");
+              setManualPlaceLabel("");
               setDate(todayIso());
               setTime(nowTime());
             }}
@@ -399,12 +462,42 @@ export default function AdvancedSuitePage() {
       <div className="adv-suite-card adv-suite-controls-wrap">
         <div className="adv-suite-controls adv-suite-controls-primary">
           <div className="adv-field">
+            <label>Saved Profile</label>
+            <select
+              value={activeProfileId}
+              onChange={(e) => handleSelectSavedProfile(e.target.value)}
+              title="Load birth details from a saved profile"
+            >
+              <option value="">— Manual / Custom —</option>
+              {savedProfiles.map((pr) => (
+                <option key={pr.id} value={pr.id}>
+                  {pr.name} ({pr.date})
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="adv-field">
             <label>Date</label>
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+            <input
+              type="date"
+              value={date}
+              onChange={(e) => {
+                setActiveProfileId("");
+                setDate(e.target.value);
+              }}
+            />
           </div>
           <div className="adv-field">
             <label>Time (24-hr)</label>
-            <input type="time" step={1} value={time} onChange={(e) => setTime(e.target.value)} />
+            <input
+              type="time"
+              step={1}
+              value={time}
+              onChange={(e) => {
+                setActiveProfileId("");
+                setTime(e.target.value);
+              }}
+            />
           </div>
           <div className="adv-field">
             <label>Place (Open Maps)</label>
@@ -415,7 +508,7 @@ export default function AdvancedSuitePage() {
               title="Search location on Open Maps"
             >
               <MapPin size={14} />
-              <span className="adv-map-btn-label">{currentCity.name}</span>
+              <span className="adv-map-btn-label">{displayPlaceName}</span>
             </button>
           </div>
           <div className="adv-field adv-field-toggle">
