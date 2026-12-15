@@ -22,6 +22,7 @@ import "./styles/navigation.css";
 import "./styles/dailyPanchanga.css";
 
 const JatakaPage = lazy(() => import("./components/JatakaPage"));
+const AdvancedSuitePage = lazy(() => import("./components/AdvancedSuitePage"));
 const MarriageMatchingPage = lazy(() => import("./components/MarriageMatchingPage"));
 const MatrimonyBookPage = lazy(() => import("./components/MatrimonyBookPage"));
 const MatchFinderPage = lazy(() => import("./components/MatchFinderPage"));
@@ -98,6 +99,7 @@ function getInitialActivePage(): AppPageId {
       p === "profiles" ||
       p === "book" ||
       p === "panchanga" ||
+      p === "advanced-suite" ||
       p === "sankalpa" ||
       p === "astroclock" ||
       p === "clock" ||
@@ -723,6 +725,8 @@ export default function App() {
           {activePage === "student-learning" && <StudentLearningPage />}
           {activePage === "chart-practice" && <StudentLearningPage practice />}
           {activePage === "dasha-gochara-lab" && <DashaGocharaLab />}
+          {activePage === "advanced-suite" && <AdvancedSuitePage />}
+
           {activePage === "jataka-analyzer" && (
             <JatakaAnalyzerPage
               onOpenRuleStudio={() => {

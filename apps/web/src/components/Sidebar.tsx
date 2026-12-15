@@ -7,7 +7,7 @@ import { DASHA_GOCHARA_FINDER_TITLE, getPageSection, PLANET_PLACEMENT_FINDER_TIT
 import { isPageEnabled, usePageVisibility } from "../lib/pageVisibility";
 import NavigationSectionSwitch, { type NavigationSectionProps } from "./NavigationSectionSwitch";
 
-export type AppPageId = "home" | "jataka" | "epata" | "live-classes" | "tools" | "research" | "matching" | "matrimony-book" | "match-finder" | "profiles" | "panchanga" | "sankalpa" | "astroclock" | "muhurtha" | "finder" | "muhurtha-finder" | "settings" | "about" | "support" | "privacy" | "messages" | "prashna" | "terminal" | "astrology-fundamentals" | "student-learning" | "chart-practice" | "dasha-gochara-lab" | "jataka-analyzer" | "rule-studio" | "birth-death";
+export type AppPageId = "home" | "jataka" | "advanced-suite" | "epata" | "live-classes" | "tools" | "research" | "matching" | "matrimony-book" | "match-finder" | "profiles" | "panchanga" | "sankalpa" | "astroclock" | "muhurtha" | "finder" | "muhurtha-finder" | "settings" | "about" | "support" | "privacy" | "messages" | "prashna" | "terminal" | "astrology-fundamentals" | "student-learning" | "chart-practice" | "dasha-gochara-lab" | "jataka-analyzer" | "rule-studio" | "birth-death";
 
 export interface PageMenuItem {
   id: AppPageId;
@@ -238,6 +238,13 @@ export const APP_PAGES: PageMenuItem[] = [
     title: "Jataka",
     description: "Horoscope & Divisional Charts",
     icon: <SunIcon />,
+  },
+  {
+    id: "advanced-suite",
+    title: "Advanced Jataka",
+    description: "20-Varga, Upagrahas, Hora & JSON",
+    icon: <Sparkles size={18} aria-hidden="true" />,
+    badge: "NEW",
   },
   {
     id: "matching",

@@ -711,6 +711,8 @@
   justify-content: center;
   position: relative;
   overflow: hidden;
+  min-width: 0;
+  min-height: 0;
   box-sizing: border-box;
 }
 
@@ -861,24 +863,67 @@
   justify-self: center;
 }
 
-/* 7+ Planets in cell (rare): 3 columns */
-.kundali-cell[data-count="7"] .cell-occupants,
-.kundali-cell[data-count="8"] .cell-occupants,
-.kundali-cell[data-count="9"] .cell-occupants {
+/* 7+ Planets in cell: wrap neatly into 3 columns without stretching the house */
+.kundali-cell.count-many .cell-occupants {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: center;
   justify-items: center;
   align-content: center;
   gap: 2px 2px;
+  padding: 2px;
+}
+
+.kundali-cell.count-many .planet-chip {
+  font-size: 0.72rem;
+  line-height: 1.1;
+  justify-content: center;
+  text-align: center;
+}
+
+/* 10-12 planets: tighter 3-column fill */
+.kundali-cell[data-count="10"] .cell-occupants,
+.kundali-cell[data-count="11"] .cell-occupants,
+.kundali-cell[data-count="12"] .cell-occupants {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px 2px;
+}
+
+.kundali-cell[data-count="10"] .planet-chip,
+.kundali-cell[data-count="11"] .planet-chip,
+.kundali-cell[data-count="12"] .planet-chip {
+  font-size: 0.66rem;
+}
+
+/* 13+ planets (e.g. D2 with overlays): compact 3-4 column fill inside square cell */
+.kundali-cell.count-many:not([data-count="5"]):not([data-count="6"]):not([data-count="7"]):not([data-count="8"]):not([data-count="9"]):not([data-count="10"]):not([data-count="11"]):not([data-count="12"]) .cell-occupants {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  padding: 1px;
+}
+
+.kundali-cell.count-many:not([data-count="5"]):not([data-count="6"]):not([data-count="7"]):not([data-count="8"]):not([data-count="9"]):not([data-count="10"]):not([data-count="11"]):not([data-count="12"]) .planet-chip {
+  font-size: 0.6rem;
+  line-height: 1.05;
+}
+
+/* Keep 5 & 6 planets in 2 columns (overrides count-many 3-column default) */
+.kundali-cell[data-count="5"] .cell-occupants,
+.kundali-cell[data-count="6"] .cell-occupants {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 6px;
+  padding: 2px 3px;
+}
+
+.kundali-cell[data-count="5"] .planet-chip,
+.kundali-cell[data-count="6"] .planet-chip {
+  font-size: 0.85rem;
 }
 
 .kundali-cell[data-count="7"] .planet-chip,
 .kundali-cell[data-count="8"] .planet-chip,
 .kundali-cell[data-count="9"] .planet-chip {
   font-size: 0.74rem;
-  justify-content: center;
-  text-align: center;
 }
 
 .planet-chip {

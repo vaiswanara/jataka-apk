@@ -4,7 +4,29 @@
 
 ---
 
+## 2026-12-15
+
+### 13:22 IST — [Added] Multilingual Help Guide Popup (English / Kannada / Telugu) in Advanced Jataka
+- **Files:** `apps/web/src/components/AdvancedJatakaHelpModal.tsx`, `apps/web/src/components/AdvancedSuitePage.tsx`, `apps/web/src/styles/advancedSuite.css`
+- **Change:** Added a compact `Help` button before the `Now` button in the Advanced Jataka header opening a responsive popup modal with `English`, `ಕನ್ನಡ (Kannada)`, and `తెలుగు (Telugu)` tabs covering every feature, tab, AI prompt builder option, and pro tips.
+
+### 13:12 IST — [Added] Expanded AI Prompt Builder in Advanced Jataka with Full Customization
+- **Files:** `apps/web/src/lib/horoscopeSuite.ts`, `apps/web/src/components/AdvancedSuitePage.tsx`, `apps/web/src/styles/advancedSuite.css`
+- **Change:** Added response language/tone selector (`English`, `Telugu`, `Kannada`, `Hindi`, `Simple Layman`), detail level (`Short`/`Standard`/`Deep`), mode-specific focus topic presets, section toggles (`Vargas`, `Vargottama`, `Upagrahas`, `Ephemeris`, `Outer Planets`), saved-profile Dual-Profile picker for `Match` mode, custom question textarea, token/word/char stats badge, `.md` download, and one-click `Copy & Open` buttons for ChatGPT, Gemini, and Claude.
+
+### 12:59 IST — [Added] Compact AI Prompt Export (Jataka / Match / Muhurtha) in Advanced Jataka
+- **Files:** `apps/web/src/lib/horoscopeSuite.ts`, `apps/web/src/components/AdvancedSuitePage.tsx`
+- **Change:** Added `formatSuiteAiPrompt` and a `Compact AI Prompt Export` card in the `JSON Export & AI Payload` tab with `Jataka`, `Match`, and `Muhurtha` mode toggles, live preview, and one-click `Copy AI Prompt`.
+
 ## 2026-12-14
+
+### 17:31 IST — [Modified] Revised Support Page Content in Telugu, Kannada & English (Added 2009 Live Classes & Awareness Mission)
+- **Files:** `apps/web/src/components/SupportPage.tsx`
+- **Change:** Updated `en`, `kn`, and `te` text in `SUPPORT_LANG_CONTENT` with the latest revision covering continuous Live Classes since 2009, preventing exploitation through genuine awareness, and positioning `e-PATA` and `e-JATAKA` as supportive learning tools.
+
+### 17:19 IST — [Modified] Updated Support Page Content in Telugu, Kannada & English
+- **Files:** `apps/web/src/components/SupportPage.tsx`
+- **Change:** Replaced the `en`, `kn`, and `te` headings, paragraphs, and conclusion text in `SUPPORT_LANG_CONTENT` with the revised Amrutha Vruthi content referencing `e-PATA` and `e-JATAKA`.
 
 ### 11:09 IST — [Added] Custom Conditions Support for Bride & Groom Specific Rules Tabs in Match Finder
 - **Files:** `apps/web/src/components/MatchFinderPage.tsx`
