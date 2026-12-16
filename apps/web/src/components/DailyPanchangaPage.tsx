@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
-import { cityByKey } from "../engine/cities";
+import { cityByKey, getAllCities } from "../engine/cities";
 import {
   computeBirthPanchanga,
   type AyanamshaMode,
@@ -30,6 +30,9 @@ import {
 } from "../lib/dailyStrength";
 import SankalpaModal from "./SankalpaModal";
 import PanchangaLearningTool from "./PanchangaLearningTool";
+import SandhyaKalaTab from "./SandhyaKalaTab";
+
+export type DailyPanchangaTab = "panchanga" | "sandhya";
 
 interface DailyPanchangaPageProps {
   theme: "light" | "dark";
@@ -37,17 +40,26 @@ interface DailyPanchangaPageProps {
   onOpenSidebar?: () => void;
   onNavigatePage?: (page: any) => void;
   initialOpenSankalpa?: boolean;
+  initialTab?: DailyPanchangaTab;
 }
 
 export default function DailyPanchangaPage({
   theme,
   onNavigatePage,
   initialOpenSankalpa = false,
+  initialTab = "panchanga",
 }: DailyPanchangaPageProps) {
   // Read application settings (default city and ayanamsha from Settings > General)
   const settings = readAppSettings();
   const ayanamsha: AyanamshaMode = (settings.ayanamsha as AyanamshaMode) || 1;
-  const city = cityByKey(settings.defaultCityKey);
+  const allCities = useMemo(() => getAllCities(), []);
+  const [selectedCityKey, setSelectedCityKey] = useState<string>(() => settings.defaultCityKey);
+  const city = useMemo(() => cityByKey(selectedCityKey), [selectedCityKey]);
+  const [activeTab, setActiveTab] = useState<DailyPanchangaTab>(initialTab);
+
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
 
   // Initial date & time from city's timezone
   const initialLocal = useMemo(() => nowLocal(city.timeZone), [city.timeZone]);
@@ -286,6 +298,28 @@ export default function DailyPanchangaPage({
             </div>
           )}
 
+          {/* Tab Switcher: Panchanga | Sandhya Kala */}
+          <div className="dp-tabs-bar" role="tablist" aria-label="Daily Panchanga Sections">
+            <button
+              type="button"
+              role="tab"
+              className="dp-tab-btn"
+              aria-selected={activeTab === "panchanga"}
+              onClick={() => setActiveTab("panchanga")}
+            >
+              Panchanga
+            </button>
+            <button
+              type="button"
+              role="tab"
+              className="dp-tab-btn"
+              aria-selected={activeTab === "sandhya"}
+              onClick={() => setActiveTab("sandhya")}
+            >
+              Sandhya Kala
+            </button>
+          </div>
+
           {/* 1. Date & Refresh Controls Card */}
           <section
             className="panchanga-controls-card"
@@ -334,7 +368,15 @@ export default function DailyPanchangaPage({
             </div>
           </section>
 
-          {panchang && (
+          {activeTab === "sandhya" ? (
+            <SandhyaKalaTab
+              dateStr={dateStr}
+              city={city}
+              allCities={allCities}
+              onSelectCityKey={setSelectedCityKey}
+            />
+          ) : (
+            panchang && (
             <>
               {/* 2. Panchanga Details Card (Collapsible) */}
               <section
@@ -846,7 +888,7 @@ export default function DailyPanchangaPage({
               </section>
               {context && <PanchangaLearningTool context={context} />}
             </>
-          )}
+          ))}
         </div>
       </main>
 
@@ -856,9 +898,6 @@ export default function DailyPanchangaPage({
           isOpen={sankalpaModalOpen}
           onClose={() => {
             setSankalpaModalOpen(false);
-            if (initialOpenSankalpa && onNavigatePage) {
-              onNavigatePage("panchanga");
-            }
           }}
           dateStr={dateStr}
           timeStr={timeStr}

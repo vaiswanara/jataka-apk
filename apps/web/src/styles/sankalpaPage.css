@@ -555,6 +555,29 @@
   border-right: 1px solid var(--skp-border);
 }
 
+.skp-approx-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.skp-approx-info-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--skp-text-muted);
+  cursor: pointer;
+}
+
+.skp-approx-info-btn:hover,
+.skp-approx-info-btn[aria-expanded="true"] {
+  color: var(--skp-indigo);
+}
+
 .skp-approx-sub {
   font-size: 11.5px;
   font-weight: 500;
@@ -1017,6 +1040,100 @@
   margin-top: 0.85rem;
   font-size: 13.5px;
   color: var(--skp-text-muted);
+}
+
+/* Integrated Tab Bar & Sandhya Kala Tab inside Daily Panchanga */
+[data-theme="light"] .daily-panchanga-main:has(.skp-tab-surface) {
+  background: #ffffff;
+}
+
+.daily-panchanga-main {
+  padding: 0.65rem 0.9rem 5rem;
+}
+
+.daily-panchanga-content-container {
+  gap: 0.65rem;
+}
+
+.daily-panchanga-content-container .panchanga-controls-card {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  border-radius: 0;
+}
+
+@media (min-width: 768px) {
+  .daily-panchanga-content-container:has(.skp-tab-surface) {
+    max-width: 820px;
+  }
+}
+
+.dp-tabs-bar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.3rem;
+  padding: 0.25rem;
+  border-radius: 10px;
+  background: var(--bg-surface, #f1f5f9);
+  border: 1px solid var(--border-color, #e2e8f0);
+}
+
+[data-theme="dark"] .dp-tabs-bar {
+  background: #1a1f2b;
+  border-color: #2c3446;
+}
+
+.dp-tab-btn {
+  appearance: none;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-secondary, #475569);
+  padding: 0.38rem 0.65rem;
+  min-height: 34px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+[data-theme="dark"] .dp-tab-btn {
+  color: #94a3b8;
+}
+
+.dp-tab-btn[aria-selected="true"] {
+  background: #ffffff;
+  color: #b45309;
+  border-color: #e2e8f0;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+[data-theme="dark"] .dp-tab-btn[aria-selected="true"] {
+  background: #252c3d;
+  color: #f59e0b;
+  border-color: #364057;
+}
+
+.skp-tab-surface {
+  padding: 0 0 1.25rem;
+}
+
+.skp-tab-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid var(--skp-border);
+}
+
+.skp-tab-surface .skp-section {
+  padding: 0.75rem 0;
+}
+
+.skp-tab-surface .skp-section-header {
+  margin-bottom: 0.6rem;
 }
 
 .skp-sr-only {

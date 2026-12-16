@@ -5,9 +5,10 @@
 ---
 
 ## 2026-12-16
-### 21:25 IST — [Added] Dedicated Sankalpa & Sandhya kala Page
+
+### 21:25 IST — [Added] Sandhya kala Tab in Daily Panchanga Page
 - **Files:** `apps/web/src/components/SankalpaPage.tsx`, `apps/web/src/lib/nityaKarma.ts`, `apps/web/src/lib/nityaKarmaCopy.ts`, `apps/web/src/styles/sankalpaPage.css`, `apps/web/src/engine/panchangam.ts`, `apps/web/src/App.tsx`, `apps/web/src/lib/settings.ts`, `apps/web/tests/nityaKarma.test.mjs`, `Nitya_Karma_Kala_Reference.md`
-- **Change:** Converted the Sankalpa sidebar item into a dedicated responsive **Sankalpa & Sandhya kala** page with Date & Location, Sankalpa summary (opening the preserved `SankalpaModal` on demand), Solar & Day Details, Trikala Sandhyavandana, 9 Nitya Karma Kalas, Standard/Vedic time formats, English/Kannada/Telugu translations, and scriptural references.
+- **Change:** Added Sandhya kala Tab in Daily Panchanga Page with Date & Location, Sankalpa summary (opening the preserved `SankalpaModal` on demand), Solar & Day Details, Trikala Sandhyavandana, 9 Nitya Karma Kalas, Standard/Vedic time formats, English/Kannada/Telugu translations, and scriptural references.
 
 ## 2026-12-15
 
