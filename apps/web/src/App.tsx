@@ -27,6 +27,7 @@ const MarriageMatchingPage = lazy(() => import("./components/MarriageMatchingPag
 const MatrimonyBookPage = lazy(() => import("./components/MatrimonyBookPage"));
 const MatchFinderPage = lazy(() => import("./components/MatchFinderPage"));
 const DailyPanchangaPage = lazy(() => import("./components/DailyPanchangaPage"));
+const SankalpaPage = lazy(() => import("./components/SankalpaPage"));
 const AstroClockPage = lazy(() => import("./components/AstroClockPage"));
 const MuhurthaView = lazy(() => import("./components/MuhurthaView"));
 const SunriseMuhurthaFinder = lazy(() => import("./components/SunriseMuhurthaFinder"));
@@ -633,14 +634,24 @@ export default function App() {
             />
           )}
 
-          {(activePage === "panchanga" || activePage === "sankalpa") && (
+          {activePage === "panchanga" && (
             <DailyPanchangaPage
-              key={activePage}
+              key="panchanga"
               theme={theme}
               onToggleTheme={toggleTheme}
               onOpenSidebar={handleOpenSidebar}
               onNavigatePage={handleSelectPage}
-              initialOpenSankalpa={activePage === "sankalpa"}
+            />
+          )}
+
+          {activePage === "sankalpa" && (
+            <SankalpaPage
+              key="sankalpa"
+              theme={theme}
+              onToggleTheme={toggleTheme}
+              onOpenSidebar={handleOpenSidebar}
+              onNavigatePage={handleSelectPage}
+              initialOpenSankalpa
             />
           )}
 

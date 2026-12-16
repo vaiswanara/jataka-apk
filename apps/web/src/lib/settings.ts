@@ -61,7 +61,7 @@ export const LANDING_PAGE_OPTIONS: { value: LandingPageId; label: string }[] = [
   { value: "matching", label: "e-Match (Marriage Matching)" },
   { value: "profiles", label: "e-Profiles (Saved Profiles)" },
   { value: "panchanga", label: "e-Panchanga (Daily Panchanga)" },
-  { value: "sankalpa", label: "e-Sankalpa (Sankalpa Popup)" },
+  { value: "sankalpa", label: "Sankalpa & Nitya Karma" },
   { value: "astroclock", label: "e-Clock (Astro Clock)" },
   { value: "muhurtha", label: "Muhurtha Analyzer Dashboard" },
   { value: "finder", label: "Muhurtha Analyzer" },

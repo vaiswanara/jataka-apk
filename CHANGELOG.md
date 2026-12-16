@@ -4,7 +4,20 @@
 
 ---
 
+## 2026-12-16
+### 21:25 IST — [Added] Dedicated Sankalpa & Sandhya kala Page
+- **Files:** `apps/web/src/components/SankalpaPage.tsx`, `apps/web/src/lib/nityaKarma.ts`, `apps/web/src/lib/nityaKarmaCopy.ts`, `apps/web/src/styles/sankalpaPage.css`, `apps/web/src/engine/panchangam.ts`, `apps/web/src/App.tsx`, `apps/web/src/lib/settings.ts`, `apps/web/tests/nityaKarma.test.mjs`, `Nitya_Karma_Kala_Reference.md`
+- **Change:** Converted the Sankalpa sidebar item into a dedicated responsive **Sankalpa & Sandhya kala** page with Date & Location, Sankalpa summary (opening the preserved `SankalpaModal` on demand), Solar & Day Details, Trikala Sandhyavandana, 9 Nitya Karma Kalas, Standard/Vedic time formats, English/Kannada/Telugu translations, and scriptural references.
+
 ## 2026-12-15
+
+### 22:02 IST — [Modified] Added NotebookLM URL for MANA:SHASTRA (Kannada) Playlist
+- **Files:** `apps/web/src/data/lessons.json`
+- **Change:** Set `notebookUrl` to `https://notebook.google.com/notebook/6e2650e2-3b28-4083-bbd1-87eefccd3398` across all 141 lessons in the `MANA:SHASTRA(ಕನ್ನಡ)` playlist.
+
+### 19:20 IST — [Modified] Updated NotebookLM URLs for 2025 Jyotisha Kannada & Telugu Playlists
+- **Files:** `apps/web/src/data/lessons.json`
+- **Change:** Updated `notebookUrl` on all 76 lessons in `JYOTISHA(ಕನ್ನಡ)-2025` and all 76 lessons in `JYOTISHA(తెలుగు)-2025` to the new unified NotebookLM URLs (`0c9a178e-64f0-4a00-a8f2-9944124b9e98` and `e93cc982-bd4c-4251-9661-afa2c93017d6`).
 
 ### 14:19 IST — [Added] Saved Profile Picker in Advanced Jataka Controls Bar
 - **Files:** `apps/web/src/components/AdvancedSuitePage.tsx`

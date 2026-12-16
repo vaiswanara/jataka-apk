@@ -102,6 +102,18 @@ export function computeSunrise(
   }
 }
 
+/** Sunset in epoch milliseconds, using the same calculation as Daily Panchanga. */
+export function computeSunset(
+  year: number, month: number, day: number, latitude: number, longitude: number, altitude: number,
+): number {
+  const location = new engine.Location(latitude, longitude, altitude);
+  try {
+    return engine.calculate_sunset(year, month, day, location);
+  } finally {
+    location.free();
+  }
+}
+
 /** Compute the complete daily Panchangam for a date and location. */
 export function computePanchang(
   year: number,

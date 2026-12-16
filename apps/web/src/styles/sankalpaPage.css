@@ -1,0 +1,1032 @@
+/* ==========================================================================
+   Sankalpa & Nitya Karma Page
+   Clean, compact, Panchanga-reference layout. No nested cards, no gradients,
+   no animations, no decorative clutter. Supports Light & Dark modes.
+   ========================================================================== */
+
+/* Full-width pure white Light Mode background scoped to Sankalpa page only */
+[data-theme="light"] .app-content-wrapper:has(.skp-page) {
+  background: #ffffff;
+}
+
+.skp-page {
+  --skp-bg: #ffffff;
+  --skp-surface-subtle: #f9fafb;
+  --skp-border: #e5e7eb;
+  --skp-text: #111111;
+  --skp-text-muted: #555555;
+  --skp-accent: #b45309;
+  --skp-accent-solid: #d97706;
+  --skp-accent-bg: rgba(217, 119, 6, 0.11);
+  --skp-indigo: #1d4ed8;
+  --skp-indigo-bg: rgba(29, 78, 216, 0.09);
+  --skp-teal: #0f766e;
+  --skp-teal-bg: rgba(15, 118, 110, 0.09);
+  --skp-rose: #be123c;
+  --skp-rose-bg: rgba(190, 18, 60, 0.09);
+  --skp-violet: #6d28d9;
+  --skp-badge-bg: #f3f4f6;
+  --skp-badge-text: #374151;
+  --skp-btn-bg: #ffffff;
+  --skp-btn-border: #d1d5db;
+  --skp-btn-hover: #f3f4f6;
+
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 1.25rem 1.25rem 4.5rem;
+  background: var(--skp-bg);
+  color: var(--skp-text);
+  box-sizing: border-box;
+  overflow-x: clip;
+  line-height: 1.6;
+}
+
+@media (max-width: 479px) {
+  .skp-page {
+    padding: 1rem 0.9rem 4.5rem;
+  }
+}
+
+.skp-page[lang="kn"] {
+  font-family: "Noto Serif Kannada", "Noto Sans Kannada", "Nirmala UI", "Tunga", "Kohinoor Kannada", Georgia, serif;
+  line-height: 1.7;
+}
+
+.skp-page[lang="te"] {
+  font-family: "Suravaram", "Noto Serif Telugu", "Nirmala UI", "Gautami", "Kohinoor Telugu", Georgia, serif;
+  line-height: 1.7;
+}
+
+.skp-seg-btn[lang="kn"] {
+  font-family: "Noto Serif Kannada", "Noto Sans Kannada", "Nirmala UI", "Tunga", "Kohinoor Kannada", Georgia, serif;
+}
+
+.skp-seg-btn[lang="te"] {
+  font-family: "Suravaram", "Noto Serif Telugu", "Nirmala UI", "Gautami", "Kohinoor Telugu", Georgia, serif;
+}
+
+[data-theme="dark"] .skp-page {
+  --skp-bg: #12151e;
+  --skp-surface-subtle: #181c27;
+  --skp-border: #262c3d;
+  --skp-text: #f1f5f9;
+  --skp-text-muted: #94a3b8;
+  --skp-accent: #f59e0b;
+  --skp-accent-solid: #d97706;
+  --skp-accent-bg: rgba(245, 158, 11, 0.14);
+  --skp-indigo: #60a5fa;
+  --skp-indigo-bg: rgba(96, 165, 250, 0.14);
+  --skp-teal: #2dd4bf;
+  --skp-teal-bg: rgba(45, 212, 191, 0.12);
+  --skp-rose: #fb7185;
+  --skp-rose-bg: rgba(251, 113, 133, 0.12);
+  --skp-violet: #a78bfa;
+  --skp-badge-bg: #1e2433;
+  --skp-badge-text: #cbd5e1;
+  --skp-btn-bg: #181c27;
+  --skp-btn-border: #334155;
+  --skp-btn-hover: #222838;
+}
+
+/* Header */
+.skp-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--skp-border);
+}
+
+.skp-header-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.skp-header-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+
+.skp-btn-pill {
+  border-radius: 999px;
+  padding: 0.4rem 1.05rem;
+  min-height: 36px;
+}
+
+.skp-loc-dropdown {
+  position: relative;
+}
+
+.skp-loc-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  padding: 0.2rem 0.35rem;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--skp-text-muted);
+  cursor: pointer;
+}
+
+.skp-loc-trigger:hover {
+  background: var(--skp-surface-subtle);
+  color: var(--skp-text);
+}
+
+.skp-loc-trigger:focus-visible {
+  outline: 2px solid var(--skp-accent);
+  outline-offset: 2px;
+}
+
+.skp-loc-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 60;
+  width: 220px;
+  background: var(--skp-bg);
+  border: 1px solid var(--skp-border);
+  border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14);
+  padding: 0.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+[data-theme="dark"] .skp-loc-menu {
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+.skp-loc-search {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid var(--skp-btn-border);
+  border-radius: 6px;
+  background: var(--skp-surface-subtle);
+  color: var(--skp-text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.skp-loc-search:focus {
+  outline: 2px solid var(--skp-accent);
+  outline-offset: -1px;
+}
+
+.skp-loc-options {
+  max-height: 240px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.skp-loc-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--skp-text);
+  padding: 0.45rem 0.6rem;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.skp-loc-option:hover {
+  background: var(--skp-surface-subtle);
+}
+
+.skp-loc-option.is-selected {
+  background: var(--skp-accent-bg);
+  color: var(--skp-accent);
+  font-weight: 700;
+}
+
+@media (min-width: 768px) {
+  .skp-header {
+    gap: 0.85rem;
+  }
+}
+
+.skp-title-group {
+  min-width: 0;
+}
+
+.skp-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--skp-accent);
+}
+
+.skp-subtitle {
+  margin: 0.15rem 0 0;
+  font-size: 14px;
+  color: var(--skp-text-muted);
+}
+
+.skp-top-controls {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+@media (min-width: 768px) {
+  .skp-top-controls {
+    width: auto;
+    justify-content: flex-end;
+    gap: 0.65rem;
+  }
+}
+
+/* Segmented controls (Time Format & Language) */
+.skp-segmented {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--skp-btn-border);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--skp-btn-bg);
+  flex-shrink: 0;
+}
+
+.skp-seg-btn {
+  appearance: none;
+  border: none;
+  border-right: 1px solid var(--skp-btn-border);
+  background: transparent;
+  color: var(--skp-text-muted);
+  padding: 0.35rem 0.6rem;
+  min-height: 34px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.skp-seg-btn:last-child {
+  border-right: none;
+}
+
+.skp-seg-btn:hover {
+  background: var(--skp-btn-hover);
+  color: var(--skp-text);
+}
+
+.skp-seg-btn[aria-pressed="true"] {
+  background: var(--skp-accent-bg);
+  color: var(--skp-accent);
+}
+
+.skp-seg-btn:focus-visible,
+.skp-btn:focus-visible,
+.skp-icon-btn:focus-visible,
+.skp-link-btn:focus-visible,
+.skp-date-input:focus-visible,
+.skp-details-summary:focus-visible {
+  outline: 2px solid var(--skp-accent);
+  outline-offset: 2px;
+}
+
+/* Sections */
+.skp-section {
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--skp-border);
+}
+
+.skp-section:last-child {
+  border-bottom: none;
+}
+
+.skp-section--compact {
+  padding: 0.65rem 0;
+}
+
+.skp-collapse-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 0.25rem 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.skp-collapse-btn:focus-visible {
+  outline: 2px solid var(--skp-accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.skp-collapse-date {
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--skp-indigo);
+  line-height: 1.3;
+}
+
+.skp-collapse-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--skp-text-muted);
+}
+
+.skp-controls-panel {
+  margin-top: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+@media (min-width: 768px) {
+  .skp-controls-panel {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.skp-btn-today-needed {
+  border-color: var(--skp-indigo);
+  background: var(--skp-indigo-bg);
+  color: var(--skp-indigo);
+}
+
+.skp-section-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.2rem;
+  margin-bottom: 0.85rem;
+}
+
+.skp-section-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--skp-indigo);
+  line-height: 1.4;
+}
+
+.skp-section-meta {
+  font-size: 13px;
+  color: var(--skp-text-muted);
+}
+
+/* Error Banner */
+.skp-error {
+  margin-top: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  border-left: 3px solid #dc2626;
+  background: var(--skp-surface-subtle);
+  font-size: 0.875rem;
+}
+
+/* 1. Date & Location */
+.skp-date-loc-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+@media (min-width: 768px) {
+  .skp-date-loc-grid {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+  }
+}
+
+.skp-date-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+}
+
+@media (min-width: 768px) {
+  .skp-date-bar {
+    width: auto;
+  }
+}
+
+.skp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 38px;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--skp-btn-border);
+  border-radius: 6px;
+  background: var(--skp-btn-bg);
+  color: var(--skp-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.skp-btn:hover {
+  background: var(--skp-btn-hover);
+}
+
+.skp-btn-primary {
+  border-color: var(--skp-accent-solid);
+  background: var(--skp-accent-solid);
+  color: #ffffff;
+}
+
+.skp-btn-primary:hover {
+  background: var(--skp-accent);
+  border-color: var(--skp-accent);
+  color: #ffffff;
+}
+
+.skp-btn-square {
+  min-width: 38px;
+  padding: 0.4rem;
+  flex-shrink: 0;
+}
+
+.skp-date-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid var(--skp-btn-border);
+  border-radius: 6px;
+  background: var(--skp-bg);
+  color: var(--skp-text);
+  font: inherit;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 768px) {
+  .skp-date-input {
+    flex: 0 1 auto;
+  }
+}
+
+.skp-loc-action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+@media (min-width: 768px) {
+  .skp-loc-action-bar {
+    width: auto;
+    justify-content: flex-end;
+    gap: 1rem;
+  }
+}
+
+.skp-loc-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 6px;
+  background: var(--skp-teal-bg);
+  font-weight: 700;
+  font-size: 14.5px;
+  color: var(--skp-teal);
+}
+
+/* 3. Solar & Day Details */
+.skp-solar-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.75rem 0.65rem;
+}
+
+.skp-solar-item {
+  grid-column: span 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 0.2rem;
+  padding: 0 0.35rem;
+}
+
+.skp-solar-item:nth-child(1),
+.skp-solar-item:nth-child(2),
+.skp-solar-item:nth-child(4) {
+  border-right: 1px solid var(--skp-border);
+}
+
+.skp-approx-sub {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--skp-text-muted);
+  line-height: 1.2;
+}
+
+.skp-solar-item:nth-child(4),
+.skp-solar-item:nth-child(5) {
+  grid-column: span 3;
+}
+
+@media (min-width: 768px) {
+  .skp-solar-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.75rem 0;
+  }
+
+  .skp-solar-item,
+  .skp-solar-item:nth-child(4),
+  .skp-solar-item:nth-child(5) {
+    grid-column: auto;
+    padding: 0 0.75rem;
+  }
+
+  .skp-solar-item:first-child {
+    padding-left: 0;
+  }
+
+  .skp-solar-item:nth-child(3) {
+    border-right: 1px solid var(--skp-border);
+  }
+}
+
+.skp-solar-label {
+  font-size: 13px;
+  color: var(--skp-text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+}
+
+.skp-solar-value {
+  font-size: clamp(15px, 4vw, 18px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--skp-text);
+  white-space: nowrap;
+}
+
+.skp-solar-item:nth-child(1) .skp-solar-value {
+  color: var(--skp-accent);
+}
+
+.skp-solar-item:nth-child(2) .skp-solar-value {
+  color: var(--skp-indigo);
+}
+
+.skp-solar-item:nth-child(3) .skp-solar-value {
+  color: var(--skp-rose);
+}
+
+.skp-solar-item:nth-child(4) .skp-solar-value,
+.skp-solar-item:nth-child(5) .skp-solar-value {
+  color: var(--skp-teal);
+}
+
+.skp-note-inline {
+  margin: 0.65rem 0 0;
+  font-size: 13.5px;
+  color: var(--skp-text-muted);
+}
+
+.skp-sandhya-row--active {
+  background: var(--skp-accent-bg);
+  box-shadow: inset 0 0 0 1px rgba(217, 119, 6, 0.25);
+}
+
+.skp-kala-row--active td {
+  background: var(--skp-accent-bg);
+}
+
+.skp-kala-row--active td:first-child {
+  border-left: 3px solid var(--skp-accent);
+  padding-left: 0.5rem;
+}
+
+.skp-now-badge {
+  display: inline-block;
+  margin-left: 0.45rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: var(--skp-accent-solid);
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  vertical-align: middle;
+}
+.skp-sr-star {
+  color: var(--skp-accent);
+  font-weight: 700;
+  font-size: 0.78em;
+  margin-left: 1px;
+}
+
+.skp-badge {
+  display: inline-block;
+  padding: 0.05rem 0.35rem;
+  border-radius: 4px;
+  background: var(--skp-badge-bg);
+  color: var(--skp-badge-text);
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.4;
+  vertical-align: middle;
+}
+
+/* 4. Trikala Sandhyavandana */
+.skp-sandhya-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.skp-sandhya-row {
+  padding: 0.7rem 0.75rem;
+  border-radius: 8px;
+  border-left: 3px solid var(--skp-border);
+  background: var(--skp-surface-subtle);
+}
+
+.skp-sandhya-row--pratah {
+  border-left-color: var(--skp-accent);
+  background: #fff7ed;
+}
+
+.skp-sandhya-row--madhyahnika {
+  border-left-color: var(--skp-indigo);
+  background: #eff6ff;
+}
+
+.skp-sandhya-row--sayam {
+  border-left-color: var(--skp-rose);
+  background: #fefce8;
+}
+
+[data-theme="dark"] .skp-sandhya-row--pratah {
+  background: rgba(245, 158, 11, 0.1);
+}
+
+[data-theme="dark"] .skp-sandhya-row--madhyahnika {
+  background: rgba(96, 165, 250, 0.1);
+}
+
+[data-theme="dark"] .skp-sandhya-row--sayam {
+  background: rgba(250, 204, 21, 0.09);
+}
+
+.skp-sandhya-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  margin-bottom: 0.4rem;
+}
+
+.skp-sandhya-head .skp-icon-btn {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.skp-sandhya-name {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--skp-text);
+}
+
+.skp-sandhya-row--pratah .skp-sandhya-name {
+  color: var(--skp-accent);
+}
+
+.skp-sandhya-row--madhyahnika .skp-sandhya-name,
+.skp-sandhya-row--madhyahnika .skp-sandhya-col-label--ref,
+.skp-sandhya-row--madhyahnika .skp-sandhya-time--ref {
+  color: var(--skp-indigo);
+}
+
+.skp-sandhya-row--sayam .skp-sandhya-name,
+.skp-sandhya-row--sayam .skp-sandhya-col-label--ref,
+.skp-sandhya-row--sayam .skp-sandhya-time--ref {
+  color: var(--skp-rose);
+}
+
+.skp-sandhya-cols {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem 0.5rem;
+  align-items: center;
+}
+
+.skp-sandhya-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.skp-sandhya-col--ref {
+  text-align: center;
+  align-items: center;
+}
+
+.skp-sandhya-col--end {
+  text-align: right;
+}
+
+.skp-sandhya-col-label {
+  font-size: 13px;
+  color: var(--skp-text-muted);
+}
+
+.skp-sandhya-col-label--ref {
+  color: var(--skp-accent);
+  font-weight: 600;
+}
+
+.skp-sandhya-time {
+  font-size: clamp(15px, 4.2vw, 19px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--skp-text);
+  white-space: nowrap;
+}
+
+.skp-sandhya-time--ref {
+  color: var(--skp-accent);
+  font-weight: 700;
+}
+
+.skp-sandhya-time--muted {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--skp-text-muted);
+}
+
+/* 5. Nitya Karma Kala Table */
+.skp-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.skp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15.5px;
+}
+
+.skp-table th {
+  text-align: left;
+  padding: 0.55rem 0.5rem 0.55rem 0;
+  border-bottom: 1px solid var(--skp-border);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--skp-text-muted);
+}
+
+.skp-table td {
+  padding: 0.55rem 0.35rem;
+  border-bottom: 1px solid var(--skp-border);
+  vertical-align: middle;
+}
+
+.skp-table tbody tr:nth-child(even) td {
+  background: rgba(0, 0, 0, 0.018);
+}
+
+[data-theme="dark"] .skp-table tbody tr:nth-child(even) td {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.skp-table tr:last-child td {
+  border-bottom: none;
+}
+
+.skp-table-time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.skp-kala-name {
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.skp-kala-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: currentColor;
+}
+
+.skp-kala-name--night-pre {
+  color: var(--skp-violet);
+}
+
+.skp-kala-name--day {
+  color: var(--skp-accent);
+}
+
+.skp-kala-name--night-post {
+  color: var(--skp-indigo);
+}
+
+.skp-table-info-col {
+  width: 44px;
+  text-align: right;
+  padding-right: 0 !important;
+}
+
+.skp-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--skp-text-muted);
+  cursor: pointer;
+}
+
+.skp-icon-btn:hover,
+.skp-icon-btn[aria-expanded="true"] {
+  background: var(--skp-surface-subtle);
+  border-color: var(--skp-border);
+  color: var(--skp-accent);
+}
+
+.skp-info-drawer {
+  padding: 0.75rem 0.9rem;
+  background: var(--skp-surface-subtle);
+  border-left: 2px solid var(--skp-accent);
+  font-size: 15px;
+  color: var(--skp-text);
+  margin: 0.35rem 0 0.5rem;
+}
+
+.skp-info-drawer p {
+  margin: 0.25rem 0;
+}
+
+.skp-info-drawer strong {
+  color: var(--skp-text);
+}
+
+/* 6. Scriptural References */
+.skp-details {
+  margin-top: 0.25rem;
+}
+
+.skp-details-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 38px;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--skp-btn-border);
+  border-radius: 6px;
+  background: var(--skp-btn-bg);
+  color: var(--skp-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.skp-details-summary::-webkit-details-marker {
+  display: none;
+}
+
+.skp-ref-list {
+  margin-top: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.skp-ref-item {
+  padding-bottom: 0.75rem;
+  border-bottom: 1px dashed var(--skp-border);
+}
+
+.skp-ref-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.skp-ref-title {
+  margin: 0 0 0.2rem;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.skp-ref-source {
+  font-size: 13.5px;
+  color: var(--skp-accent);
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+
+.skp-ref-sanskrit {
+  margin: 0.4rem 0;
+  padding: 0.45rem 0.75rem;
+  border-left: 2px solid var(--skp-accent);
+  background: var(--skp-surface-subtle);
+  font-size: 17.5px;
+  line-height: 1.7;
+}
+
+.skp-ref-text {
+  margin: 0.3rem 0;
+  font-size: 15px;
+  color: var(--skp-text-muted);
+}
+
+.skp-arghya-box {
+  margin-top: 0.9rem;
+  padding: 0.75rem 0.9rem;
+  background: var(--skp-surface-subtle);
+  border-left: 3px solid var(--skp-accent);
+  font-size: 15px;
+}
+
+.skp-arghya-box h3 {
+  margin: 0 0 0.25rem;
+  font-size: 15.5px;
+  font-weight: 700;
+}
+
+.skp-arghya-box p {
+  margin: 0;
+  color: var(--skp-text-muted);
+}
+
+.skp-disclaimer {
+  margin-top: 0.85rem;
+  font-size: 13.5px;
+  color: var(--skp-text-muted);
+}
+
+.skp-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
