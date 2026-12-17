@@ -6,6 +6,10 @@
 
 ## 2026-12-17
 
+### 09:38 IST — [Added] Capacitor Android APK Setup & Cloud Build Workflow
+- **Files:** `apps/web/capacitor.config.ts`, `apps/web/android/`, `apps/web/src/main.tsx`, `apps/web/package.json`, `package.json`, `.github/workflows/android-apk.yml`
+- **Change:** Added `@capacitor/core`, `@capacitor/app`, `@capacitor/cli`, and `@capacitor/android` to package the web app as an offline-ready Android APK, skipped service worker registration on native Capacitor, added Android hardware back-button handling, added `android:sync`/`android:open` npm scripts, and configured a GitHub Actions workflow to build and upload `app-debug.apk`.
+
 ### 08:40 IST — [Added] Export Sandhya Timings (CSV & RFC 5545 ICS) in Sandhya Kala Page
 - **Files:** `apps/web/src/lib/sandhyaExport.ts`, `apps/web/src/components/SandhyaKalaTab.tsx`, `apps/web/src/styles/sankalpaPage.css`, `apps/web/tests/sandhyaExport.test.ts`, `apps/web/package.json`
 - **Change:** Added a compact, client-side Export Sandhya Timings panel to the Sandhya Kala page reusing `calculateNityaKarmaDay` and the active/default location, supporting 30/90/365-day ranges, independent Pratah/Madhyahnika/Sayam selection, English/Kannada/Telugu export titles (with English-only UI), Apple Shortcuts-compatible CSV (`Title,DateTime` with ISO 8601 timezone offsets), and RFC 5545 `.ics` (`text/calendar`) with UTC timestamps, deterministic UIDs, CRLF endings, 75-octet UTF-8 folding, and configurable `VALARM` alerts (0/5/10/15 min).

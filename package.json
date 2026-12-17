@@ -17,6 +17,8 @@
     "web:build": "npm --workspace @e-jataka/web run build",
     "web:preview": "npm --workspace @e-jataka/web run preview",
     "web:typecheck": "npm --workspace @e-jataka/web run typecheck",
+    "android:sync": "npm --workspace @e-jataka/web run build && npm --workspace @e-jataka/web run cap:sync",
+    "android:open": "npm --workspace @e-jataka/web run cap:open",
     "admin": "php -S localhost:8000 -t apps/web/public"
   }
 }

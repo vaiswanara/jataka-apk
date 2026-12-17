@@ -1,10 +1,14 @@
 import { Component, StrictMode, type ErrorInfo, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
+import { Capacitor } from "@capacitor/core";
+import { App as CapacitorApp } from "@capacitor/app";
 import { logger } from "./lib/logger";
 import App from "./App";
 import "./styles.css";
 
-if ("serviceWorker" in navigator) {
+const isNative = Capacitor.isNativePlatform();
+
+if (!isNative && "serviceWorker" in navigator) {
   const workerUrl = new URL("./sw.js", window.location.href).href;
   const register = () => {
     void navigator.serviceWorker.register(workerUrl).then((reg) => {
@@ -13,6 +17,16 @@ if ("serviceWorker" in navigator) {
   };
   if (document.readyState === "complete") register();
   else window.addEventListener("load", register, { once: true });
+}
+
+if (isNative) {
+  void CapacitorApp.addListener("backButton", ({ canGoBack }) => {
+    if (canGoBack) {
+      window.history.back();
+    } else {
+      void CapacitorApp.minimizeApp();
+    }
+  });
 }
 
 window.addEventListener("vite:preloadError", (event) => {

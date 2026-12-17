@@ -9,9 +9,13 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
+    "cap:sync": "cap sync android",
+    "cap:open": "cap open android",
     "test": "node -e \"Promise.all([import('esbuild'), import('node:path'), import('node:os'), import('node:child_process')]).then(async ([e, p, os, cp]) => { const coreOut = p.join(os.tmpdir(), 'ejataka-core-engine.test.mjs'); const sandhyaOut = p.join(os.tmpdir(), 'ejataka-sandhya-export.test.mjs'); await Promise.all([e.build({ entryPoints: ['tests/coreEngine.test.ts'], bundle: true, platform: 'node', format: 'esm', alias: { '@engine': p.resolve('../../engine/lib/browser/panchangam.js') }, outfile: coreOut }), e.build({ entryPoints: ['tests/sandhyaExport.test.ts'], bundle: true, platform: 'node', format: 'esm', alias: { '@engine': p.resolve('../../engine/lib/browser/panchangam.js') }, outfile: sandhyaOut })]); cp.execFileSync(process.execPath, ['--test', coreOut, sandhyaOut], { stdio: 'inherit' }); })\""
   },
   "dependencies": {
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.2.0",
     "@photostructure/tz-lookup": "^11.8.0",
     "lucide-react": "^1.77.0",
     "mammoth": "^1.13.0",
@@ -25,6 +29,8 @@
     "remark-gfm": "^4.0.1"
   },
   "devDependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^9.2.0",
     "@types/node": "^26.6.11",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
