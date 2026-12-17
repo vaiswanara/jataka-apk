@@ -82,14 +82,15 @@ export default function PrintReportPreview({ title, languageLabel, language, onL
       } else {
         setStatus("");
       }
-    } catch {
+    } catch (err) {
       setStatus("");
+      const detail = err instanceof Error && err.message ? ` (${err.message})` : "";
       setError(
-        mode === "share"
+        (mode === "share"
           ? "Could not share the PDF."
           : mode === "download"
             ? "Could not download the image PDF. Try Print / Share."
-            : "Could not open the print preview. Try downloading or sharing the PDF."
+            : "Could not open the print preview. Try downloading or sharing the PDF.") + detail
       );
     } finally {
       setBusy(false);

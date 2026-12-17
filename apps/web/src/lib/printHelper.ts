@@ -132,7 +132,7 @@ export async function exportReportToPdf(
       onProgress?.(`Rendering Page ${i + 1} of ${sandboxPages.length}…`);
 
       const canvas = await window.html2canvas(sandboxPages[i], {
-        scale: 2, // 2x Retina scale (1588 x 2244 px)
+        scale: Capacitor.isNativePlatform() ? 1.5 : 2, // Faster crisp A4 on mobile WebView, 2x Retina on desktop
         useCORS: true,
         logging: false,
         backgroundColor: "#ffffff",
@@ -158,33 +158,37 @@ export async function exportReportToPdf(
 
     if (Capacitor.isNativePlatform()) {
       const base64Data = await blobToBase64(pdfBlob);
-      if (options?.share) {
-        await Filesystem.writeFile({
-          path: cleanFileName,
-          data: base64Data,
-          directory: Directory.Cache,
-          recursive: true,
-        });
-        const { uri } = await Filesystem.getUri({
-          path: cleanFileName,
-          directory: Directory.Cache,
-        });
-        await Share.share({
-          title: reportTitle,
-          text: cleanFileName,
-          url: uri,
-          dialogTitle: "Share or Print PDF",
-        });
-        return;
+      if (!options?.share) {
+        try {
+          await Filesystem.writeFile({
+            path: cleanFileName,
+            data: base64Data,
+            directory: Directory.Documents,
+            recursive: true,
+          });
+          return `Saved to Documents/${cleanFileName}`;
+        } catch {
+          // Android Scoped Storage / missing legacy storage permission: fall back to Share sheet
+        }
       }
 
       await Filesystem.writeFile({
         path: cleanFileName,
         data: base64Data,
-        directory: Directory.Documents,
+        directory: Directory.Cache,
         recursive: true,
       });
-      return `Saved to Documents/${cleanFileName}`;
+      const { uri } = await Filesystem.getUri({
+        path: cleanFileName,
+        directory: Directory.Cache,
+      });
+      await Share.share({
+        title: reportTitle,
+        text: cleanFileName,
+        url: uri,
+        dialogTitle: options?.share ? "Share PDF" : "Save or Share PDF",
+      });
+      return;
     }
 
     // Detect iOS (iPhone / iPad / iPod)

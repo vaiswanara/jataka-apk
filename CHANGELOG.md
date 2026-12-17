@@ -6,6 +6,10 @@
 
 ## 2026-12-17
 
+### 12:25 IST — [Fixed] Faster Mobile PDF Rendering & Android Storage Fallback
+- **Files:** `apps/web/src/lib/printHelper.ts`, `apps/web/src/components/PrintReportPreview.tsx`
+- **Change:** Lowered `html2canvas` scale to `1.5` on native Capacitor for faster PDF rendering, added automatic fallback to `Directory.Cache` + native `Share` sheet when `Directory.Documents` write is blocked by Android Scoped Storage, and surfaced detailed error messages on failure.
+
 ### 12:10 IST — [Added] Native Android PDF Save, Share Sheet & In-App Back Navigation
 - **Files:** `apps/web/src/lib/printHelper.ts`, `apps/web/src/components/PrintReportPreview.tsx`, `apps/web/src/main.tsx`, `apps/web/src/App.tsx`, `apps/web/package.json`, `package-lock.json`
 - **Change:** Added `@capacitor/filesystem` and `@capacitor/share` so Download PDF saves directly to `Documents/<file>.pdf` with a clear status message, added a Share PDF button (for WhatsApp, Telegram, etc.), routed Print on native Android to the Share/Print sheet, and wired the Android hardware back button to close modals/sidebar and navigate back through visited pages before minimizing on Home.
