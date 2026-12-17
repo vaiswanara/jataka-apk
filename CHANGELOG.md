@@ -6,6 +6,10 @@
 
 ## 2026-12-17
 
+### 11:40 IST — [Fixed] Async WASM Instantiation for Android WebView Main Thread
+- **Files:** `engine/lib/browser/panchangam.js`, `apps/web/vite.config.ts`
+- **Change:** Replaced synchronous `new WebAssembly.Module` + `new WebAssembly.Instance` with top-level `await WebAssembly.instantiate(...)` and updated Vite build target to `es2022`, resolving Android WebView's `RangeError: WebAssembly.Compile is disallowed on the main thread` for WASM buffers larger than 4KB.
+
 ### 11:30 IST — [Fixed] Offline Startup Hang in Capacitor Android APK
 - **Files:** `apps/web/index.html`
 - **Change:** Made the Google Fonts stylesheet non-blocking (`media="print"` + `onload`), skipped `sw.js` service worker registration in `index.html` when running inside native Capacitor, and surfaced boot-time errors/rejections on the startup screen.

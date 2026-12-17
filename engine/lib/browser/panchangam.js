@@ -10447,8 +10447,7 @@ cnVzBjAuMjQuNAx3YXNtLWJpbmRnZW4HMC4yLjEwNgB8D3RhcmdldF9mZWF0dXJlcwcrD211dGFibG\
 UtZ2xvYmFscysTbm9udHJhcHBpbmctZnB0b2ludCsLYnVsay1tZW1vcnkrCHNpZ24tZXh0Kw9yZWZl\
 cmVuY2UtdHlwZXMrCm11bHRpdmFsdWUrD2J1bGstbWVtb3J5LW9wdA==\
 ");
-const wasmModule = new WebAssembly.Module(bytes);
-const wasm = new WebAssembly.Instance(wasmModule, {
+const { instance: wasm } = await WebAssembly.instantiate(bytes, {
   "./panchangam.internal.js": imports,
 });
 

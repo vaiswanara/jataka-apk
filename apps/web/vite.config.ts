@@ -191,7 +191,7 @@ export default defineConfig({
   },
   build: {
     outDir: "dist",
-    target: "es2020",
+    target: "es2022",
     chunkSizeWarningLimit: 2048,
     rollupOptions: {
       input: {
