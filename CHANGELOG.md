@@ -6,6 +6,10 @@
 
 ## 2026-12-17
 
+### 11:30 IST — [Fixed] Offline Startup Hang in Capacitor Android APK
+- **Files:** `apps/web/index.html`
+- **Change:** Made the Google Fonts stylesheet non-blocking (`media="print"` + `onload`), skipped `sw.js` service worker registration in `index.html` when running inside native Capacitor, and surfaced boot-time errors/rejections on the startup screen.
+
 ### 09:38 IST — [Added] Capacitor Android APK Setup & Cloud Build Workflow
 - **Files:** `apps/web/capacitor.config.ts`, `apps/web/android/`, `apps/web/src/main.tsx`, `apps/web/package.json`, `package.json`, `.github/workflows/android-apk.yml`
 - **Change:** Added `@capacitor/core`, `@capacitor/app`, `@capacitor/cli`, and `@capacitor/android` to package the web app as an offline-ready Android APK, skipped service worker registration on native Capacitor, added Android hardware back-button handling, added `android:sync`/`android:open` npm scripts, and configured a GitHub Actions workflow to build and upload `app-debug.apk`.

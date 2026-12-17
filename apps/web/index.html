@@ -26,7 +26,7 @@
   <!-- Noto Serif Kannada & Suravaram (Telugu) for crisp typography in Print & Reader -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+Kannada:wght@400;600;700&family=Suravaram&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+Kannada:wght@400;600;700&family=Suravaram&display=swap" media="print" onload="this.media='all'" />
 
   <title>%APP_DISPLAY_NAME% &mdash; Vedic Horoscope &amp; Astrology Suite</title>
 
@@ -39,8 +39,9 @@
       } catch (e) { }
     })();
 
-    // Force service worker registration & update
-    if ("serviceWorker" in navigator) {
+    // Force service worker registration & update (skip inside native Capacitor APK)
+    var isCapacitorNative = Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    if (!isCapacitorNative && "serviceWorker" in navigator) {
       window.addEventListener("load", function () {
         navigator.serviceWorker.register("./sw.js").then(function (reg) {
           reg.update().catch(function () {});
@@ -75,8 +76,14 @@
         window.addEventListener("error", (event) => {
           if (event.target instanceof HTMLScriptElement && event.target.type === "module") {
             showRetry("e-Jataka could not finish loading.");
+          } else if (event.message) {
+            showRetry("Startup error: " + event.message);
           }
         }, true);
+        window.addEventListener("unhandledrejection", (event) => {
+          const reason = event.reason && (event.reason.message || String(event.reason));
+          if (reason) showRetry("Startup error: " + reason);
+        });
         setTimeout(() => showRetry("e-Jataka is taking longer than expected."), 8000);
       })();
     </script>
