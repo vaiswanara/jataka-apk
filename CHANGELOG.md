@@ -6,6 +6,10 @@
 
 ## 2026-12-17
 
+### 13:24 IST — [Added] Instant Zero-Bloat Android Launch Screen (`launch_background.xml`)
+- **Files:** `apps/web/android/app/src/main/res/drawable/launch_background.xml`, `apps/web/android/app/src/main/res/values/styles.xml`
+- **Change:** Added a lightweight XML `launch_background.xml` reusing `@mipmap/ic_launcher_foreground` centered on white for `AppTheme.NoActionBarLaunch`, eliminating the 4–5 second blank white screen during WebView cold start without adding any image bloat.
+
 ### 12:55 IST — [Fixed] Android Print/PDF Support Across All Pages (Matrimony Book, Analyzer, Backtester, Command Palette, Reader)
 - **Files:** `apps/web/src/lib/printHelper.ts`, `apps/web/src/components/MatrimonyBookPage.tsx`, `apps/web/src/components/JatakaAnalyzerPage.tsx`, `apps/web/src/components/EventBacktester.tsx`, `apps/web/src/components/CommandPalette.tsx`, `apps/web/src/components/reader/markdownPdfExport.tsx`
 - **Change:** Added `printElementOrExportPdf` in `printHelper.ts` (keeping `window.print()` unchanged on web while capturing paginated A4 PDF + opening the native Share/Print sheet on Capacitor Android) and wired it into Matrimony Book, Jataka Analyzer, Event Backtester, Command Palette, and e-PATA Markdown Reader PDF export.
