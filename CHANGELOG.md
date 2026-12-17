@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-12-17
+
+### 08:40 IST — [Added] Export Sandhya Timings (CSV & RFC 5545 ICS) in Sandhya Kala Page
+- **Files:** `apps/web/src/lib/sandhyaExport.ts`, `apps/web/src/components/SandhyaKalaTab.tsx`, `apps/web/src/styles/sankalpaPage.css`, `apps/web/tests/sandhyaExport.test.ts`, `apps/web/package.json`
+- **Change:** Added a compact, client-side Export Sandhya Timings panel to the Sandhya Kala page reusing `calculateNityaKarmaDay` and the active/default location, supporting 30/90/365-day ranges, independent Pratah/Madhyahnika/Sayam selection, English/Kannada/Telugu export titles (with English-only UI), Apple Shortcuts-compatible CSV (`Title,DateTime` with ISO 8601 timezone offsets), and RFC 5545 `.ics` (`text/calendar`) with UTC timestamps, deterministic UIDs, CRLF endings, 75-octet UTF-8 folding, and configurable `VALARM` alerts (0/5/10/15 min).
+
 ## 2026-12-16
 
 ### 21:25 IST — [Added] Sandhya kala Tab in Daily Panchanga Page

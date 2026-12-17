@@ -1,8 +1,11 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import {
+  Calendar,
   Check,
   ChevronDown,
   Clock,
+  Download,
+  HelpCircle,
   Info,
   MapPin,
   Moon,
@@ -17,11 +20,20 @@ import {
   formatDuration,
   formatStandardTimestamp,
   formatVedicTimestamp,
+  getTimezoneOffsetLabel,
   type NityaKarmaId,
   type SandhyaId,
   type TimeFormatMode,
 } from "../lib/nityaKarma";
-import { NITYA_KARMA_COPY } from "../lib/nityaKarmaCopy";
+import { NITYA_KARMA_COPY, type NityaKarmaLang } from "../lib/nityaKarmaCopy";
+import {
+  buildExportFilename,
+  buildSandhyaCsv,
+  buildSandhyaIcs,
+  triggerClientDownload,
+  type ExportDurationDays,
+  type ValarmMinutesBefore,
+} from "../lib/sandhyaExport";
 import "../styles/sankalpaPage.css";
 
 interface SandhyaKalaTabProps {
@@ -57,6 +69,26 @@ export default function SandhyaKalaTab({
   const [cityMenuOpen, setCityMenuOpen] = useState(false);
   const [cityQuery, setCityQuery] = useState("");
   const cityPickerRef = useRef<HTMLDivElement | null>(null);
+
+  // Export Sandhya Timings state (UI stays English-only; exportLang controls exported titles)
+  const [exportHelpOpen, setExportHelpOpen] = useState(false);
+  const [exportStartDate, setExportStartDate] = useState<string>(dateStr);
+  const [exportDateDirty, setExportDateDirty] = useState(false);
+  const [exportDuration, setExportDuration] = useState<ExportDurationDays>(30);
+  const [exportLang, setExportLang] = useState<NityaKarmaLang>("en");
+  const [exportAlarmMins, setExportAlarmMins] = useState<ValarmMinutesBefore>(10);
+  const [exportSandhyas, setExportSandhyas] = useState<Record<SandhyaId, boolean>>({
+    pratah: true,
+    madhyahnika: true,
+    sayam: true,
+  });
+  const [exportStatus, setExportStatus] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!exportDateDirty) {
+      setExportStartDate(dateStr);
+    }
+  }, [dateStr, exportDateDirty]);
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -95,7 +127,7 @@ export default function SandhyaKalaTab({
     setTimeFormat(next);
     try {
       localStorage.setItem(FORMAT_STORAGE_KEY, next);
-    } catch {}
+    } catch { }
   };
 
   const nityaKarmaData = useMemo(() => {
@@ -153,6 +185,43 @@ export default function SandhyaKalaTab({
 
   const solar = nityaKarmaData.result?.solar;
   const solarUnavailable = solar && (solar.sunrise === null || solar.sunset === null);
+
+  const selectedSandhyaIds = useMemo(
+    () =>
+      (["pratah", "madhyahnika", "sayam"] as const).filter((id) => exportSandhyas[id]),
+    [exportSandhyas],
+  );
+
+  const toggleExportSandhya = (id: SandhyaId) => {
+    setExportSandhyas((prev) => ({ ...prev, [id]: !prev[id] }));
+    setExportStatus(null);
+  };
+
+  const handleExport = (format: "csv" | "ics") => {
+    if (!exportStartDate || selectedSandhyaIds.length === 0) return;
+    try {
+      const options = {
+        startDateStr: exportStartDate,
+        durationDays: exportDuration,
+        selectedSandhyas: selectedSandhyaIds,
+        city,
+        lang: exportLang,
+        alarmMinutesBefore: exportAlarmMins,
+      };
+      const filename = buildExportFilename(city.key, exportStartDate, exportDuration, format);
+      if (format === "csv") {
+        const { content, eventCount } = buildSandhyaCsv(options);
+        triggerClientDownload(content, filename, "text/csv;charset=utf-8");
+        setExportStatus(`Exported ${eventCount} CSV rows (${filename}).`);
+      } else {
+        const { content, eventCount } = buildSandhyaIcs(options);
+        triggerClientDownload(content, filename, "text/calendar;charset=utf-8");
+        setExportStatus(`Exported ${eventCount} ICS events (${filename}).`);
+      }
+    } catch (err) {
+      setExportStatus(err instanceof Error ? err.message : "Export failed.");
+    }
+  };
 
   return (
     <div className="skp-page skp-tab-surface" lang="en">
@@ -524,6 +593,235 @@ export default function SandhyaKalaTab({
         <p className="skp-disclaimer">
           <strong>{copy.labels.disclaimerTitle}:</strong> {copy.labels.disclaimerText}
         </p>
+      </section>
+
+      {/* Export Sandhya Timings (at end of page) */}
+      <section className="skp-section skp-export-section" aria-labelledby="skp-sec-export">
+        <div className="skp-export-box">
+          <div className="skp-export-card-head">
+            <div className="skp-export-title-group">
+              <h2 id="skp-sec-export" className="skp-export-card-title">
+                Export Sandhya Timings
+              </h2>
+              <span className="skp-export-loc-pill">
+                <MapPin size={12} aria-hidden="true" />
+                <span>
+                  {city.name} · {getTimezoneOffsetLabel(city.timeZone, exportStartDate || dateStr)}
+                </span>
+              </span>
+            </div>
+
+            <button
+              type="button"
+              className="skp-export-help-btn"
+              aria-expanded={exportHelpOpen}
+              aria-controls="skp-export-help-drawer"
+              onClick={() => setExportHelpOpen((prev) => !prev)}
+            >
+              <HelpCircle size={13} aria-hidden="true" />
+              <span>{exportHelpOpen ? "Close Help" : "Import Help"}</span>
+            </button>
+          </div>
+
+          {exportHelpOpen && (
+            <div id="skp-export-help-drawer" className="skp-export-help-panel">
+              <div className="skp-export-help-grid">
+                <div className="skp-export-help-card">
+                  <div className="skp-export-help-card-title">Android · Google Calendar</div>
+                  <p className="skp-export-help-card-body">
+                    Google Calendar mobile app cannot import <code>.ics</code> directly. Open{" "}
+                    <strong>calendar.google.com</strong> in a browser →{" "}
+                    <strong>Settings → Import &amp; export → Import</strong>. Events sync to your
+                    phone automatically.
+                  </p>
+                </div>
+
+                <div className="skp-export-help-card">
+                  <div className="skp-export-help-card-title">iPhone / iPad · Apple</div>
+                  <p className="skp-export-help-card-body">
+                    Multi-event <code>.ics</code> import varies by iOS version. Open <code>.ics</code>{" "}
+                    on Mac Apple Calendar (iCloud sync), or download <strong>.CSV</strong> and run{" "}
+                    <a
+                      href="https://www.icloud.com/shortcuts/15174ea991bf47e4addc5fec30afd951"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="skp-export-help-link"
+                    >
+                      Apple Shortcut (CSV to Reminders)
+                    </a>
+                    .
+                  </p>
+                </div>
+
+                <div className="skp-export-help-card">
+                  <div className="skp-export-help-card-title">Outlook · Web / Desktop</div>
+                  <p className="skp-export-help-card-body">
+                    Open <strong>Calendar → Add calendar → Upload from file</strong> and choose the
+                    downloaded <code>.ics</code> file.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div className="skp-export-grid">
+            <div className="skp-export-field">
+              <label htmlFor="skp-export-start" className="skp-export-label">
+                Start Date
+              </label>
+              <input
+                id="skp-export-start"
+                type="date"
+                className="skp-export-input"
+                value={exportStartDate}
+                onChange={(e) => {
+                  setExportStartDate(e.target.value);
+                  setExportDateDirty(true);
+                  setExportStatus(null);
+                }}
+              />
+            </div>
+
+            <div className="skp-export-field">
+              <span className="skp-export-label">Duration</span>
+              <div className="skp-segmented" role="group" aria-label="Export duration">
+                {([30, 90, 365] as const).map((days) => (
+                  <button
+                    key={days}
+                    type="button"
+                    className="skp-seg-btn"
+                    aria-pressed={exportDuration === days}
+                    onClick={() => {
+                      setExportDuration(days);
+                      setExportStatus(null);
+                    }}
+                  >
+                    {days}d
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="skp-export-field">
+              <span className="skp-export-label">Export Language</span>
+              <div className="skp-segmented" role="group" aria-label="Export language">
+                {(
+                  [
+                    { id: "en", label: "English" },
+                    { id: "kn", label: "Kannada" },
+                    { id: "te", label: "Telugu" },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    className="skp-seg-btn"
+                    aria-pressed={exportLang === opt.id}
+                    onClick={() => {
+                      setExportLang(opt.id);
+                      setExportStatus(null);
+                    }}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="skp-export-field">
+              <label htmlFor="skp-export-alarm" className="skp-export-label">
+                ICS Alert (VALARM)
+              </label>
+              <div className="skp-export-select-wrap">
+                <select
+                  id="skp-export-alarm"
+                  className="skp-export-select"
+                  value={exportAlarmMins}
+                  onChange={(e) => {
+                    setExportAlarmMins(Number(e.target.value) as ValarmMinutesBefore);
+                    setExportStatus(null);
+                  }}
+                >
+                  <option value={0}>At start time</option>
+                  <option value={5}>5 min before</option>
+                  <option value={10}>10 min before</option>
+                  <option value={15}>15 min before</option>
+                </select>
+                <ChevronDown size={14} className="skp-export-select-icon" aria-hidden="true" />
+              </div>
+            </div>
+          </div>
+
+          <div className="skp-export-sandhyas-row">
+            <div className="skp-export-sandhyas" role="group" aria-label="Select Sandhya periods">
+              {(
+                [
+                  { id: "pratah", label: "Pratah Sandhya" },
+                  { id: "madhyahnika", label: "Madhyahnika" },
+                  { id: "sayam", label: "Sayam Sandhya" },
+                ] as const
+              ).map((item) => {
+                const checked = exportSandhyas[item.id];
+                return (
+                  <label
+                    key={item.id}
+                    className={`skp-export-check${checked ? " is-checked" : ""}`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleExportSandhya(item.id)}
+                    />
+                    <span>{item.label}</span>
+                  </label>
+                );
+              })}
+            </div>
+
+            <span className="skp-export-count-pill">
+              {exportDuration * selectedSandhyaIds.length} events · {exportDuration}d
+            </span>
+          </div>
+
+          <div className="skp-export-footer">
+            <div className="skp-export-actions">
+              <button
+                type="button"
+                className="skp-export-btn skp-export-btn--primary"
+                disabled={!exportStartDate || selectedSandhyaIds.length === 0}
+                onClick={() => handleExport("ics")}
+              >
+                <Calendar size={14} aria-hidden="true" />
+                <span>Download .ICS (Calendar)</span>
+              </button>
+              <button
+                type="button"
+                className="skp-export-btn"
+                disabled={!exportStartDate || selectedSandhyaIds.length === 0}
+                onClick={() => handleExport("csv")}
+              >
+                <Download size={14} aria-hidden="true" />
+                <span>Download .CSV (Shortcuts)</span>
+              </button>
+            </div>
+
+            {selectedSandhyaIds.length === 0 && (
+              <p className="skp-export-warn" role="status">
+                Select at least one Sandhya period to export.
+              </p>
+            )}
+            {exportStatus && selectedSandhyaIds.length > 0 && (
+              <p className="skp-export-status" role="status">
+                {exportStatus}
+              </p>
+            )}
+            <p className="skp-export-note">
+              ICS supports Apple Calendar, Google Calendar, and Outlook (direct multi-event ICS
+              import varies by iOS version). CSV (Title, DateTime) supports Apple Shortcuts
+              CSV-to-Reminders.
+            </p>
+          </div>
+        </div>
       </section>
     </div>
   );
