@@ -6,6 +6,10 @@
 
 ## 2026-12-17
 
+### 12:28 IST — [Added] Android App Launcher Icons & Splash Screens from e-Jataka Logo
+- **Files:** `apps/web/assets/`, `apps/web/android/app/src/main/res/`, `apps/web/package.json`, `package-lock.json`
+- **Change:** Generated Android adaptive launcher icons and splash screens using `@capacitor/assets` from `apps/web/public/icon-512.png` and `apps/web/public/logo.png`.
+
 ### 12:25 IST — [Fixed] Faster Mobile PDF Rendering & Android Storage Fallback
 - **Files:** `apps/web/src/lib/printHelper.ts`, `apps/web/src/components/PrintReportPreview.tsx`
 - **Change:** Lowered `html2canvas` scale to `1.5` on native Capacitor for faster PDF rendering, added automatic fallback to `Directory.Cache` + native `Share` sheet when `Directory.Documents` write is blocked by Android Scoped Storage, and surfaced detailed error messages on failure.
