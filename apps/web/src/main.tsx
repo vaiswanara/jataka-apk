@@ -21,6 +21,9 @@ if (!isNative && "serviceWorker" in navigator) {
 
 if (isNative) {
   void CapacitorApp.addListener("backButton", ({ canGoBack }) => {
+    const backEvent = new CustomEvent("ejataka:native-back", { cancelable: true });
+    window.dispatchEvent(backEvent);
+    if (backEvent.defaultPrevented) return;
     if (canGoBack) {
       window.history.back();
     } else {

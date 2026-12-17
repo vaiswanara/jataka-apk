@@ -4,6 +4,10 @@
 // with native mobile iOS Share Sheet & AirPrint support.
 // ---------------------------------------------------------------------------
 
+import { Capacitor } from "@capacitor/core";
+import { Directory, Filesystem } from "@capacitor/filesystem";
+import { Share } from "@capacitor/share";
+
 declare global {
   interface Window {
     html2canvas?: (element: HTMLElement, options?: unknown) => Promise<HTMLCanvasElement>;
@@ -52,18 +56,32 @@ export async function ensurePdfLibraries(): Promise<void> {
   }
 }
 
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const result = typeof reader.result === "string" ? reader.result : "";
+      const commaIndex = result.indexOf(",");
+      resolve(commaIndex >= 0 ? result.slice(commaIndex + 1) : result);
+    };
+    reader.onerror = () => reject(reader.error ?? new Error("Failed to encode PDF."));
+    reader.readAsDataURL(blob);
+  });
+}
+
 /**
  * Generates an authentic A4 PDF from the rendered report pages
  * using a high-fidelity desktop A4 sandbox (794px x 1122px at 2x Retina scale),
  * completely immune to mobile screen squishing or viewport media queries,
- * and directly downloads the PDF file.
+ * and directly downloads or shares the PDF file.
  */
 export async function exportReportToPdf(
   container: HTMLElement | null,
   fileName: string = "eJataka_Report.pdf",
   reportTitle: string = "e-Jataka Report",
-  onProgress?: (status: string) => void
-): Promise<void> {
+  onProgress?: (status: string) => void,
+  options?: { share?: boolean }
+): Promise<string | void> {
   if (!container || typeof window === "undefined") return;
 
   let sandbox: HTMLElement | null = null;
@@ -133,10 +151,41 @@ export async function exportReportToPdf(
       pdf.addImage(imgData, "JPEG", 0, 0, 210, 297);
     }
 
-    onProgress?.("Downloading PDF…");
+    onProgress?.(options?.share ? "Preparing to share PDF…" : "Saving PDF…");
     const safeName = fileName.replace(/[\\/:*?"<>|\p{Cc}]/gu, "_");
     const cleanFileName = safeName.endsWith(".pdf") ? safeName : `${safeName}.pdf`;
     const pdfBlob = pdf.output("blob") as Blob;
+
+    if (Capacitor.isNativePlatform()) {
+      const base64Data = await blobToBase64(pdfBlob);
+      if (options?.share) {
+        await Filesystem.writeFile({
+          path: cleanFileName,
+          data: base64Data,
+          directory: Directory.Cache,
+          recursive: true,
+        });
+        const { uri } = await Filesystem.getUri({
+          path: cleanFileName,
+          directory: Directory.Cache,
+        });
+        await Share.share({
+          title: reportTitle,
+          text: cleanFileName,
+          url: uri,
+          dialogTitle: "Share or Print PDF",
+        });
+        return;
+      }
+
+      await Filesystem.writeFile({
+        path: cleanFileName,
+        data: base64Data,
+        directory: Directory.Documents,
+        recursive: true,
+      });
+      return `Saved to Documents/${cleanFileName}`;
+    }
 
     // Detect iOS (iPhone / iPad / iPod)
     const isIOS =
@@ -146,12 +195,9 @@ export async function exportReportToPdf(
 
     const file = new File([pdfBlob], cleanFileName, { type: "application/pdf" });
 
-    // On iOS, use Web Share API with the File object (NO URL property!).
-    // This attaches the actual .pdf file directly in iOS Share Sheet:
-    // User can tap "Save to Files" (downloads the actual PDF directly) or send via WhatsApp/Mail.
-    // Absolutely NO blob URLs!
+    // Use Web Share API with the File object on iOS or when Share is requested on supported browsers
     if (
-      isIOS &&
+      (isIOS || options?.share) &&
       typeof navigator !== "undefined" &&
       navigator.canShare &&
       navigator.canShare({ files: [file] })
@@ -169,7 +215,7 @@ export async function exportReportToPdf(
       }
     }
 
-    // Direct anchor download for Desktop and Android (never uses window.open)
+    // Direct anchor download for Desktop and mobile browsers (never uses window.open)
     const blobUrl = URL.createObjectURL(pdfBlob);
     const link = document.createElement("a");
     link.href = blobUrl;
@@ -183,6 +229,7 @@ export async function exportReportToPdf(
       }
       URL.revokeObjectURL(blobUrl);
     }, 2500);
+    return `Downloaded ${cleanFileName}`;
   } catch (error) {
     console.error("PDF Export Error:", error);
     throw error;
@@ -195,9 +242,19 @@ export async function exportReportToPdf(
 }
 
 /**
- * Cleanly triggers native system printing (Direct Print).
+ * Cleanly triggers native system printing (Direct Print),
+ * or opens the Android share/print sheet on Capacitor native platforms.
  */
-export async function triggerNativePrint(report: HTMLElement): Promise<void> {
+export async function triggerNativePrint(
+  report: HTMLElement,
+  fileName: string = "eJataka_Report.pdf",
+  reportTitle: string = "e-Jataka Report",
+  onProgress?: (status: string) => void
+): Promise<void> {
+  if (Capacitor.isNativePlatform()) {
+    await exportReportToPdf(report, fileName, reportTitle, onProgress, { share: true });
+    return;
+  }
   await document.fonts.ready;
   if (report.isConnected) window.print();
 }

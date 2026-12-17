@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Download, Printer, X, ZoomIn, ZoomOut } from "lucide-react";
+import { Download, Printer, Share2, X, ZoomIn, ZoomOut } from "lucide-react";
 import { exportReportToPdf, triggerNativePrint } from "../lib/printHelper";
 import type { PrintLanguage } from "../locales";
 
@@ -54,19 +54,45 @@ export default function PrintReportPreview({ title, languageLabel, language, onL
     if (viewportRef.current) viewportRef.current.scrollLeft = 0;
   }
 
-  async function runOutput(image: boolean) {
+  async function runOutput(mode: "print" | "download" | "share") {
     if (!docRef.current || busy) return;
     setBusy(true);
     setError("");
-    setStatus(image ? "Preparing image PDF…" : "Preparing print preview…");
+    setStatus(
+      mode === "share"
+        ? "Preparing PDF to share…"
+        : mode === "download"
+          ? "Preparing image PDF…"
+          : "Preparing print preview…"
+    );
     try {
-      if (image) await exportReportToPdf(docRef.current, fileName, title, setStatus);
-      else await triggerNativePrint(docRef.current);
+      let resultStatus: string | void = undefined;
+      if (mode === "download") {
+        resultStatus = await exportReportToPdf(docRef.current, fileName, title, setStatus);
+      } else if (mode === "share") {
+        resultStatus = await exportReportToPdf(docRef.current, fileName, title, setStatus, { share: true });
+      } else {
+        await triggerNativePrint(docRef.current, fileName, title, setStatus);
+      }
+      if (resultStatus) {
+        setStatus(resultStatus);
+        setTimeout(() => {
+          setStatus((current) => (current === resultStatus ? "" : current));
+        }, 5000);
+      } else {
+        setStatus("");
+      }
     } catch {
-      setError(image ? "Could not download the image PDF. Try Print / PDF." : "Could not open the print preview. Try downloading the image PDF.");
+      setStatus("");
+      setError(
+        mode === "share"
+          ? "Could not share the PDF."
+          : mode === "download"
+            ? "Could not download the image PDF. Try Print / Share."
+            : "Could not open the print preview. Try downloading or sharing the PDF."
+      );
     } finally {
       setBusy(false);
-      setStatus("");
     }
   }
 
@@ -102,7 +128,7 @@ export default function PrintReportPreview({ title, languageLabel, language, onL
               aria-label="Print"
               title="Print"
               disabled={busy}
-              onClick={() => void runOutput(false)}
+              onClick={() => void runOutput("print")}
             >
               <Printer size={18} aria-hidden="true" />
             </button>
@@ -112,9 +138,19 @@ export default function PrintReportPreview({ title, languageLabel, language, onL
               aria-label="Download PDF"
               title="Download PDF"
               disabled={busy}
-              onClick={() => void runOutput(true)}
+              onClick={() => void runOutput("download")}
             >
               <Download size={18} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="print-action"
+              aria-label="Share PDF"
+              title="Share PDF"
+              disabled={busy}
+              onClick={() => void runOutput("share")}
+            >
+              <Share2 size={18} aria-hidden="true" />
             </button>
             <button
               type="button"

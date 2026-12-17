@@ -157,6 +157,7 @@ function getInitialActivePage(): AppPageId {
 
 export default function App() {
   const [activePage, setActivePage] = useState<AppPageId>(getInitialActivePage);
+  const pageHistoryRef = useRef<AppPageId[]>([]);
   const pageVisibility = usePageVisibility();
 
   useEffect(() => {
@@ -394,6 +395,52 @@ export default function App() {
   return () => window.removeEventListener("keydown", handleGlobalKeyDown);
   }, [activePage, isShortcutsOpen]);
 
+  useEffect(() => {
+    const handleNativeBack = (event: Event) => {
+      if (isShortcutsOpen) {
+        setIsShortcutsOpen(false);
+        event.preventDefault();
+        return;
+      }
+      if (isSidebarOpen) {
+        setIsSidebarOpen(false);
+        event.preventDefault();
+        return;
+      }
+      const openDialog = document.querySelector("[role='dialog']");
+      if (openDialog) {
+        const closeBtn = openDialog.querySelector<HTMLElement>(
+          ".print-action-close, [aria-label*='Close' i], [aria-label*='Dismiss' i]",
+        );
+        if (closeBtn) {
+          closeBtn.click();
+        } else {
+          window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        }
+        event.preventDefault();
+        return;
+      }
+      const previousPage = pageHistoryRef.current.pop();
+      if (previousPage && previousPage !== activePage) {
+        const prevSection = getPageSection(previousPage);
+        startTransition(() => {
+          if (prevSection !== "shared") setNavigationSection(prevSection);
+          setActivePage(previousPage);
+        });
+        event.preventDefault();
+        return;
+      }
+      if (activePage !== "home") {
+        startTransition(() => {
+          setActivePage("home");
+        });
+        event.preventDefault();
+      }
+    };
+    window.addEventListener("ejataka:native-back", handleNativeBack);
+    return () => window.removeEventListener("ejataka:native-back", handleNativeBack);
+  }, [activePage, isShortcutsOpen, isSidebarOpen]);
+
   const handleDismissAnnouncement = () => {
     if (activeAnnouncement) {
       markPopupDismissed(activeAnnouncement.id);
@@ -438,6 +485,9 @@ export default function App() {
   };
 
   const handleSelectPage = (pageId: AppPageId) => {
+    if (pageId !== activePage) {
+      pageHistoryRef.current = [...pageHistoryRef.current.slice(-19), activePage];
+    }
     if (pageId !== "matching") {
       setMatchingReturnPage(null);
     }

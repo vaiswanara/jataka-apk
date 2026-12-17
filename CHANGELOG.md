@@ -6,6 +6,10 @@
 
 ## 2026-12-17
 
+### 12:10 IST — [Added] Native Android PDF Save, Share Sheet & In-App Back Navigation
+- **Files:** `apps/web/src/lib/printHelper.ts`, `apps/web/src/components/PrintReportPreview.tsx`, `apps/web/src/main.tsx`, `apps/web/src/App.tsx`, `apps/web/package.json`, `package-lock.json`
+- **Change:** Added `@capacitor/filesystem` and `@capacitor/share` so Download PDF saves directly to `Documents/<file>.pdf` with a clear status message, added a Share PDF button (for WhatsApp, Telegram, etc.), routed Print on native Android to the Share/Print sheet, and wired the Android hardware back button to close modals/sidebar and navigate back through visited pages before minimizing on Home.
+
 ### 11:55 IST — [Fixed] Print CSS Preload Error & Faster Page Transitions
 - **Files:** `apps/web/vite.config.ts`
 - **Change:** Set `build.cssCodeSplit: false` in Vite config so all stylesheets bundle into a single CSS file, fixing `Unable to preload CSS for https://localhost/assets/printReport-*.css` when opening Jataka/Matching Print modals in Android WebView and eliminating per-page CSS chunk loading delays.
