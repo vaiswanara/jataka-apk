@@ -192,6 +192,7 @@ export default defineConfig({
   build: {
     outDir: "dist",
     target: "es2022",
+    cssCodeSplit: false,
     chunkSizeWarningLimit: 2048,
     rollupOptions: {
       input: {

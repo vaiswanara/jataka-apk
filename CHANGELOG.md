@@ -6,6 +6,10 @@
 
 ## 2026-12-17
 
+### 11:55 IST — [Fixed] Print CSS Preload Error & Faster Page Transitions
+- **Files:** `apps/web/vite.config.ts`
+- **Change:** Set `build.cssCodeSplit: false` in Vite config so all stylesheets bundle into a single CSS file, fixing `Unable to preload CSS for https://localhost/assets/printReport-*.css` when opening Jataka/Matching Print modals in Android WebView and eliminating per-page CSS chunk loading delays.
+
 ### 11:40 IST — [Fixed] Async WASM Instantiation for Android WebView Main Thread
 - **Files:** `engine/lib/browser/panchangam.js`, `apps/web/vite.config.ts`
 - **Change:** Replaced synchronous `new WebAssembly.Module` + `new WebAssembly.Instance` with top-level `await WebAssembly.instantiate(...)` and updated Vite build target to `es2022`, resolving Android WebView's `RangeError: WebAssembly.Compile is disallowed on the main thread` for WASM buffers larger than 4KB.
