@@ -6,6 +6,10 @@
 
 ## 2026-12-17
 
+### 12:38 IST — [Removed] Redundant Native Android Splash Screen Images (~15.6 MB Saved)
+- **Files:** `apps/web/android/app/src/main/res/values/styles.xml`, `apps/web/android/app/src/main/res/drawable*/`, `apps/web/assets/splash.png`
+- **Change:** Removed all generated native Android `splash.png` files (saving ~15.6 MB) and set `AppTheme.NoActionBarLaunch` background to `@android:color/white` while keeping the `e-Jataka` app launcher icon, eliminating the duplicate logo splash on launch.
+
 ### 12:28 IST — [Added] Android App Launcher Icons & Splash Screens from e-Jataka Logo
 - **Files:** `apps/web/assets/`, `apps/web/android/app/src/main/res/`, `apps/web/package.json`, `package-lock.json`
 - **Change:** Generated Android adaptive launcher icons and splash screens using `@capacitor/assets` from `apps/web/public/icon-512.png` and `apps/web/public/logo.png`.
