@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { printElementOrExportPdf } from "../lib/printHelper";
 import type { ResultCardPolarity } from "../lib/jatakaExtendedConditions";
 import { CheckCircle2, ChevronDown, ChevronUp, Code2, Download, HelpCircle, ListChecks, Pencil, Plus, Printer, RefreshCw, Search, Settings, Sparkles, Users, X, XCircle } from "lucide-react";
 import { buildAiContextMarkdown } from "../lib/analyzerExportHelpers";
@@ -1634,7 +1635,7 @@ export default function JatakaAnalyzerPage({ onOpenRuleStudio }: JatakaAnalyzerP
               type="button"
               aria-label="Print analysis report"
               title="Print / Save PDF"
-              onClick={() => window.print()}
+              onClick={() => void printElementOrExportPdf(".ja-page", "Jataka_Analyzer_Report.pdf", "Jataka Analyzer Report")}
             >
               <Printer size={18} aria-hidden="true" />
             </button>

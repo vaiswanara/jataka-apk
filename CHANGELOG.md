@@ -6,6 +6,10 @@
 
 ## 2026-12-17
 
+### 12:55 IST — [Fixed] Android Print/PDF Support Across All Pages (Matrimony Book, Analyzer, Backtester, Command Palette, Reader)
+- **Files:** `apps/web/src/lib/printHelper.ts`, `apps/web/src/components/MatrimonyBookPage.tsx`, `apps/web/src/components/JatakaAnalyzerPage.tsx`, `apps/web/src/components/EventBacktester.tsx`, `apps/web/src/components/CommandPalette.tsx`, `apps/web/src/components/reader/markdownPdfExport.tsx`
+- **Change:** Added `printElementOrExportPdf` in `printHelper.ts` (keeping `window.print()` unchanged on web while capturing paginated A4 PDF + opening the native Share/Print sheet on Capacitor Android) and wired it into Matrimony Book, Jataka Analyzer, Event Backtester, Command Palette, and e-PATA Markdown Reader PDF export.
+
 ### 12:38 IST — [Removed] Redundant Native Android Splash Screen Images (~15.6 MB Saved)
 - **Files:** `apps/web/android/app/src/main/res/values/styles.xml`, `apps/web/android/app/src/main/res/drawable*/`, `apps/web/assets/splash.png`
 - **Change:** Removed all generated native Android `splash.png` files (saving ~15.6 MB) and set `AppTheme.NoActionBarLaunch` background to `@android:color/white` while keeping the `e-Jataka` app launcher icon, eliminating the duplicate logo splash on launch.

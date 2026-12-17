@@ -1,4 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
+import { Capacitor } from "@capacitor/core";
+import { printElementOrExportPdf } from "../../lib/printHelper";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkFrontmatter from "remark-frontmatter";
@@ -322,6 +324,19 @@ export async function openMarkdownPdfPreview(
   </main>
 </body>
 </html>`;
+
+  if (Capacitor.isNativePlatform()) {
+    const sheet = document.createElement("div");
+    sheet.innerHTML = `
+      <header style="border-bottom:2px solid #d97706;padding-bottom:10px;margin-bottom:16px;">
+        <h1 style="margin:0;font-size:20px;color:#111827;">${escapeHtml(title)}</h1>
+        <div style="font-size:12px;color:#64748b;margin-top:4px;">e-PATA Study Notes · ${escapeHtml(today)}</div>
+      </header>
+      <article style="font-size:14px;line-height:1.65;color:#1f2937;">${safeBodyHtml}</article>
+    `;
+    await printElementOrExportPdf(sheet, `${title}.pdf`, title);
+    return true;
+  }
 
   const win = window.open("", "_blank");
   if (!win) {

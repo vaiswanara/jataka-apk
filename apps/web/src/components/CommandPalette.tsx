@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { printElementOrExportPdf } from "../lib/printHelper";
 import {
   ArrowRight,
   BookmarkPlus,
@@ -358,7 +359,7 @@ export default function CommandPalette({
         title: "Print / Save Current Page as PDF",
         subtitle: "Open browser print dialog",
         icon: <Printer size={18} aria-hidden="true" />,
-        run: () => window.setTimeout(() => window.print(), 80),
+        run: () => window.setTimeout(() => void printElementOrExportPdf(null, "eJataka_Page.pdf", "e-Jataka Page"), 80),
         searchText: "print pdf save export report",
       },
       {

@@ -56,6 +56,50 @@ export async function ensurePdfLibraries(): Promise<void> {
   }
 }
 
+async function deliverPdfOnNative(
+  pdfBlob: Blob,
+  cleanFileName: string,
+  reportTitle: string,
+  shareOnly: boolean,
+): Promise<string | void> {
+  const base64Data = await blobToBase64(pdfBlob);
+  if (!shareOnly) {
+    try {
+      await Filesystem.writeFile({
+        path: cleanFileName,
+        data: base64Data,
+        directory: Directory.Documents,
+        recursive: true,
+      });
+      return `Saved to Documents/${cleanFileName}`;
+    } catch {
+      // Android Scoped Storage / missing legacy storage permission: fall back to Share sheet
+    }
+  }
+
+  await Filesystem.writeFile({
+    path: cleanFileName,
+    data: base64Data,
+    directory: Directory.Cache,
+    recursive: true,
+  });
+  const { uri } = await Filesystem.getUri({
+    path: cleanFileName,
+    directory: Directory.Cache,
+  });
+  await Share.share({
+    title: reportTitle,
+    text: cleanFileName,
+    url: uri,
+    dialogTitle: shareOnly ? "Share or Print PDF" : "Save or Share PDF",
+  });
+}
+
+function sanitizePdfFileName(fileName: string): string {
+  const safeName = fileName.replace(/[\\/:*?"<>|\p{Cc}]/gu, "_");
+  return safeName.endsWith(".pdf") ? safeName : `${safeName}.pdf`;
+}
+
 function blobToBase64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -152,43 +196,11 @@ export async function exportReportToPdf(
     }
 
     onProgress?.(options?.share ? "Preparing to share PDF…" : "Saving PDF…");
-    const safeName = fileName.replace(/[\\/:*?"<>|\p{Cc}]/gu, "_");
-    const cleanFileName = safeName.endsWith(".pdf") ? safeName : `${safeName}.pdf`;
+    const cleanFileName = sanitizePdfFileName(fileName);
     const pdfBlob = pdf.output("blob") as Blob;
 
     if (Capacitor.isNativePlatform()) {
-      const base64Data = await blobToBase64(pdfBlob);
-      if (!options?.share) {
-        try {
-          await Filesystem.writeFile({
-            path: cleanFileName,
-            data: base64Data,
-            directory: Directory.Documents,
-            recursive: true,
-          });
-          return `Saved to Documents/${cleanFileName}`;
-        } catch {
-          // Android Scoped Storage / missing legacy storage permission: fall back to Share sheet
-        }
-      }
-
-      await Filesystem.writeFile({
-        path: cleanFileName,
-        data: base64Data,
-        directory: Directory.Cache,
-        recursive: true,
-      });
-      const { uri } = await Filesystem.getUri({
-        path: cleanFileName,
-        directory: Directory.Cache,
-      });
-      await Share.share({
-        title: reportTitle,
-        text: cleanFileName,
-        url: uri,
-        dialogTitle: options?.share ? "Share PDF" : "Save or Share PDF",
-      });
-      return;
+      return await deliverPdfOnNative(pdfBlob, cleanFileName, reportTitle, Boolean(options?.share));
     }
 
     // Detect iOS (iPhone / iPad / iPod)
@@ -261,4 +273,98 @@ export async function triggerNativePrint(
   }
   await document.fonts.ready;
   if (report.isConnected) window.print();
+}
+
+/**
+ * Triggers `window.print()` on web browsers, or captures the target element into
+ * a paginated A4 PDF and opens the native Share/Print sheet on Capacitor Android.
+ */
+export async function printElementOrExportPdf(
+  target?: HTMLElement | string | null,
+  fileName: string = "eJataka_Report.pdf",
+  reportTitle: string = "e-Jataka Report",
+): Promise<void> {
+  if (typeof window === "undefined") return;
+  if (!Capacitor.isNativePlatform()) {
+    window.print();
+    return;
+  }
+
+  const source =
+    typeof target === "string"
+      ? document.querySelector<HTMLElement>(target)
+      : target;
+  const fallback =
+    source ??
+    document.querySelector<HTMLElement>("main") ??
+    document.getElementById("root") ??
+    document.body;
+
+  if (!fallback) return;
+
+  let host: HTMLDivElement | null = null;
+  try {
+    await ensurePdfLibraries();
+    if (!window.html2canvas || !window.jspdf?.jsPDF) {
+      throw new Error("PDF libraries could not be loaded.");
+    }
+
+    host = document.createElement("div");
+    host.style.cssText =
+      "position:fixed;left:-10000px;top:0;width:794px;background:#ffffff;color:#111827;padding:24px;box-sizing:border-box;z-index:-1;";
+    const clone = fallback.cloneNode(true) as HTMLElement;
+    clone.style.display = "block";
+    clone.style.visibility = "visible";
+    clone.style.position = "static";
+    clone.style.width = "100%";
+    clone.style.maxWidth = "none";
+    host.appendChild(clone);
+    document.body.appendChild(host);
+
+    await document.fonts.ready;
+    await new Promise((resolve) => setTimeout(resolve, 200));
+
+    const canvas = await window.html2canvas(host, {
+      scale: 1.5,
+      useCORS: true,
+      logging: false,
+      backgroundColor: "#ffffff",
+      windowWidth: 794,
+    });
+
+    const pdf = new window.jspdf.jsPDF({
+      orientation: "portrait",
+      unit: "mm",
+      format: "a4",
+      compress: true,
+    });
+    pdf.setProperties({ title: reportTitle });
+
+    const pageWidthMm = 210;
+    const pageHeightMm = 297;
+    const imgWidthMm = pageWidthMm;
+    const imgHeightMm = (canvas.height * imgWidthMm) / canvas.width;
+    const imgData = canvas.toDataURL("image/jpeg", 0.95);
+
+    let heightLeft = imgHeightMm;
+    let position = 0;
+    pdf.addImage(imgData, "JPEG", 0, position, imgWidthMm, imgHeightMm);
+    heightLeft -= pageHeightMm;
+
+    while (heightLeft > 1) {
+      position -= pageHeightMm;
+      pdf.addPage("a4", "portrait");
+      pdf.addImage(imgData, "JPEG", 0, position, imgWidthMm, imgHeightMm);
+      heightLeft -= pageHeightMm;
+    }
+
+    const pdfBlob = pdf.output("blob") as Blob;
+    await deliverPdfOnNative(pdfBlob, sanitizePdfFileName(fileName), reportTitle, true);
+  } catch (err) {
+    console.error("Native Print/PDF Error:", err);
+  } finally {
+    if (host && host.parentNode) {
+      host.parentNode.removeChild(host);
+    }
+  }
 }

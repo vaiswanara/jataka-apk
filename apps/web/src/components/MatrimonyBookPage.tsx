@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { printElementOrExportPdf } from "../lib/printHelper";
 import { cityByKey, getAllCities } from "../engine/cities";
 import MapLocationModal from "./MapLocationModal";
 import BirthDetailsModal from "./BirthDetailsModal";
@@ -1039,7 +1040,13 @@ export default function MatrimonyBookPage({
   const triggerPrintWithScope = (scope: PrintScope) => {
     setPrintScope(scope);
     setIsPrintModalOpen(false);
-    window.setTimeout(() => window.print(), 60);
+    window.setTimeout(() => {
+      void printElementOrExportPdf(
+        ".mbook-print-sheet",
+        `${activeBook?.title || "Matrimony_Book"}.pdf`,
+        activeBook?.title || "Matrimony Book",
+      );
+    }, 80);
   };
 
   const toggleAstroInfo = (key: string) => {

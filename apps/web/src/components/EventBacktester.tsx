@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { printElementOrExportPdf } from "../lib/printHelper";
 import { ArrowLeftRight, BookmarkPlus, BookOpen, CalendarPlus, Clock, Download, Eye, Pencil, Printer, Sparkles, Trash2, Upload } from "lucide-react";
 import {
   deleteCustomCaseStudyPack,
@@ -736,7 +737,7 @@ export default function EventBacktester({
                 <button
                   type="button"
                   className="student-learning-detail-link backtester-btn-icon"
-                  onClick={() => window.print()}
+                  onClick={() => void printElementOrExportPdf(null, "Event_Backtester_Report.pdf", "Event Backtester Report")}
                 >
                   <Printer size={14} aria-hidden="true" />
                   Print
